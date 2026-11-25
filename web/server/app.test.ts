@@ -88,4 +88,23 @@ describe("who sees which data", () => {
     expect(right.headers.get("set-cookie")).toContain(session);
     expect(right.headers.get("set-cookie")).toContain("HttpOnly");
   });
+
+  it("signs the phone app in with a token it sends back as a bearer", async () => {
+    process.env.PUBLIC_DEMO = "";
+    const wrong = await send("/session/native", { email: "host@example.com", password: "a guess" });
+    expect(wrong.status).toBe(401);
+
+    const right = await send("/session/native", {
+      email: "host@example.com",
+      password: "a long enough password",
+    });
+    expect(right.headers.get("set-cookie")).toBeNull();
+    const { token } = await right.json();
+    expect(session).toBe(`innkeep-session=${token}`);
+
+    const asked = (authorization: string) => app.request("/api/app/overview", { headers: { authorization } });
+    expect((await asked(`Bearer ${token}`)).status).toBe(200);
+    expect((await asked("Bearer not-a-session")).status).toBe(401);
+    process.env.PUBLIC_DEMO = "1";
+  });
 });
