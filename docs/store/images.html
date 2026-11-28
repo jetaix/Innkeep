@@ -5,7 +5,7 @@
   scripts/store-images.mjs` opens this page in Chrome once per image and saves
   what it shows: ?v=shot, ?v=small and ?v=marquee for the Chrome Web Store,
   ?v=header and ?v=header-wide (with &lang=en or &lang=fr) for the App Store
-  product page header.
+  product page header, ?v=panel&n=1 to 5 (with &lang) for its screenshots.
 -->
 <html lang="en">
   <head>
@@ -377,6 +377,223 @@
         margin-top: 3.2vh;
         font-size: 3.6vh;
       }
+
+      /*
+        1320 × 2868: the App Store screenshots, five panels per language. Each
+        is a headline over the app's own screen (mobile/docs/store/raw, taken
+        from the simulator) in a drawn phone. Sized in vw: the window is 440
+        points wide, as the phone is.
+      */
+      .panel {
+        background:
+          radial-gradient(90vw 70vw at 50% 62%, color-mix(in oklab, var(--accent) 26%, transparent), transparent 70%),
+          var(--bg);
+      }
+      .panel .glass {
+        border-radius: 999px 999px 5vw 5vw;
+        box-shadow:
+          inset 0 0.5vw 0 var(--hi),
+          inset 0 0 0 0.35vw color-mix(in oklab, var(--hi) 55%, transparent),
+          inset 0 -8vw 11vw -8vw rgb(0 0 0 / 0.22),
+          0 13vw 20vw -10vw color-mix(in oklab, var(--g) 75%, transparent);
+      }
+      .panel .glass.a {
+        --g: var(--accent);
+        left: -17vw;
+        top: 86vw;
+        width: 46vw;
+        height: 96vw;
+        rotate: -10deg;
+      }
+      .panel .glass.b {
+        --g: var(--second);
+        right: -19vw;
+        top: 124vw;
+        width: 50vw;
+        height: 104vw;
+        rotate: 9deg;
+      }
+      .panel .glass.c {
+        --g: var(--second);
+        right: -9vw;
+        top: -27vw;
+        width: 30vw;
+        height: 50vw;
+        rotate: 196deg;
+        opacity: 0.7;
+      }
+      .panel .copy {
+        position: absolute;
+        inset: 13vw 7vw auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .panel .name {
+        gap: 0.5em;
+        margin-bottom: 4.5vw;
+        font-size: 4.6vw;
+      }
+      .panel h1 {
+        font-size: 10.6vw;
+        white-space: nowrap;
+      }
+      .panel h1[data-lang="fr"] {
+        font-size: 9.2vw;
+      }
+      .panel .lead {
+        margin-top: 4vw;
+        font-size: 4.9vw;
+        color: color-mix(in oklab, var(--ink) 72%, transparent);
+        text-wrap: balance;
+      }
+      .panel .phone {
+        --w: 71vw;
+        position: absolute;
+        left: 50%;
+        top: 57vw;
+        width: var(--w);
+        translate: -50% 0;
+        padding: calc(var(--w) * 0.027);
+        border-radius: calc(var(--w) * 0.168);
+        background: linear-gradient(145deg, #5d616b, #1b1d22 28%, #0c0d10 70%, #454952);
+        box-shadow:
+          inset 0 0 0 0.25vw rgb(255 255 255 / 0.18),
+          0 9vw 17vw -5vw rgb(0 0 0 / 0.75),
+          0 0 30vw -6vw color-mix(in oklab, var(--accent) 55%, transparent);
+      }
+      .panel .phone::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: calc(var(--w) * 0.052);
+        width: calc(var(--w) * 0.27);
+        height: calc(var(--w) * 0.08);
+        translate: -50% 0;
+        border-radius: 99px;
+        background: #000;
+      }
+      .panel .phone img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 440 / 956;
+        border-radius: calc(var(--w) * 0.142);
+        outline: calc(var(--w) * 0.012) solid #000;
+      }
+      .panel .call {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 2.6vw;
+        padding: 3vw 3.8vw;
+        border-radius: 5vw;
+        background: var(--panel);
+        border: 0.3vw solid rgb(255 255 255 / 0.14);
+        box-shadow: 0 6vw 11vw -3vw rgb(0 0 0 / 0.7);
+        font-size: 4.3vw;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .panel .badge {
+        padding: 0.9vw 2.6vw;
+        border-radius: 99px;
+        background: var(--tone);
+        color: #fff;
+        font-size: 3.7vw;
+        font-weight: 600;
+      }
+      .panel .switch {
+        width: 11vw;
+        height: 6.6vw;
+        padding: 0.6vw;
+        border-radius: 99px;
+        background: #30d158;
+        display: flex;
+        justify-content: flex-end;
+      }
+      .panel .switch::after {
+        content: "";
+        width: 5.4vw;
+        border-radius: 99px;
+        background: #fff;
+      }
+      .panel .big {
+        font-family: "Funnel Display", Geist, sans-serif;
+        font-size: 7vw;
+        font-variant-numeric: tabular-nums;
+      }
+      .panel .call small {
+        display: block;
+        color: var(--muted);
+        font-size: 3.4vw;
+        font-weight: 400;
+      }
+      /* 1 Today: the phone larger, running off the bottom. */
+      .panel.n1 {
+        --accent: var(--coral);
+        --second: var(--blue);
+      }
+      .panel.n1 .phone {
+        --w: 80vw;
+        top: 67vw;
+      }
+      .panel.n2 {
+        --accent: var(--blue);
+        --second: var(--overlap);
+      }
+      .panel.n2 .call {
+        left: 50%;
+        top: 178vw;
+        translate: -50% 0;
+        rotate: -3deg;
+      }
+      .panel.n3 {
+        --accent: var(--green);
+        --second: var(--blue);
+      }
+      .panel.n3 .phone {
+        rotate: -4deg;
+        top: 60vw;
+      }
+      .panel.n3 .call {
+        right: 5vw;
+        top: 150vw;
+        rotate: 3deg;
+        padding: 4vw 5vw;
+      }
+      .panel.n4 {
+        --accent: var(--overlap);
+        --second: var(--coral);
+      }
+      .panel.n4 .call {
+        right: 4vw;
+        top: 84.5vw;
+        rotate: 3deg;
+      }
+      .panel.n5 {
+        --accent: var(--coral);
+        --second: var(--green);
+      }
+      .panel.n5 .points {
+        position: absolute;
+        inset: auto 0 9vw;
+        display: flex;
+        justify-content: center;
+        gap: 1.6vw;
+      }
+      .panel.n5 .points .call {
+        position: static;
+        font-size: 3.2vw;
+        padding: 2.2vw 3vw;
+      }
+      .panel.n5 .phone {
+        --w: 62vw;
+        top: 62vw;
+      }
+      .panel.n5 .glass.a {
+        top: 60vw;
+      }
       [hidden] {
         display: none !important;
       }
@@ -452,14 +669,85 @@
       </div>
     </div>
 
+    <div class="stage panel n1" data-v="panel" data-n="1" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1 data-lang="en">Your places,<br />wherever you are.</h1>
+        <h1 data-lang="fr">Vos logements,<br />où que vous soyez.</h1>
+        <p class="lead" data-lang="en">Arrivals and cleanings today</p>
+        <p class="lead" data-lang="fr">Arrivées et ménages du jour</p>
+      </div>
+      <div class="phone"><img data-shot="today" alt="" /></div>
+    </div>
+
+    <div class="stage panel n2" data-v="panel" data-n="2" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <h1 data-lang="en">Every stay,<br />in one list.</h1>
+        <h1 data-lang="fr">Tous vos séjours,<br />en une liste.</h1>
+        <p class="lead" data-lang="en">Who is in, and who comes next.</p>
+        <p class="lead" data-lang="fr">Qui est là, et qui arrive ensuite.</p>
+      </div>
+      <div class="phone"><img data-shot="stays" alt="" /></div>
+      <p class="call" data-lang="en"><span class="badge" style="--tone: #ff453a">Double booking</span>flagged at once</p>
+      <p class="call" data-lang="fr"><span class="badge" style="--tone: #ff453a">Double réservation</span>signalée aussitôt</p>
+    </div>
+
+    <div class="stage panel n3" data-v="panel" data-n="3" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <h1 data-lang="en">Dates, nights,<br />payout.</h1>
+        <h1 data-lang="fr">Dates, nuits,<br />versement.</h1>
+        <p class="lead" data-lang="en">One tap on a stay.</p>
+        <p class="lead" data-lang="fr">Un geste sur un séjour.</p>
+      </div>
+      <div class="phone"><img data-shot="stay" alt="" /></div>
+      <p class="call" data-lang="en"><span><small>Payout</small><span class="big">€304</span></span></p>
+      <p class="call" data-lang="fr"><span><small>Versement</small><span class="big">304 €</span></span></p>
+    </div>
+
+    <div class="stage panel n4" data-v="panel" data-n="4" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <h1 data-lang="en">Every cleaning,<br />ticked off.</h1>
+        <h1 data-lang="fr">Chaque ménage,<br />coché sur place.</h1>
+        <p class="lead" data-lang="en">Same-day turnovers stand out.</p>
+        <p class="lead" data-lang="fr">Les enchaînements le même jour ressortent.</p>
+      </div>
+      <div class="phone"><img data-shot="cleaning" alt="" /></div>
+      <p class="call" data-lang="en"><span class="badge" style="--tone: #ff9f0a">Same day</span><span class="switch"></span></p>
+      <p class="call" data-lang="fr"><span class="badge" style="--tone: #ff9f0a">Même jour</span><span class="switch"></span></p>
+    </div>
+
+    <div class="stage panel n5" data-v="panel" data-n="5" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <h1 data-lang="en">Your data stays<br />on your Innkeep.</h1>
+        <h1 data-lang="fr">Vos données restent<br />sur votre Innkeep.</h1>
+        <p class="lead" data-lang="en">The app talks to your own server, and to nobody else.</p>
+        <p class="lead" data-lang="fr">L’app parle à votre serveur, et à personne d’autre.</p>
+      </div>
+      <div class="phone"><img data-shot="welcome" alt="" /></div>
+      <div class="points" data-lang="en">
+        <p class="call">No account with us</p><p class="call">No tracking</p><p class="call">Open source</p>
+      </div>
+      <div class="points" data-lang="fr">
+        <p class="call">Aucun compte chez nous</p><p class="call">Aucun pistage</p><p class="call">Open source</p>
+      </div>
+    </div>
+
     <script>
       const query = new URLSearchParams(location.search);
       const v = query.get("v") ?? "shot";
       const lang = query.get("lang") ?? "en";
       document.documentElement.lang = lang;
       for (const el of document.querySelectorAll("[data-lang]")) el.hidden = el.dataset.lang !== lang;
+      for (const img of document.querySelectorAll("[data-shot]"))
+        img.src = `../../mobile/docs/store/raw/${lang}/${img.dataset.shot}.png`;
       for (const stage of document.querySelectorAll(".stage")) {
         if (!stage.dataset.v.split(" ").includes(v)) continue;
+        if (stage.dataset.n && stage.dataset.n !== query.get("n")) continue;
         stage.hidden = false;
         stage.classList.add(v);
       }
