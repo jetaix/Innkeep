@@ -1,7 +1,8 @@
-# Sourced by the store build, never run on its own: imports the distribution
-# certificate into a keychain that lives for this step, and names it for Exact.
-# Needs CI_IOS_P12 and EXACT_PROFILE (secret files) and CI_IOS_P12_PASSWORD
-# (secret text) in the project's production environment on expo.dev.
+# Sourced by the store build and the device build, never run on its own:
+# imports the distribution certificate into a keychain that lives for this
+# step, and names it for Exact. Needs CI_IOS_P12 and EXACT_PROFILE (secret
+# files) and CI_IOS_P12_PASSWORD (secret text) in the build's environment on
+# expo.dev: production for the store, development for the device build.
 # From Exact's guide, docs/reference.md "Import an iOS signing identity on a CI
 # worker". Leave shell tracing off around it.
 set -eu

@@ -69,14 +69,28 @@ or Google account. Link the repository to the Expo project (expo.dev, Project
 settings, GitHub) with `mobile` as the base directory, and set
 `EAS_PROJECT_ID` in [app.config.js](app.config.js).
 
-To try the iPhone app without an Apple account, build it for the Simulator:
+To try the app before a release, four scripts ask Expo for a build each:
 
-```bash
-bunx eas build --profile development --platform ios
-```
+| Script                         | What it builds                                     |
+| ------------------------------ | -------------------------------------------------- |
+| `bun run build:dev:ios`        | A development build for the iOS Simulator          |
+| `bun run build:dev:android`    | A development APK for an emulator, on any computer |
+| `bun run build:device:ios`     | The app for your own iPhones, signed for them      |
+| `bun run build:device:android` | A development APK for a phone                      |
 
-Unpack the archive it produces and drag `Innkeep.app` onto a running
-simulator. It runs on Xcode 26's simulators too.
+The first two and the last need no Apple or Google account. For the
+Simulator, unpack the archive and drag `Innkeep.app` onto a running simulator
+(it runs on Xcode 26's simulators too). An APK installs by dragging it onto
+an emulator, or from the build's page on a phone.
+
+The iPhone build is signed like the store's, with an ad hoc profile in place
+of the App Store's: register your phones' identifiers in Certificates,
+Identifiers & Profiles, make an ad hoc provisioning profile for
+`club.innkeep.main` that lists them, and put `CI_IOS_P12`,
+`CI_IOS_P12_PASSWORD` and `EXACT_PROFILE` (that profile) in the project's
+development environment on expo.dev. The phones install it from the build's
+page. It is the optimized app, not a development one: Exact only starts a
+development build on a phone once something else has signed it.
 
 [.eas/workflows/release.yml](.eas/workflows/release.yml) builds the signed
 apps for the stores, when asked:
@@ -85,7 +99,8 @@ apps for the stores, when asked:
 bunx eas workflow:run release.yml
 ```
 
-It reads these from the project's production environment on expo.dev:
+It reads these from the project's production environment on expo.dev (the
+iPhone build above reads the first three from the development environment):
 
 | Name                                                               | Kind        | What                                                   |
 | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------ |
