@@ -93,11 +93,20 @@ page. It is the optimized app, not a development one: Exact only starts a
 development build on a phone once something else has signed it.
 
 [.eas/workflows/release.yml](.eas/workflows/release.yml) builds the signed
-apps for the stores, when asked:
+apps for the stores, when asked. One script names the new version and starts
+it:
 
 ```bash
-bunx eas workflow:run release.yml
+bun run release patch
 ```
+
+`patch` takes 0.1.0 to 0.1.1; `minor`, `major` or a version such as `1.0.0`
+work the same. With no word the version stays and only the build number goes
+up, which Expo counts. Add `ios` or `android` for one platform, `--no-submit`
+to build without sending anything to the stores, `--no-build` to name the
+version and stop there. The version is written in `eas.json`
+(`EXACT_VERSION`) and in `store.config.json`: write what is new in that
+file's `releaseNotes`, and commit.
 
 It reads these from the project's production environment on expo.dev (the
 iPhone build above reads the first three from the development environment):
@@ -109,6 +118,14 @@ iPhone build above reads the first three from the development environment):
 | `EXACT_PROFILE`                                                    | secret file | App Store provisioning profile for `club.innkeep.main` |
 | `EXACT_KEYSTORE`                                                   | secret file | Android upload keystore                                |
 | `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD` | secrets     | That keystore's                                        |
+
+Once built, each app is sent to its store: the iPhone archive to App Store
+Connect, where it waits in TestFlight, and the Android bundle to Google
+Play's internal track. Nothing reaches the public until you say so in the
+store. Expo needs a key for each, kept in the project's credentials
+(`bunx eas credentials`): an App Store Connect API key, and a Google service
+account key. Google also wants the very first bundle of an app uploaded by
+hand in the Play Console; until then, release with `ios` or `--no-submit`.
 
 To move to a newer Exact, change `EXACT_REF` in `eas.json`, pull the same
 commit locally, then run `bun exact.mjs update` and the checks above.

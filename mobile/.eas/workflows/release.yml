@@ -1,6 +1,10 @@
-# A release, started by hand: `bunx eas workflow:run release.yml`. Builds the
-# signed apps for the stores. It needs the signing secrets in the project's
-# production environment on expo.dev; mobile/README.md lists them.
+# A release, started by hand: `bun run release` (tools/release.mjs). Builds the
+# signed apps for the stores, then sends each one to its store: App Store
+# Connect, where it waits in TestFlight, and Google Play's internal track.
+# Nothing is put in front of the public: that stays a decision made in each
+# store. It needs the signing secrets in the project's production environment
+# on expo.dev, and each store's key in the project's credentials;
+# mobile/README.md lists them.
 name: Release
 
 on:
@@ -14,6 +18,13 @@ on:
           - android
           - ios
         default: all
+      submit:
+        type: choice
+        description: Send what was built to its store
+        options:
+          - "yes"
+          - "no"
+        default: "yes"
 
 jobs:
   android:
@@ -30,4 +41,22 @@ jobs:
     type: build
     params:
       platform: ios
+      profile: production
+
+  submit_android:
+    name: Send the bundle to Google Play
+    needs: [android]
+    if: ${{ inputs.platform != 'ios' && inputs.submit == 'yes' }}
+    type: submit
+    params:
+      build_id: ${{ needs.android.outputs.build_id }}
+      profile: production
+
+  submit_ios:
+    name: Send the archive to App Store Connect
+    needs: [ios]
+    if: ${{ inputs.platform != 'android' && inputs.submit == 'yes' }}
+    type: submit
+    params:
+      build_id: ${{ needs.ios.outputs.build_id }}
       profile: production

@@ -12,7 +12,8 @@ module.exports = {
   name: "Innkeep",
   slug: process.env.EXPO_SLUG || "inkeepclub",
   owner: process.env.EXPO_OWNER || "j3studio",
-  version: process.env.EXACT_VERSION || "0.1.0",
+  // One place names the version: the build profiles in eas.json (`bun run release` writes it).
+  version: process.env.EXACT_VERSION || require("./eas.json").build.base.env.EXACT_VERSION,
   ios: { bundleIdentifier: ID, infoPlist: { ITSAppUsesNonExemptEncryption: false } },
   android: { package: ID },
   extra: { eas: { projectId: process.env.EAS_PROJECT_ID || "28502d83-c21e-4aec-bd36-5cdbadf24249" } },
