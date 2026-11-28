@@ -153,17 +153,23 @@ bun run release
 For a later version, `bun run release patch` (or `minor`, `major`) names it
 in `eas.json` and `store.config.json` first.
 
-When the iPhone archive is built, send it to App Store Connect:
+The same run then sends the iPhone archive to App Store Connect. Expo does
+that without asking anything, so it needs two things set once:
+
+- An App Store Connect API key in the project's credentials: `bunx eas
+credentials`, iOS, production, App Store Connect API key.
+- The app's number in App Store Connect (App Information, Apple ID) as
+  `ascAppId` under `submit.production.ios` in `eas.json`.
+
+Until both are there, build with `bun run release --no-submit` and send the
+archive yourself, answering its questions:
 
 ```bash
 bunx eas submit --platform ios --profile production --latest
 ```
 
-`eas submit` asks once for your Apple ID, team and the app; to skip the
-questions later, add `ascAppId` and `appleTeamId` under
-`submit.production.ios` in `eas.json`. Then, in App Store Connect: wait for
-processing, try the build in TestFlight on a real iPhone, select it for the
-version, and submit for review.
+Then, in App Store Connect: wait for processing, try the build in TestFlight
+on a real iPhone, select it for the version, and submit for review.
 
 ## Check before you press Submit
 
