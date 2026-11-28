@@ -22,7 +22,9 @@ export const app = new Hono<Env>()
   .basePath("/api/app")
   .route("/", auth)
   .use("*", async (c, next) => {
-    const verdict = await decide(c.req.method, getCookie(c, SESSION_COOKIE));
+    // A browser sends its session as a cookie; the phone app, which keeps none, as a bearer token.
+    const bearer = c.req.header("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+    const verdict = await decide(c.req.method, getCookie(c, SESSION_COOKIE) ?? bearer);
     if ("refuse" in verdict) throw new HTTPException(401, { message: "Sign in first." });
     // A visitor's role is enforced here, once, for every address: no handler has to remember it.
     if (verdict.role === "visitor" && !visitorMay(c.req.method, c.req.path.replace(/^\/api\/app/, ""))) {

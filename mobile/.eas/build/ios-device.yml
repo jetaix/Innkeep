@@ -1,0 +1,25 @@
+# The iPhone app for your own phones, to try before a release: the same
+# optimized build as the store's, signed with an ad hoc profile that lists
+# those phones (see .ci/sign-ios.sh). Exact has no development build a phone
+# starts without signing it again, so this one is not in development mode.
+build:
+  name: Innkeep for iPhone (registered phones)
+  steps:
+    - eas/checkout
+    - run:
+        name: Prepare Exact
+        command: sh .ci/prepare-native.sh ios
+    - eas/install_node_modules
+    - run:
+        name: Archive
+        command: |
+          set -eu
+          bun "$EXACT/scripts/exact.mjs" setup --check --platform ios --device
+          . .ci/sign-ios.sh
+          bun exact.mjs ios --device --archive out.ipa --json > artifact.json
+          # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.
+          cp out.ipa ../innkeep-device.ipa
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: innkeep-device.ipa

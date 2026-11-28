@@ -1,0 +1,50 @@
+#!/bin/sh
+# Puts Exact on a build worker: the commit eas.json names (EXACT_REF), its
+# packages, the pinned Rust with one platform's target, and the Hermes bundle
+# that bakes app.ts. From Exact's guide, docs/reference.md "Native CI
+# preparation". Run as `sh .ci/prepare-native.sh ios|ios-simulator|android|web`.
+# For Android, APK_ABIS names the processors to build for (arm64-v8a alone
+# when unset): a phone is arm64-v8a, an emulator on an Intel computer x86_64.
+set -eu
+export EXACT="$PWD/../exact"
+git clone https://github.com/expo/exact.git "$EXACT"
+git -C "$EXACT" checkout --detach "$EXACT_REF"
+bun install --frozen-lockfile --cwd "$EXACT"
+# The app's packages are named through .exact/checkout: the launcher makes that link to this clone.
+bun exact.mjs --help >/dev/null
+if ! command -v rustup >/dev/null; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/exact-rustup.sh
+  sh /tmp/exact-rustup.sh -y --profile minimal --default-toolchain none --no-modify-path
+fi
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+pin=$(bun -e 'console.log(Bun.TOML.parse(await Bun.file(process.env.EXACT + "/rust-toolchain.toml").text()).toolchain.channel)')
+case "$1" in
+  ios) triples=aarch64-apple-ios ;;
+  ios-simulator) triples=aarch64-apple-ios-sim ;;
+  android)
+    triples=
+    for abi in $(printf '%s' "${APK_ABIS:-arm64-v8a}" | tr , ' '); do
+      case "$abi" in
+        arm64-v8a) triples="$triples aarch64-linux-android" ;;
+        x86_64) triples="$triples x86_64-linux-android" ;;
+        *) exit 2 ;;
+      esac
+    done
+    ;;
+  # The checks run the app in a browser: Exact's own setup installs what that takes.
+  web)
+    rustup toolchain install "$pin" --profile minimal
+    bun "$EXACT/scripts/exact.mjs" setup
+    set-env EXACT "$EXACT"
+    set-env PATH "$PATH"
+    exit 0
+    ;;
+  *) exit 2 ;;
+esac
+for triple in $triples; do
+  rustup toolchain install "$pin" --profile minimal --target "$triple"
+  cargo +"$pin" run --locked --manifest-path "$EXACT/vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml" -- --target "$triple"
+done
+cargo +"$pin" fetch --locked --manifest-path "$EXACT/Cargo.toml"
+set-env EXACT "$EXACT"
+set-env PATH "$PATH"
