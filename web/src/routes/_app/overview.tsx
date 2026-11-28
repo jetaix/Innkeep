@@ -108,6 +108,8 @@ const styles = stylex.create({
     textUnderlineOffset: 3,
   },
   none: { margin: 0, padding: "1.5rem 1rem", color: color.muted },
+  // The foot of the card: it takes the card's lower corners, and the list in it follows.
+  foot: { borderBottomLeftRadius: "inherit", borderBottomRightRadius: "inherit" },
   // The first run: a door to walk through, the two calendars as glass behind it.
   welcome: {
     position: "relative",
@@ -254,7 +256,14 @@ function Overview() {
             </Link>
           </div>
           {guests.length > 0 ? (
-            <StayList stays={guests.slice(0, 6)} properties={properties} conflicts={conflicts} today={now} />
+            <div {...stylex.props(styles.foot)}>
+              <StayList
+                stays={guests.slice(0, 6)}
+                properties={properties}
+                conflicts={conflicts}
+                today={now}
+              />
+            </div>
           ) : (
             <p {...stylex.props(styles.none)}>{t.reservations.empty}</p>
           )}

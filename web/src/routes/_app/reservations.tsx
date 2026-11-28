@@ -139,7 +139,14 @@ const styles = stylex.create({
   meter: { height: "0.5rem", overflow: "hidden", borderRadius: radius.full, backgroundColor: color.sunken },
   fill: { height: "100%", borderRadius: radius.full, backgroundColor: color.ink },
   width: (ratio: number) => ({ width: `${ratio * 100}%` }),
-  under: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+  // The foot of the card: it takes the card's lower corners, and the list in it follows.
+  under: {
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.line,
+    borderBottomLeftRadius: "inherit",
+    borderBottomRightRadius: "inherit",
+  },
   none: { margin: 0, padding: "0.75rem 1rem", color: color.muted },
   // The totals
   head: {

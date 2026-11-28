@@ -13,11 +13,16 @@ import { figureStyle, washStyle } from "../../ui/slab";
 const WIDE = "@media (min-width: 40rem)";
 
 const styles = stylex.create({
-  list: { margin: 0, padding: 0, listStyle: "none" },
+  // The corners are those of whatever holds the list, so a row's wash stops where the card does.
+  list: { margin: 0, padding: 0, borderRadius: "inherit", listStyle: "none" },
   item: {
     borderTopWidth: { default: 1, ":first-child": 0 },
     borderTopStyle: "solid",
     borderTopColor: color.line,
+    borderTopLeftRadius: { default: 0, ":first-child": "inherit" },
+    borderTopRightRadius: { default: 0, ":first-child": "inherit" },
+    borderBottomLeftRadius: { default: 0, ":last-child": "inherit" },
+    borderBottomRightRadius: { default: 0, ":last-child": "inherit" },
   },
   // A ledger line: the arrival's date on a sheet of its source's colour, then who, when and how much.
   row: {
@@ -30,6 +35,7 @@ const styles = stylex.create({
     columnGap: { default: "0.75rem", [WIDE]: "1rem" },
     rowGap: "0.25rem",
     padding: "0.625rem 1rem",
+    borderRadius: "inherit",
     backgroundColor: { default: "transparent", ":hover": color.subtle },
     color: color.ink,
     textDecoration: "none",
