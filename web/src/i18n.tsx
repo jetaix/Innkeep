@@ -41,6 +41,7 @@ const AREAS = {
   ai: () => import("@/i18n/messages/ai").then((file) => file.ai),
   design: () => import("@/i18n/messages/design").then((file) => file.design),
   privacy: () => import("@/i18n/messages/privacy").then((file) => file.privacy),
+  mobile: () => import("@/i18n/messages/mobile").then((file) => file.mobile),
 } satisfies { [A in keyof Messages]?: () => Promise<Record<Locale, Messages[A]>> };
 
 /** An area that is downloaded when first needed. */

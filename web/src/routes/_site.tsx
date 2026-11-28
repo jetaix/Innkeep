@@ -15,12 +15,13 @@ import { color, text } from "../tokens.stylex";
  */
 export const Route = createFileRoute("/_site")({
   // Waited for, so a page's head tags and its static HTML have their words.
-  loader: () => loadMessages("marketing", "alternatives", "guides", "ai", "design"),
+  loader: () => loadMessages("marketing", "alternatives", "guides", "ai", "design", "mobile"),
   component: SiteFrame,
 });
 
 const SMALL = "@media (min-width: 40rem)";
 const WIDE = "@media (min-width: 48rem)";
+const WIDEST = "@media (min-width: 64rem)";
 
 const styles = stylex.create({
   frame: { minHeight: "100dvh", overflowX: "clip" },
@@ -58,6 +59,8 @@ const styles = stylex.create({
   },
   // The page's own sections fit on a wide screen only; a phone keeps GitHub and the one action.
   wideOnly: { display: { default: "none", [WIDE]: "block" } },
+  // One link more than a tablet's bar holds: the footer has it at every width.
+  widestOnly: { display: { default: "none", [WIDEST]: "block" } },
   action: { marginInlineStart: "0.5rem" },
   short: { display: { default: "inline", [SMALL]: "none" } },
   long: { display: { default: "none", [SMALL]: "inline" } },
@@ -94,7 +97,7 @@ function SiteFrame() {
 }
 
 function SiteHeader() {
-  const { m } = useI18n("marketing", "alternatives", "guides", "ai");
+  const { m } = useI18n("marketing", "alternatives", "guides", "ai", "mobile");
   const t = m.marketing;
   return (
     <header {...stylex.props(styles.header)}>
@@ -108,6 +111,9 @@ function SiteHeader() {
           </Link>
           <Link to="/" hash="limits" {...stylex.props(styles.link, styles.wideOnly)}>
             {t.nav.limits}
+          </Link>
+          <Link to="/app" {...stylex.props(styles.link, styles.widestOnly)}>
+            {m.mobile.nav}
           </Link>
           <Link to="/alternatives" {...stylex.props(styles.link, styles.wideOnly)}>
             {m.alternatives.nav.alternatives}
@@ -143,7 +149,7 @@ function SiteHeader() {
 }
 
 function SiteFooter() {
-  const { m } = useI18n("marketing", "ai", "design", "guides");
+  const { m } = useI18n("marketing", "ai", "design", "guides", "mobile");
   const t = m.marketing;
   return (
     <footer {...stylex.props(styles.footer)}>
@@ -153,6 +159,9 @@ function SiteFooter() {
         <a href={site.repo} {...stylex.props(styles.footLink)}>
           GitHub
         </a>
+        <Link to="/app" {...stylex.props(styles.footLink)}>
+          {m.mobile.nav}
+        </Link>
         <Link to="/alternatives" {...stylex.props(styles.footLink)}>
           {t.footer.alternatives}
         </Link>

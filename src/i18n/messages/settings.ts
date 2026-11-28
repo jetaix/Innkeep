@@ -1,13 +1,19 @@
 /** The Settings page: appearance, the integrations switched on by environment variables, and keyboard shortcuts. */
 const en = {
   title: "Settings",
-  description: "Innkeep is configured with environment variables on the server. This page shows what is on.",
+  description:
+    "Your preferences, your account, the apps that go with Innkeep, and what the server is connected to.",
   tabs: {
     label: "Settings sections",
     general: "General",
+    account: "Account",
+    apps: "Apps",
     connections: "Connections",
-    assistant: "AI assistant (MCP)",
     data: "Data",
+  },
+  /** The Apps part: what goes with Innkeep, on a phone, in a browser, in an assistant. */
+  apps: {
+    assistant: "AI assistant (MCP)",
   },
   appearance: {
     title: "Appearance",
@@ -144,13 +150,17 @@ const en = {
 const fr: typeof en = {
   title: "Réglages",
   description:
-    "Innkeep se configure avec des variables d’environnement sur le serveur. Cette page montre ce qui est activé.",
+    "Vos préférences, votre compte, les applications qui accompagnent Innkeep, et ce à quoi le serveur est connecté.",
   tabs: {
     label: "Sections des réglages",
     general: "Général",
+    account: "Compte",
+    apps: "Applications",
     connections: "Connexions",
-    assistant: "Assistant IA (MCP)",
     data: "Données",
+  },
+  apps: {
+    assistant: "Assistant IA (MCP)",
   },
   appearance: {
     title: "Apparence",

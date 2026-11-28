@@ -18,6 +18,7 @@ export const PAGES: { path: string; lastModified?: string; priority: number }[] 
   { path: "/alternatives", lastModified: CHECKED_ON, priority: 0.8 },
   { path: "/design", priority: 0.5 },
   { path: "/ai", priority: 0.8 },
+  { path: "/app", priority: 0.8 },
   { path: "/guides", lastModified: GUIDES_UPDATED_ON, priority: 0.8 },
   ...GUIDE_SLUGS.map((slug) => ({ path: `/guides/${slug}`, lastModified: GUIDES_UPDATED_ON, priority: 0.8 })),
   ...ALTERNATIVES.map((alternative) => ({

@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Smartphone } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NAV, type NavId } from "@/config/navigation";
 import { useI18n } from "../i18n";
@@ -48,6 +49,19 @@ const styles = stylex.create({
     boxShadow: shadow.card,
   },
   label: { flexGrow: 1 },
+  // What is new stands a little apart from the pages, at the end of the menu.
+  apart: { marginTop: { default: 0, [WIDE]: "0.5rem" } },
+  fresh: {
+    paddingInline: "0.375rem",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.lineStrong,
+    borderRadius: radius.full,
+    color: color.ink,
+    fontSize: text.xs,
+    fontWeight: 600,
+    lineHeight: "1rem",
+  },
   count: {
     paddingInline: "0.375rem",
     borderRadius: radius.full,
@@ -104,6 +118,11 @@ export function SidebarNav({
           </Link>
         );
       })}
+      <Link to="/app" {...stylex.props(styles.item, styles.apart)}>
+        <Smartphone aria-hidden size={16} strokeWidth={1.75} />
+        <span {...stylex.props(styles.label)}>{m.common.nav.mobileApp}</span>
+        <span {...stylex.props(styles.fresh)}>{m.common.nav.fresh}</span>
+      </Link>
     </nav>
   );
 }
