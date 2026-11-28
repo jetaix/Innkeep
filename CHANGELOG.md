@@ -98,6 +98,8 @@ minor version may change how things work.
 
 ### Fixed
 
+- Pointing at the first or last reservation of a list no longer paints a
+  square corner over the rounded card, on Reservations and on the Overview.
 - A link to any page of Innkeep, the sign-in page and the dashboard included,
   now previews with its name and picture when shared in a message. The public
   pages keep their preview tags in the page head once the app has loaded.
