@@ -143,11 +143,15 @@ Upload them in App Store Connect under each language.
 ## The build
 
 Add the three signing secrets to the project's production environment on
-expo.dev ([README](../README.md#builds-on-expo)), then:
+expo.dev ([README](../README.md#builds-on-expo)), then build the version
+`eas.json` names:
 
 ```bash
-bunx eas workflow:run release.yml
+bun run release
 ```
+
+For a later version, `bun run release patch` (or `minor`, `major`) names it
+in `eas.json` and `store.config.json` first.
 
 When the iPhone archive is built, send it to App Store Connect:
 

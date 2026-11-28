@@ -93,11 +93,19 @@ page. It is the optimized app, not a development one: Exact only starts a
 development build on a phone once something else has signed it.
 
 [.eas/workflows/release.yml](.eas/workflows/release.yml) builds the signed
-apps for the stores, when asked:
+apps for the stores, when asked. One script names the new version and starts
+it:
 
 ```bash
-bunx eas workflow:run release.yml
+bun run release patch
 ```
+
+`patch` takes 0.1.0 to 0.1.1; `minor`, `major` or a version such as `1.0.0`
+work the same. With no word the version stays and only the build number goes
+up, which Expo counts. Add `ios` or `android` for one platform, `--no-build`
+to name the version and stop there. The version is written in `eas.json`
+(`EXACT_VERSION`) and in `store.config.json`: write what is new in that
+file's `releaseNotes`, and commit.
 
 It reads these from the project's production environment on expo.dev (the
 iPhone build above reads the first three from the development environment):

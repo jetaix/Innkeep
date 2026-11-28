@@ -1,4 +1,4 @@
-# A release, started by hand: `bunx eas workflow:run release.yml`. Builds the
+# A release, started by hand: `bun run release` (tools/release.mjs). Builds the
 # signed apps for the stores. It needs the signing secrets in the project's
 # production environment on expo.dev; mobile/README.md lists them.
 name: Release
