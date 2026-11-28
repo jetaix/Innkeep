@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet } from "@tanstack/react-router";
+import { createPortal } from "react-dom";
 import { useTheme } from "../theme";
 import { dark, darkShadow, light, lightShadow } from "../themes";
 import { color, font, text } from "../tokens.stylex";
@@ -36,10 +37,11 @@ function Page() {
       )}
     >
       {/*
-       * The title and the other head tags of the page on screen, kept current as it changes.
+       * The title and the other head tags of the page on screen, kept current as it changes,
+       * and written in the head itself: a link preview that runs the page reads them there.
        * In the browser only: the static pages get the same tags written into their head.
        */}
-      {typeof document !== "undefined" && <HeadContent />}
+      {typeof document !== "undefined" && createPortal(<HeadContent />, document.head)}
       <Outlet />
     </div>
   );

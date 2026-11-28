@@ -12,7 +12,7 @@ import { siteEnv } from "../site-env";
  */
 const web = path.join(import.meta.dirname, "..");
 const dist = path.join(web, "dist");
-const { PAGES, render, site, brand } = (await import(
+const { PAGES, render, shellTags, site, brand } = (await import(
   path.join(web, "dist-ssr", "prerender.js")
 )) as typeof import("../src/prerender");
 
@@ -20,7 +20,8 @@ const shell = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 if (!shell.includes('<div id="app"></div>') || !shell.includes("</head>")) {
   throw new Error("index.html no longer has the empty #app and the head this script fills");
 }
-fs.writeFileSync(path.join(dist, "_shell.html"), shell);
+// A link to the sign-in page or the dashboard is previewed too: the shell says what Innkeep is.
+fs.writeFileSync(path.join(dist, "_shell.html"), shell.replace("</head>", `    ${shellTags()}\n  </head>`));
 
 for (const page of PAGES) {
   const { head, body } = await render(page.path);

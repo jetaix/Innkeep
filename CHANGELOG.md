@@ -95,6 +95,9 @@ minor version may change how things work.
 
 ### Fixed
 
+- A link to any page of Innkeep, the sign-in page and the dashboard included,
+  now previews with its name and picture when shared in a message. The public
+  pages keep their preview tags in the page head once the app has loaded.
 - The address in `OWNER_EMAIL` gets the data already there in every case: it
   joins the members invited under the shared password, and an account that
   signed up before the variable was set moves there the next time it signs in.

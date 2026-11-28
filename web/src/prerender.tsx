@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { ALTERNATIVES, CHECKED_ON } from "@/features/marketing/alternatives";
 import { GUIDE_SLUGS, GUIDES_UPDATED_ON } from "@/features/marketing/guides";
 import { makeRouter, queryClient } from "./router";
-import { brand, site } from "./site";
+import { brand, shellHead, site } from "./site";
 
 /**
  * The public pages, rendered to HTML at build (see `scripts/prerender.ts`),
@@ -33,6 +33,12 @@ const escapeHtml = (value: string) =>
 
 type Tag = Record<string, string | undefined>;
 
+const attributes = (tag: Tag) =>
+  Object.entries(tag)
+    .filter(([name, value]) => name !== "children" && value !== undefined)
+    .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
+    .join("");
+
 /** The head tags the routes on screen ask for; a deeper route's tag replaces its parent's. */
 function headOf(router: ReturnType<typeof makeRouter>): string {
   let title = "";
@@ -48,11 +54,6 @@ function headOf(router: ReturnType<typeof makeRouter>): string {
     links.push(...((match.links ?? []) as Tag[]));
     scripts.push(...((match.headScripts ?? []) as Tag[]));
   }
-  const attributes = (tag: Tag) =>
-    Object.entries(tag)
-      .filter(([name, value]) => name !== "children" && value !== undefined)
-      .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
-      .join("");
   return [
     `<title data-static>${escapeHtml(title)}</title>`,
     ...[...meta.values()].map((tag) => `<meta data-static${attributes(tag)}>`),
@@ -63,6 +64,19 @@ function headOf(router: ReturnType<typeof makeRouter>): string {
         `<script data-static${attributes(tag)}>${(tag.children ?? "").replace(/</g, "\\u003c")}</script>`,
     ),
   ].join("\n    ");
+}
+
+/**
+ * The head of the empty shell. Unlike a static page's tags these stay once
+ * the app runs, as the pages behind the shell only write a title of their
+ * own: that one alone makes way for theirs.
+ */
+export function shellTags(): string {
+  return (shellHead().meta as Tag[])
+    .map((tag) =>
+      tag.title ? `<title data-static>${escapeHtml(tag.title)}</title>` : `<meta${attributes(tag)}>`,
+    )
+    .join("\n    ");
 }
 
 /** One page as HTML: what goes in the head, and what goes in the app's root. */
