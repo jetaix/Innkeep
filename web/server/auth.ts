@@ -21,9 +21,19 @@ import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } fro
 import type { Env } from "./env";
 import { SESSION_COOKIE } from "./scope";
 
+type Signed = { id: number; passwordHash: string };
+
+/**
+ * The session of the phone app, which keeps no cookies: the same value a
+ * browser's cookie holds, answered in the body for the app to keep in the
+ * phone's keychain and send back as `Authorization: Bearer`. The web app
+ * never asks for it: its session stays in a cookie no script reads.
+ */
+export const tokenFor = async (member: Signed) => memberSessionValue(await serverSecret(), member);
+
 /** Opens a session in the browser that asked. */
-export async function openSession(c: Context, member: { id: number; passwordHash: string }) {
-  setCookie(c, SESSION_COOKIE, memberSessionValue(await serverSecret(), member), {
+export async function openSession(c: Context, member: Signed) {
+  setCookie(c, SESSION_COOKIE, await tokenFor(member), {
     path: "/",
     httpOnly: true,
     sameSite: "Lax",
@@ -87,6 +97,36 @@ const json = validator(
 const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });
 
 /**
+ * Checks the email and password that were sent and answers with the member
+ * they open. A wrong pair is counted and answered slowly; too many and all
+ * are refused.
+ */
+async function admit(sent: unknown) {
+  const given = signingIn.safeParse(sent);
+  const now = Date.now();
+  const earlier = await attempts(now);
+  if (!given.success) return failed(earlier, now);
+  const found = await findMemberByEmail(given.data.email);
+  if (!found || !passwordFits(given.data.password, found.passwordHash)) return failed(earlier, now);
+  return bringOwnerHome(found);
+}
+
+/** Creates the account that was sent, within the hourly limit. */
+async function enrol(sent: Record<string, unknown>) {
+  const now = Date.now();
+  const recent = (await times(SIGN_UPS)).filter((at) => at > now - HOUR);
+  if (recent.length >= MAX_SIGN_UPS) {
+    throw new HTTPException(429, { message: "Too many new accounts just now. Try again in an hour." });
+  }
+  const made = await signUp(sent).catch((error: unknown) => {
+    if (error instanceof NoAccessError) throw new HTTPException(403, { message: error.message });
+    throw error;
+  });
+  await keep(SIGN_UPS, [...recent, now]);
+  return made.user;
+}
+
+/**
  * Creating an account, signing in, following a link and signing out: the only
  * requests answered before the data a request may see is decided.
  */
@@ -95,29 +135,22 @@ export const auth = new Hono<Env>()
   .get("/account", async (c) => c.json(await signUpState()))
   // Signing up: a new space, its admin, and a session at once.
   .post("/account", json, async (c) => {
-    const now = Date.now();
-    const recent = (await times(SIGN_UPS)).filter((at) => at > now - HOUR);
-    if (recent.length >= MAX_SIGN_UPS) {
-      throw new HTTPException(429, { message: "Too many new accounts just now. Try again in an hour." });
-    }
-    const made = await signUp(c.req.valid("json")).catch((error: unknown) => {
-      if (error instanceof NoAccessError) throw new HTTPException(403, { message: error.message });
-      throw error;
-    });
-    await keep(SIGN_UPS, [...recent, now]);
-    await openSession(c, made.user);
+    await openSession(c, await enrol(c.req.valid("json")));
     return c.json({ ok: true as const });
   })
+  // The same from the phone app: the session comes back as a token (see `tokenFor`).
+  .post("/account/native", json, async (c) => {
+    const member = await enrol(c.req.valid("json"));
+    return c.json({ ok: true as const, role: member.role, token: await tokenFor(member) });
+  })
   .post("/session", async (c) => {
-    const given = signingIn.safeParse(await c.req.json().catch(() => null));
-    const now = Date.now();
-    const earlier = await attempts(now);
-    if (!given.success) return failed(earlier, now);
-    const found = await findMemberByEmail(given.data.email);
-    if (!found || !passwordFits(given.data.password, found.passwordHash)) return failed(earlier, now);
-    const member = await bringOwnerHome(found);
+    const member = await admit(await c.req.json().catch(() => null));
     await openSession(c, member);
     return c.json({ ok: true as const, role: member.role });
+  })
+  .post("/session/native", async (c) => {
+    const member = await admit(await c.req.json().catch(() => null));
+    return c.json({ ok: true as const, role: member.role, token: await tokenFor(member) });
   })
   // What a link offers, for the page that opens from it: a place in a space, or a new password.
   .get("/invitations/:token", async (c) => {

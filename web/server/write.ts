@@ -12,7 +12,7 @@ import * as stay from "../../src/features/reservations/mutations";
 import * as revenue from "../../src/features/revenue/mutations";
 import * as setup from "../../src/features/setup/mutations";
 import { LOCALES } from "../../src/i18n/config";
-import { openSession } from "./auth";
+import { openSession, tokenFor } from "./auth";
 import { adminOnly, badRequest, type Env, hostOnly } from "./env";
 
 const done = { ok: true as const };
@@ -120,6 +120,14 @@ export const write = new Hono<Env>()
     if (!member) throw hostOnly();
     await openSession(c, await members.changePassword(member.id, c.req.valid("json")));
     return c.json(done);
+  })
+
+  // The same from the phone app, whose new session is answered as a token (see `tokenFor`).
+  .put("/account/password/native", json, async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    const changed = await members.changePassword(member.id, c.req.valid("json"));
+    return c.json({ ok: true as const, token: await tokenFor(changed) });
   })
 
   // Suggestions and advice

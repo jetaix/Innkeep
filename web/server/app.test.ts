@@ -88,4 +88,39 @@ describe("who sees which data", () => {
     expect(right.headers.get("set-cookie")).toContain(session);
     expect(right.headers.get("set-cookie")).toContain("HttpOnly");
   });
+
+  it("signs the phone app in with a token it sends back as a bearer", async () => {
+    process.env.PUBLIC_DEMO = "";
+    const wrong = await send("/session/native", { email: "host@example.com", password: "a guess" });
+    expect(wrong.status).toBe(401);
+
+    const right = await send("/session/native", {
+      email: "host@example.com",
+      password: "a long enough password",
+    });
+    // No cookie: a phone keeps none, and a browser must never be handed its session in a body it can read.
+    expect(right.headers.get("set-cookie")).toBeNull();
+    const { token, role } = await right.json();
+    expect(`innkeep-session=${token}`).toBe(session);
+    expect(role).toBe("admin");
+
+    const asked = (authorization: string) => app.request("/api/app/overview", { headers: { authorization } });
+    expect((await asked(`Bearer ${token}`)).status).toBe(200);
+    expect((await asked("Bearer not-a-session")).status).toBe(401);
+    expect((await asked(`Basic ${token}`)).status).toBe(401);
+    process.env.PUBLIC_DEMO = "1";
+  });
+
+  it("creates an account from the phone app under the same rules, and answers its token", async () => {
+    const sent = { name: "N", email: "phone@example.com", password: "a long enough password" };
+    expect((await send("/account/native", sent)).status).toBe(403);
+    process.env.SIGN_UP = "open";
+    const made = await send("/account/native", sent);
+    process.env.SIGN_UP = "";
+    expect(made.status).toBe(200);
+    expect(made.headers.get("set-cookie")).toBeNull();
+    const { token } = await made.json();
+    const mine = await app.request("/api/app/session", { headers: { authorization: `Bearer ${token}` } });
+    expect(await mine.json()).toMatchObject({ signedIn: true, member: { email: "phone@example.com" } });
+  });
 });

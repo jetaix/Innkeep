@@ -59,6 +59,7 @@ const VISITOR_CLEANING = /^\/cleanings\/\d+\/\d{4}-\d{2}-\d{2}$/;
 export const visitorMay = (method: string, path: string) =>
   method === "GET" || method === "HEAD"
     ? VISITOR_READS.test(path)
-    : method === "PUT" && (VISITOR_CLEANING.test(path) || path === "/account/password");
+    : method === "PUT" &&
+      (VISITOR_CLEANING.test(path) || path === "/account/password" || path === "/account/password/native");
 
 export { SESSION_COOKIE };

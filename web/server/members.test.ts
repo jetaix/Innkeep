@@ -185,6 +185,20 @@ describe("members and their roles", () => {
     ).toBe(400);
   });
 
+  it("changes a password from the phone app, whose new session is a token and not a cookie", async () => {
+    const { cookie } = await join("visitor", "onthephone@example.com");
+    const changed = await call("PUT", "/account/password/native", cookie, {
+      current: "a long enough password",
+      password: "another long password",
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("set-cookie")).toBeNull();
+    const { token } = (await changed.json()) as { token: string };
+    const asked = (authorization: string) => app.request("/api/app/cleaning", { headers: { authorization } });
+    expect((await asked(`Bearer ${cookie.split("=")[1]}`)).status).toBe(401);
+    expect((await asked(`Bearer ${token}`)).status).toBe(200);
+  });
+
   it("keeps a space's last admin", async () => {
     const { members } = (await (await call("GET", "/members", owner)).json()) as {
       members: { id: number; email: string; role: string }[];
