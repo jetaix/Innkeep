@@ -23,6 +23,7 @@ import { demo } from "./demo";
 import { design } from "./design";
 import { setup } from "./setup";
 import { notifications } from "./notifications";
+import { privacy } from "./privacy";
 
 /**
  * One file per area of the app, each holding English and French side by side
@@ -53,6 +54,7 @@ const AREAS = {
   design,
   setup,
   notifications,
+  privacy,
 };
 
 type Area = keyof typeof AREAS;

@@ -223,6 +223,7 @@ const en = {
     label: "Footer",
     disclaimer: "Not affiliated with Airbnb, Booking.com or Hospitable.",
     alternatives: "Alternatives",
+    privacy: "Privacy",
     license: "License",
   },
   preview: {
@@ -460,6 +461,7 @@ const fr: typeof en = {
     label: "Pied de page",
     disclaimer: "Sans lien avec Airbnb, Booking.com ou Hospitable.",
     alternatives: "Alternatives",
+    privacy: "Confidentialité",
     license: "Licence",
   },
   preview: {

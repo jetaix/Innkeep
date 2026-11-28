@@ -165,6 +165,9 @@ function SiteFooter() {
         <Link to="/guides" {...stylex.props(styles.footLink)}>
           {m.guides.nav}
         </Link>
+        <Link to="/privacy" {...stylex.props(styles.footLink)}>
+          {t.footer.privacy}
+        </Link>
         <a href={`${site.repo}/blob/main/LICENSE`} {...stylex.props(styles.footLink)}>
           {t.footer.license}
         </a>
