@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LandingFeatures } from "../../features/marketing/landing-features";
+import { LandingMobile } from "../../features/marketing/landing-mobile";
 import { LandingHero } from "../../features/marketing/landing-hero";
 import {
   LandingClose,
@@ -43,6 +44,7 @@ function LandingPage() {
     <main>
       <LandingHero />
       <LandingFeatures />
+      <LandingMobile />
       <LandingTrust />
       <LandingLimits />
       <LandingWays />

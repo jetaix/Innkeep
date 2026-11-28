@@ -9,6 +9,8 @@ export const site = {
     "Innkeep keeps your Airbnb and Booking.com calendars in sync, shows what you will earn after costs and tells you what to fix. Free, open source and self-hosted.",
   repo: "https://github.com/jetaix/Innkeep",
   license: "MIT",
+  /** Innkeep for iPhone, on the App Store. */
+  appStore: "https://apps.apple.com/app/id0000000000",
 } as const;
 
 /** The public address of this deployment, without a trailing slash. */

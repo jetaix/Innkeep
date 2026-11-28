@@ -266,7 +266,7 @@ export function ClaudeSection() {
         <SectionTitle>{t.other.title}</SectionTitle>
         <p {...stylex.props(styles.other)}>
           {t.other.body}{" "}
-          <Link to="/settings" search={{ tab: "assistant" }} {...stylex.props(styles.link)}>
+          <Link to="/settings" search={{ tab: "apps" }} {...stylex.props(styles.link)}>
             {t.other.link}
           </Link>
           .

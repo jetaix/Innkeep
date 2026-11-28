@@ -1,0 +1,188 @@
+/**
+ * Innkeep for iPhone, wherever the website and the dashboard speak of it: the
+ * landing page's section, the page at `/app`, and the Apps part of Settings.
+ * Say only what the app does today, in the words of its App Store listing.
+ */
+const en = {
+  /** The name of the page in a menu. */
+  nav: "iPhone app",
+  /** The tag beside something that was not there before. */
+  fresh: "New",
+  store: "Download on the App Store",
+  storeNote: "Free. For iPhone, in English and French.",
+  /** The three screens shown, in the order of the app's own tabs. */
+  screens: {
+    today: {
+      alt: "The Today screen of Innkeep on an iPhone: 53% of the next 30 nights booked, one arrival today, and the next arrivals.",
+      title: "Today",
+      body: "Who arrives today and who comes next, how many of the next 30 nights are booked, and what the month pays after costs.",
+    },
+    stays: {
+      alt: "The Stays screen of Innkeep on an iPhone: guests staying now and coming up, with their dates.",
+      title: "Stays",
+      body: "Guests staying now and coming up, across all your places: dates, nights, payout and confirmation code. Two bookings that overlap stand out.",
+    },
+    cleaning: {
+      alt: "The Cleaning screen of Innkeep on an iPhone: one cleaning per departure, each with a button to mark it done.",
+      title: "Cleanings",
+      body: "One cleaning per departure, with the time the place is free. Same-day turnovers and late cleanings stand out. Mark one done from the doorstep.",
+    },
+  },
+  landing: {
+    title: "Now on your iPhone.",
+    body: "The dashboard is for the desk. The app is for the doorstep: today's arrivals, the next cleaning and what the month pays, one tap away.",
+    points: [
+      "Today's arrivals and the month's net at a glance",
+      "Every stay, with its dates, payout and code",
+      "Cleanings to tick off as they are done",
+    ],
+    more: "See the iPhone app",
+  },
+  page: {
+    /** The page title and the meta description. */
+    title: "Innkeep for iPhone",
+    description:
+      "Innkeep for iPhone: who arrives today, which cleaning comes next and what the month pays, from your own Innkeep. Free, with no tracking, on the App Store.",
+    heading: "Your rentals, in your pocket.",
+    lead: "Innkeep for iPhone shows who arrives today, which cleaning comes next and what the month pays. It reads the Innkeep you already use, and nothing else.",
+    screens: "Three screens, for what a host checks on the go",
+    connect: {
+      title: "Connected in a minute.",
+      intro: "The app has no account of its own. It opens your Innkeep, wherever it runs.",
+      steps: [
+        { term: "Download it", body: "Innkeep is free on the App Store. It works on any recent iPhone." },
+        {
+          term: "Type your Innkeep's address",
+          body: "The same address you open in your browser. It is written in Settings, under Apps, ready to copy.",
+        },
+        {
+          term: "Sign in",
+          body: "With your password, if your Innkeep asks for one. The app keeps a session, never the password.",
+        },
+      ],
+    },
+    privacy: {
+      title: "Private by design.",
+      items: [
+        {
+          term: "One server only",
+          body: "The app talks to your Innkeep, at the address you type, and to no one else.",
+        },
+        { term: "Nothing collected", body: "No tracking, no analytics, no advertising, no account with us." },
+        {
+          term: "No password on the phone",
+          body: "Your password is sent once to your Innkeep and never kept. Disconnecting removes everything.",
+        },
+      ],
+      link: "Read the app's privacy policy",
+    },
+    needs: {
+      title: "No Innkeep yet?",
+      body: "The app needs an Innkeep to connect to. Ask for early access to the hosted version, or run the free, open-source one yourself.",
+      access: "Request early access",
+      self: "Get Innkeep on GitHub",
+      dashboard: "Open the dashboard",
+    },
+  },
+  settings: {
+    title: "iPhone app",
+    note: "Arrivals, stays and cleanings on your phone. Free on the App Store.",
+    address: "The address to type in the app",
+    addressHelp: "Then sign in with your password, if the app asks for one.",
+    more: "What the app shows",
+  },
+};
+
+const fr: typeof en = {
+  nav: "App iPhone",
+  fresh: "Nouveau",
+  store: "Télécharger dans l’App Store",
+  storeNote: "Gratuite. Pour iPhone, en français et en anglais.",
+  screens: {
+    today: {
+      alt: "L’écran Aujourd’hui d’Innkeep sur un iPhone : la part des 30 prochaines nuits réservée, les arrivées du jour et les prochaines arrivées.",
+      title: "Aujourd’hui",
+      body: "Qui arrive aujourd’hui et qui arrive ensuite, la part des 30 prochaines nuits déjà réservée, et ce que rapporte le mois après frais.",
+    },
+    stays: {
+      alt: "L’écran Séjours d’Innkeep sur un iPhone : les voyageurs présents et ceux à venir, avec leurs dates.",
+      title: "Séjours",
+      body: "Les voyageurs présents et ceux à venir, pour tous vos logements : dates, nuits, versement et code de confirmation. Deux réservations qui se chevauchent ressortent.",
+    },
+    cleaning: {
+      alt: "L’écran Ménage d’Innkeep sur un iPhone : un ménage à chaque départ, avec un bouton pour le marquer comme fait.",
+      title: "Ménages",
+      body: "Un ménage à chaque départ, avec l’heure à laquelle le logement est libre. Les enchaînements le même jour et les retards ressortent. Marquez un ménage comme fait depuis le pas de la porte.",
+    },
+  },
+  landing: {
+    title: "Maintenant sur votre iPhone.",
+    body: "Le tableau de bord est fait pour le bureau. L’app est faite pour le pas de la porte : les arrivées du jour, le prochain ménage et ce que rapporte le mois, à portée de main.",
+    points: [
+      "Les arrivées du jour et le net du mois d’un coup d’œil",
+      "Chaque séjour, avec ses dates, son versement et son code",
+      "Les ménages à cocher au fur et à mesure",
+    ],
+    more: "Découvrir l’app iPhone",
+  },
+  page: {
+    title: "Innkeep pour iPhone",
+    description:
+      "Innkeep pour iPhone : qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois, depuis votre propre Innkeep. Gratuite, sans suivi, dans l’App Store.",
+    heading: "Vos locations, dans votre poche.",
+    lead: "Innkeep pour iPhone montre qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois. L’app lit l’Innkeep que vous utilisez déjà, et rien d’autre.",
+    screens: "Trois écrans, pour ce qu’un hôte vérifie en déplacement",
+    connect: {
+      title: "Connectée en une minute.",
+      intro: "L’app n’a pas de compte à elle. Elle ouvre votre Innkeep, où qu’il tourne.",
+      steps: [
+        {
+          term: "Téléchargez-la",
+          body: "Innkeep est gratuite dans l’App Store. Elle fonctionne sur tout iPhone récent.",
+        },
+        {
+          term: "Saisissez l’adresse de votre Innkeep",
+          body: "La même adresse que dans votre navigateur. Elle est écrite dans les Réglages, sous Applications, prête à copier.",
+        },
+        {
+          term: "Connectez-vous",
+          body: "Avec votre mot de passe, si votre Innkeep en demande un. L’app garde une session, jamais le mot de passe.",
+        },
+      ],
+    },
+    privacy: {
+      title: "Privée par conception.",
+      items: [
+        {
+          term: "Un seul serveur",
+          body: "L’app parle à votre Innkeep, à l’adresse que vous saisissez, et à personne d’autre.",
+        },
+        {
+          term: "Rien n’est collecté",
+          body: "Aucun suivi, aucune mesure d’audience, aucune publicité, aucun compte chez nous.",
+        },
+        {
+          term: "Pas de mot de passe sur le téléphone",
+          body: "Votre mot de passe est envoyé une fois à votre Innkeep et n’est jamais gardé. Se déconnecter efface tout.",
+        },
+      ],
+      link: "Lire la politique de confidentialité de l’app",
+    },
+    needs: {
+      title: "Pas encore d’Innkeep ?",
+      body: "L’app a besoin d’un Innkeep auquel se connecter. Demandez un accès anticipé à la version hébergée, ou installez vous-même la version libre et gratuite.",
+      access: "Demander un accès anticipé",
+      self: "Obtenir Innkeep sur GitHub",
+      dashboard: "Ouvrir le tableau de bord",
+    },
+  },
+  settings: {
+    title: "App iPhone",
+    note: "Les arrivées, les séjours et les ménages sur votre téléphone. Gratuite dans l’App Store.",
+    address: "L’adresse à saisir dans l’app",
+    addressHelp: "Connectez-vous ensuite avec votre mot de passe, si l’app en demande un.",
+    more: "Ce que montre l’app",
+  },
+};
+
+export const mobile = { en, fr };

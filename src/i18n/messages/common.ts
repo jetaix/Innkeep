@@ -15,6 +15,9 @@ const en = {
     suggestions: "Suggestions",
     properties: "Properties",
     settings: "Settings",
+    /** The way to the iPhone app, under the pages of the menu. */
+    mobileApp: "iPhone app",
+    fresh: "New",
     shortcut: (label: string, key: string) => `${label} (G then ${key})`,
     needAttention: "need attention",
     skipToContent: "Skip to content",
@@ -87,6 +90,8 @@ const fr: typeof en = {
     suggestions: "Suggestions",
     properties: "Logements",
     settings: "Réglages",
+    mobileApp: "App iPhone",
+    fresh: "Nouveau",
     shortcut: (label, key) => `${label} (G puis ${key})`,
     needAttention: "à traiter",
     skipToContent: "Aller au contenu",
