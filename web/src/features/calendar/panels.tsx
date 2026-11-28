@@ -11,7 +11,7 @@ import { color, font, text } from "../../tokens.stylex";
 import { ConfirmButton, SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Field, Input, Select, Textarea } from "../../ui/form";
-import { Card, Kbd, Notice, SectionTitle, SourceBadge } from "../../ui/primitives";
+import { Badge, Card, Kbd, Notice, SectionTitle, SourceBadge } from "../../ui/primitives";
 import type { ListView } from "@/features/reservations/months";
 import type { Search } from "./period";
 
@@ -173,6 +173,7 @@ export function StayPanel({
       <div {...stylex.props(styles.where)}>
         <SourceBadge source={stay.source} />
         <span {...stylex.props(styles.strong)}>{property.name}</span>
+        {stay.status === "cancelled" && <Badge>{t.cancelled}</Badge>}
       </div>
       <p {...stylex.props(styles.line)}>
         {t.range(longDate(fmt, stay.checkIn), longDate(fmt, stay.checkOut))}

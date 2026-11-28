@@ -14,7 +14,7 @@ import { reservationsOverview, type StaysTotal } from "@/features/reservations/o
 import { addMonths, formatMonth, monthOf, monthStart, stayValue } from "@/features/revenue/compute";
 import { INTL_LOCALE } from "@/i18n/config";
 import { addDays, diffDays, today } from "@/lib/dates";
-import { chargesQuery, propertiesQuery, staysQuery } from "../../api/queries";
+import { cancelledStaysQuery, chargesQuery, propertiesQuery, staysQuery } from "../../api/queries";
 import { CountChart } from "../../features/reservations/count-chart";
 import { StayList } from "../../features/reservations/stay-list";
 import { loadMessages, useI18n } from "../../i18n";
@@ -30,6 +30,8 @@ const StayPanel = lazy(() =>
 
 /** A year back and everything ahead: the lists, the totals and the months are all cut from it. */
 const stays = () => staysQuery({ from: addDays(today(), -365) });
+/** The cancelled ones of the same period: the server leaves them out of every other list. */
+const cancelledStays = () => cancelledStaysQuery(addDays(today(), -365));
 
 export const Route = createFileRoute("/_app/reservations")({
   validateSearch: (search: Record<string, unknown>): { view?: ListView; r?: number } => ({
@@ -44,6 +46,7 @@ export const Route = createFileRoute("/_app/reservations")({
     void loadMessages("calendar");
     return Promise.all([
       queryClient.ensureQueryData(stays()),
+      queryClient.ensureQueryData(cancelledStays()),
       queryClient.ensureQueryData(propertiesQuery),
       queryClient.ensureQueryData(chargesQuery),
     ]);
@@ -65,6 +68,7 @@ const styles = stylex.create({
   small: { color: color.muted, fontSize: text.sm },
   title: { marginBottom: "0.5rem", paddingInline: "0.25rem" },
   inset: { paddingInline: "0.25rem" },
+  after: { marginTop: "0.5rem" },
   two: { display: "grid", gridTemplateColumns: { default: "1fr", [WIDE]: "1fr 1fr" }, gap: "1rem" },
   // A choice of one: a track, with the chosen list lifted off it.
   views: {
@@ -221,6 +225,7 @@ function Reservations() {
   const t = m.reservations;
   const { view = "list", r } = Route.useSearch();
   const { data } = useSuspenseQuery(stays());
+  const cancelled = useSuspenseQuery(cancelledStays()).data.stays;
   const { properties } = useSuspenseQuery(propertiesQuery).data;
   const { costs: charges } = useSuspenseQuery(chargesQuery).data;
 
@@ -231,7 +236,7 @@ function Reservations() {
   // Finished stays, most recent first. Calendar links drop them; the extension brings them in.
   const past = data.stays.filter((stay) => stay.kind === "reservation" && stay.checkOut <= now).reverse();
 
-  if (guests.length === 0 && past.length === 0) {
+  if (guests.length === 0 && past.length === 0 && cancelled.length === 0) {
     return <EmptyState title={t.empty.title}>{t.empty.body}</EmptyState>;
   }
 
@@ -255,7 +260,9 @@ function Reservations() {
   const months = reservationMonths({ today: now, stays: yearOfStays, properties });
   const counts = reservationCounts({ today: now, stays: data.stays });
   // Any stay on the page can be opened: the year behind, and everything ahead.
-  const selected = r ? data.stays.find((stay) => stay.id === r && stay.kind === "reservation") : undefined;
+  const selected = r
+    ? [...data.stays, ...cancelled].find((stay) => stay.id === r && stay.kind === "reservation")
+    : undefined;
   const selectedProperty = selected && properties.find((place) => place.id === selected.propertyId);
   const close = { to: "/reservations", search: { view: view === "list" ? undefined : view } } as const;
   const monthSections = [
@@ -420,6 +427,32 @@ function Reservations() {
           );
         })}
       <p {...stylex.props(styles.note)}>{t.estimateNote}</p>
+      {cancelled.length > 0 && (
+        <section aria-labelledby="group-cancelled">
+          <div {...stylex.props(styles.groupHead)}>
+            <SectionTitle id="group-cancelled" xstyle={styles.period}>
+              {t.groups.cancelled}
+            </SectionTitle>
+            <p {...stylex.props(styles.figures)}>
+              {m.common.count.stays(cancelled.length)},{" "}
+              {m.common.count.nights(
+                cancelled.reduce((sum, stay) => sum + diffDays(stay.checkIn, stay.checkOut), 0),
+              )}
+            </p>
+          </div>
+          <Card>
+            <StayList
+              stays={cancelled}
+              properties={properties}
+              conflicts={conflicts}
+              today={now}
+              panel={{ view }}
+              selectedId={selected?.id}
+            />
+          </Card>
+          <p {...stylex.props(styles.note, styles.after)}>{t.cancelledNote}</p>
+        </section>
+      )}
       {selected && selectedProperty && (
         <>
           {/* A click beside the panel closes it. Escape and the panel's own button do too. */}
@@ -439,13 +472,16 @@ function Reservations() {
                 close={close}
                 xstyle={styles.sheet}
                 more={
-                  <Link
-                    to="/calendar"
-                    search={{ view: "weeks", start: addDays(selected.checkIn, -3), r: selected.id }}
-                    {...stylex.props(buttonStyle({ size: "sm" }), styles.onward)}
-                  >
-                    {t.details.calendar}
-                  </Link>
+                  // The calendar shows no cancelled stay: nothing to see there.
+                  selected.status === "confirmed" && (
+                    <Link
+                      to="/calendar"
+                      search={{ view: "weeks", start: addDays(selected.checkIn, -3), r: selected.id }}
+                      {...stylex.props(buttonStyle({ size: "sm" }), styles.onward)}
+                    >
+                      {t.details.calendar}
+                    </Link>
+                  )
                 }
               />
             </Suspense>

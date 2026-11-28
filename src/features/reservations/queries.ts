@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import { getDb, properties, reservations, type Reservation } from "@/db";
 import { rangesOverlap, type ISODate } from "@/lib/dates";
 
@@ -20,6 +20,25 @@ export async function getStays(from: ISODate, to?: ISODate): Promise<Reservation
       ),
     )
     .orderBy(asc(reservations.checkIn))
+    .all();
+}
+
+/**
+ * Guest stays that were cancelled and would have ended after `from`, the latest arrival first.
+ * Kept for the record: they block nothing and earn nothing.
+ */
+export async function getCancelledStays(from: ISODate): Promise<Reservation[]> {
+  return await (await getDb())
+    .select()
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.status, "cancelled"),
+        eq(reservations.kind, "reservation"),
+        gt(reservations.checkOut, from),
+      ),
+    )
+    .orderBy(desc(reservations.checkIn))
     .all();
 }
 

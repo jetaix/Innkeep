@@ -1,7 +1,7 @@
 /** The Reservations page, the stay rows it shares with the Overview, and the "update from" buttons. */
 const en = {
   title: "Reservations",
-  description: "Every stay across your channels: upcoming first, then the past year.",
+  description: "Every stay across your channels: upcoming first, then the past year and the cancelled ones.",
   addBooking: "Add a booking",
   empty: {
     title: "No upcoming reservations",
@@ -61,11 +61,14 @@ const en = {
     week: "Arriving in the next 7 days",
     later: "Later",
     past: "Past 12 months",
+    cancelled: "Cancelled",
   },
+  cancelledNote: "Kept for the record. They free their dates and count in no total.",
   estimateNote:
     "Amounts marked ≈ are estimated from the nightly rate because calendar feeds carry no prices. Open a reservation to enter the real payout.",
   row: {
     ended: "Ended",
+    cancelled: "Cancelled",
     arrivesToday: "Arrives today",
     stayingNow: "Staying now",
     arrivesTomorrow: "Arrives tomorrow",
@@ -86,7 +89,8 @@ const en = {
 
 const fr: typeof en = {
   title: "Réservations",
-  description: "Tous les séjours de vos plateformes : d’abord ceux à venir, puis l’année écoulée.",
+  description:
+    "Tous les séjours de vos plateformes : d’abord ceux à venir, puis l’année écoulée et les annulations.",
   addBooking: "Ajouter une réservation",
   empty: {
     title: "Aucune réservation à venir",
@@ -139,11 +143,14 @@ const fr: typeof en = {
     week: "Arrivées dans les 7 prochains jours",
     later: "Plus tard",
     past: "12 derniers mois",
+    cancelled: "Annulées",
   },
+  cancelledNote: "Conservées pour mémoire. Leurs dates sont libres et elles ne comptent dans aucun total.",
   estimateNote:
     "Les montants marqués ≈ sont estimés à partir du tarif par nuit, car les calendriers ne contiennent aucun prix. Ouvrez une réservation pour saisir le versement réel.",
   row: {
     ended: "Terminé",
+    cancelled: "Annulée",
     arrivesToday: "Arrive aujourd’hui",
     stayingNow: "En cours",
     arrivesTomorrow: "Arrive demain",
