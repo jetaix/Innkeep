@@ -5,7 +5,7 @@
  * promotional image (440 × 280) and the large banner (1400 × 560). For the
  * App Store product page: the header, in English and French, in the two
  * shapes Apple takes (5244 × 2950 and 3840 × 1646), and the five screenshots
- * (1320 × 2868), each a headline over the app's own screen from
+ * (1206 × 2622, the 6.3-inch iPhone App Store Connect asks for), each a headline over the app's own screen from
  * `mobile/docs/store/raw`. Chrome draws them, so it
  * needs Google Chrome on a Mac and a connection for the two typefaces. Run it
  * again only if the wording or the look changes: `node
@@ -33,8 +33,8 @@ const images = [
     [`v=header-wide&lang=${lang}`, 3840, 1646, `mobile/docs/store/${lang}/header-wide.png`, 2],
     ...["today", "stays", "stay", "cleaning", "private"].map((name, i) => [
       `v=panel&n=${i + 1}&lang=${lang}`,
-      1320,
-      2868,
+      1206,
+      2622,
       `mobile/docs/store/${lang}/${i + 1}-${name}.png`,
       2, // not 3: Chrome's window is never narrower than 500 points
     ]),
