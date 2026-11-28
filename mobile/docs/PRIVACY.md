@@ -14,10 +14,10 @@ the Innkeep you connect it to, at the address you type.
 ## What the app keeps on your phone
 
 - **The address of your Innkeep**, so you do not type it again.
-- **A session token**, when your Innkeep asks for a password. Your password is
-  sent once to your Innkeep, which answers with the token; the app keeps the
-  token in the system keychain (iOS) or the system's encrypted store
-  (Android), and never keeps the password.
+- **A session token**, once you sign in. Your email and password are sent once
+  to your Innkeep, which answers with the token; the app keeps the token in
+  the system keychain (iOS) or the system's encrypted store (Android), and
+  keeps neither the email nor the password.
 
 Disconnecting in Settings, or deleting the app, removes both.
 

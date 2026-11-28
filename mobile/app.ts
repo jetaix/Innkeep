@@ -98,31 +98,26 @@ export function money(minor: number, currency: string, locale: string): string {
 }
 
 const sources: Sources = {
-  // Signing in: is an Innkeep there, does it ask for a password, is this the one.
-  signIn: async ([typed, password], store): Promise<Result<"signIn">> => {
+  // Signing in: is an Innkeep there, and are these the email and password of an account on it.
+  signIn: async ([typed, email, password], store): Promise<Result<"signIn">> => {
     const refused = (error: string) => ({ ok: false, error, server: "" });
     const server = origin(typed);
     if (!server) return refused("address");
     try {
       const seen = await fetch(`${server}${API}/session`, { credentials: "omit", exactTimeout: 15000 });
       const session = record(await seen.json().catch(() => null));
-      // With no demo offered, a password-protected Innkeep answers 401 here: it is one all the same.
-      const asksPassword = seen.status === 401 || session.passwordSet === true;
-      if (!asksPassword && typeof session.signedIn !== "boolean") return refused("not-innkeep");
-      if (!asksPassword) {
+      // With no demo offered, an Innkeep answers 401 here: it is one all the same.
+      if (seen.status !== 401 && typeof session.signedIn !== "boolean") return refused("not-innkeep");
+      // Nothing typed: a public demo, where one is offered, opens to read.
+      if (email === "" && password === "" && session.demo === true) {
         store.forget(SESSION);
         return { ok: true, error: "", server };
       }
-      // No password typed: a public demo, where one is offered, opens to read.
-      if (password === "" && session.demo === true) {
-        store.forget(SESSION);
-        return { ok: true, error: "", server };
-      }
-      if (password === "") return refused("password-needed");
+      if (email === "" || password === "") return refused("password-needed");
       const answer = await fetch(`${server}${API}/session/native`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
         credentials: "omit",
         exactTimeout: 15000,
       });

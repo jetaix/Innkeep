@@ -1,8 +1,8 @@
 # Innkeep for iPhone and Android
 
 What a host checks away from the desk: today's figures, the stays, and the
-cleanings to tick off. It connects to the host's own Innkeep by its address
-and password, and keeps the session in the phone's keychain.
+cleanings to tick off. It connects to the host's own Innkeep by its address, with
+the host's email and password, and keeps the session in the phone's keychain.
 
 Built with [Exact](https://github.com/expo/exact), Expo's framework that
 draws each platform's own controls from one source. Exact is pre-1.0 and has

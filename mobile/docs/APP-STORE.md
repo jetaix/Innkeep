@@ -10,8 +10,8 @@ can supply is marked **You**.
 1. **A demo Apple's reviewer can open.** The app is useless without an
    Innkeep to connect to, and a reviewer has none. Deploy an Innkeep that
    includes the app's API (`/api/app`, with `/api/app/session/native`) with
-   `APP_PASSWORD` and `PUBLIC_DEMO=1` set: the app then opens its sample data
-   when the password is left empty. On 25 November 2026 the public site
+   `PUBLIC_DEMO=1` set: the app then opens its sample data when the email and
+   password are left empty. On 25 November 2026 the public site
    (innkeep-seven.vercel.app) did not serve that API yet. Without a working
    demo, expect a rejection under guideline 2.1.
 2. **Screenshots from the real iPhone app.** See [Screenshots](#screenshots).
@@ -94,7 +94,7 @@ The app uses only HTTPS and the system's keychain. The build sets
 
 Contact name, phone and email are yours to type in App Store Connect; they
 are not kept in this public repository. Sign-in required: **No** (the demo
-needs no password). Paste these notes, with the demo's address filled in:
+needs no account). Paste these notes, with the demo's address filled in:
 
 ```text
 Innkeep is the companion app to Innkeep, a free, open-source, self-hosted
@@ -106,7 +106,7 @@ account with us and no purchase.
 To review the app with sample data:
 1. Open the app. On the welcome screen, type this address:
    <DEMO ADDRESS, for example demo.innkeep.example>
-2. Leave the password empty and tap Connect.
+2. Leave the email and password empty and tap Connect.
 3. The Today, Stays and Cleaning tabs show sample bookings. The demo is
    read-only: ticking a cleaning shows "This is a demo: changes are not saved."
 4. Settings > Disconnect returns to the welcome screen.

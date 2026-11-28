@@ -88,6 +88,7 @@ component App
   // The Innkeep this phone is connected to; empty until the host connects.
   state server = "" persist
   state draftAddress = ""
+  state draftEmail = ""
   state draftPassword = ""
   state now = 0
   resource time = exactTime() as shape Time else empty()
@@ -129,12 +130,14 @@ component App
     nav = go(nav, url)
   action editAddress(v: string)
     draftAddress = v
+  action editEmail(v: string)
+    draftEmail = v
   action editPassword(v: string)
     draftPassword = v
   action connect
     if draftAddress.trim() != "" and not pending(connected)
       haptic("impact-light")
-      send connected = signIn(draftAddress.trim(), draftPassword)
+      send connected = signIn(draftAddress.trim(), draftEmail.trim(), draftPassword)
   // The form stays as typed on a refusal, which says why; only a yes opens the app.
   action afterConnect
     if connectError == "" and connectedTo != ""
@@ -188,6 +191,9 @@ component App
                           input value=draftAddress input=editAddress placeholder=t("connect.address")
                             aria-label=t("connect.address") inputmode="url" autocapitalize="none" autocorrect="off"
                             spellcheck=false autocomplete="url" enterkeyhint="next" testId="address"
+                          input value=draftEmail input=editEmail placeholder=t("connect.email")
+                            aria-label=t("connect.email") inputmode="email" autocapitalize="none" autocorrect="off"
+                            spellcheck=false autocomplete="username" enterkeyhint="next" testId="email"
                           input type="password" value=draftPassword input=editPassword submit=connect
                             placeholder=t("connect.password") aria-label=t("connect.password")
                             autocomplete="current-password" enterkeyhint="go" testId="password"
