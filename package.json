@@ -9,6 +9,7 @@
     "app": "node scripts/start.mjs",
     "package:extension": "node scripts/package-extension.mjs",
     "build:safari": "node scripts/build-safari.mjs",
+    "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
     "lint": "biome lint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && bun scripts/check-awaits.ts",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@types/node": "^26.6.6",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.1"

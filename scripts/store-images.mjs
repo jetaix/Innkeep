@@ -10,7 +10,8 @@
  * needs Google Chrome on a Mac and a connection for the two typefaces. Run it
  * again only if the wording or the look changes: `node
  * scripts/store-images.mjs`, or `node scripts/store-images.mjs header` for
- * the images whose path contains "header".
+ * the images whose path matches "header" (a regular expression). `bun run
+ * store:screenshots` draws the App Store screenshots alone.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -20,7 +21,7 @@ import sharp from "sharp";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const page = pathToFileURL(path.resolve("docs/store/images.html")).href;
-const only = process.argv[2];
+const only = process.argv[2] && new RegExp(process.argv[2]);
 
 // [query, width, height, file, scale]: Chrome draws a window of
 // width / scale by height / scale at that many pixels per point.
@@ -42,7 +43,7 @@ const images = [
 ];
 
 for (const [query, width, height, file, scale] of images) {
-  if (only && !file.includes(only)) continue;
+  if (only && !only.test(file)) continue;
   mkdirSync(path.dirname(file), { recursive: true });
   const raw = path.resolve(`${file}.raw.png`);
   const run = spawnSync(
