@@ -100,6 +100,7 @@ const styles = stylex.create({
 export type Stay = Reservation;
 
 function when(stay: Stay, today: ISODate, row: Messages["reservations"]["row"]): string {
+  if (stay.status === "cancelled") return row.cancelled;
   if (stay.checkOut <= today) return row.ended;
   const days = diffDays(today, stay.checkIn);
   if (days === 0) return row.arrivesToday;
@@ -138,6 +139,8 @@ export function StayList({
         const nights = diffDays(stay.checkIn, stay.checkOut);
         const value = stayValue(stay, properties);
         const clash = conflicts.has(stay.id);
+        // A cancelled stay earns what the platform says it paid, if anything: never an estimate.
+        const off = stay.status === "cancelled";
         const line = (
           <>
             {/* The dates are written out beside it: the stub is for the eye. */}
@@ -147,7 +150,7 @@ export function StayList({
             </span>
             <span {...stylex.props(styles.who)}>
               <span {...stylex.props(styles.line)}>
-                <span {...stylex.props(styles.name, !stay.guestName && styles.missing)}>
+                <span {...stylex.props(styles.name, (off || !stay.guestName) && styles.missing)}>
                   {stay.guestName || row.guestMissing}
                 </span>
                 {clash && <Badge tone="clash">{row.doubleBooking}</Badge>}
@@ -168,10 +171,16 @@ export function StayList({
                 {m.common.count.nights(nights)} · {when(stay, today, row)}
               </span>
             </span>
-            <span {...stylex.props(styles.amount)} title={value.estimated ? row.estimated : row.entered}>
-              {value.estimated && <span {...stylex.props(styles.about)}>≈ </span>}
-              {fmt.money(value.total, property?.currency ?? "EUR")}
-            </span>
+            {off ? (
+              <span {...stylex.props(styles.amount)}>
+                {stay.amount ? fmt.money(stay.amount, property?.currency ?? "EUR") : null}
+              </span>
+            ) : (
+              <span {...stylex.props(styles.amount)} title={value.estimated ? row.estimated : row.entered}>
+                {value.estimated && <span {...stylex.props(styles.about)}>≈ </span>}
+                {fmt.money(value.total, property?.currency ?? "EUR")}
+              </span>
+            )}
           </>
         );
         return (

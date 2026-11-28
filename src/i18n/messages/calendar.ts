@@ -50,6 +50,7 @@ const en = {
   panel: {
     reservation: "Reservation",
     blockedDates: "Blocked dates",
+    cancelled: "Cancelled",
     /** "Mon 2 Nov to Thu 5 Nov" */
     range: (from: string, to: string) => `${from} to ${to}`,
     confirmationCode: "Confirmation code",
@@ -139,6 +140,7 @@ const fr: typeof en = {
   panel: {
     reservation: "Réservation",
     blockedDates: "Dates bloquées",
+    cancelled: "Annulée",
     range: (from, to) => `${from} au ${to}`,
     confirmationCode: "Code de confirmation",
     overlap: "Chevauche un autre séjour dans ce logement.",

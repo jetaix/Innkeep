@@ -65,6 +65,9 @@ minor version may change how things work.
   how to connect one, and where it stops.
 - A button to download the browser extension as a ZIP from the Extension page.
 - Home-screen icons and an app manifest, so Innkeep installs like an app.
+- Reservations ends with a Cancelled section: the guest stays a platform
+  cancelled, for the past year and ahead, kept for the record. They free their
+  dates and count in no total; one opens like any other reservation.
 
 ### Changed
 

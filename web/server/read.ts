@@ -34,7 +34,12 @@ import {
   reservationLinks,
   reviewPageLinks,
 } from "../../src/features/reservations/platform-links";
-import { findConflicts, getProperties, getStays } from "../../src/features/reservations/queries";
+import {
+  findConflicts,
+  getCancelledStays,
+  getProperties,
+  getStays,
+} from "../../src/features/reservations/queries";
 import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
 import { occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
@@ -238,6 +243,12 @@ export const read = new Hono<Env>()
       // Where the extension can read each platform's reservations; empty when it is not set up.
       links: (await extensionToken(c)) ? await reservationLinks() : [],
     });
+  })
+
+  // Cancelled guest stays, which the calendar and the figures leave out.
+  .get("/stays/cancelled", async (c) => {
+    const range = query(z.object({ from: isoDate.optional() }), c.req.query());
+    return c.json({ stays: await getCancelledStays(range.from ?? addDays(today(), -365)) });
   })
 
   // How the calendar links are doing: when they were last read and how many fail.

@@ -89,6 +89,13 @@ export const staysQuery = (range: { from?: string; to?: string } = {}) =>
     queryFn: () => unwrap(rpc.stays.$get({ query: range })),
   });
 
+/** Cancelled guest stays since `from`. Under "stays", so a change to a stay refreshes it too. */
+export const cancelledStaysQuery = (from: string) =>
+  queryOptions({
+    queryKey: ["stays", "cancelled", from],
+    queryFn: () => unwrap(rpc.stays.cancelled.$get({ query: { from } })),
+  });
+
 export const feedsQuery = queryOptions({
   queryKey: ["feeds"],
   queryFn: () => unwrap(rpc.feeds.$get()),
