@@ -3,6 +3,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { renderToString } from "react-dom/server";
 import { ALTERNATIVES, CHECKED_ON } from "@/features/marketing/alternatives";
 import { GUIDE_SLUGS, GUIDES_UPDATED_ON } from "@/features/marketing/guides";
+import { POLICY_SLUGS, PRIVACY_UPDATED_ON } from "@/features/marketing/privacy";
 import { makeRouter, queryClient } from "./router";
 import { brand, shellHead, site } from "./site";
 
@@ -23,6 +24,12 @@ export const PAGES: { path: string; lastModified?: string; priority: number }[] 
     path: `/alternatives/${alternative.slug}`,
     lastModified: CHECKED_ON,
     priority: 0.6,
+  })),
+  { path: "/privacy", lastModified: PRIVACY_UPDATED_ON, priority: 0.3 },
+  ...POLICY_SLUGS.map((slug) => ({
+    path: `/privacy/${slug}`,
+    lastModified: PRIVACY_UPDATED_ON,
+    priority: 0.3,
   })),
 ];
 
