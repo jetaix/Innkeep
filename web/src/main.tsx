@@ -27,10 +27,10 @@ const router = makeRouter();
  */
 if (root.hasChildNodes()) {
   await router.load();
-  // The head tags the static page came with: the app writes its own from here on.
-  for (const tag of document.head.querySelectorAll("[data-static]")) tag.remove();
   root.replaceChildren();
 }
+// The head tags the page came with (the shell's title too): the app writes its own from here on.
+for (const tag of document.head.querySelectorAll("[data-static]")) tag.remove();
 
 createRoot(root).render(
   <StrictMode>

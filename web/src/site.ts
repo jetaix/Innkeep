@@ -34,6 +34,45 @@ export const brand = {
   overlap: "#4b2bbd",
 } as const;
 
+/** The picture a link preview shows (a message, a social post), the same for every page. */
+function previewImage() {
+  const image = `${siteUrl}/og.png`;
+  const alt = `${site.name}: one calendar for every place you rent.`;
+  return [
+    { property: "og:image", content: image },
+    { property: "og:image:type", content: "image/png" },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: alt },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:image", content: image },
+    { name: "twitter:image:alt", content: alt },
+  ];
+}
+
+/**
+ * The head tags of every address that is not a public page (the sign-in
+ * page, the dashboard, a link that leads nowhere): written into the empty
+ * shell, so a link to any of them still previews as Innkeep. No address of
+ * its own: the shell does not know which page it will become.
+ */
+export function shellHead() {
+  const title = `${site.name} · ${site.tagline}`;
+  return {
+    meta: [
+      { title },
+      { name: "description", content: site.description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: site.description },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: site.name },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: site.description },
+      ...previewImage(),
+    ],
+  };
+}
+
 /**
  * The head tags of a public page, in the shape a route's `head` returns:
  * its title and description, its one true address, what a link preview
@@ -52,7 +91,6 @@ export function pageHead(page: {
 }) {
   const title = page.absolute ? page.title : `${page.title} · ${site.name}`;
   const url = `${siteUrl}${page.path === "/" ? "/" : page.path}`;
-  const image = `${siteUrl}/og.png`;
   const structured = page.structured ? [page.structured].flat() : [];
   return {
     meta: [
@@ -65,13 +103,9 @@ export function pageHead(page: {
       { property: "og:site_name", content: site.name },
       { property: "og:locale", content: "en" },
       { property: "og:locale:alternate", content: "fr" },
-      { property: "og:image", content: image },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: page.description },
-      { name: "twitter:image", content: image },
+      ...previewImage(),
     ],
     links: [{ rel: "canonical", href: url }],
     // "<" is written as an escape, so nothing in a text can close the script early.
