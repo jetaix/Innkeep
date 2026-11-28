@@ -1,37 +1,51 @@
 #!/usr/bin/env node
 /**
- * Makes the images the Chrome Web Store asks for, from `docs/store/images.html`
- * (the look of Innkeep's home page): the screenshot (1280 × 800), the small
- * promotional image (440 × 280) and the large banner (1400 × 560). Chrome
- * draws them, so it needs Google Chrome on a Mac and a connection for the
- * two typefaces. Run it again only if the wording or the look changes:
- * `node scripts/store-images.mjs`.
+ * Makes the store images from `docs/store/images.html` (the look of Innkeep's
+ * home page). For the Chrome Web Store: the screenshot (1280 × 800), the small
+ * promotional image (440 × 280) and the large banner (1400 × 560). For the
+ * App Store product page: the header, in English and French, in the two
+ * shapes Apple takes (5244 × 2950 and 3840 × 1646). Chrome draws them, so it
+ * needs Google Chrome on a Mac and a connection for the two typefaces. Run it
+ * again only if the wording or the look changes: `node
+ * scripts/store-images.mjs`, or `node scripts/store-images.mjs header` for
+ * the images whose path contains "header".
  */
 import { spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const page = pathToFileURL(path.resolve("docs/store/images.html")).href;
+const only = process.argv[2];
 
-for (const [variant, width, height, name] of [
-  ["shot", 1280, 800, "screenshot-1"],
-  ["small", 440, 280, "promo-small"],
-  ["marquee", 1400, 560, "promo-marquee"],
-]) {
-  const raw = path.resolve(`docs/store/.${name}.raw.png`);
+// [query, width, height, file, scale]: Chrome draws a window of
+// width / scale by height / scale at that many pixels per point.
+const images = [
+  ["v=shot", 1280, 800, "docs/store/screenshot-1.png", 1],
+  ["v=small", 440, 280, "docs/store/promo-small.png", 1],
+  ["v=marquee", 1400, 560, "docs/store/promo-marquee.png", 1],
+  ...["en", "fr"].flatMap((lang) => [
+    [`v=header&lang=${lang}`, 5244, 2950, `mobile/docs/store/${lang}/header.png`, 2],
+    [`v=header-wide&lang=${lang}`, 3840, 1646, `mobile/docs/store/${lang}/header-wide.png`, 2],
+  ]),
+];
+
+for (const [query, width, height, file, scale] of images) {
+  if (only && !file.includes(only)) continue;
+  mkdirSync(path.dirname(file), { recursive: true });
+  const raw = path.resolve(`${file}.raw.png`);
   const run = spawnSync(
     CHROME,
     [
       "--headless=new",
       "--hide-scrollbars",
-      "--force-device-scale-factor=1",
-      `--window-size=${width},${height}`,
+      `--force-device-scale-factor=${scale}`,
+      `--window-size=${width / scale},${height / scale}`,
       "--virtual-time-budget=8000",
       `--screenshot=${raw}`,
-      `${page}?v=${variant}`,
+      `${page}?${query}`,
     ],
     { stdio: "ignore" },
   );
@@ -39,8 +53,7 @@ for (const [variant, width, height, name] of [
     console.error("Could not draw the images. Is Google Chrome installed?");
     process.exit(1);
   }
-  const file = `docs/store/${name}.png`;
-  // The store refuses a PNG with transparency.
+  // The stores refuse a PNG with transparency.
   await sharp(raw).resize(width, height).flatten({ background: "#0b0c10" }).removeAlpha().png().toFile(file);
   rmSync(raw);
   console.log(file);
