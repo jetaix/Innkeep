@@ -45,7 +45,7 @@ const en = {
     self: {
       title: "Self-hosted",
       state: "Available today",
-      body: "The same app on your own computer. Free, open source, and your bookings stay in a file you own. You install it and keep it running.",
+      body: "The same app on your own computer. You install it and keep it running.",
       github: "Get it on GitHub",
       guide: "How to install it",
     },
@@ -94,7 +94,7 @@ const en = {
     items: [
       {
         term: "Nothing to sign up for",
-        body: "No account, no subscription, no card. The code is MIT licensed and free to use.",
+        body: "No subscription, no card, no account with us. The code is MIT licensed and free to use.",
       },
       {
         term: "Your data stays on your computer",
@@ -188,16 +188,11 @@ const en = {
         term: "Listing changes are copied across",
         body: "You edit details once and Innkeep tracks which platform is out of date. It cannot push the change for you.",
       },
-      {
-        term: "No login yet",
-        body: "Run it on your own computer or behind a proxy that asks for a password.",
-      },
     ],
   },
   open: {
-    title: "Self-hosted: yours to run, read and change.",
-    body: (license: string) =>
-      `${license} licensed. Your bookings live in a single SQLite file on your machine, with no account and no subscription.`,
+    title: "Install the self-hosted version.",
+    body: "Ask an AI assistant to do it with you, or type three commands.",
     source: "Read the source",
     install: "Install commands",
     ready: "Innkeep then opens at http://localhost:3000",
@@ -280,7 +275,7 @@ const fr: typeof en = {
     self: {
       title: "Auto-hébergé",
       state: "Disponible aujourd’hui",
-      body: "La même application sur votre propre ordinateur. Gratuite, open source, et vos réservations restent dans un fichier qui vous appartient. Vous l’installez et la laissez tourner.",
+      body: "La même application sur votre propre ordinateur. Vous l’installez et la laissez tourner.",
       github: "L’obtenir sur GitHub",
       guide: "Comment l’installer",
     },
@@ -330,7 +325,7 @@ const fr: typeof en = {
     items: [
       {
         term: "Aucune inscription",
-        body: "Pas de compte, pas d’abonnement, pas de carte. Le code est sous licence MIT et libre d’usage.",
+        body: "Pas d’abonnement, pas de carte, pas de compte chez nous. Le code est sous licence MIT et libre d’usage.",
       },
       {
         term: "Vos données restent sur votre ordinateur",
@@ -427,16 +422,11 @@ const fr: typeof en = {
         term: "Les modifications d’annonce sont à recopier",
         body: "Vous modifiez les informations une seule fois et Innkeep suit quelle plateforme n’est plus à jour. Il ne peut pas publier la modification à votre place.",
       },
-      {
-        term: "Pas encore d’identification",
-        body: "Faites-le tourner sur votre propre ordinateur ou derrière un proxy qui demande un mot de passe.",
-      },
     ],
   },
   open: {
-    title: "Auto-hébergé : lancez-le, lisez-le, modifiez-le.",
-    body: (license) =>
-      `Sous licence ${license}. Vos réservations sont stockées dans un seul fichier SQLite sur votre machine, sans compte ni abonnement.`,
+    title: "Installer la version auto-hébergée.",
+    body: "Demandez à un assistant IA de le faire avec vous, ou tapez trois commandes.",
     source: "Lire le code source",
     install: "Commandes d’installation",
     ready: "Innkeep s’ouvre ensuite sur http://localhost:3000",

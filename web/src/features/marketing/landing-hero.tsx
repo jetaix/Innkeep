@@ -125,7 +125,6 @@ const styles = stylex.create({
   itemText: { minWidth: 0, textAlign: "left" },
   name: { display: "block", fontSize: "0.9375rem", fontWeight: 500 },
   detail: { display: "block", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.375 },
-  more: { margin: "1rem 0 0", fontSize: "0.8125rem", textAlign: "center" },
   strong: { fontWeight: 500 },
   extension: {
     maxWidth: "66ch",
@@ -213,11 +212,6 @@ export function LandingHero() {
             <WorksWith name="claude" label="Claude" detail={t.works.claude} tone="ink" />
             <WorksWith name="chatgpt" label="ChatGPT" detail={t.works.chatgpt} tone="ink" />
           </ul>
-          <p {...stylex.props(styles.more)}>
-            <Link to="/ai" {...stylex.props(kit.link, styles.strong)}>
-              {t.features.keyboard.more}
-            </Link>
-          </p>
           <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
           <p {...stylex.props(styles.note)}>{t.works.note}</p>
         </div>
