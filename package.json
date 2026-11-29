@@ -9,6 +9,8 @@
     "app": "node scripts/start.mjs",
     "package:extension": "node scripts/package-extension.mjs",
     "build:safari": "node scripts/build-safari.mjs",
+    "build:device:ios": "cd mobile && bun run build:device:ios",
+    "build:device:android": "cd mobile && bun run build:device:android",
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
     "review-account": "bun --conditions=react-server scripts/review-account.ts",
     "lint": "biome lint .",

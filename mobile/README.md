@@ -83,18 +83,41 @@ To try the app before a release, four scripts ask Expo for a build each:
 | `bun run build:device:ios`     | The app for your own iPhones, signed for them      |
 | `bun run build:device:android` | A development APK for a phone                      |
 
+The two device builds also run from the repository's root, under the same
+names: `bun run build:device:ios` and `bun run build:device:android`.
+
 The first two and the last need no Apple or Google account. For the
 Simulator, unpack the archive and drag `Innkeep.app` onto a running simulator
 (it runs on Xcode 26's simulators too). An APK installs by dragging it onto
 an emulator, or from the build's page on a phone.
 
-The iPhone build is signed like the store's, with an ad hoc profile in place
-of the App Store's: register your phones' identifiers in Certificates,
-Identifiers & Profiles, make an ad hoc provisioning profile for
-`club.innkeep.main` that lists them, and put `CI_IOS_P12`,
-`CI_IOS_P12_PASSWORD` and `EXACT_PROFILE` (that profile) in the project's
-development environment on expo.dev. The phones install it from the build's
-page. It is the optimized app, not a development one: Exact only starts a
+The iPhone build is signed like the store's, with an ad hoc profile that
+lists your phones in place of the App Store's. Expo makes and keeps that
+profile and its certificate, as in its guide to
+[a build for devices](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/).
+Once per phone, then once per computer:
+
+```bash
+bunx eas device:create
+```
+
+```bash
+bun run build:device:ios
+```
+
+The first registers a phone: open the link it gives on that phone and install
+the profile it offers. The second, run from a computer the first time, signs in
+to your Apple account, makes the certificate and the ad hoc profile, and asks
+which phones the build is for. After that a build can be started from
+anywhere. The build's log names the profile and the end of each phone's
+identifier; the phones install it from the build's page, with Developer Mode
+on (Settings, Privacy & Security). To add a phone later, register it and
+build again.
+
+Without credentials kept by Expo, the build falls back on three secrets of
+the development environment: `CI_IOS_P12`, `CI_IOS_P12_PASSWORD` and
+`EXACT_PROFILE`, an ad hoc profile made with that certificate. It is the
+optimized app, not a development one: Exact only starts a
 development build on a phone once something else has signed it.
 
 [.eas/workflows/release.yml](.eas/workflows/release.yml) builds the signed

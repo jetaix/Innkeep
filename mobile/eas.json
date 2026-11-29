@@ -65,7 +65,8 @@
       },
       "ios": {
         "config": "ios-device.yml",
-        "distribution": "internal"
+        "distribution": "internal",
+        "withoutCredentials": false
       },
       "android": {
         "config": "android-dev.yml",

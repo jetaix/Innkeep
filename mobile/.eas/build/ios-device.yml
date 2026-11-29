@@ -1,7 +1,9 @@
 # The iPhone app for your own phones, to try before a release: the same
 # optimized build as the store's, signed with an ad hoc profile that lists
-# those phones (see .ci/sign-ios.sh). Exact has no development build a phone
-# starts without signing it again, so this one is not in development mode.
+# those phones. Expo makes and keeps that profile and its certificate
+# (`eas device:create`, then `eas build`); see the README. Exact has no
+# development build a phone starts without signing it again, so this one is
+# not in development mode.
 build:
   name: Innkeep for iPhone (registered phones)
   steps:
@@ -15,6 +17,21 @@ build:
         command: |
           set -eu
           bun "$EXACT/scripts/exact.mjs" setup --check --platform ios --device
+          # Expo's own credentials for the app, as its guide to a build for devices sets
+          # them up (`eas device:create`, then a first `eas build` from a computer). Without
+          # any, the secret files of the development environment are used instead.
+          CI_EAS_DIR=$(mktemp -d)
+          cat > "$CI_EAS_DIR/job.json" <<'EAS_CREDENTIALS'
+          ${ eas.job.secrets.buildCredentials }
+          EAS_CREDENTIALS
+          if bun .ci/eas-credentials.mjs "$CI_EAS_DIR/job.json" "$CI_EAS_DIR"; then
+            export CI_IOS_P12="$CI_EAS_DIR/identity.p12"
+            export CI_IOS_P12_PASSWORD="$(cat "$CI_EAS_DIR/password")"
+            export EXACT_PROFILE="$CI_EAS_DIR/profile.mobileprovision"
+          else
+            echo "Expo keeps no credentials for this build: signing with CI_IOS_P12 and EXACT_PROFILE from the environment."
+          fi
+          rm -f "$CI_EAS_DIR/job.json" "$CI_EAS_DIR/password"
           sh .ci/check-profile.sh club.innkeep.main
           . .ci/sign-ios.sh
           bun exact.mjs ios --device --archive out.ipa --json > artifact.json
