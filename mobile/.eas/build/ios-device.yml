@@ -15,6 +15,7 @@ build:
         command: |
           set -eu
           bun "$EXACT/scripts/exact.mjs" setup --check --platform ios --device
+          sh .ci/check-profile.sh club.innkeep.main
           . .ci/sign-ios.sh
           bun exact.mjs ios --device --archive out.ipa --json > artifact.json
           # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.
