@@ -8,6 +8,7 @@ import { color, font } from "../../tokens.stylex";
 import { AccessForm } from "./access-form";
 import { CopyRequest } from "./copy-request";
 import { kit } from "./landing-kit";
+import { useSettle } from "./settle";
 
 // StyleX reads a media query only from the file that uses it.
 const LG = "@media (min-width: 64rem)";
@@ -180,7 +181,7 @@ const styles = stylex.create({
     fontSize: "0.8125rem",
   },
   caution: { maxWidth: "52ch", margin: 0 },
-  guide: { color: color.ink, textDecorationLine: "underline", textUnderlineOffset: 4 },
+  guide: { color: color.ink },
   terminal: {
     display: "flex",
     flexDirection: "column",
@@ -252,9 +253,10 @@ const styles = stylex.create({
 export function LandingTrust() {
   const { m } = useI18n("marketing");
   const t = m.marketing.trust;
+  const field = useSettle("panel");
   return (
     <section id="trust" {...stylex.props(kit.section)}>
-      <GlassField tint="green" xstyle={styles.trust}>
+      <GlassField ref={field.ref} tint="green" xstyle={[styles.trust, field.style]}>
         <Glass tint="green" xstyle={[kit.behind, styles.trustGlass]} />
         <div {...stylex.props(styles.trustText)}>
           <h2 {...stylex.props(kit.h2)}>{t.title}</h2>
@@ -290,16 +292,18 @@ export function LandingTrust() {
 export function LandingLimits() {
   const { m } = useI18n("marketing", "alternatives");
   const t = m.marketing.limits;
+  const intro = useSettle();
+  const list = useSettle<HTMLDListElement>("text", 120);
   return (
     <section id="limits" {...stylex.props(kit.section, styles.limits)}>
-      <div>
+      <div ref={intro.ref} {...stylex.props(intro.style)}>
         <h2 {...stylex.props(kit.h2)}>{t.title}</h2>
         <p {...stylex.props(kit.lead, styles.limitsLead)}>{t.intro}</p>
         <Link to="/alternatives" {...stylex.props(kit.link, kit.more, styles.compare)}>
           {m.alternatives.nav.alternatives}
         </Link>
       </div>
-      <dl {...stylex.props(styles.list)}>
+      <dl ref={list.ref} {...stylex.props(styles.list, list.style)}>
         {t.items.map((item, index) => (
           <div key={item.term} {...stylex.props(styles.limit, index > 0 && styles.divided)}>
             <dt {...stylex.props(kit.term)}>{item.term}</dt>
@@ -315,18 +319,23 @@ export function LandingLimits() {
 export function LandingWays() {
   const { m } = useI18n("marketing");
   const t = m.marketing.ways;
+  const title = useSettle<HTMLHeadingElement>();
+  const hosted = useSettle("panel");
+  const self = useSettle("panel", 120);
   return (
     <section id="ways" {...stylex.props(kit.section)}>
-      <h2 {...stylex.props(kit.h2, styles.waysTitle)}>{t.title}</h2>
+      <h2 ref={title.ref} {...stylex.props(kit.h2, styles.waysTitle, title.style)}>
+        {t.title}
+      </h2>
       <div {...stylex.props(styles.ways)}>
-        <GlassField tint="overlap" xstyle={styles.way}>
+        <GlassField ref={hosted.ref} tint="overlap" xstyle={[styles.way, hosted.style]}>
           <Glass tint="overlap" plane="view" drift={-36} xstyle={[kit.behind, styles.wayGlass]} />
           <p {...stylex.props(styles.state, styles.hosted)}>{t.hosted.state}</p>
           <h3 {...stylex.props(styles.wayTitle)}>{t.hosted.title}</h3>
           <p {...stylex.props(styles.wayBody, kit.tinted)}>{t.hosted.body}</p>
           {takesAccessRequests && <AccessForm xstyle={styles.wayForm} />}
         </GlassField>
-        <Panel xstyle={styles.way}>
+        <Panel ref={self.ref} xstyle={[styles.way, self.style]}>
           <p {...stylex.props(styles.state, styles.free)}>{t.self.state}</p>
           <h3 {...stylex.props(styles.wayTitle)}>{t.self.title}</h3>
           <p {...stylex.props(styles.wayBody, styles.muted)}>{t.self.body}</p>
@@ -349,15 +358,18 @@ export function LandingInstall() {
   const { m, locale } = useI18n("marketing");
   const t = m.marketing.open;
   const guide = `${site.repo}/blob/main/docs/${locale === "fr" ? "INSTALLATION.fr.md" : "INSTALL.md"}`;
+  const intro = useSettle();
+  const ask = useSettle("panel");
+  const terminal = useSettle("panel", 120);
   return (
     <section id="install" {...stylex.props(kit.section, styles.install)}>
-      <div {...stylex.props(kit.intro)}>
+      <div ref={intro.ref} {...stylex.props(kit.intro, intro.style)}>
         <h2 {...stylex.props(kit.h2)}>{t.title}</h2>
         <p {...stylex.props(kit.lead, styles.installLead)}>{t.body}</p>
       </div>
 
       <div {...stylex.props(styles.installGrid)}>
-        <Panel xstyle={styles.ask} aria-labelledby="ai-install">
+        <Panel ref={ask.ref} xstyle={[styles.ask, ask.style]} aria-labelledby="ai-install">
           <div {...stylex.props(styles.askHead)}>
             <div>
               <h3 id="ai-install" {...stylex.props(styles.askTitle)}>
@@ -372,13 +384,13 @@ export function LandingInstall() {
           </pre>
           <div {...stylex.props(styles.askFoot)}>
             <p {...stylex.props(styles.caution)}>{t.ai.caution}</p>
-            <a href={guide} {...stylex.props(styles.guide)}>
+            <a href={guide} {...stylex.props(kit.link, styles.guide)}>
               {t.ai.guide}
             </a>
           </div>
         </Panel>
 
-        <GlassField tint="blue" xstyle={styles.terminal}>
+        <GlassField ref={terminal.ref} tint="blue" xstyle={[styles.terminal, terminal.style]}>
           <Glass tint="blue" xstyle={[kit.behind, styles.terminalGlass]} />
           <pre aria-label={t.install} {...stylex.props(kit.panel, styles.commands)}>
             <code {...stylex.props(styles.code)}>
@@ -404,9 +416,10 @@ export function LandingInstall() {
 export function LandingClose() {
   const { m } = useI18n("marketing");
   const t = m.marketing;
+  const field = useSettle("panel");
   return (
     <section {...stylex.props(styles.close)}>
-      <GlassField tint="overlap" xstyle={styles.closeField}>
+      <GlassField ref={field.ref} tint="overlap" xstyle={[styles.closeField, field.style]}>
         <Glass tint="coral" xstyle={[kit.behind, styles.closeCoral]} />
         <Glass tint="blue" xstyle={[kit.behind, styles.closeBlue]} />
         <Glass tint="green" shape="pill" xstyle={[kit.behind, styles.closeGreen]} />

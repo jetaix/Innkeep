@@ -355,8 +355,10 @@ There are no hard or offset shadows and no borders used as shadows.
   1.5px inner rim and an inset shade at the foot): every decorative glass shape.
 - **Slab cast** (`0 12px 20px -12px` in the slab's colour, with a 1.5px inset top highlight and 1px inner
   rim): a booking slab in the calendar.
-- **Pill lift** (`0 0 0 1px line, 0 8px 20px -14px rgb(0 0 0 / 0.4)`): the secondary button; the ring
-  moves to `line-strong` on hover.
+- **Pill lift** (`0 0 0 1px line, 0 8px 20px -14px rgb(0 0 0 / 0.4)`): the secondary button; on hover
+  the ring moves to `line-strong` and the shadow lengthens to `0 16px 28px -16px`.
+- **Overlap cast** (`0 16px 28px -14px` in violet at 65%, under a 1px inset top highlight): the primary
+  button under the pointer, and nowhere else.
 - **Hairline ring** (`0 0 0 1px` ink at 7%): the floating header bar, over a 72% ground tint with a 24px
   backdrop blur.
 
@@ -367,9 +369,13 @@ plane-specific distances (120px, 160px and 200px over the first 120vh in the her
 linearly, tied to scroll position. A far echo shape is blurred 2px at half opacity.
 
 **The Settle Rule.** Things arrive by settling: 28px of rise, a 10px blur clearing, 0.9s on
-`cubic-bezier(0.16, 1, 0.3, 1)`, staggered 80ms apart. Controls respond in 200ms. Nothing bounces or
-overshoots. With reduced motion nothing drifts or plays, and the demo rests on the scene that shows the
-clash.
+`cubic-bezier(0.16, 1, 0.3, 1)`, staggered 80ms apart. The first screen settles as the page opens, its
+glass gathering in from beyond both edges over 1.6s; every later passage settles once, the first time it
+is scrolled to. Text comes into focus this way; a field or a panel is too large to blur, so it rises 40px
+from 98% of its size over 1.1s, 120ms after the text beside it. The demo film starts at 94% of its size
+and comes forward to full size over the first 50vh of scroll. Controls respond in 240ms. Nothing bounces
+or overshoots, and nothing is hidden until the page's script has run. With reduced motion nothing drifts,
+settles or plays, and the demo rests on the scene that shows the clash.
 
 **The Material Rule.** Glass always carries grain (a soft-light noise layer) and a top highlight, so the
 colour reads as a material and not as a gradient.
@@ -400,8 +406,10 @@ Calm, solid pills; the page has two weights and no more.
 - **Primary:** ink fill with white text (near-black text on a pale fill in dark mode). One per group,
   placed first.
 - **Secondary:** panel white, ink text, hairline ring with the pill-lift shadow.
-- **Hover / Focus:** primary warms 14% toward violet; secondary's ring darkens. Pressing scales to 0.97.
-  Transitions take 200ms. Focus is a 2px violet outline offset by 2px.
+- **Hover / Focus:** the pill catches light and never moves. Primary warms 14% toward violet, gains a
+  top highlight and the overlap cast; secondary's ring darkens, its shadow lengthens and its fill takes
+  6% of ink. Pressing scales to 0.97. Transitions take 240ms on `cubic-bezier(0.25, 1, 0.5, 1)`. Focus
+  is a 2px violet outline offset by 2px.
 - **Round control:** a 36px ink circle with a filled play or pause icon, for the demo.
 
 ### Chips
@@ -425,7 +433,7 @@ Calm, solid pills; the page has two weights and no more.
 ### Navigation
 
 A floating pill-shaped bar, 56px tall, 12px from the top of the viewport, translucent ground with
-backdrop blur and a hairline ring. Wordmark left; 13px muted links that turn ink on hover; one small
+backdrop blur and a hairline ring. Wordmark left; 13px muted links that turn ink on a pill of ink at 6% on hover; one small
 primary pill at the right. The footer is a single wrapped row at 13px muted: wordmark, disclaimer, links,
 language and theme switches.
 

@@ -5,6 +5,7 @@ import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
 import { color, radius } from "../../tokens.stylex";
 import { kit } from "./landing-kit";
+import { useSettle } from "./settle";
 import { Phone, StoreLink } from "./phone";
 
 // StyleX reads a media query only from the file that uses it.
@@ -70,9 +71,10 @@ const styles = stylex.create({
 export function LandingMobile() {
   const { m } = useI18n("mobile");
   const t = m.mobile;
+  const field = useSettle("panel");
   return (
     <section id="app" aria-labelledby="app-title" {...stylex.props(kit.section)}>
-      <GlassField tint="blue" xstyle={styles.field}>
+      <GlassField ref={field.ref} tint="blue" xstyle={[styles.field, field.style]}>
         <Glass tint="blue" plane="view" drift={-36} xstyle={[kit.behind, styles.glass]} />
         <div {...stylex.props(styles.text)}>
           <p {...stylex.props(styles.fresh)}>{t.fresh}</p>

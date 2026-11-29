@@ -9,6 +9,7 @@ import { color, font } from "../../tokens.stylex";
 import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
 import { kit } from "./landing-kit";
+import { useSettle } from "./settle";
 import { SourceLogo, type SourceLogoName } from "./source-logos";
 
 // StyleX reads a media query only from the file that uses it.
@@ -16,7 +17,14 @@ const SM = "@media (min-width: 40rem)";
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
+const MOVES = "@media (prefers-reduced-motion: no-preference)";
+const SCROLL_DRIVEN = "@supports (animation-timeline: scroll())";
+
 const settle = stylex.keyframes({ from: { opacity: 0, translate: "0 28px", filter: "blur(10px)" } });
+// The glass comes in from beyond both edges.
+const gather = stylex.keyframes({ from: { opacity: 0, scale: "1.12" } });
+// The film starts a step back and comes forward as the page scrolls to it.
+const forward = stylex.keyframes({ from: { scale: "0.94" } });
 
 const styles = stylex.create({
   hero: { position: "relative", isolation: "isolate" },
@@ -28,6 +36,11 @@ const styles = stylex.create({
     height: "62rem",
     overflowX: "clip",
     pointerEvents: "none",
+    transformOrigin: "50% 30%",
+    animationName: gather,
+    animationDuration: "1.6s",
+    animationTimingFunction: EASE,
+    animationFillMode: "both",
   },
   green: {
     top: { default: "26rem", [SM]: "6rem" },
@@ -109,6 +122,18 @@ const styles = stylex.create({
     marginTop: "2.25rem",
     marginInline: "auto",
     paddingInline: { default: "0.75rem", [SM]: "2rem" },
+  },
+  // On a phone the film already fills the width: it stays as it is.
+  comes: {
+    transformOrigin: "50% 0%",
+    animationName: {
+      default: null,
+      [SM]: { default: null, [SCROLL_DRIVEN]: { default: null, [MOVES]: forward } },
+    },
+    animationTimingFunction: "linear",
+    animationFillMode: "both",
+    animationTimeline: { default: null, [SCROLL_DRIVEN]: "scroll(root)" },
+    animationRange: { default: null, [SCROLL_DRIVEN]: "0 50vh" },
   },
   works: { marginTop: "2.5rem", paddingInline: "0.5rem" },
   label: { margin: 0, color: color.muted, fontSize: "0.8125rem", fontWeight: 500, textAlign: "center" },
@@ -207,37 +232,49 @@ export function LandingHero() {
       </div>
 
       <div {...stylex.props(styles.film, styles.settles, styles.last)}>
-        <DemoFilm />
-        <div {...stylex.props(styles.works)}>
-          <h2 {...stylex.props(styles.label)}>{t.works.label}</h2>
-          <ul {...stylex.props(styles.list)}>
-            <WorksWith name="airbnb" label={m.common.sources.airbnb} detail={t.works.airbnb} tone="coral" />
-            <WorksWith name="booking" label={m.common.sources.booking} detail={t.works.booking} tone="blue" />
-            <WorksWith name="chrome" label="Google Chrome" detail={t.works.chrome} tone="ink" />
-            <WorksWith name="safari" label="Safari" detail={t.works.safari} tone="ink" />
-          </ul>
-          <h2 {...stylex.props(styles.label, styles.again)}>{t.works.ai}</h2>
-          <ul {...stylex.props(styles.list)}>
-            <WorksWith name="claude" label="Claude" detail={t.works.claude} tone="ink" />
-            <WorksWith name="chatgpt" label="ChatGPT" detail={t.works.chatgpt} tone="ink" />
-          </ul>
-          <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
-          {extensionStore && (
-            <p {...stylex.props(styles.store)}>
-              <a
-                href={extensionStore}
-                target="_blank"
-                rel="noreferrer"
-                {...stylex.props(pillStyle("secondary", "lg"))}
-              >
-                {t.hero.addToChrome}
-              </a>
-            </p>
-          )}
-          <p {...stylex.props(styles.note)}>{t.works.note}</p>
+        <div {...stylex.props(styles.comes)}>
+          <DemoFilm />
         </div>
+        <Works />
       </div>
     </section>
+  );
+}
+
+/** What it works with: said once the reader scrolls past the film. */
+function Works() {
+  const { m } = useI18n("marketing");
+  const t = m.marketing;
+  const settles = useSettle();
+  return (
+    <div ref={settles.ref} {...stylex.props(styles.works, settles.style)}>
+      <h2 {...stylex.props(styles.label)}>{t.works.label}</h2>
+      <ul {...stylex.props(styles.list)}>
+        <WorksWith name="airbnb" label={m.common.sources.airbnb} detail={t.works.airbnb} tone="coral" />
+        <WorksWith name="booking" label={m.common.sources.booking} detail={t.works.booking} tone="blue" />
+        <WorksWith name="chrome" label="Google Chrome" detail={t.works.chrome} tone="ink" />
+        <WorksWith name="safari" label="Safari" detail={t.works.safari} tone="ink" />
+      </ul>
+      <h2 {...stylex.props(styles.label, styles.again)}>{t.works.ai}</h2>
+      <ul {...stylex.props(styles.list)}>
+        <WorksWith name="claude" label="Claude" detail={t.works.claude} tone="ink" />
+        <WorksWith name="chatgpt" label="ChatGPT" detail={t.works.chatgpt} tone="ink" />
+      </ul>
+      <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
+      {extensionStore && (
+        <p {...stylex.props(styles.store)}>
+          <a
+            href={extensionStore}
+            target="_blank"
+            rel="noreferrer"
+            {...stylex.props(pillStyle("secondary", "lg"))}
+          >
+            {t.hero.addToChrome}
+          </a>
+        </p>
+      )}
+      <p {...stylex.props(styles.note)}>{t.works.note}</p>
+    </div>
   );
 }
 

@@ -41,6 +41,8 @@ export const kit = stylex.create({
     textDecorationLine: "underline",
     textDecorationColor: { default: color.lineStrong, ":hover": color.ink },
     textUnderlineOffset: 4,
+    transitionProperty: "text-decoration-color",
+    transitionDuration: "150ms",
   },
   // A link that stands on its own line under a text.
   more: { display: "inline-block", fontSize: "0.9375rem", fontWeight: 500 },

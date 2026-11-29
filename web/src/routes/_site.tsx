@@ -52,9 +52,13 @@ const styles = stylex.create({
   link: {
     padding: "0.375rem 0.75rem",
     borderRadius: "999px",
+    backgroundColor: {
+      default: "transparent",
+      ":hover": `color-mix(in oklab, ${color.ink} 6%, transparent)`,
+    },
     color: { default: color.muted, ":hover": color.ink },
     textDecoration: "none",
-    transitionProperty: "color",
+    transitionProperty: "background-color, color",
     transitionDuration: "150ms",
   },
   // The page's own sections fit on a wide screen only; a phone keeps GitHub and the one action.
@@ -82,7 +86,12 @@ const styles = stylex.create({
   ink: { color: color.ink },
   plain: { margin: 0 },
   footNav: { display: "flex", flexWrap: "wrap", columnGap: "1.25rem", rowGap: "0.5rem" },
-  footLink: { color: { default: "inherit", ":hover": color.ink }, textDecoration: "none" },
+  footLink: {
+    color: { default: "inherit", ":hover": color.ink },
+    textDecoration: "none",
+    transitionProperty: "color",
+    transitionDuration: "150ms",
+  },
   switches: { display: "flex", alignItems: "center", gap: "0.5rem" },
 });
 
