@@ -8,12 +8,15 @@
 // towards the reader, each -1 to 1): the doorways, their light and the dust
 // sit at different depths, so tilting the phone looks around them. `energy`
 // is 1 while the app waits for an answer, and the light breathes faster.
+// `join` is the welcome's game: at 0 the doorways stand apart and dim, and
+// sliding the mark across brings them together, to the mark itself at 1.
 // Reduce Motion holds it still.
 struct Uniforms {
     time: f32,
     resolution: vec2f,
     energy: f32,
     intro: f32,
+    join: f32,
     tilt: vec2f,
 }
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -73,6 +76,9 @@ fn main(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let t = u.time;
     let tilt = clamp(u.tilt, vec2f(-1.0), vec2f(1.0));
     let open = smoothstep(0.0, 1.0, u.intro);
+    let met = smoothstep(0.0, 1.0, clamp(u.join, 0.0, 1.0));
+    // Apart, each doorway is narrower and stands to its side; together they overlap as the mark does.
+    let apart = mix(0.27, 0.115, met);
 
     // The floor the pair stands on, in the upper part of the screen, above the words.
     let floorY = 0.2 * aspect - 0.2;
@@ -85,14 +91,14 @@ fn main(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let near = tilt * vec2f(-0.04, 0.02);
     let far = tilt * vec2f(0.024, -0.012);
     let height = 0.4 * open;
-    let half = 0.165 * (0.3 + 0.7 * open);
-    let left = uv - vec2f(-0.115 - drift, floorY + lift) - near;
-    let right = uv - vec2f(0.115 + drift, floorY - lift) - far;
+    let half = 0.165 * (0.3 + 0.7 * open) * (0.82 + 0.18 * met);
+    let left = uv - vec2f(-apart - drift, floorY + lift) - near;
+    let right = uv - vec2f(apart + drift, floorY - lift) - far;
     let a = light(doorway(left + wobble, half, height));
     let b = light(doorway(right - wobble, half, height));
 
     let breath = 0.88 + 0.12 * sin(t * (0.9 + 2.6 * u.energy));
-    let shine = (0.25 + 0.75 * open) * breath;
+    let shine = (0.25 + 0.75 * open) * breath * (0.5 + 0.5 * met);
     var colour = NIGHT;
     colour += CORAL * a * 0.78 * shine;
     colour += BLUE * b * 0.82 * shine;
@@ -118,6 +124,7 @@ fn main(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     colour = mix(colour, NIGHT, shade * 0.86);
 
     // A little grain keeps the gradients from banding.
-    colour += (hash(pixel.xy + fract(t) * 61.0) - 0.5) * 0.022;
+    // It stays in place: grain that changes at every frame reads as flicker on a phone's screen.
+    colour += (hash(pixel.xy) - 0.5) * 0.018;
     return vec4f(clamp(colour, vec3f(0.0), vec3f(1.0)), 1.0);
 }

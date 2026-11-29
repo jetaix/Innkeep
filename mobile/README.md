@@ -166,7 +166,11 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-Two ways in, Sign In and Ask for Access, and a demo to look around. Each way
+It opens on a small game: the two doorways of the mark stand apart, and
+sliding the mark across its track brings them together, with a tick in the
+hand at each fifth of the way. Once they meet, the ways in are offered:
+Sign In and Ask for Access, and a demo to look around. A Continue button does
+the same for a keyboard or a screen reader, and Reduce Motion skips the game. Each way
 in opens as a sheet with a grouped form, as iOS presents a sign-in; the
 fields name what they hold, so the phone offers its saved passwords. Its light
 is [assets/welcome.wgsl](assets/welcome.wgsl): the mark's two doorways rise
