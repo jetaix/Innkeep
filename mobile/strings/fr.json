@@ -63,8 +63,7 @@
   "welcome.demo": "Voir une démo",
   "back": "Retour",
   "connect.email": "E-mail",
-  "connect.own": "Utiliser votre propre Innkeep",
-  "connect.hosted": "Utiliser Innkeep hébergé",
+  "connect.own": "Utiliser mon propre Innkeep",
   "access.intro": "Innkeep est en bêta. Laissez votre e-mail : vous serez prévenu dès que votre compte pourra être créé.",
   "access.action": "Demander un accès",
   "access.sending": "Envoi…",
@@ -204,5 +203,12 @@
   "stays.view": "Afficher les séjours en",
   "stays.view.list": "Liste",
   "stays.view.month": "Mois",
-  "calendar.day": "{date} : {count} réservé(s)"
+  "calendar.day": "{date} : {count} réservé(s)",
+  "connect.own.note": "Innkeep est open source : si vous hébergez le vôtre, connectez-vous à son adresse. Sinon, c’est innkeep.club.",
+  "lock.device": "le code",
+  "lock.require": "Exiger {how}",
+  "lock.note": "Demandé à chaque ouverture d’Innkeep.",
+  "lock.title": "Innkeep est verrouillé",
+  "lock.open": "Déverrouiller avec {how}",
+  "purpose.unlock": "Déverrouiller Innkeep"
 }

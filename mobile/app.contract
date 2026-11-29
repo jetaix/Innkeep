@@ -6,6 +6,7 @@
 use Badge, EmptyState, SummaryCard from "exact:content"
 use ShaderState from "@exact/shader"
 use gravitySensor, GravitySensor from "@exact/motion"
+use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 
 // What the welcome's words and buttons do as the screen opens.
 keyframes rise
@@ -13,6 +14,8 @@ keyframes rise
 
 routes nav
   tab today "/"
+    signin "/sign-in"
+    access "/access"
   tab stays "/stays"
     stay "/stays/:id"
     editStay "/stays/:id/edit"
@@ -287,6 +290,7 @@ fn placeTitle(items: Place[], id: string): string = match first(items.filter(p =
 fn dayTitle(items: Cleaning[], key: string): string = match first(items.filter(c => c.key == key)) { case some(c) => c.property, case none => t("tab.cleaning") }
 fn firstId(items: Choice[]): string = match first(items) { case some(c) => c.id, case none => "" }
 // A screen that is a form over the page: it closes itself once its write is taken.
+fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
 fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "invite"
 fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
 fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : t("more.account")
@@ -295,12 +299,9 @@ component App
   // The Innkeep this phone is signed in to, and as what; empty until someone signs in.
   state server = "" persist
   state role = "" persist
-  // The welcome: which of its doors is open ("" for the choice, "signin", "access").
-  state door = ""
-  state ownServer = false
-  state draftAddress = ""
-  state draftEmail = ""
-  state draftPassword = ""
+  // Asked for by the host: the app opens only to the phone's owner (Face ID, Touch ID or the passcode).
+  state lock = false persist
+  state opened = false
   // The welcome's light: how far it has opened, and where the phone's tilt has it look.
   state intro = 0
   state tiltX = 0
@@ -361,6 +362,9 @@ component App
   derive askError = pending(asked) ? "" : match asked { case some(r) => r.error, case none => "" }
   derive askSent = not pending(asked) and match asked { case some(r) => r.ok, case none => false }
   derive busy = pending(connected) or pending(asked)
+  resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
+  mutation proved as shape LocalAuthentication then afterProve
+  derive shut = server != "" and lock and not opened
   derive overviewError = pending(overview) ? "" : match failure(overview) { case some(f) => loadText(f.code), case none => "" }
   derive staysError = pending(stays) ? "" : match failure(stays) { case some(f) => loadText(f.code), case none => "" }
   derive cleaningError = pending(cleaning) ? "" : match failure(cleaning) { case some(f) => loadText(f.code), case none => "" }
@@ -412,50 +416,56 @@ component App
       intro = min(1, intro + passed / 1800)
     tiltX = glideTo(tiltX, aimX, min(1, passed / 180))
     tiltY = glideTo(tiltY, aimY, min(1, passed / 180))
-  action choose(name: string)
+  // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
+  action enter(url: string)
     haptic("selection")
-    door = name
-  action toggleOwn
-    haptic("selection")
-    ownServer = not ownServer
-  action editAddress(v: string)
-    draftAddress = v
-  action editEmail(v: string)
-    draftEmail = v
-  action editPassword(v: string)
-    draftPassword = v
-  action connect
-    if draftEmail.trim() != "" and draftPassword != "" and not busy
+    nav = push(nav, url)
+  action connect(address: string, email: string, password: string)
+    if not busy
       haptic("impact-light")
-      send connected = signIn((ownServer ? draftAddress.trim() : ""), draftEmail.trim(), draftPassword)
+      send connected = signIn(address, email, password)
   action look
     if not busy
       haptic("impact-light")
-      send connected = openDemo((ownServer ? draftAddress.trim() : ""))
-  // The form stays as typed on a refusal, which says why; only a yes opens the app.
+      send connected = openDemo("")
+  // The sheet stays as typed on a refusal, which says why; only a yes closes it and opens the app.
   action afterConnect
     if connectError == "" and connectedTo != ""
       server = connectedTo
       role = connectedAs
-      draftPassword = ""
-      door = ""
+      opened = true
       haptic("success")
+      let home = isRoot(top(nav).name) ? nav : back(nav)
       // Someone who cleans sees the cleanings; the figures are the host's.
-      if connectedAs == "visitor"
-        nav = select(nav, "cleaning")
+      nav = connectedAs == "visitor" ? select(home, "cleaning") : home
     else
       haptic("error")
-  action ask
-    if draftEmail.trim() != "" and not busy
+  action ask(address: string, email: string)
+    if not busy
       haptic("impact-light")
-      send asked = askAccess((ownServer ? draftAddress.trim() : ""), draftEmail.trim(), lang)
+      send asked = askAccess(address, email, lang)
   action afterAsk
     haptic(askSent ? "success" : "error")
+  // The lock. It is asked for as the app opens, and again from the button if that was turned down.
+  task knock when shut
+    after(250, prove)
+  action prove
+    if not pending(proved)
+      send proved = authenticate(reason="purpose.unlock")
+  action afterProve
+    opened = true
+    haptic("success")
+  action setLock(on: bool)
+    haptic("selection")
+    lock = on
+    opened = true
   action leave
     send left = signOut()
   action afterLeave
     server = ""
     role = ""
+    lock = false
+    opened = false
     intro = 0
     nav = select(nav, "today")
 
@@ -569,63 +579,21 @@ component App
                             font-size="min(-exact-large-title, 80px)"
                             color="welcome.ink" testId="welcome-title"
                           text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
-                        if door == ""
-                          // Two ways in: an account, or asking for one. The demo is for looking.
-                          column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
-                            button press=choose("signin") buttonStyle="filled" testId="choose-signin"
-                              text t("welcome.signIn")
-                            button press=choose("access") buttonStyle="glass" testId="choose-access"
-                              text t("welcome.access")
-                            button press=look disabled=busy testId="choose-demo"
-                              text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
-                            if connectError != ""
-                              text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
-                                text-align="center" role="alert" testId="demo-error"
-                        else
-                          column backgroundMaterial="glass" border-radius=24 padding=16 gap=12
-                            animation=(still ? "none" : "rise 350ms both")
-                            // Back stands over the title, which then has the card's whole width at any text size.
-                            row
-                              button press=choose("") aria-label=t("back") testId="door-back"
-                                image "symbol:back"
-                            text (door == "signin" ? t("welcome.signIn") : t("welcome.access")) role="heading" aria-level=2
-                              font="-exact-headline" color="welcome.ink"
-                            if door == "access" and askSent
-                              // Asked: nothing more to type. The answer comes by email.
-                              text t("access.sent") color="welcome.ink" role="status" testId="access-sent"
-                              text t("access.next") font="-exact-footnote" color="welcome.soft"
-                              button press=choose("signin") buttonStyle="filled" testId="access-done"
-                                text t("welcome.signIn")
-                            else
-                              if door == "access"
-                                text t("access.intro") font="-exact-footnote" color="welcome.soft"
-                              if ownServer
-                                input value=draftAddress input=editAddress placeholder=t("connect.address")
-                                  aria-label=t("connect.address") inputmode="url" autocapitalize="none" autocorrect="off"
-                                  spellcheck=false autocomplete="url" enterkeyhint="next" testId="address"
-                              input value=draftEmail input=editEmail placeholder=t("connect.email")
-                                aria-label=t("connect.email") inputmode="email" autocapitalize="none" autocorrect="off"
-                                spellcheck=false autocomplete="username"
-                                enterkeyhint=(door == "signin" ? "next" : "send") testId="email"
-                              if door == "signin"
-                                input type="password" value=draftPassword input=editPassword submit=connect
-                                  placeholder=t("connect.password") aria-label=t("connect.password")
-                                  autocomplete="current-password" enterkeyhint="go" testId="password"
-                                button press=connect buttonStyle="filled" testId="connect"
-                                  disabled=(draftEmail.trim() == "" or draftPassword == "" or busy)
-                                  text (pending(connected) ? t("connect.connecting") : t("welcome.signIn"))
-                                if connectError != ""
-                                  text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
-                                    role="alert" testId="connect-error"
-                              else
-                                button press=ask buttonStyle="filled" testId="ask"
-                                  disabled=(draftEmail.trim() == "" or busy)
-                                  text (pending(asked) ? t("access.sending") : t("access.action"))
-                                if askError != ""
-                                  text errorText(askError) font="-exact-footnote" color="-exact-system-red"
-                                    role="alert" testId="ask-error"
-                              button press=toggleOwn testId="own-server"
-                                text (ownServer ? t("connect.hosted") : t("connect.own"))
+                        // Two ways in: an account, or asking for one. The demo is for looking.
+                        column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
+                          button press=enter(path("signin")) buttonStyle="prominent-glass" testId="choose-signin"
+                            text t("welcome.signIn")
+                          button press=enter(path("access")) buttonStyle="glass" testId="choose-access"
+                            text t("welcome.access")
+                          button press=look disabled=busy testId="choose-demo"
+                            text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
+                          if connectError != "" and isRoot(top(nav).name)
+                            text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
+                              text-align="center" role="alert" testId="demo-error"
+                else if e.name == "signin"
+                  SignInSheet(route=e.id, send=connect, cancel=back, busy=pending(connected), error=errorText(connectError))
+                else if e.name == "access"
+                  AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
               else if e.name == "newStay"
                 StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
               else if e.name == "editStay"
@@ -896,6 +864,14 @@ component App
                           text t("settings.open")
                         footer
                           text (me.signedIn ? t("settings.as", name=me.name, role=roleName(myRole)) : t("settings.demo")) testId="signed-as"
+                      if bio.available and me.signedIn
+                        section
+                          row
+                            text t("lock.require", how=lockName(bio.biometry))
+                            input type="checkbox" switch checked=lock change=setLock
+                              aria-label=t("lock.require", how=lockName(bio.biometry)) testId="lock"
+                          footer
+                            text t("lock.note")
                       section
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out"
                           text t("settings.signOut")
@@ -1165,7 +1141,7 @@ component App
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`)
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or not isRoot(top(nav).name) ? "none" : "flex")
+      row role="tablist" testId="tabs" display=(server == "" or shut or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
           testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
@@ -1186,6 +1162,15 @@ component App
           image "symbol:more"
           text t("tab.more")
 
+      // Locked: nothing of the host's shows until the phone's owner is recognised.
+      if shut
+        column position="absolute" inset=0 justify-content="center" align-items="center" gap=16 padding=32
+          background-color="-exact-background" testId="locked"
+          image "symbol:lock" font="-exact-large-title" aria-hidden=true
+          text t("lock.title") role="heading" aria-level=1 font="-exact-title2" text-align="center"
+          button press=prove buttonStyle="filled" disabled=pending(proved) testId="unlock"
+            text t("lock.open", how=lockName(bio.biometry))
+
       // Asked from a stay the host added: the stay on top is the one it is about.
       dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
         button press=deleteStay(top(nav).params.id) destructive=true commandfor="delete-stay" command="close" testId="delete-stay-confirm"
@@ -1199,6 +1184,133 @@ component App
           text t("settings.signOut")
         button commandfor="sign-out" command="close" testId="sign-out-cancel"
           text t("cancel")
+
+// Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
+component SignInSheet
+  props
+    route: number
+    send: action
+    cancel: action
+    busy: bool
+    error: string
+  state email = ""
+  state password = ""
+  state own = false
+  state address = ""
+  // The refusal shown is the answer to what this sheet sent.
+  state tried = false
+  derive ready = email.trim() != "" and password != "" and (not own or address.trim() != "")
+  action setEmail(v: string)
+    email = v
+  action setPassword(v: string)
+    password = v
+  action setOwn(on: bool)
+    own = on
+  action setAddress(v: string)
+    address = v
+  action submit
+    if ready and not busy
+      tried = true
+      send((own ? address.trim() : ""), email.trim(), password)
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
+      navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="door-back"
+          image "symbol:close"
+        text t("welcome.signIn") role="heading"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        section
+          row
+            input value=email input=setEmail placeholder=t("connect.email") aria-label=t("connect.email")
+              inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="username"
+              autofocus=true enterkeyhint="next" testId="email" flex=1 min-width=0
+          row
+            input type="password" value=password input=setPassword submit=submit placeholder=t("connect.password")
+              aria-label=t("connect.password") autocomplete="current-password" enterkeyhint="go"
+              testId="password" flex=1 min-width=0
+          footer
+            text (tried and not busy ? error : "") color="-exact-system-red" role="alert" testId="connect-error"
+        section
+          button press=submit disabled=(not ready or busy) testId="connect"
+            text (busy ? t("connect.connecting") : t("welcome.signIn"))
+        section
+          row
+            text t("connect.own")
+            input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
+          if own
+            row
+              input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
+                inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
+                enterkeyhint="done" testId="address" flex=1 min-width=0
+          footer
+            text t("connect.own.note")
+
+// Asking for an account, as a sheet: one field, then what happens next.
+component AccessSheet
+  props
+    route: number
+    send: action
+    signIn: action
+    cancel: action
+    busy: bool
+    error: string
+    sent: bool
+  state email = ""
+  state own = false
+  state address = ""
+  state tried = false
+  action setEmail(v: string)
+    email = v
+  action setOwn(on: bool)
+    own = on
+  action setAddress(v: string)
+    address = v
+  action submit
+    if email.trim() != "" and not busy
+      tried = true
+      send((own ? address.trim() : ""), email.trim())
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
+      navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=(tried and sent ? t("done") : t("cancel")) testId="door-back"
+          image "symbol:close"
+        text t("welcome.access") role="heading"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        if tried and sent and not busy
+          // Asked: nothing more to type. The answer comes by email.
+          section
+            row padding-top=10 padding-bottom=10
+              text t("access.sent") flex=1 min-width=0 role="status" testId="access-sent"
+            footer
+              text t("access.next")
+          section
+            button press=signIn(path("signin")) testId="access-done"
+              text t("welcome.signIn")
+        else
+          section
+            row
+              input value=email input=setEmail submit=submit placeholder=t("connect.email") aria-label=t("connect.email")
+                inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="email"
+                autofocus=true enterkeyhint="send" testId="email" flex=1 min-width=0
+            footer
+              text (tried and not busy and error != "" ? error : t("access.intro"))
+                color=(tried and not busy and error != "" ? "-exact-system-red" : "-exact-secondary-label") testId="ask-note"
+          section
+            button press=submit disabled=(email.trim() == "" or busy) testId="ask"
+              text (busy ? t("access.sending") : t("access.action"))
+          section
+            row
+              text t("connect.own")
+              input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
+            if own
+              row
+                input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
+                  inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
+                  enterkeyhint="done" testId="address" flex=1 min-width=0
+            footer
+              text t("connect.own.note")
 
 // Nothing to show yet: loading, or why not, with the way out.
 component Waiting
@@ -1392,11 +1504,11 @@ component StayForm
               select value=place change=setPlace aria-label=t("stay.property") testId="form-place"
                 for p in places key=p.id
                   option p.name value=p.id
-            row role="radiogroup" aria-label=t("form.kind")
-              button role="radio" aria-checked=(what == "reservation") press=setWhat("reservation") testId="form-kind-stay" flex=1
-                text t("form.kind.stay")
-              button role="radio" aria-checked=(what == "block") press=setWhat("block") testId="form-kind-block" flex=1
-                text t("form.kind.block")
+            row
+              text t("form.kind")
+              select value=what change=setWhat aria-label=t("form.kind") testId="form-kind"
+                option t("form.kind.stay") value="reservation"
+                option t("form.kind.block") value="block"
         if what == "reservation"
           section
             row

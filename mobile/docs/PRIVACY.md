@@ -20,7 +20,8 @@ which the Innkeep project runs, unless you type the address of your own.
   which answers with the token; the app keeps the token in the system keychain
   (iOS) or the system's encrypted store (Android), and never keeps the
   password.
-- **How you last looked at your stays** (list or calendar).
+- **How you last looked at your stays** (list or calendar), and whether you
+  asked for the lock.
 
 Signing out under More, or deleting the app, removes them.
 
@@ -47,6 +48,12 @@ The welcome screen moves its light as you tilt your phone. For that, the app
 reads the phone's gravity sensor while that screen is open. The reading
 moves the picture and nothing else: it is not kept and not sent anywhere. The
 sensor is not read once you are signed in, nor when Reduce Motion is on.
+
+## The lock
+
+You can ask the app to open only to you (More, Require Face ID). The phone
+itself recognises you: the app learns that it did, never your face, your
+fingerprint or your passcode.
 
 ## What appears on screen
 
@@ -94,7 +101,8 @@ l’adresse du vôtre.
   fois à cet Innkeep, qui répond par ce jeton ; l’application garde le jeton
   dans le trousseau du système (iOS) ou le stockage chiffré du système
   (Android), et ne garde jamais le mot de passe.
-- **Votre dernière façon de voir les séjours** (liste ou calendrier).
+- **Votre dernière façon de voir les séjours** (liste ou calendrier), et si
+  vous avez demandé le verrou.
 
 Se déconnecter depuis Plus, ou supprimer l’application, les efface.
 
@@ -124,6 +132,12 @@ Pour cela, l’application lit le capteur de gravité du téléphone tant que ce
 écran est ouvert. Cette mesure déplace l’image et rien d’autre : elle n’est
 ni conservée ni envoyée. Le capteur n’est plus lu une fois connecté, ni quand
 « Réduire les animations » est activé.
+
+## Le verrou
+
+Vous pouvez demander que l’application ne s’ouvre qu’à vous (Plus, Exiger
+Face ID). C’est le téléphone qui vous reconnaît : l’application apprend qu’il
+l’a fait, jamais votre visage, votre empreinte ni votre code.
 
 ## Ce qui s’affiche
 

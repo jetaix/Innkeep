@@ -15,6 +15,8 @@ export const grants = [
   `secret.keep ${SESSION}`,
   // The welcome's light follows how the phone is held.
   "device.motion purpose.motion",
+  // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
+  "device.local-auth purpose.unlock",
 ].join("\n");
 
 /** The Innkeep run for hosts who do not run their own: where the app signs in unless told otherwise. */

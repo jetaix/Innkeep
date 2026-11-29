@@ -111,13 +111,27 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-Two ways in, Sign In and Ask for Access, and a demo to look around. Its light
+Two ways in, Sign In and Ask for Access, and a demo to look around. Each way
+in opens as a sheet with a grouped form, as iOS presents a sign-in; the
+fields name what they hold, so the phone offers its saved passwords. Its light
 is [assets/welcome.wgsl](assets/welcome.wgsl): the mark's two doorways rise
 from a line of light, then follow the phone's tilt, read from the gravity
 sensor (`@exact/motion`) and eased once per frame in `app.contract`. Each
 choice and each answer has its haptic. Reduce Motion holds the light still and
 leaves the sensor unread; where the shader cannot draw, two still doorways
 stand in.
+
+`bun exact.mjs web` shows the app in a browser, with the browser's controls.
+On a phone the same source draws the platform's own: UIKit's bars, lists,
+sheets, switches, date pickers and glass. Judge the look on a phone or a
+simulator, not in the browser.
+
+## What the phone itself does
+
+Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
+the session is in the keychain; an invitation goes out through the share
+sheet; lists pull to refresh and their rows swipe to delete; dates are the
+system's pickers.
 
 ## What is left to the web app
 

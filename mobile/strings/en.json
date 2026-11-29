@@ -63,8 +63,7 @@
   "welcome.demo": "Look Around a Demo",
   "back": "Back",
   "connect.email": "Email",
-  "connect.own": "Use Your Own Innkeep",
-  "connect.hosted": "Use Hosted Innkeep",
+  "connect.own": "Use My Own Innkeep",
   "access.intro": "Innkeep is in beta. Leave your email and you will be told when your account can be created.",
   "access.action": "Ask for Access",
   "access.sending": "Sending…",
@@ -204,5 +203,12 @@
   "stays.view": "Show stays as",
   "stays.view.list": "List",
   "stays.view.month": "Month",
-  "calendar.day": "{date}: {count} booked"
+  "calendar.day": "{date}: {count} booked",
+  "connect.own.note": "Innkeep is open source: if you run your own, sign in at its address. Otherwise this is innkeep.club.",
+  "lock.device": "Passcode",
+  "lock.require": "Require {how}",
+  "lock.note": "Asked each time Innkeep opens.",
+  "lock.title": "Innkeep Is Locked",
+  "lock.open": "Unlock with {how}",
+  "purpose.unlock": "Unlock Innkeep"
 }
