@@ -28,11 +28,13 @@ build:
             export CI_IOS_P12="$CI_EAS_DIR/identity.p12"
             export CI_IOS_P12_PASSWORD="$(cat "$CI_EAS_DIR/password")"
             export EXACT_PROFILE="$CI_EAS_DIR/profile.mobileprovision"
+            export CI_IOS_WIDGETS_PROFILE="$CI_EAS_DIR/widgets.mobileprovision"
           else
-            echo "Expo keeps no credentials for this build: signing with CI_IOS_P12 and EXACT_PROFILE from the environment."
+            echo "Signing with CI_IOS_P12, EXACT_PROFILE and CI_IOS_WIDGETS_PROFILE from the environment."
           fi
           rm -f "$CI_EAS_DIR/job.json" "$CI_EAS_DIR/password"
           sh .ci/check-profile.sh club.innkeep.main
+          EXACT_PROFILE="$CI_IOS_WIDGETS_PROFILE" sh .ci/check-profile.sh club.innkeep.main.widgets
           . .ci/sign-ios.sh
           bun exact.mjs ios --device --archive out.ipa --json > artifact.json
           # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.

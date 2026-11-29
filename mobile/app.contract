@@ -1462,6 +1462,49 @@ component Trouble
       button press=retry testId=`${name}-retry`
         text t("retry")
 
+// The "This month" widget, on the Home Screen and the Lock Screen. Its refresh in
+// app.ts asks the Innkeep for the month and writes every word, in the phone's
+// language: a widget draws in the system's process, with only what it is given.
+shape MonthWidgetProps
+  heading: string
+  net: string
+  netLabel: string
+  occupancy: number
+  occupancyLabel: string
+  ready: bool
+
+shape WidgetViewport
+  width: number
+  height: number
+
+// A tap opens Today, where the same figures are.
+component MonthWidget
+  inject
+    snapshot_viewport: WidgetViewport
+  props
+    heading: string
+    net: string
+    netLabel: string
+    occupancy: number
+    occupancyLabel: string
+    ready: bool
+  view
+    link href="/"
+      if snapshot_viewport.height < 100
+        column gap=0
+          text heading font="-exact-headline" line-clamp=1
+          text net font-variant-numeric="tabular-nums" line-clamp=1
+          text occupancyLabel line-clamp=1
+      else
+        column gap=4 width=snapshot_viewport.width height=snapshot_viewport.height
+          text heading font="-exact-headline" line-clamp=1
+          text net font="-exact-title2" font-variant-numeric="tabular-nums" line-clamp=1
+          text netLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+          column flex=1
+          if ready
+            progress value=occupancy max=1 aria-label=occupancyLabel
+          text occupancyLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+
 component Figure
   props
     label: string
