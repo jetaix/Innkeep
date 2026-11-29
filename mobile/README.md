@@ -166,7 +166,10 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-It opens on a small game: the two doorways of the mark stand apart, and
+Its name arrives a letter at a time, and three small glass tiles (an arrival,
+a cleaning, the month) drift around the doorways at different depths: out of
+focus and apart at first, they gather and sharpen as the doorways join, and
+shift with the phone's tilt. It opens on a small game: the two doorways of the mark stand apart, and
 sliding the mark across its track brings them together, with a tick in the
 hand at each fifth of the way. Once they meet, the ways in are offered:
 Sign In and Ask for Access, and a demo to look around. A Continue button does

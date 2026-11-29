@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { exportEvents } from "../../src/channels/sync";
 import { appState, getDb, listings, properties, reservations } from "../../src/db";
+import { TOOLS } from "../../src/features/mcp/server";
+import { MESSAGES } from "../../src/i18n/messages";
 import { addDays, today } from "../../src/lib/dates";
 import { generateICal } from "../../src/lib/ical";
 import { server } from "./app";
@@ -403,6 +407,178 @@ describe("POST /api/mcp", () => {
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ jsonrpc: "2.0", id: 1, result: { serverInfo: {} } });
+  });
+});
+
+describe("the MCP server's tools", () => {
+  /** One request to the server, as an assistant sends it. */
+  const rpc = async (method: string, params: unknown) => {
+    const response = await call("/api/mcp", {
+      method: "POST",
+      headers: {
+        ...bearer(MCP),
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+    return (await response.json()) as { result: Record<string, unknown> };
+  };
+  /** A tool's answer, read back from its text, and whether the tool refused. */
+  const tool = async (name: string, args: Record<string, unknown> = {}) => {
+    const { result } = await rpc("tools/call", { name, arguments: args });
+    const text = (result.content as { text: string }[])[0].text;
+    const refused = result.isError === true;
+    // biome-ignore lint/suspicious/noExplicitAny: each test reads the shape it asked for.
+    return { refused, text, data: (refused ? null : JSON.parse(text)) as any };
+  };
+  const day = (ahead: number) => addDays(today(), ahead);
+
+  it("lists every tool, saying which ones change something", async () => {
+    const { result } = await rpc("tools/list", {});
+    const listed = result.tools as { name: string; annotations: { readOnlyHint?: boolean } }[];
+    expect(listed.map((entry) => entry.name).sort()).toEqual(Object.keys(TOOLS).sort());
+    for (const entry of listed) {
+      expect([entry.name, entry.annotations.readOnlyHint === true]).toEqual([
+        entry.name,
+        TOOLS[entry.name as keyof typeof TOOLS] === "read",
+      ]);
+    }
+  });
+
+  it("is documented tool by tool, in the README and on the AI page in both languages", () => {
+    const readme = readFileSync(path.join(import.meta.dirname, "../../README.md"), "utf8");
+    // The table's columns are padded by the formatter: match the cells, not the spaces between them.
+    for (const [name, kind] of Object.entries(TOOLS)) {
+      const row = new RegExp(`\\| \`${name}\` +\\| ${kind === "read" ? "Reads" : "Changes"} +\\|`);
+      expect([name, row.test(readme)]).toEqual([name, true]);
+    }
+    for (const locale of ["en", "fr"] as const) {
+      const documented = MESSAGES[locale].ai.tools.items.map((item) => [item.name, item.kind]);
+      expect(documented).toEqual(Object.entries(TOOLS));
+    }
+  });
+
+  it("reads the properties with their calendars, and the stays with their guests", async () => {
+    const places = await tool("list_properties");
+    const mine = places.data.find((place: { id: number }) => place.id === propertyId);
+    expect(mine.listings).toEqual([expect.objectContaining({ platform: "airbnb", calendarLinked: true })]);
+
+    const stays = await tool("list_reservations", { propertyId });
+    expect(stays.data.map((stay: { guestName: string }) => stay.guestName)).toContain(
+      "A guest whose name stays private",
+    );
+    expect(Array.isArray((await tool("list_cancelled_reservations")).data)).toBe(true);
+  });
+
+  it("adds a direct stay, changes it and deletes it, and leaves a platform's booking alone", async () => {
+    const clash = await tool("add_reservation", { propertyId, checkIn: day(11), checkOut: day(12) });
+    expect(clash.refused).toBe(true);
+    expect(clash.text).toContain("overlap");
+
+    const added = await tool("add_reservation", {
+      propertyId,
+      guestName: "Margaret Hamilton",
+      checkIn: day(200),
+      checkOut: day(203),
+      amount: "450",
+    });
+    expect(added.data).toMatchObject({ status: "added" });
+    const id = added.data.id as number;
+    const find = async (wanted: number) =>
+      (await tool("list_reservations", { from: day(199), to: day(210) })).data.find(
+        (stay: { id: number }) => stay.id === wanted,
+      );
+    expect(await find(id)).toMatchObject({ source: "direct", payout: { amount: 45000, estimated: false } });
+
+    const changed = await tool("update_reservation", {
+      id,
+      guestName: "M. Hamilton",
+      notes: "Brings a dog",
+      amount: "500",
+    });
+    expect(changed.data).toEqual({ id, status: "changed" });
+    expect(await find(id)).toMatchObject({ guestName: "M. Hamilton", notes: "Brings a dog" });
+
+    expect((await tool("delete_reservation", { id })).data).toEqual({ id, status: "deleted" });
+    expect(await find(id)).toBeUndefined();
+
+    const platforms = (await tool("list_reservations", { propertyId })).data.find(
+      (stay: { source: string }) => stay.source === "booking",
+    );
+    const moved = await tool("update_reservation", {
+      id: platforms.id,
+      guestName: "",
+      notes: "",
+      amount: "",
+      checkIn: day(40),
+    });
+    expect(moved.refused).toBe(true);
+    const refused = await tool("delete_reservation", { id: platforms.id });
+    expect(refused.refused).toBe(true);
+    expect(refused.text).toContain("cancel it on the platform");
+    expect((await tool("delete_reservation", { id: 999_999 })).refused).toBe(true);
+  });
+
+  it("reads the cleanings, adds one by hand and marks it done", async () => {
+    await tool("add_cleaning", { propertyId, date: day(3), notes: "Before the first guest" });
+    const planned = async () =>
+      (await tool("get_cleaning_schedule", { propertyId })).data.cleanings.find(
+        (cleaning: { date: string }) => cleaning.date === day(3),
+      );
+    expect(await planned()).toMatchObject({
+      addedByHand: true,
+      status: "pending",
+      notes: "Before the first guest",
+    });
+    await tool("set_cleaning_status", { propertyId, date: day(3), status: "done" });
+    expect(await planned()).toMatchObject({ status: "done" });
+    expect((await tool("set_cleaning_status", { propertyId, date: "soon", status: "done" })).refused).toBe(
+      true,
+    );
+  });
+
+  it("adds a cost, counts it in the revenue per platform, and deletes it", async () => {
+    const added = await tool("add_cost", { label: "Internet", amount: "35", frequency: "monthly" });
+    const id = added.data.id as number;
+    const costs = (await tool("list_costs")).data;
+    expect(costs.costs).toContainEqual(expect.objectContaining({ id, label: "Internet", amount: 3500 }));
+    expect(Array.isArray(costs.loans)).toBe(true);
+
+    const revenue = (await tool("get_revenue", { months: 1 })).data;
+    expect(revenue.months[0].costs).toBeGreaterThanOrEqual(3500);
+    expect(Array.isArray(revenue.months[0].byPlatform)).toBe(true);
+
+    expect((await tool("add_cost", { label: "Nothing", amount: "0", frequency: "monthly" })).refused).toBe(
+      true,
+    );
+    expect((await tool("delete_cost", { id })).data).toEqual({ id, status: "deleted" });
+    expect((await tool("delete_cost", { id })).refused).toBe(true);
+  });
+
+  it("reads reviews, prices, similar rentals, advice and freshness without changing anything", async () => {
+    expect(Array.isArray((await tool("list_reviews", { propertyId })).data)).toBe(true);
+    const pricing = (await tool("get_pricing", { propertyId, days: 7 })).data;
+    expect(pricing.nights).toHaveLength(7);
+    expect((await tool("get_pricing", { propertyId: 999_999 })).refused).toBe(true);
+    expect((await tool("get_similar_rentals", { propertyId })).data).toHaveProperty("staysCompared");
+    expect((await tool("get_advice")).data).toBeNull();
+    const sources = (await tool("get_data_freshness")).data;
+    expect(sources.some((source: { what: string }) => source.what === "calendar")).toBe(true);
+  });
+
+  it("dismisses a suggestion by its key, and brings them back", async () => {
+    const before = (await tool("list_suggestions")).data;
+    expect((await tool("dismiss_suggestion", { key: "no such key" })).refused).toBe(true);
+    const first = before.suggestions[0];
+    if (first) {
+      await tool("dismiss_suggestion", { key: first.key });
+      const after = (await tool("list_suggestions")).data;
+      expect(after.dismissed).toBe(before.dismissed + 1);
+      expect(after.suggestions.map((item: { key: string }) => item.key)).not.toContain(first.key);
+    }
+    await tool("restore_suggestions");
+    expect((await tool("list_suggestions")).data.dismissed).toBe(0);
   });
 });
 
