@@ -8,6 +8,7 @@
     "start": "node web/dist-server/serve.js",
     "app": "node scripts/start.mjs",
     "package:extension": "node scripts/package-extension.mjs",
+    "release:extension": "node scripts/release-extension.mjs",
     "build:safari": "node scripts/build-safari.mjs",
     "build:device:ios": "cd mobile && bun run build:device:ios",
     "build:device:android": "cd mobile && bun run build:device:android",
