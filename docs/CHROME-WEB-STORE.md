@@ -165,9 +165,11 @@ The only network requests the extension makes go to the address saved in step 3 
   to Chrome** button too; it reads the link when the site is built, so
   build (or redeploy) again after setting it. Hosts still open **Settings** in the extension to paste
   their Innkeep address and token.
-- To publish an update: raise `version` in `extension/manifest.json`, run
-  `bun run package:extension`, upload the new zip under **Package**, and
-  submit. Installed copies update by themselves within a day or so.
+- To publish an update: run `bun run release:extension`. It raises `version`
+  in `extension/manifest.json` (0.17.0 becomes 0.17.1; add `minor`, `major`
+  or an exact version to choose another) and writes the new zip. Commit the
+  manifest, upload the zip under **Package**, and submit. Installed copies
+  update by themselves within a day or so.
 - If the review asks for changes, answer in the dashboard; rejections name
   the policy concerned.
 
