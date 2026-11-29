@@ -9,6 +9,13 @@ minor version may change how things work.
 
 ### Added
 
+- The MCP server covers the whole dashboard. An assistant can now read the
+  cleaning schedule, cancelled reservations, costs and loans, reviews, nightly
+  prices, similar rentals, Claude's last advice and how fresh the data is, as
+  well as revenue per platform. It can add, change and delete a direct stay,
+  mark a cleaning or add one, add or delete a cost, dismiss or bring back
+  suggestions, and sync the calendars. Who has access, the keys in Settings
+  and the platforms themselves stay out of its reach.
 - Revenue per platform, on the Revenue page: for the month or the year on
   screen, what Airbnb, Booking.com and direct stays each brought in, their
   share, what their stays cost (commission, cleanings, fees per night) and
@@ -92,6 +99,8 @@ minor version may change how things work.
 
 ### Changed
 
+- `list_suggestions` of the MCP server answers an object (`suggestions`, each
+  with its `key`, and `dismissed`) where it answered a list.
 - **Breaking:** `APP_PASSWORD` is gone, and an Innkeep with no password is no
   longer open to anyone who reaches it: everyone signs in with an account.
   The first account created takes the data already there, so create yours

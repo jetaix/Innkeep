@@ -11,6 +11,9 @@ use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@e
 // What the welcome's words and buttons do as the screen opens.
 keyframes rise
   from opacity=0 translate="0px 16px"
+// The wordmark arrives a letter at a time, each one rising and growing into its place.
+keyframes letter
+  from opacity=0 translate="0px 18px" scale=0.86
 
 routes nav
   tab today "/"
@@ -626,15 +629,29 @@ component App
                           border-radius="18vw 18vw 3vw 3vw" background-color="welcome.coral" opacity=0.85
                         view position="absolute" top="20vh" left="46vw" width="36vw" height="50vw"
                           border-radius="18vw 18vw 3vw 3vw" background-color="welcome.blue" opacity=0.8
+                    // What the app keeps in one place (arrivals, cleanings, the month's figures), as three
+                    // tiles adrift around the doorways: far and out of focus at first, they gather and
+                    // sharpen as the doorways come together.
+                    if not still
+                      view position="absolute" inset=0 aria-hidden=true pointer-events="none" overflow="hidden"
+                        WelcomeTile(symbol="symbol:person", top="11vh", left="7vw", depth=1, away=-26, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
+                        WelcomeTile(symbol="symbol:sparkles", top="7vh", left="54vw", depth=2, away=30, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
+                        WelcomeTile(symbol="symbol:chart", top="47vh", left="30vw", depth=3, away=-14, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
                     scroll flex=1 min-height=0 position="relative" keyboardDismissMode="interactive"
                       column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=24
                         padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(24px + var(--exact-safe-area-inset-bottom)) 24px"
-                        column gap=8 animation=(still ? "none" : "rise 700ms 500ms both")
-                          // The name is a wordmark: it grows with the reader's text size, up to what one line of a phone holds.
-                          text "Innkeep" role="heading" aria-level=1 font="-exact-large-title" font-weight=700
-                            font-size="min(-exact-large-title, 80px)"
-                            color="welcome.ink" testId="welcome-title"
+                        column gap=8
+                          // The name is a wordmark: it grows with the reader's text size, up to what one line of a
+                          // phone holds. It is read as one word; its letters are only how it is drawn.
+                          row role="heading" aria-level=1 aria-label="Innkeep" testId="welcome-title"
+                            // The letters never change, so a letter's place is what names it.
+                            // exact-accept lower-key-position
+                            for ch, i in ["I", "n", "n", "k", "e", "e", "p"] key=i
+                              text ch aria-hidden=true font="-exact-large-title" font-weight=700
+                                font-size="min(-exact-large-title, 80px)" color="welcome.ink"
+                                animation=(still ? "none" : `letter 700ms ${350 + i * 55}ms both`)
                           text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
+                            animation=(still ? "none" : "rise 700ms 800ms both")
                         if met or still
                           // Two ways in: an account, or asking for one. The demo is for looking.
                           column gap=12 animation=(still ? "none" : "rise 500ms 150ms both")
@@ -1261,6 +1278,29 @@ component App
           text t("settings.signOut")
         button commandfor="sign-out" command="close" testId="sign-out-cancel"
           text t("cancel")
+
+// A small glass tile on the welcome. `depth` is how far it stands from the reader: a far one is
+// more out of focus and moves more as the phone tilts. `away` is where it drifts to while the
+// doorways are apart; it comes home, into focus, as they join.
+component WelcomeTile
+  props
+    symbol: string
+    top: string
+    left: string
+    depth: number
+    away: number
+    join: number
+    tiltX: number
+    tiltY: number
+    shown: number
+  view
+    // A picture, not words: nothing here is read, and nothing grows with the text size.
+    row position="absolute" top=top left=left width=56 height=56 align-items="center" justify-content="center"
+      border-radius=18 backgroundMaterial="glass" color="welcome.ink"
+      opacity=(shown * (0.3 + 0.7 * join))
+      translate=`${(1 - join) * away - tiltX * depth * 7}px ${(1 - join) * depth * 8 + tiltY * depth * 5}px`
+      filter=`blur(${(1 - join) * depth * 1.6}px)`
+      image symbol width=24 height=24
 
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet

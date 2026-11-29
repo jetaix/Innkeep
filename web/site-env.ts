@@ -6,6 +6,11 @@
 const landingOnly = process.env.LANDING_ONLY === "1";
 const demo = !landingOnly && process.env.PUBLIC_DEMO === "1";
 
+// The same rule as `storeUrl` in `src/features/extension/install.ts`: any other address is ignored.
+const store = process.env.EXTENSION_STORE_URL?.trim();
+const extensionStore =
+  store && /^https:\/\/chromewebstore\.google\.com\/detail\/[\w./-]+$/.test(store) ? store : null;
+
 export const siteEnv = {
   url: (
     process.env.APP_URL ??
@@ -19,4 +24,6 @@ export const siteEnv = {
   demo,
   /** The public website presents the hosted version and takes early-access requests for it. */
   takesAccess: landingOnly || demo,
+  /** Where the browser extension is on the Chrome Web Store, once `EXTENSION_STORE_URL` says so. */
+  extensionStore,
 };

@@ -24,6 +24,7 @@ const en = {
     dashboard: "Open the dashboard",
     extension:
       "Works with an extension for Chrome and Safari, included. Calendar links only carry dates; the extension reads the rest (guests, payouts, prices, reviews) from your own Airbnb and Booking.com pages.",
+    addToChrome: "Add the extension to Chrome",
   },
   access: {
     label: "Your email address",
@@ -83,7 +84,7 @@ const en = {
     safari: "On Mac, iPhone and iPad, built with Xcode",
     ai: "And with your AI assistant",
     claude:
-      "Reads your calendar and blocks dates through the MCP server, and writes advice with your own key",
+      "Reads your calendar, cleanings and revenue and makes the changes you ask for through the MCP server, and writes advice with your own key",
     chatgpt: "Installs Innkeep with you, from a ready-made request",
     note: "Innkeep is not affiliated with Airbnb, Booking.com, Google, Apple, Anthropic or OpenAI. Their names and marks belong to them.",
   },
@@ -159,7 +160,7 @@ const en = {
     },
     keyboard: {
       title: "Open to your AI assistant",
-      body: "A built-in MCP server lets Claude, or another assistant that accepts one, read your calendar and revenue and block dates when you ask. Claude can also write advice for your listings, and Claude or ChatGPT can install Innkeep with you. Every screen works from the keyboard too.",
+      body: "A built-in MCP server lets Claude, or another assistant that accepts one, read your calendar, cleanings, revenue, reviews and prices, and add a stay, block dates or tick off a cleaning when you ask. Claude can also write advice for your listings, and Claude or ChatGPT can install Innkeep with you. Every screen works from the keyboard too.",
       commandMenu: "command menu",
       calendar: "calendar",
       newBooking: "new booking",
@@ -254,6 +255,7 @@ const fr: typeof en = {
     dashboard: "Ouvrir le tableau de bord",
     extension:
       "Fonctionne avec une extension pour Chrome et Safari, fournie. Les liens de calendrier ne contiennent que des dates ; l’extension lit le reste (voyageurs, versements, prix, avis) sur vos propres pages Airbnb et Booking.com.",
+    addToChrome: "Ajouter l’extension à Chrome",
   },
   access: {
     label: "Votre adresse e-mail",
@@ -314,7 +316,7 @@ const fr: typeof en = {
     safari: "Sur Mac, iPhone et iPad, à construire avec Xcode",
     ai: "Et avec votre assistant IA",
     claude:
-      "Lit votre calendrier et bloque des dates grâce au serveur MCP, et rédige des conseils avec votre propre clé",
+      "Lit votre calendrier, vos ménages et vos revenus et fait les modifications que vous demandez grâce au serveur MCP, et rédige des conseils avec votre propre clé",
     chatgpt: "Installe Innkeep avec vous, à partir d’une demande toute prête",
     note: "Innkeep n’a aucun lien avec Airbnb, Booking.com, Google, Apple, Anthropic ou OpenAI. Leurs noms et logos leur appartiennent.",
   },
@@ -393,7 +395,7 @@ const fr: typeof en = {
     },
     keyboard: {
       title: "Ouvert à votre assistant IA",
-      body: "Un serveur MCP intégré permet à Claude, ou à un autre assistant qui en accepte un, de lire votre calendrier et vos revenus, et de bloquer des dates quand vous le demandez. Claude peut aussi rédiger des conseils pour vos annonces, et Claude ou ChatGPT peuvent installer Innkeep avec vous. Chaque écran fonctionne aussi au clavier.",
+      body: "Un serveur MCP intégré permet à Claude, ou à un autre assistant qui en accepte un, de lire votre calendrier, vos ménages, vos revenus, vos avis et vos tarifs, et d’ajouter un séjour, de bloquer des dates ou de cocher un ménage quand vous le demandez. Claude peut aussi rédiger des conseils pour vos annonces, et Claude ou ChatGPT peuvent installer Innkeep avec vous. Chaque écran fonctionne aussi au clavier.",
       commandMenu: "menu de commandes",
       calendar: "calendrier",
       newBooking: "nouvelle réservation",
