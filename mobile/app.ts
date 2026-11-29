@@ -9,10 +9,13 @@ import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
  * of their own: any https origin, or http for one on the home network.
  */
 const SESSION = "session";
+/** The Innkeep's address, kept beside the session so that the widget, which has no screen state, can ask it. */
+const SERVER = "server";
 export const grants = [
   "net.fetch https:",
   "net.fetch http:",
   `secret.keep ${SESSION}`,
+  `secret.keep ${SERVER}`,
   // The welcome's light follows how the phone is held.
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
@@ -118,6 +121,71 @@ export function money(minor: number, currency: string, locale: string): string {
     }).format(minor / 100);
   } catch {
     return `${(minor / 100).toFixed(digits)} ${currency}`;
+  }
+}
+
+/** The widget's words, in the phone's language: a widget reads no strings of its own. */
+const WIDGET = {
+  en: {
+    after: "after costs",
+    booked: (share: string) => `${share} of nights booked`,
+    signIn: "Open Innkeep to connect it",
+    unavailable: "Open Innkeep to see it",
+  },
+  fr: {
+    after: "après frais",
+    booked: (share: string) => `${share} des nuits réservées`,
+    signIn: "Ouvrez Innkeep pour le connecter",
+    unavailable: "Ouvrez Innkeep pour le voir",
+  },
+};
+
+function phoneLocale(): string {
+  try {
+    return new Intl.DateTimeFormat().resolvedOptions().locale || "en";
+  } catch {
+    return "en";
+  }
+}
+
+/** This month at the Innkeep the phone is connected to, as the widget shows it. Never throws. */
+export async function monthFigures(store: Store, now: number, locale = phoneLocale()) {
+  // The app's two languages, written as the screens write them.
+  const lang = /^fr\b/i.test(locale) ? "fr" : "en";
+  const tag = lang === "fr" ? "fr-FR" : "en-GB";
+  const words = WIDGET[lang];
+  const heading = (month: Date) => {
+    const name = new Intl.DateTimeFormat(tag, { month: "long" }).format(month);
+    return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+  };
+  const empty = (message: string) => ({
+    heading: heading(new Date(now)),
+    net: "—",
+    netLabel: "",
+    occupancy: 0,
+    occupancyLabel: message,
+    ready: false,
+  });
+  const server = store.get(SERVER);
+  if (!server) return empty(words.signIn);
+  try {
+    const body = await read(server, store, "/month");
+    const [year, month] = text(body.month).split("-").map(Number);
+    const share = Math.min(1, Math.max(0, count(body.occupancy)));
+    return {
+      heading: heading(year && month ? new Date(year, month - 1, 1) : new Date(now)),
+      // Whole units: a widget is read at a glance.
+      net: money(Math.round(count(body.net) / 100) * 100, text(body.currency) || "EUR", lang),
+      netLabel: words.after,
+      occupancy: share,
+      occupancyLabel: words.booked(
+        new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 0 }).format(share),
+      ),
+      ready: true,
+    };
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return empty(e instanceof Refused && e.reason === "signed-out" ? words.signIn : words.unavailable);
   }
 }
 
@@ -273,6 +341,7 @@ const sources: Sources = {
       const token = text(body.token);
       if (!answer.ok || token === "") return refused("server");
       store.set(SESSION, token);
+      store.set(SERVER, server);
       return { ok: true, error: "", server, role: text(body.role) || "admin" };
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
@@ -293,6 +362,7 @@ const sources: Sources = {
       if (!seen.ok || typeof session.signedIn !== "boolean") return refused("not-innkeep");
       if (session.demo !== true) return refused("no-demo");
       store.forget(SESSION);
+      store.set(SERVER, server);
       return { ok: true, error: "", server, role: "demo" };
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
@@ -319,11 +389,14 @@ const sources: Sources = {
 
   signOut: (_args, store): Result<"signOut"> => {
     store.forget(SESSION);
+    store.forget(SERVER);
     return { ok: true, error: "" };
   },
 
   loadOverview: async ([server, locale], store): Promise<Result<"loadOverview">> => {
     const body = await read(server, store, "/overview");
+    // A phone signed in before the widget existed: let the widget know where to ask.
+    if (store.get(SERVER) !== server) store.set(SERVER, server);
     const currency = text(body.currency) || "EUR";
     const month = list(body.months)[0];
     return {
@@ -342,6 +415,10 @@ const sources: Sources = {
       })),
     };
   },
+
+  monthWidget: async ([date], store): Promise<Result<"monthWidget">> => [
+    { date, props: await monthFigures(store, date) },
+  ],
 
   // Who is signed in here, and as what: decides which screens the app offers.
   loadMe: async ([server], store): Promise<Result<"loadMe">> => {

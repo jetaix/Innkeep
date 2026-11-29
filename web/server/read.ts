@@ -156,6 +156,20 @@ export const read = new Hono<Env>()
     });
   })
 
+  // This month's figures alone, for the phone's widget: it has under a second to ask and draw.
+  .get("/month", async (c) => {
+    const { currency, thisMonth } = await getRevenue({ monthsBack: 0, monthsAhead: 0 });
+    return c.json({
+      month: thisMonth.month,
+      currency,
+      net: thisMonth.net,
+      gross: thisMonth.gross,
+      bookedNights: thisMonth.bookedNights,
+      availableNights: thisMonth.availableNights,
+      occupancy: thisMonth.occupancy,
+    });
+  })
+
   // What the sidebar counts.
   .get("/nav", async (c) => {
     const locale = query(z.object({ locale: z.enum(LOCALES).default("en") }), c.req.query()).locale;

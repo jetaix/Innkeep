@@ -26,10 +26,14 @@ can supply is marked **You**.
 ## 1. Apple Developer and the app record (**You**)
 
 - An Apple Developer Program membership.
-- In Certificates, Identifiers & Profiles: an App ID for
-  `club.innkeep.main` (no capabilities needed), an Apple
-  Distribution certificate, and an App Store provisioning profile for that
-  App ID.
+- In Certificates, Identifiers & Profiles:
+  - the App Group `group.club.innkeep.main`;
+  - two App IDs, `club.innkeep.main` (the app) and
+    `club.innkeep.main.widgets` (its "This month" widget), each with the
+    capabilities **App Groups** (that group) and **Keychain Sharing**. The
+    widget reads the address and the session the app keeps, through them;
+  - an Apple Distribution certificate, and an App Store provisioning profile
+    for each App ID, made after the capabilities are on.
 - In App Store Connect: a new app, platform iOS, primary language English
   (U.S.), that bundle ID, SKU `innkeep-ios`. Check the name "Innkeep" is free;
   if not, the title in `store.config.json` needs a suffix (30 characters at
@@ -184,7 +188,7 @@ Upload them in App Store Connect under each language.
 
 ## The build
 
-Add the three signing secrets to the project's production environment on
+Add the four signing secrets to the project's production environment on
 expo.dev ([README](../README.md#builds-on-expo)), then build the version
 `eas.json` names:
 

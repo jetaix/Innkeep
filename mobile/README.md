@@ -114,9 +114,15 @@ identifier; the phones install it from the build's page, with Developer Mode
 on (Settings, Privacy & Security). To add a phone later, register it and
 build again.
 
-Without credentials kept by Expo, the build falls back on three secrets of
-the development environment: `CI_IOS_P12`, `CI_IOS_P12_PASSWORD` and
-`EXACT_PROFILE`, an ad hoc profile made with that certificate. It is the
+The app's "This month" widget is an extension with an App ID of its own,
+`club.innkeep.main.widgets`: Expo makes it a profile beside the app's, and
+turns on the App Group the two share. After adding the widget to an app built
+before it, run the second command from a computer once more, so that it can.
+
+Without credentials kept by Expo, the build falls back on four secrets of
+the development environment: `CI_IOS_P12`, `CI_IOS_P12_PASSWORD`,
+`EXACT_PROFILE` and `CI_IOS_WIDGETS_PROFILE`, ad hoc profiles made with that
+certificate for the app and for its widget. It is the
 optimized app, not a development one: Exact only starts a
 development build on a phone once something else has signed it.
 
@@ -137,15 +143,16 @@ version and stop there. The version is written in `eas.json`
 file's `releaseNotes`, and commit.
 
 It reads these from the project's production environment on expo.dev (the
-iPhone build above reads the first three from the development environment):
+iPhone build above reads the first four from the development environment):
 
-| Name                                                               | Kind        | What                                                   |
-| ------------------------------------------------------------------ | ----------- | ------------------------------------------------------ |
-| `CI_IOS_P12`                                                       | secret file | Apple distribution certificate with its key            |
-| `CI_IOS_P12_PASSWORD`                                              | secret      | That file's password                                   |
-| `EXACT_PROFILE`                                                    | secret file | App Store provisioning profile for `club.innkeep.main` |
-| `EXACT_KEYSTORE`                                                   | secret file | Android upload keystore                                |
-| `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD` | secrets     | That keystore's                                        |
+| Name                                                               | Kind        | What                                                           |
+| ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- |
+| `CI_IOS_P12`                                                       | secret file | Apple distribution certificate with its key                    |
+| `CI_IOS_P12_PASSWORD`                                              | secret      | That file's password                                           |
+| `EXACT_PROFILE`                                                    | secret file | App Store provisioning profile for `club.innkeep.main`         |
+| `CI_IOS_WIDGETS_PROFILE`                                           | secret file | App Store provisioning profile for `club.innkeep.main.widgets` |
+| `EXACT_KEYSTORE`                                                   | secret file | Android upload keystore                                        |
+| `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD` | secrets     | That keystore's                                                |
 
 Once built, each app is sent to its store: the iPhone archive to App Store
 Connect, where it waits in TestFlight, and the Android bundle to Google

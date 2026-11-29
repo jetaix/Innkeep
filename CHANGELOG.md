@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Added
 
+- A "This month" widget for the iPhone app, on the Home Screen and the Lock
+  Screen: what the month has brought in after costs so far, and the share of
+  its nights booked, in English or French. It asks the Innkeep the phone is
+  connected to, at the new `/api/app/month`. The store build now needs the
+  widget's App ID and profile: see `mobile/docs/APP-STORE.md`.
+
 - The MCP server covers the whole dashboard. An assistant can now read the
   cleaning schedule, cancelled reservations, costs and loans, reviews, nightly
   prices, similar rentals, Claude's last advice and how fresh the data is, as
