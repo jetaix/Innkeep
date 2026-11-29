@@ -83,6 +83,9 @@ To try the app before a release, four scripts ask Expo for a build each:
 | `bun run build:device:ios`     | The app for your own iPhones, signed for them      |
 | `bun run build:device:android` | A development APK for a phone                      |
 
+The two device builds also run from the repository's root, under the same
+names: `bun run build:device:ios` and `bun run build:device:android`.
+
 The first two and the last need no Apple or Google account. For the
 Simulator, unpack the archive and drag `Innkeep.app` onto a running simulator
 (it runs on Xcode 26's simulators too). An APK installs by dragging it onto
