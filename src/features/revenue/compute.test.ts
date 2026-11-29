@@ -130,3 +130,50 @@ describe("summariseYear", () => {
     expect(summariseYear("2028", stays, [], rates)).toMatchObject({ gross: 20_000, bookedNights: 2 });
   });
 });
+
+describe("revenue per platform", () => {
+  const stays = [
+    stay("2027-03-01", "2027-03-04", { amount: 30_000 }),
+    stay("2027-03-10", "2027-03-12", { source: "booking" as const, amount: 40_000 }),
+    stay("2027-03-20", "2027-03-21", { source: "direct" as const }),
+  ];
+  const costs = [
+    charge({ id: 1, label: "Commission", frequency: "percent", amount: 1500, appliesTo: "booking" }),
+    charge({ id: 2, label: "Cleaning", frequency: "per_stay", amount: 5_000 }),
+    charge({ id: 3, label: "Loan", frequency: "monthly", amount: 60_000 }),
+  ];
+
+  it("splits a month by where each stay came from, the largest first", () => {
+    const { bySource, gross } = summariseMonth("2027-03", stays, costs, rates);
+    expect(bySource.map((line) => line.source)).toEqual(["booking", "airbnb", "direct"]);
+    expect(bySource.reduce((sum, line) => sum + line.gross, 0)).toBe(gross);
+    expect(bySource[0]).toEqual({
+      source: "booking",
+      gross: 40_000,
+      estimated: 0,
+      // Its commission and its one cleaning; the loan belongs to no platform.
+      costs: 6_000 + 5_000,
+      net: 29_000,
+      nights: 2,
+      arrivals: 1,
+    });
+    expect(bySource[1]).toMatchObject({ source: "airbnb", gross: 30_000, costs: 5_000, nights: 3 });
+    expect(bySource[2]).toMatchObject({ source: "direct", gross: 10_000, estimated: 10_000, costs: 5_000 });
+  });
+
+  it("leaves out a platform with no night in the period, and adds a year up from its months", () => {
+    expect(summariseMonth("2027-04", stays, costs, rates).bySource).toEqual([]);
+    const year = summariseYear(
+      "2027",
+      [...stays, stay("2027-06-01", "2027-06-03", { amount: 20_000 })],
+      costs,
+      rates,
+    );
+    expect(year.bySource.find((line) => line.source === "airbnb")).toMatchObject({
+      gross: 50_000,
+      costs: 10_000,
+      nights: 5,
+      arrivals: 2,
+    });
+  });
+});

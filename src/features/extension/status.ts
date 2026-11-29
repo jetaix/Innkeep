@@ -3,7 +3,7 @@ import { eq, isNotNull } from "drizzle-orm";
 import { appState, getDb, inHostSpace, reservations, type OtaChannel } from "@/db";
 
 /** The oldest version of the extension that sends everything this version of Innkeep stores. */
-export const REQUIRED_EXTENSION = "0.13.1";
+export const REQUIRED_EXTENSION = "0.17.0";
 
 const KEY = "extension";
 

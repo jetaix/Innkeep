@@ -22,6 +22,8 @@ export type Area = "calendar" | "guests" | "listing" | "revenue";
 export type Suggestion = {
   /** Stable identity, used to remember dismissals. */
   key: string;
+  /** The property it is about, when it is about one. */
+  propertyId?: number;
   severity: Severity;
   area: Area;
   title: string;
@@ -71,6 +73,7 @@ export function buildSuggestions(
         if (!rangesOverlap(a, b)) continue;
         suggestions.push({
           key: `conflict:${a.id}:${b.id}`,
+          propertyId: a.propertyId,
           severity: "urgent",
           area: "calendar",
           title: t.conflict.title(property.name),
@@ -115,6 +118,7 @@ export function buildSuggestions(
     if (gaps.length > 0) {
       suggestions.push({
         key: `gap:${property.id}:${gaps.join(",")}`,
+        propertyId: property.id,
         severity: "idea",
         area: "calendar",
         title: t.gap.title(
@@ -136,6 +140,7 @@ export function buildSuggestions(
     if (turnover) {
       suggestions.push({
         key: `turnover:${property.id}:${turnover.checkOut}`,
+        propertyId: property.id,
         severity: "recommended",
         area: "guests",
         title: t.turnover.title(property.name, fmt.date(turnover.checkOut)),
@@ -149,20 +154,22 @@ export function buildSuggestions(
     if (guests.length > 0 && occupancy < 0.35) {
       suggestions.push({
         key: `low-occupancy:${property.id}:${today.slice(0, 7)}`,
+        propertyId: property.id,
         severity: "idea",
         area: "revenue",
         title: t.occupancy.title(property.name, fmt.percent(occupancy)),
         body: t.occupancy.lowBody(`${property.basePrice} ${property.currency}`),
-        action: { label: t.reviewPrice, href: `/properties/${property.id}` },
+        action: { label: t.reviewPrice, href: `/properties/${property.id}?tab=similar` },
       });
     } else if (occupancy > 0.85) {
       suggestions.push({
         key: `high-occupancy:${property.id}:${today.slice(0, 7)}`,
+        propertyId: property.id,
         severity: "idea",
         area: "revenue",
         title: t.occupancy.title(property.name, fmt.percent(occupancy)),
         body: t.occupancy.highBody,
-        action: { label: t.reviewPrice, href: `/properties/${property.id}` },
+        action: { label: t.reviewPrice, href: `/properties/${property.id}?tab=similar` },
       });
     }
 
@@ -176,11 +183,12 @@ export function buildSuggestions(
     if (contentIssues.length > 0) {
       suggestions.push({
         key: `content:${property.id}:${contentIssues.length}`,
+        propertyId: property.id,
         severity: "idea",
         area: "listing",
         title: t.content.title(property.name),
         body: t.content.body(contentIssues),
-        action: { label: t.content.action, href: `/properties/${property.id}` },
+        action: { label: t.content.action, href: `/properties/${property.id}?tab=details` },
       });
     }
   }
@@ -189,10 +197,11 @@ export function buildSuggestions(
   for (const listing of listings) {
     const property = nameOf(listing.propertyId);
     const channel = sourceLabel(listing.channel);
-    const href = `/properties/${listing.propertyId}`;
+    const href = `/properties/${listing.propertyId}?tab=platforms`;
     if (listing.icalUrl && listing.lastSyncError) {
       suggestions.push({
         key: `sync-error:${listing.id}`,
+        propertyId: listing.propertyId,
         severity: "urgent",
         area: "calendar",
         title: t.syncError.title(channel, property),
@@ -202,6 +211,7 @@ export function buildSuggestions(
     } else if (listing.icalUrl && listing.lastSyncedAt && now - listing.lastSyncedAt > 6 * HOUR) {
       suggestions.push({
         key: `sync-stale:${listing.id}`,
+        propertyId: listing.propertyId,
         severity: "recommended",
         area: "calendar",
         title: t.syncStale.title(channel, property, Math.round((now - listing.lastSyncedAt) / HOUR)),
@@ -212,6 +222,7 @@ export function buildSuggestions(
     if (listing.publishState === "outdated") {
       suggestions.push({
         key: `drift:${listing.id}:${listing.publishedAt}`,
+        propertyId: listing.propertyId,
         severity: "recommended",
         area: "listing",
         title: t.drift.title(channel, property),
@@ -227,6 +238,7 @@ export function buildSuggestions(
     if (findings.length === 0) continue;
     suggestions.push({
       key: `page:${listing.id}:${findings.join(",")}`,
+      propertyId: listing.propertyId,
       severity: "idea",
       area: "listing",
       title: t.page.title(sourceLabel(listing.channel), nameOf(listing.propertyId), findings.length),
@@ -249,6 +261,7 @@ export function buildSuggestions(
     for (const found of reviewThemes(reviews, text)) {
       suggestions.push({
         key: `review-theme:${property.id}:${found.theme}:${found.count}`,
+        propertyId: property.id,
         severity: "recommended",
         area: "guests",
         title: t.reviewTheme.title(found.count, property.name, t.reviewTheme.theme[found.theme]),
@@ -260,6 +273,7 @@ export function buildSuggestions(
     if (unanswered > 0) {
       suggestions.push({
         key: `review-unanswered:${property.id}:${unanswered}`,
+        propertyId: property.id,
         severity: "recommended",
         area: "guests",
         title: t.lowReviews.title(unanswered, property.name),
@@ -275,20 +289,22 @@ export function buildSuggestions(
       const missing = connected[0].channel === "airbnb" ? "Booking.com" : "Airbnb";
       suggestions.push({
         key: `single-channel:${property.id}`,
+        propertyId: property.id,
         severity: "idea",
         area: "calendar",
         title: t.singleChannel.title(property.name, sourceLabel(connected[0].channel)),
         body: t.singleChannel.body(missing),
-        action: { label: t.connectCalendar, href: `/properties/${property.id}` },
+        action: { label: t.connectCalendar, href: `/properties/${property.id}?tab=platforms` },
       });
     } else if (connected.length === 0) {
       suggestions.push({
         key: `no-channel:${property.id}`,
+        propertyId: property.id,
         severity: "recommended",
         area: "calendar",
         title: t.noChannel.title(property.name),
         body: t.noChannel.body,
-        action: { label: t.connectCalendar, href: `/properties/${property.id}` },
+        action: { label: t.connectCalendar, href: `/properties/${property.id}?tab=platforms` },
       });
     }
   }

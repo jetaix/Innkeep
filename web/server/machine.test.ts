@@ -32,7 +32,7 @@ const GUARDED = [
   ["GET", "/api/extension/tour", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
   ["GET", "/api/extension/events", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
   ["GET", "/api/ingest/reservations", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
-  ...["listing", "page", "preview", "prices", "quote", "reservations", "reviews"].map(
+  ...["listing", "page", "preview", "prices", "quote", "reservations", "reviews", "similar"].map(
     (kind) =>
       [
         "POST",
@@ -274,6 +274,59 @@ describe("what the extension sends", () => {
     });
     expect(known.status).toBe(200);
     expect(await known.json()).toEqual({ ok: true });
+  });
+
+  it("keeps the rentals of a search the host opened from a property, and sets its price among them", async () => {
+    const stay = { checkIn: addDays(today(), 20), checkOut: addDays(today(), 22) };
+    const rentals = [80, 90, 100, 110, 120, 60].map((nightly, index) => ({
+      // The last one is the host's own listing, as the search shows it.
+      listingId: index === 5 ? "4242" : `9000${index}`,
+      title: "Apartment in Lyon",
+      total: nightly * 200,
+      rating: 4.8,
+      reviews: 12,
+      position: index + 1,
+    }));
+    const unasked = await post("/api/ingest/similar", { source: "airbnb", ...stay, rentals });
+    expect(unasked.status).toBe(409);
+
+    const own = (path: string, init?: RequestInit) =>
+      call(`/api/app${path}`, { ...init, headers: { cookie: session, "content-type": "application/json" } });
+    const put = (body: unknown) =>
+      own(`/properties/${propertyId}/similar`, { method: "PUT", body: JSON.stringify(body) });
+    // A search is made around the address: none yet.
+    expect((await put(stay)).status).toBe(400);
+    await getDb()
+      .update(properties)
+      .set({ address: "12 rue Mercière, Lyon" })
+      .where(eq(properties.id, propertyId))
+      .run();
+    expect((await put({ checkIn: stay.checkOut, checkOut: stay.checkIn })).status).toBe(400);
+    expect((await put(stay)).status).toBe(200);
+
+    const read = await post("/api/ingest/similar", { source: "airbnb", ...stay, rentals });
+    expect(await read.json()).toEqual({ ok: true, saved: 6, propertyId });
+    // A second page of the same search adds to the first.
+    const more = await post("/api/ingest/similar", {
+      source: "airbnb",
+      ...stay,
+      rentals: [{ listingId: "90009", title: "Loft in Lyon", total: 26000, position: 7 }],
+    });
+    expect((await more.json()).saved).toBe(7);
+
+    const answer = await (await own(`/properties/${propertyId}/similar`)).json();
+    expect(answer.terms).toMatchObject({ origin: "https://www.airbnb.com", place: "12 rue Mercière, Lyon" });
+    expect(answer.searches).toHaveLength(1);
+    expect(answer.current.comparison).toMatchObject({
+      nights: 2,
+      counted: 6,
+      own: { nightly: 6000, basis: "search", position: 6 },
+      standing: "below",
+    });
+
+    const gone = await own(`/properties/${propertyId}/similar/${answer.current.id}`, { method: "DELETE" });
+    expect(gone.status).toBe(200);
+    expect((await (await own(`/properties/${propertyId}/similar`)).json()).current).toBeNull();
   });
 
   it("answers the connection test with the reservations pages", async () => {

@@ -9,6 +9,7 @@ import { revenueQuery, revenueYearsQuery } from "../../api/queries";
 import { ChargeForm, ChargeRow } from "../../features/revenue/charges";
 import { LoanForm, LoanRow, type LoanWithTable } from "../../features/revenue/loans";
 import { MonthChart } from "../../features/revenue/month-chart";
+import { ByPlatform } from "../../features/revenue/by-platform";
 import { ProfitCards } from "../../features/revenue/profit";
 import { loadMessages, useI18n } from "../../i18n";
 import { color, radius, shadow, text } from "../../tokens.stylex";
@@ -339,6 +340,8 @@ function Revenue({
             </table>
           </div>
         </Card>
+
+        <ByPlatform summary={thisMonth} period={monthName(current)} currency={currency} />
 
         {thisMonth.chargeLines.length > 0 && (
           <Card>

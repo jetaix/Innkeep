@@ -40,6 +40,7 @@ import {
   getProperties,
   getStays,
 } from "../../src/features/reservations/queries";
+import { getSimilar } from "../../src/features/similar/queries";
 import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
 import { occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
@@ -212,6 +213,21 @@ export const read = new Hono<Env>()
       unreachable: isPrivateAddress(origin),
       extensionOn: Boolean(await extensionToken(c)),
     });
+  })
+
+  // What needs the host's eye on this property: the suggestions that are about it.
+  .get("/properties/:id/attention", async (c) => {
+    const property = await propertyOr404(idOf(c.req.param("id")));
+    const locale = query(z.object({ locale: z.enum(LOCALES).default("en") }), c.req.query()).locale;
+    const { active } = await getSuggestions(locale);
+    return c.json({ items: active.filter((suggestion) => suggestion.propertyId === property.id) });
+  })
+
+  // The property's price set against rentals like it, for one of the stays compared.
+  .get("/properties/:id/similar", async (c) => {
+    const property = await propertyOr404(idOf(c.req.param("id")));
+    const { search } = query(z.object({ search: id.optional() }), c.req.query());
+    return c.json(await getSimilar(property, search));
   })
 
   // The public listing as guests see it, side by side for each platform.

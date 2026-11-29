@@ -105,6 +105,26 @@ export const connectCalendars = mutationOptions({
     unwrap(rpc.setup[":id"].calendars.$put({ param: id(sent.property), json: sent.links })),
   ...stale(["setup"], ["properties"], ["stays"], ["feeds"], ["freshness"], ...FIGURES),
 });
+/** Notes that a search for similar rentals is about to be opened for a stay. */
+export const requestSimilar = mutationOptions({
+  mutationFn: (sent: { property: number; checkIn: string; checkOut: string }) =>
+    unwrap(
+      rpc.properties[":id"].similar.$put({
+        param: id(sent.property),
+        json: { checkIn: sent.checkIn, checkOut: sent.checkOut },
+      }),
+    ),
+  ...stale(["properties"]),
+});
+export const forgetSimilar = mutationOptions({
+  mutationFn: (sent: { property: number; search: number }) =>
+    unwrap(
+      rpc.properties[":id"].similar[":search"].$delete({
+        param: { id: String(sent.property), search: String(sent.search) },
+      }),
+    ),
+  ...stale(["properties"]),
+});
 export const syncListing = mutationOptions({
   mutationFn: (listing: number) => unwrap(rpc.listings[":id"].sync.$post({ param: id(listing) })),
   ...stale(["properties"], ["stays"], ["feeds"], ["freshness"], ...FIGURES),
