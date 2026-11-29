@@ -4,7 +4,7 @@ import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { hasPublicDemo, takesAccessRequests } from "../../site";
+import { extensionStore, hasPublicDemo, takesAccessRequests } from "../../site";
 import { color, font } from "../../tokens.stylex";
 import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
@@ -143,6 +143,7 @@ const styles = stylex.create({
     textAlign: "center",
     textWrap: "pretty",
   },
+  store: { display: "flex", justifyContent: "center", margin: "1.25rem 0 1rem" },
   note: {
     margin: "0.5rem 0 0",
     color: color.faint,
@@ -221,6 +222,18 @@ export function LandingHero() {
             <WorksWith name="chatgpt" label="ChatGPT" detail={t.works.chatgpt} tone="ink" />
           </ul>
           <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
+          {extensionStore && (
+            <p {...stylex.props(styles.store)}>
+              <a
+                href={extensionStore}
+                target="_blank"
+                rel="noreferrer"
+                {...stylex.props(pillStyle("secondary", "lg"))}
+              >
+                {t.hero.addToChrome}
+              </a>
+            </p>
+          )}
           <p {...stylex.props(styles.note)}>{t.works.note}</p>
         </div>
       </div>

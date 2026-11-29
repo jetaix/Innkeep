@@ -25,6 +25,9 @@ export const takesAccessRequests = __SITE__.takesAccess;
 /** True when visitors who are not signed in get a dashboard on sample data. */
 export const hasPublicDemo = __SITE__.demo;
 
+/** The extension's page on the Chrome Web Store, or null while it is not published there. */
+export const extensionStore = __SITE__.extensionStore;
+
 /** The brand's glass colours, for the places the tokens do not reach (structured data, link previews). */
 export const brand = {
   ground: "#f3f4ef",
