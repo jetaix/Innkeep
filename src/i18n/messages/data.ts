@@ -78,7 +78,6 @@ const en = {
   },
   /** Under the "update your reservations" prompt. */
   more: (n: number) => `${n} other source${n === 1 ? "" : "s"} to refresh`,
-  seeAll: "See all data",
 };
 
 const fr: typeof en = {
@@ -181,7 +180,6 @@ const fr: typeof en = {
     why: "Airbnb et Booking.com ne laissent que les logiciels partenaires récupérer les données à votre place. Innkeep n’en est pas un : leurs données sont donc lues sur les pages que vous ouvrez. Innkeep ne peut pas les mettre à jour en votre absence, et vous indique ici quand elles ont vieilli.",
   },
   more: (n) => `${n} autre${n > 1 ? "s" : ""} source${n > 1 ? "s" : ""} à mettre à jour`,
-  seeAll: "Voir toutes les données",
 };
 
 export const data = { en, fr };
