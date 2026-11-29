@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, monthGrids, monthLabel, nights, origin, plain } from "../app";
+import { money, monthGrids, monthLabel, nights, origin, plain, settled } from "../app";
 
 describe("the address a host types", () => {
   it("is https unless it says otherwise, and keeps only the origin", () => {
@@ -75,5 +75,51 @@ describe("the calendar", () => {
     expect(marks("2027-01-01")).toEqual(["airbnb", "block"]);
     expect(marks("2027-01-02")).toEqual(["block"]);
     expect(marks("2027-01-03")).toEqual([]);
+  });
+});
+
+describe("an address that sends its visitors on to another", () => {
+  const moved = (to: string) => new Response(null, { status: 308, headers: { location: to } });
+
+  it("is followed by hand, and the app keeps the address that answers", async () => {
+    const asked: string[] = [];
+    const { server, answer } = await settled("https://innkeep.club", async (at, redirect) => {
+      asked.push(`${at} ${redirect}`);
+      return at === "https://innkeep.club"
+        ? moved("https://www.innkeep.club/api/app/session/native")
+        : Response.json({});
+    });
+    expect(server).toBe("https://www.innkeep.club");
+    expect(answer.status).toBe(200);
+    expect(asked).toEqual(["https://innkeep.club manual", "https://www.innkeep.club manual"]);
+  });
+
+  it("keeps an address that answers itself, asked once", async () => {
+    let asks = 0;
+    const { server } = await settled("https://inn.test", async () => {
+      asks++;
+      return Response.json({});
+    });
+    expect(server).toBe("https://inn.test");
+    expect(asks).toBe(1);
+  });
+
+  it("leaves a redirect inside the same address to the engine", async () => {
+    const asked: string[] = [];
+    const { server, answer } = await settled("https://inn.test", async (_at, redirect) => {
+      asked.push(redirect);
+      return redirect === "manual" ? moved("/api/app/elsewhere") : Response.json({});
+    });
+    expect(server).toBe("https://inn.test");
+    expect(answer.status).toBe(200);
+    expect(asked).toEqual(["manual", "follow"]);
+  });
+
+  it("gives up on addresses that send on without end", async () => {
+    let hop = 0;
+    const { answer } = await settled("https://a0.test", async (_at, redirect) =>
+      redirect === "manual" ? moved(`https://a${++hop}.test/`) : new Response(null, { status: 508 }),
+    );
+    expect(answer.status).toBe(508);
   });
 });

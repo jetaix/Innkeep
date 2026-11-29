@@ -33,7 +33,7 @@ answer fetch "https://inn.test/api/app/access-requests/" method PUT with 200 {"o
 answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
 
 test "the welcome offers a way in, and asking for access says it was asked"
-  answer fetch "https://innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
+  answer fetch "https://www.innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
   expect tree has "choose-signin"
   tap "choose-access"
   clock settle
@@ -80,18 +80,18 @@ test "a wrong password is refused in words, the right one opens today"
   expect text "arriving" == "1"
 
 test "a public demo opens without an account, to look"
-  answer fetch "https://innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
+  answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
   tap "choose-demo"
   clock data
   expect text "demo-error" == "There is no demo to look at here."
-  answer fetch "https://innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": true, "role": null, "member": null}
-  answer fetch "https://innkeep.club/api/app/overview" with 200 {"properties": 3, "currency": "EUR", "arrivingToday": 2, "occupancy": 0.4, "urgent": 0, "months": [], "upcoming": []}
-  answer fetch "https://innkeep.club/api/app/properties" with 200 {"properties": [], "listings": []}
-  answer fetch "https://innkeep.club/api/app/stays" with 200 {"stays": [], "conflicts": [], "links": []}
-  answer fetch "https://innkeep.club/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [], "cleaners": [], "assignments": [], "schedule": []}
+  answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": true, "role": null, "member": null}
+  answer fetch "https://www.innkeep.club/api/app/overview" with 200 {"properties": 3, "currency": "EUR", "arrivingToday": 2, "occupancy": 0.4, "urgent": 0, "months": [], "upcoming": []}
+  answer fetch "https://www.innkeep.club/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://www.innkeep.club/api/app/stays" with 200 {"stays": [], "conflicts": [], "links": []}
+  answer fetch "https://www.innkeep.club/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [], "cleaners": [], "assignments": [], "schedule": []}
   tap "choose-demo"
   clock data
-  expect state server == "https://innkeep.club"
+  expect state server == "https://www.innkeep.club"
   expect state role == "demo"
   expect text "arriving" == "2"
 
