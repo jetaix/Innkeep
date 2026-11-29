@@ -29,7 +29,9 @@ module.exports = {
       build: {
         experimental: {
           ios: {
-            appExtensions: [{ targetName: "InnkeepWidgets", bundleIdentifier: `${ID}.widgets`, entitlements: SHARED }],
+            appExtensions: [
+              { targetName: "InnkeepWidgets", bundleIdentifier: `${ID}.widgets`, entitlements: SHARED },
+            ],
           },
         },
       },

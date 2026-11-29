@@ -60,5 +60,7 @@ if (import.meta.main) {
   write("password", signing.password);
   write("profile.mobileprovision", Buffer.from(signing.profile, "base64"));
   write("widgets.mobileprovision", Buffer.from(signing.widgetsProfile, "base64"));
-  console.log(`Signing with the credentials Expo keeps for the app (target ${signing.name}) and its widget extension.`);
+  console.log(
+    `Signing with the credentials Expo keeps for the app (target ${signing.name}) and its widget extension.`,
+  );
 }

@@ -143,7 +143,7 @@ version and stop there. The version is written in `eas.json`
 file's `releaseNotes`, and commit.
 
 It reads these from the project's production environment on expo.dev (the
-iPhone build above reads the first three from the development environment):
+iPhone build above reads the first four from the development environment):
 
 | Name                                                               | Kind        | What                                                           |
 | ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- |
