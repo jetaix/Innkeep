@@ -10,6 +10,7 @@
     "package:extension": "node scripts/package-extension.mjs",
     "build:safari": "node scripts/build-safari.mjs",
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
+    "review-account": "bun --conditions=react-server scripts/review-account.ts",
     "lint": "biome lint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && bun scripts/check-awaits.ts",
