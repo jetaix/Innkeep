@@ -305,15 +305,23 @@ component App
   // Asked for by the host: the app opens only to the phone's owner (Face ID, Touch ID or the passcode).
   state lock = false persist
   state opened = false
-  // The welcome's game: the two doorways start apart, and sliding the mark across brings them
-  // together (0 to 1). Once they have met, the ways in are offered.
+  // The welcome's game: the two doorways start apart, and a light rests on the doorstep between
+  // them. Carrying it away brings them together (`join`, 0 to 1). Let go far enough, the light
+  // floods the screen (`flood`) and they have met: the ways in are offered. Let go nearer, it
+  // comes home and they part again.
   state join = 0
-  state joinAim = 0
   state met = false
-  state dragging = false
-  state grabbedAt = 0
-  state grabbedJoin = 0
-  state trackWidth = 0
+  // How far a finger has carried the light from its place, where on it the finger holds, how
+  // brightly it burns while held (`glow`), and how much of it is left once its work is done (`ember`).
+  state carried = false
+  state lampX = 0
+  state lampY = 0
+  state gripX = 0
+  state gripY = 0
+  state glow = 0
+  state ember = 1
+  state entering = false
+  state flood = 0
   state notch = 0
   // Whether the shader has ever drawn. It reports "not presented" for an instant after each
   // change to what it is given, which happens every frame here: only the first time counts.
@@ -331,6 +339,10 @@ component App
   // How the phone is held, read only while the welcome shows and motion is wanted.
   resource gravity = gravitySensor(interval=50) when server == "" and not media.prefersReducedMotion as shape GravitySensor else empty()
   derive still = media.prefersReducedMotion
+  // How far the light is from home, 1 at 120 points: far enough to let go.
+  derive far = min(1, (lampX * lampX + lampY * lampY) / 14400)
+  // The words give way to the light as it leaves.
+  derive veil = max(far, flood)
   derive held = gravity.x != 0 or gravity.y != 0 or gravity.z != 0
   // Upright in a hand, a phone leans back about a third of the way: that is "level" here.
   derive aimX = held ? clamp1(-gravity.x / 6) : 0
@@ -434,42 +446,58 @@ component App
     tiltY = glideTo(tiltY, aimY, min(1, passed / 180))
     if fx.presented and not lit
       lit = true
-    // Let go, the mark glides: on to the end once it was slid far enough, else back to the start.
-    if not dragging
-      join = glideTo(join, joinAim, min(1, passed / 140))
-  // The slide. The mark moves as far as the finger does from where it landed, so it never jumps
-  // under it; the track is measured then, and the mark's travel is the track less the mark.
+    glow = glideTo(glow, carried ? 1 : 0, min(1, passed / 160))
+    ember = glideTo(ember, met ? 0 : 1, min(1, passed / 300))
+    if entering
+      // Let go far enough: the light fills the screen, and what it leaves behind is the way in.
+      let risen = min(1, flood + passed / 450)
+      flood = risen
+      if risen >= 1
+        entering = false
+        met = true
+        lampX = 0
+        lampY = 0
+    else
+      if flood > 0
+        flood = max(0, flood - passed / 900)
+      // Let go nearer, the light glides home and the doorways part; once met, they stay together.
+      if not carried
+        lampX = glideTo(lampX, 0, min(1, passed / 140))
+        lampY = glideTo(lampY, 0, min(1, passed / 140))
+        join = glideTo(join, met ? 1 : 0, min(1, passed / 140))
+  // The light moves as far as the finger does from where it was taken, so it never jumps under it.
   action grab(event: PointerEvent)
-    if not met
-      trackWidth = frame("slide-track").width
-      grabbedAt = event.clientX
-      grabbedJoin = join
-      dragging = true
+    if not met and not entering
+      carried = true
+      gripX = event.clientX - lampX
+      gripY = event.clientY - lampY
       notch = 0
       haptic("impact-light")
-  action slide(event: PointerEvent)
-    if dragging and trackWidth > 64
-      let to = max(0, min(1, grabbedJoin + (event.clientX - grabbedAt) / (trackWidth - 64)))
+  action carry(event: PointerEvent)
+    if carried
+      let x = event.clientX - gripX
+      let y = event.clientY - gripY
+      let to = min(1, (x * x + y * y) / 14400)
+      lampX = x
+      lampY = y
       join = to
-      joinAim = to
       // A tick in the hand at each fifth of the way, and a firmer one where letting go will open.
       let reached = floor(to * 5)
       if reached != notch
         notch = reached
         haptic(reached >= 5 ? "impact-medium" : "selection")
-  action release(event: PointerEvent)
-    if dragging
-      dragging = false
-      if join >= 0.9
-        joinAim = 1
-        met = true
+  action drop(event: PointerEvent)
+    if carried
+      carried = false
+      if far >= 1
+        entering = true
         haptic("success")
       else
-        joinAim = 0
         haptic("impact-soft")
+  action slip(event: PointerEvent)
+    carried = false
   // The same, without the slide: for a keyboard, a screen reader, or anyone who would rather tap.
   action meet
-    joinAim = 1
     met = true
     haptic("success")
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
@@ -524,7 +552,6 @@ component App
     opened = false
     intro = 0
     join = 0
-    joinAim = 0
     met = false
     nav = select(nav, "today")
 
@@ -620,7 +647,7 @@ component App
                   column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area="none" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
                     status-bar-style="light-content"
-                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), join=(still ? 1 : join), tilt=[tiltX, tiltY], maxFps=60)
+                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), join=(still ? 1 : join), tilt=[tiltX, tiltY], lamp=[lampX, lampY], ember=(still ? 0 : ember), glow=glow, flood=flood, maxFps=60)
                       position="absolute" inset=0 width="100%" height="100%" aria-hidden=true
                     // Where the shader cannot draw (an older phone, an emulator), the same two doorways, still.
                     if not (lit or fx.presented)
@@ -639,6 +666,8 @@ component App
                         WelcomeTile(symbol="symbol:chart", top="47vh", left="30vw", depth=3, away=-14, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
                     scroll flex=1 min-height=0 position="relative" keyboardDismissMode="interactive"
                       column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=24
+                        opacity=(1 - 0.9 * veil) filter=(veil > 0 ? `blur(${veil * 12}px)` : "none")
+                        pointer-events=(carried or entering ? "none" : "auto")
                         padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(24px + var(--exact-safe-area-inset-bottom)) 24px"
                         column gap=8
                           // The name is a wordmark: it grows with the reader's text size, up to what one line of a
@@ -665,25 +694,31 @@ component App
                               text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
                                 text-align="center" role="alert" testId="demo-error"
                         else
-                          // The way in is a small game: slide the mark across, and the two doorways above
-                          // come together. The mark is the app's icon, drawn from the same two shapes.
+                          // The way in is a small game, played above: these words say how, and the button
+                          // does the same for a keyboard, a screen reader, or anyone who would rather tap.
                           column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
-                            // The track grows with its words at a large text size; the mark keeps to its middle.
-                            view id="slide-track" position="relative" min-height=64 border-radius=32 backgroundMaterial="glass"
-                              display="flex" align-items="center" padding="8px 16px 8px 72px"
-                              touch-action="none" pointerdown=grab pointermove=slide pointerup=release pointercancel=release
-                              testId="slide-track"
-                              text t("welcome.slide") flex=1 min-width=0 text-align="center" color="welcome.soft"
-                                opacity=(1 - join) pointer-events="none" aria-hidden=true
-                              view position="absolute" top="calc(50% - 28px)" left=4 width=56 height=56 border-radius=28
-                                background-color="welcome.ink" translate=`${join * max(0, trackWidth - 64)}px 0px`
-                                aria-hidden=true testId="slide-mark"
-                                view position="absolute" top=16 left=13 width=18 height=24 border-radius="9px 9px 2px 2px"
-                                  background-color="welcome.coral"
-                                view position="absolute" top=16 left=25 width=18 height=24 border-radius="9px 9px 2px 2px"
-                                  background-color="welcome.blue" opacity=0.85
+                            text t("welcome.slide") text-align="center" color="welcome.soft" aria-hidden=true
                             button press=meet testId="slide-skip"
                               text t("welcome.continue")
+                    // The light, on the doorstep between the doorways (the shader draws its glow at the same
+                    // place): the mark's two shapes on glass, to pick up and carry. It is a picture, not a
+                    // control: Continue does what letting it go does. It is for a screen held upright: on one
+                    // wider than that (a phone unfolded), the doorstep is where the words are, so the light
+                    // has no size there and the shader draws none.
+                    if not still and ember > 0
+                      view position="absolute" left="calc(50vw - 36px)" top="calc(30vh + 26vw - 36px)" width=72 height=72
+                        aria-hidden=true animation="rise 700ms 1100ms both" pointer-events="none"
+                        display="flex" align-items="center" justify-content="center"
+                        view width="clamp(0px, calc((100vh - 130vw) * 100), 72px)" height="clamp(0px, calc((100vh - 130vw) * 100), 72px)"
+                          border-radius=36 position="relative" overflow="hidden" touch-action="none"
+                          pointer-events=(met ? "none" : "auto") backgroundMaterial="glass"
+                          translate=`${lampX}px ${lampY}px` scale=(carried ? 1.15 : 1) opacity=(met ? 0 : ember * (1 - flood))
+                          transition="scale 220ms ease"
+                          pointerdown=grab pointermove=carry pointerup=drop pointercancel=slip testId="welcome-lamp"
+                          view position="absolute" top=24 left=21 width=18 height=24 border-radius="9px 9px 2px 2px"
+                            background-color="welcome.coral"
+                          view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
+                            background-color="welcome.blue" opacity=0.85
                 else if e.name == "signin"
                   SignInSheet(route=e.id, send=connect, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "access"
