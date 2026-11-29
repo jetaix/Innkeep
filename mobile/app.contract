@@ -1,15 +1,40 @@
-// Innkeep on a phone: what a host checks away from the desk. Today's figures, the
-// stays, and the cleanings to tick off. app.ts asks the host's own Innkeep for them.
-// Colours, type and bars are left to the platform; every word is in strings/<locale>.json.
+// Innkeep on a phone: everything the web app does that makes sense away from a desk.
+// Today's figures, the stays to add and change, the cleanings to tick off, and under More
+// the places, reviews, revenue, prices, suggestions and who has access. app.ts asks the
+// Innkeep the host signed in to. Colours, type and bars are left to the platform; every
+// word is in strings/<locale>.json.
 use Badge, EmptyState, SummaryCard from "exact:content"
 use ShaderState from "@exact/shader"
+use gravitySensor, GravitySensor from "@exact/motion"
+use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
+
+// What the welcome's words and buttons do as the screen opens.
+keyframes rise
+  from opacity=0 translate="0px 16px"
 
 routes nav
   tab today "/"
+    signin "/sign-in"
+    access "/access"
   tab stays "/stays"
     stay "/stays/:id"
+    editStay "/stays/:id/edit"
+    newStay "/new-stay"
+    cancelled "/cancelled"
   tab cleaning "/cleaning"
-  tab settings "/settings"
+    cleaningDay "/cleaning/:key"
+    newCleaning "/new-cleaning"
+  tab more "/more"
+    places "/places"
+    place "/places/:id"
+    reviews "/reviews"
+    revenue "/revenue"
+    newCost "/new-cost"
+    pricing "/pricing"
+    tips "/suggestions"
+    people "/members"
+    invite "/invite"
+    account "/account"
 
 shape Time
   epochAtZero: number
@@ -23,6 +48,25 @@ shape SignIn
   ok: bool
   error: string
   server: string
+  role: string
+
+// An invitation is a link: the host sends it themselves.
+shape Linked
+  ok: bool
+  error: string
+  link: string
+
+shape Media
+  prefersReducedMotion: bool
+
+// Each answer names the Innkeep it came from, so one host's rows never show under another's.
+shape Me
+  server: string
+  signedIn: bool
+  role: string
+  name: string
+  email: string
+  hostSpace: bool
 
 shape Arrival
   id: string
@@ -31,7 +75,6 @@ shape Arrival
   checkIn: string
   checkOut: string
 
-// Each answer names the Innkeep it came from, so one host's rows never show under another's.
 shape Overview
   server: string
   properties: number
@@ -41,8 +84,14 @@ shape Overview
   net: string
   upcoming: Arrival[]
 
+shape Choice
+  id: string
+  name: string
+
 shape Stay
   id: string
+  propertyId: string
+  kind: string
   guest: string
   property: string
   source: string
@@ -51,14 +100,37 @@ shape Stay
   nights: number
   guests: number
   amount: string
+  typed: string
   code: string
   notes: string
   now: bool
   clash: bool
 
+// A day of the calendar: its number (0 for the blanks before the 1st) and a mark per place taken that night.
+shape Cell
+  key: string
+  day: number
+  date: string
+  today: bool
+  past: bool
+  marks: string[]
+
+shape MonthGrid
+  key: string
+  label: string
+  weekdays: string[]
+  cells: Cell[]
+
 shape Stays
   server: string
+  places: Choice[]
   items: Stay[]
+  months: MonthGrid[]
+
+shape Cleaner
+  id: string
+  name: string
+  phone: string
 
 shape Cleaning
   key: string
@@ -67,52 +139,245 @@ shape Cleaning
   date: string
   from: string
   sameDay: bool
+  status: string
   done: bool
   late: bool
+  manual: bool
   cleaner: string
   guest: string
+  next: string
+  nextOn: string
+  notes: string
 
 shape Cleanings
   server: string
+  today: string
+  places: Choice[]
+  cleaners: Cleaner[]
   items: Cleaning[]
 
-fn errorText(code: string): string = code == "" ? "" : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "password-needed" ? t("error.password-needed") : code == "password" ? t("error.password") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "demo" ? t("error.demo") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+shape Month
+  key: string
+  label: string
+  net: string
+  gross: string
+  costs: string
+  occupancy: number
+  arrivals: number
+  current: bool
+  loss: bool
+
+shape Cost
+  id: string
+  label: string
+  frequency: string
+  property: string
+  amount: string
+
+shape Loan
+  id: string
+  label: string
+  borrowed: string
+  months: number
+
+shape Revenue
+  server: string
+  months: Month[]
+  costs: Cost[]
+  loans: Loan[]
+
+shape Tip
+  key: string
+  title: string
+  body: string
+  urgent: bool
+
+shape Tips
+  server: string
+  dismissed: number
+  items: Tip[]
+
+shape Feed
+  channel: string
+  syncedAt: number
+  error: string
+
+shape Place
+  id: string
+  name: string
+  address: string
+  guests: number
+  bedrooms: number
+  bathrooms: number
+  price: string
+  checkIn: string
+  checkOut: string
+  rules: string
+  feeds: Feed[]
+
+shape Places
+  server: string
+  items: Place[]
+
+shape Review
+  id: string
+  author: string
+  property: string
+  source: string
+  rating: string
+  on: string
+  title: string
+  body: string
+  disliked: string
+
+shape Reviews
+  server: string
+  items: Review[]
+
+shape Night
+  date: string
+  airbnb: string
+  booking: string
+  gap: string
+
+shape Pricing
+  server: string
+  propertyId: string
+  places: Choice[]
+  airbnb: string
+  booking: string
+  nights: Night[]
+
+shape Member
+  id: string
+  name: string
+  email: string
+  role: string
+  me: bool
+
+shape Invite
+  id: string
+  email: string
+  role: string
+
+shape Ask
+  id: string
+  email: string
+  open: bool
+
+shape People
+  server: string
+  members: Member[]
+  invites: Invite[]
+  asks: Ask[]
+
+fn errorText(code: string): string = code == "" ? "" : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
+fn clamp1(n: number): number = max(-1, min(1, n))
+// Close enough to stop moving: a value that never quite arrives would redraw for ever.
+fn glideTo(from: number, to: number, share: number): number = max(to - from, from - to) < 0.004 ? to : from + (to - from) * share
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
+// Colour is kept for where a night was booked, as on the web.
+fn markColor(mark: string): string = mark == "airbnb" ? "source.airbnb" : mark == "booking" ? "source.booking" : mark == "direct" ? "source.direct" : "-exact-tertiary-label"
+fn roleName(role: string): string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
+fn frequencyName(f: string): string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
+fn categoryName(c: string): string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
+fn statusName(s: string): string = s == "done" ? t("cleaning.status.done") : s == "skipped" ? t("cleaning.status.skipped") : t("cleaning.status.pending")
 fn span(checkIn: string, checkOut: string): string = `${formatDate(checkIn, 0, "month-day")} – ${formatDate(checkOut, 0, "month-day")}`
-fn tabTitle(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : t("tab.settings")
-fn stayTitle(items: Stay[], id: string): string = match first(items.filter(s => s.id == id)) { case some(s) => guestName(s.guest), case none => t("tab.stays") }
+fn stayTitle(items: Stay[], id: string): string = match first(items.filter(s => s.id == id)) { case some(s) => (s.kind == "block" ? t("stay.block") : guestName(s.guest)), case none => t("tab.stays") }
+fn placeTitle(items: Place[], id: string): string = match first(items.filter(p => p.id == id)) { case some(p) => p.name, case none => t("more.places") }
+fn dayTitle(items: Cleaning[], key: string): string = match first(items.filter(c => c.key == key)) { case some(c) => c.property, case none => t("tab.cleaning") }
+fn firstId(items: Choice[]): string = match first(items) { case some(c) => c.id, case none => "" }
+// A screen that is a form over the page: it closes itself once its write is taken.
+fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
+fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "invite"
+fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
+fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : t("more.account")
 
 component App
-  // The Innkeep this phone is connected to; empty until the host connects.
+  // The Innkeep this phone is signed in to, and as what; empty until someone signs in.
   state server = "" persist
-  state draftAddress = ""
-  state draftEmail = ""
-  state draftPassword = ""
+  state role = "" persist
+  // Asked for by the host: the app opens only to the phone's owner (Face ID, Touch ID or the passcode).
+  state lock = false persist
+  state opened = false
+  // The welcome's light: how far it has opened, and where the phone's tilt has it look.
+  state intro = 0
+  state tiltX = 0
+  state tiltY = 0
+  state glidedAt = 0
   state now = 0
   resource time = exactTime() as shape Time else empty()
+  resource media = exactViewport() as shape Media else empty()
   // Whether the welcome's shader has drawn: until it has, a still picture stands in for it.
   resource fx = exactSurface("shader") as shape ShaderState else empty()
+  // How the phone is held, read only while the welcome shows and motion is wanted.
+  resource gravity = gravitySensor(interval=50) when server == "" and not media.prefersReducedMotion as shape GravitySensor else empty()
+  derive still = media.prefersReducedMotion
+  derive held = gravity.x != 0 or gravity.y != 0 or gravity.z != 0
+  // Upright in a hand, a phone leans back about a third of the way: that is "level" here.
+  derive aimX = held ? clamp1(-gravity.x / 6) : 0
+  derive aimY = held ? clamp1((gravity.z - 3.3) / 6) : 0
   derive today = formatDate(time.epochAtZero + now, time.utcOffset, "iso")
   derive lang = t("locale")
 
-  resource overview = loadOverview(server, lang) when server != "" as shape Overview else empty()
-  resource stays = loadStays(server, lang, today) when server != "" and time.epochAtZero > 0 as shape Stays else empty()
-  resource cleaning = loadCleaning(server) when server != "" as shape Cleanings else empty()
-  mutation connected as shape SignIn then afterConnect
-  mutation left as shape Reply then afterLeave
-  mutation cleaned as shape Reply queue refreshes cleaning, overview
 
-  derive connectError = match connected { case some(r) => r.error, case none => "" }
+  // Which screens are open, in any tab: a screen's data is asked for once it is.
+  derive open = nav.tabs.map(tb => tb.stack.map(e => e.name)).flat()
+  resource me = loadMe(server) when server != "" as shape Me else empty()
+  // What the person may do. The answer wins over what was kept at sign-in: a role can change.
+  derive myRole = me.server == server ? me.role : role
+  derive cleaner = myRole == "visitor"
+  derive admin = myRole == "admin"
+  // Stays as a list, or as the months' calendar.
+  state staysView = "list" persist
+  // The pricing screen's place; the first one until another is picked.
+  state priceFor = ""
+  // The screen the last write was sent from: its refusal is said there and nowhere else.
+  state wroteOn = ""
+  derive tomorrow = formatDate(time.epochAtZero + now + 86400000, time.utcOffset, "iso")
+
+  resource overview = loadOverview(server, lang) when server != "" and not cleaner as shape Overview else empty()
+  resource stays = loadStays(server, lang, today) when server != "" and time.epochAtZero > 0 as shape Stays else empty()
+  resource cancelled = loadCancelled(server, lang, today) when server != "" and open.includes("cancelled") as shape Stays else empty()
+  resource cleaning = loadCleaning(server) when server != "" as shape Cleanings else empty()
+  resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost")) as shape Revenue else empty()
+  resource tips = loadTips(server, lang) when server != "" and open.includes("tips") as shape Tips else empty()
+  resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
+  resource reviews = loadReviews(server) when server != "" and open.includes("reviews") as shape Reviews else empty()
+  resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
+  resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
+  mutation connected as shape SignIn then afterConnect
+  mutation asked as shape Reply then afterAsk
+  mutation left as shape Reply then afterLeave
+  // Every change goes through one slot, one at a time, and reads again whatever it may have changed.
+  mutation wrote as shape Reply refreshes overview, stays, cancelled, cleaning, revenue, tips, places, people then afterWrite
+  mutation invited as shape Linked refreshes people then afterInvite
+  mutation rekeyed as shape Reply then afterRekey
+
+  derive connectError = pending(connected) ? "" : match connected { case some(r) => r.error, case none => "" }
   derive connectedTo = match connected { case some(r) => r.server, case none => "" }
+  derive connectedAs = match connected { case some(r) => r.role, case none => "" }
+  derive askError = pending(asked) ? "" : match asked { case some(r) => r.error, case none => "" }
+  derive askSent = not pending(asked) and match asked { case some(r) => r.ok, case none => false }
+  derive busy = pending(connected) or pending(asked)
+  resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
+  mutation proved as shape LocalAuthentication then afterProve
+  derive shut = server != "" and lock and not opened
   derive overviewError = pending(overview) ? "" : match failure(overview) { case some(f) => loadText(f.code), case none => "" }
   derive staysError = pending(stays) ? "" : match failure(stays) { case some(f) => loadText(f.code), case none => "" }
   derive cleaningError = pending(cleaning) ? "" : match failure(cleaning) { case some(f) => loadText(f.code), case none => "" }
-  derive cleanedError = pending(cleaned) ? "" : match cleaned { case some(r) => errorText(r.error), case none => "" }
-  derive staying = stays.items.filter(s => s.now)
-  derive coming = stays.items.filter(s => not s.now)
-  derive toClean = cleaning.items.filter(c => not c.done).length
+  derive wroteOk = match wrote { case some(r) => r.ok, case none => false }
+  derive wroteError = pending(wrote) ? "" : failed(wrote) ? t("error.server") : match wrote { case some(r) => errorText(r.error), case none => "" }
+  derive inviteError = pending(invited) ? "" : failed(invited) ? t("error.server") : match invited { case some(r) => errorText(r.error), case none => "" }
+  derive inviteLink = match invited { case some(r) => r.link, case none => "" }
+  derive rekeyError = pending(rekeyed) ? "" : failed(rekeyed) ? t("error.server") : match rekeyed { case some(r) => errorText(r.error), case none => "" }
+  derive rekeyOk = not pending(rekeyed) and match rekeyed { case some(r) => r.ok, case none => false }
+  derive staying = stays.items.filter(s => s.now and s.kind == "reservation")
+  derive coming = stays.items.filter(s => not s.now and s.kind == "reservation")
+  derive blocked = stays.items.filter(s => s.kind == "block")
+  derive toClean = cleaning.items.filter(c => c.status == "pending").length
 
   // What is on screen ages while the app stays open: read again every five minutes.
   task poll mount
@@ -121,42 +386,169 @@ component App
   action pull
     now = performanceNow()
     if server != ""
+      refresh me
       refresh overview
       refresh stays
+      refresh cancelled
       refresh cleaning
+      refresh revenue
+      refresh tips
+      refresh places
+      refresh reviews
+      refresh pricing
+      refresh people
   action pick(name: string)
     nav = select(nav, name)
   action follow(url: string)
     nav = go(nav, url)
-  action editAddress(v: string)
-    draftAddress = v
-  action editEmail(v: string)
-    draftEmail = v
-  action editPassword(v: string)
-    draftPassword = v
-  action connect
-    if draftAddress.trim() != "" and not pending(connected)
+  action show(url: string)
+    nav = push(nav, url)
+  action back
+    nav = back(nav)
+  // The welcome's light opens once, then follows the phone: eased by the time that passed, not by frames.
+  task glide when server == "" and not still
+    every(frame, step)
+  action step
+    let at = performanceNow()
+    let passed = min(100, at - glidedAt)
+    glidedAt = at
+    if intro < 1
+      intro = min(1, intro + passed / 1800)
+    tiltX = glideTo(tiltX, aimX, min(1, passed / 180))
+    tiltY = glideTo(tiltY, aimY, min(1, passed / 180))
+  // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
+  action enter(url: string)
+    haptic("selection")
+    nav = push(nav, url)
+  action connect(address: string, email: string, password: string)
+    if not busy
       haptic("impact-light")
-      send connected = signIn(draftAddress.trim(), draftEmail.trim(), draftPassword)
-  // The form stays as typed on a refusal, which says why; only a yes opens the app.
+      send connected = signIn(address, email, password)
+  action look
+    if not busy
+      haptic("impact-light")
+      send connected = openDemo("")
+  // The sheet stays as typed on a refusal, which says why; only a yes closes it and opens the app.
   action afterConnect
     if connectError == "" and connectedTo != ""
       server = connectedTo
-      draftPassword = ""
+      role = connectedAs
+      opened = true
       haptic("success")
+      let home = isRoot(top(nav).name) ? nav : back(nav)
+      // Someone who cleans sees the cleanings; the figures are the host's.
+      nav = connectedAs == "visitor" ? select(home, "cleaning") : home
     else
       haptic("error")
+  action ask(address: string, email: string)
+    if not busy
+      haptic("impact-light")
+      send asked = askAccess(address, email, lang)
+  action afterAsk
+    haptic(askSent ? "success" : "error")
+  // The lock. It is asked for as the app opens, and again from the button if that was turned down.
+  task knock when shut
+    after(250, prove)
+  action prove
+    if not pending(proved)
+      send proved = authenticate(reason="purpose.unlock")
+  action afterProve
+    opened = true
+    haptic("success")
+  action setLock(on: bool)
+    haptic("selection")
+    lock = on
+    opened = true
   action leave
     send left = signOut()
   action afterLeave
     server = ""
+    role = ""
+    lock = false
+    opened = false
+    intro = 0
     nav = select(nav, "today")
-  action setCleaned(propertyId: string, date: string, done: bool)
+
+  // Changes. Each says which screen it came from, so a refusal is read where it was asked.
+  action tick(propertyId: string, date: string, done: bool)
     haptic(done ? "success" : "selection")
-    send cleaned = setCleaned(server, propertyId, date, done)
+    wroteOn = "cleaning"
+    send wrote = setCleaning(server, propertyId, date, (done ? "done" : "pending"))
+  action setStatus(propertyId: string, date: string, status: string)
+    haptic("selection")
+    wroteOn = "cleaningDay"
+    send wrote = setCleaning(server, propertyId, date, status)
+  action addCleaning(propertyId: string, date: string, notes: string)
+    wroteOn = "newCleaning"
+    send wrote = addCleaning(server, propertyId, date, notes)
+  action removeCleaning(propertyId: string, date: string)
+    wroteOn = "remove-cleaning"
+    send wrote = removeCleaning(server, propertyId, date)
+  action saveStay(id: string, propertyId: string, kind: string, guest: string, checkIn: string, checkOut: string, amount: string, notes: string)
+    wroteOn = (id == "" ? "newStay" : "editStay")
+    send wrote = saveStay(server, id, propertyId, kind, guest, checkIn, checkOut, amount, notes)
+  action deleteStay(id: string)
+    wroteOn = "delete-stay"
+    send wrote = deleteStay(server, id)
+  action addCost(label: string, category: string, frequency: string, amount: string)
+    wroteOn = "newCost"
+    send wrote = addCost(server, label, category, frequency, amount, today)
+  action deleteCost(id: string)
+    wroteOn = "revenue"
+    send wrote = deleteCost(server, id)
+  action dismissTip(key: string)
+    wroteOn = "tips"
+    send wrote = dismissTip(server, key)
+  action restoreTips
+    wroteOn = "tips"
+    send wrote = restoreTips(server)
+  action syncNow
+    haptic("impact-light")
+    wroteOn = "places"
+    send wrote = syncNow(server)
+  action revokeInvite(id: string)
+    wroteOn = "people"
+    send wrote = revokeInvite(server, id)
+  action setRole(id: string, to: string)
+    wroteOn = "people"
+    send wrote = setRole(server, id, to)
+  action removeMember(id: string)
+    wroteOn = "people"
+    send wrote = removeMember(server, id)
+  action approveAsk(id: string)
+    wroteOn = "people"
+    send wrote = approveAsk(server, id)
+  action removeAsk(id: string)
+    wroteOn = "people"
+    send wrote = removeAsk(server, id)
+  // A form closes on a yes and stays as typed on a no; a deleted stay or cleaning has no screen left to show.
+  action afterWrite
+    if wroteOk
+      haptic("success")
+      if isForm(top(nav).name) or (wroteOn == "delete-stay" and top(nav).name == "stay") or (wroteOn == "remove-cleaning" and top(nav).name == "cleaningDay")
+        nav = back(nav)
+    else
+      haptic("error")
+  action sendInvite(email: string, to: string)
+    if not pending(invited)
+      send invited = invite(server, email, to)
+  action afterInvite
+    haptic(inviteLink != "" ? "success" : "error")
+  action shareInvite
+    share(url=inviteLink)
+  action changePassword(current: string, next: string)
+    if not pending(rekeyed)
+      send rekeyed = changePassword(server, current, next)
+  action afterRekey
+    haptic(rekeyOk ? "success" : "error")
+  action viewStays(v: string)
+    haptic("selection")
+    staysView = v
+  action pickPrice(v: string)
+    priceFor = v
 
   view
-    main navigationKey=`${top(nav).id}` navigate=follow testId="app" width="100%" height="100%"
+    main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%"
       display="flex" flex-direction="column"
       column flex=1 min-height=0 position="relative"
         for tb in nav.tabs key=tb.name
@@ -169,7 +561,7 @@ component App
                   column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area="none" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
                     status-bar-style="light-content"
-                    canvas surface=shader(src="assets/welcome.wgsl", energy=(pending(connected) ? 1 : 0), maxFps=30)
+                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), tilt=[tiltX, tiltY], maxFps=60)
                       position="absolute" inset=0 width="100%" height="100%" aria-hidden=true
                     // Where the shader cannot draw (an older phone, an emulator), the same two doorways, still.
                     if not fx.presented
@@ -181,35 +573,59 @@ component App
                     scroll flex=1 min-height=0 position="relative" keyboardDismissMode="interactive"
                       column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=24
                         padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(24px + var(--exact-safe-area-inset-bottom)) 24px"
-                        column gap=8
+                        column gap=8 animation=(still ? "none" : "rise 700ms 500ms both")
                           // The name is a wordmark: it grows with the reader's text size, up to what one line of a phone holds.
                           text "Innkeep" role="heading" aria-level=1 font="-exact-large-title" font-weight=700
                             font-size="min(-exact-large-title, 80px)"
                             color="welcome.ink" testId="welcome-title"
                           text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
-                        column backgroundMaterial="glass" border-radius=24 padding=16 gap=12
-                          input value=draftAddress input=editAddress placeholder=t("connect.address")
-                            aria-label=t("connect.address") inputmode="url" autocapitalize="none" autocorrect="off"
-                            spellcheck=false autocomplete="url" enterkeyhint="next" testId="address"
-                          input value=draftEmail input=editEmail placeholder=t("connect.email")
-                            aria-label=t("connect.email") inputmode="email" autocapitalize="none" autocorrect="off"
-                            spellcheck=false autocomplete="username" enterkeyhint="next" testId="email"
-                          input type="password" value=draftPassword input=editPassword submit=connect
-                            placeholder=t("connect.password") aria-label=t("connect.password")
-                            autocomplete="current-password" enterkeyhint="go" testId="password"
-                          button press=connect buttonStyle="filled" testId="connect"
-                            disabled=(draftAddress.trim() == "" or pending(connected))
-                            text (pending(connected) ? t("connect.connecting") : t("connect.action"))
-                          if connectError != "" and not pending(connected)
+                        // Two ways in: an account, or asking for one. The demo is for looking.
+                        column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
+                          button press=enter(path("signin")) buttonStyle="prominent-glass" testId="choose-signin"
+                            text t("welcome.signIn")
+                          button press=enter(path("access")) buttonStyle="glass" testId="choose-access"
+                            text t("welcome.access")
+                          button press=look disabled=busy testId="choose-demo"
+                            text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
+                          if connectError != "" and isRoot(top(nav).name)
                             text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
-                              role="alert" testId="connect-error"
-                          text t("connect.hint") font="-exact-footnote" color="welcome.soft"
+                              text-align="center" role="alert" testId="demo-error"
+                else if e.name == "signin"
+                  SignInSheet(route=e.id, send=connect, cancel=back, busy=pending(connected), error=errorText(connectError))
+                else if e.name == "access"
+                  AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
+              else if e.name == "newStay"
+                StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
+              else if e.name == "editStay"
+                for s in stays.items.filter(x => x.id == e.params.id) key=s.id
+                  StayForm(route=e.id, id=s.id, direct=(s.source == "direct"), places=stays.places, propertyId=s.propertyId, kind=s.kind, guest=s.guest, checkIn=s.checkIn, checkOut=s.checkOut, typed=s.typed, notes=s.notes, save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "editStay" ? wroteError : ""))
+              else if e.name == "newCleaning"
+                CleaningForm(route=e.id, places=cleaning.places, propertyId=firstId(cleaning.places), date=today, save=addCleaning, cancel=back, busy=pending(wrote), error=(wroteOn == "newCleaning" ? wroteError : ""))
+              else if e.name == "newCost"
+                CostForm(route=e.id, save=addCost, cancel=back, busy=pending(wrote), error=(wroteOn == "newCost" ? wroteError : ""))
+              else if e.name == "invite"
+                InviteForm(route=e.id, send=sendInvite, share=shareInvite, cancel=back, busy=pending(invited), error=inviteError, link=inviteLink)
               else
                 column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` position="absolute" inset=0
                   display="flex" flex-direction="column"
                   header display="flex" align-items="center" padding="8px 16px"
-                    text (e.name == "stay" ? stayTitle(stays.items, e.params.id) : tabTitle(e.name))
-                      role="heading" aria-level=(e.name == "stay" ? 2 : 1) flex=1
+                    text (e.name == "stay" ? stayTitle(stays.items, e.params.id) : e.name == "place" ? placeTitle(places.items, e.params.id) : e.name == "cleaningDay" ? dayTitle(cleaning.items, e.params.key) : title(e.name))
+                      role="heading" aria-level=(isRoot(e.name) ? 1 : 2) flex=1
+                    if e.name == "stays" and not cleaner
+                      button press=show(path("newStay")) aria-label=t("stays.add") testId="add-stay"
+                        image "symbol:add"
+                    if e.name == "stay" and not cleaner
+                      button press=show(path("editStay", e.params.id)) aria-label=t("edit") testId="edit-stay"
+                        image "symbol:pencil"
+                    if e.name == "cleaning" and not cleaner
+                      button press=show(path("newCleaning")) aria-label=t("cleaning.add") testId="add-cleaning"
+                        image "symbol:add"
+                    if e.name == "revenue"
+                      button press=show(path("newCost")) aria-label=t("cost.add") testId="add-cost"
+                        image "symbol:add"
+                    if e.name == "people"
+                      button press=show(path("invite")) aria-label=t("people.invite") testId="add-invite"
+                        image "symbol:add"
 
                   if e.name == "today"
                     if overview.server != server
@@ -248,14 +664,51 @@ component App
                   if e.name == "stays"
                     if stays.server != server
                       Waiting(busy=(pending(stays) or time.epochAtZero == 0), error=staysError, retry=pull, leave=leave, name="stays")
-                    else if stays.items.length == 0
-                      EmptyState(symbol="symbol:calendar", title=t("stays.empty.title"), message=t("stays.empty.message"))
+                    else if staysView == "month"
+                      scroll id=`content-${e.id}` refresh=pull refreshing=pending(stays) flex=1 min-height=0
+                        column padding=16 gap=20
+                          StaysView(view=staysView, pick=viewStays)
+                          for m in stays.months key=m.key
+                            column gap=8 testId=`month-${m.key}`
+                              text m.label role="heading" aria-level=2 font="-exact-headline"
+                              // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
+                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" gap=4 aria-hidden=true
+                                for w, i in m.weekdays key=i
+                                  text w text-align="center" font="-exact-caption1" font-size="min(-exact-caption1, 20px)"
+                                    color="-exact-secondary-label"
+                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" gap=4
+                                for c in m.cells key=c.key
+                                  if c.day == 0
+                                    view aria-hidden=true
+                                  else
+                                    column align-items="center" gap=3 padding="6px 0" border-radius=8 min-height=44
+                                      background-color=(c.today ? "-exact-secondary-background" : "transparent")
+                                      aria-label=t("calendar.day", date=formatDate(c.date, 0, "month-day"), count=`${c.marks.length}`)
+                                      testId=`day-${c.date}`
+                                      text `${c.day}` font-variant-numeric="tabular-nums" font-weight=(c.today ? 700 : 400)
+                                        font-size="min(-exact-body, 22px)"
+                                        color=(c.past ? "-exact-tertiary-label" : "-exact-label")
+                                      row gap=2 justify-content="center" flex-wrap="wrap"
+                                        for mark, i in c.marks key=i
+                                          view width=6 height=6 border-radius=3 background-color=markColor(mark)
+                          // What each colour says: the only colours in the app.
+                          row gap="6px 16px" flex-wrap="wrap" align-items="center"
+                            for mark in ["airbnb", "booking", "direct", "block"] key=mark
+                              row gap=6 align-items="center"
+                                view width=8 height=8 border-radius=4 background-color=markColor(mark) aria-hidden=true
+                                text (mark == "block" ? t("stay.block") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
                     else
                       list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
                         refresh=pull refreshing=pending(stays)
+                        section
+                          StaysView(view=staysView, pick=viewStays)
                         if staysError != ""
                           section
                             Trouble(error=staysError, retry=pull, name="stays")
+                        if stays.items.length == 0
+                          section
+                            row
+                              text t("stays.empty.message") color="-exact-secondary-label" flex=1 min-width=0 testId="no-stays"
                         if staying.length > 0
                           section
                             header
@@ -268,15 +721,52 @@ component App
                               text t("stays.next")
                             for s in coming key=s.id
                               StayRow(stay=s)
+                        if blocked.length > 0
+                          section
+                            header
+                              text t("stays.blocked")
+                            for s in blocked key=s.id
+                              StayRow(stay=s)
+                        section
+                          link href=path("cancelled") testId="open-cancelled"
+                            text t("stays.cancelled") flex=1 min-width=0
+                            image "symbol:forward-chevron"
 
                   if e.name == "stay"
                     list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
                       for s in stays.items.filter(x => x.id == e.params.id) key=s.id
                         StayDetail(stay=s)
+                        if wroteOn == "delete-stay" and wroteError != ""
+                          section
+                            row
+                              text wroteError color="-exact-system-red" flex=1 min-width=0 role="alert" testId="stay-error"
+                        // Only what the host added can be removed: a platform's booking would come back at the next sync.
+                        if s.source == "direct" and not cleaner
+                          section
+                            button commandfor="delete-stay" command="show-modal" destructive=true testId="delete-stay"
+                              text (s.kind == "block" ? t("stay.unblock") : t("stay.delete"))
                       if stays.items.filter(x => x.id == e.params.id).length == 0 and not pending(stays)
                         section
                           row
                             text t("stay.gone") color="-exact-secondary-label" flex=1 min-width=0 testId="stay-gone"
+
+                  if e.name == "cancelled"
+                    if cancelled.server != server
+                      Waiting(busy=pending(cancelled), error="", retry=pull, leave=leave, name="cancelled")
+                    else if cancelled.items.length == 0
+                      EmptyState(symbol="symbol:calendar", title=t("cancelled.empty.title"), message=t("cancelled.empty.message"))
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(cancelled)
+                        section
+                          for s in cancelled.items key=s.id
+                            row testId=`cancelled-${s.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text guestName(s.guest)
+                                text `${s.property} · ${span(s.checkIn, s.checkOut)} · ${sourceName(s.source)}`
+                                  font="-exact-subheadline" color="-exact-secondary-label"
+                          footer
+                            text t("cancelled.note")
 
                   if e.name == "cleaning"
                     if cleaning.server != server
@@ -286,44 +776,378 @@ component App
                     else
                       list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
                         refresh=pull refreshing=pending(cleaning)
-                        if cleaningError != "" or cleanedError != ""
+                        if cleaningError != "" or (wroteOn == "cleaning" and wroteError != "")
                           section
-                            Trouble(error=(cleanedError != "" ? cleanedError : cleaningError), retry=pull, name="cleaning")
+                            Trouble(error=(cleaningError != "" ? cleaningError : wroteError), retry=pull, name="cleaning")
                         section
                           for c in cleaning.items key=c.key
                             row align-items="center" gap=12 testId=`cleaning-${c.key}`
-                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
-                                text c.property
-                                text `${formatDate(c.date, 0, "month-day")} · ${t("cleaning.from", time=c.from)}${c.cleaner == "" ? "" : ` · ${c.cleaner}`}`
-                                  font="-exact-subheadline" color="-exact-secondary-label"
-                              if c.late and not c.done
+                              link href=path("cleaningDay", c.key) flex=1 min-width=0 testId=`open-${c.key}`
+                                column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                  text c.property
+                                  text `${formatDate(c.date, 0, "month-day")} · ${t("cleaning.from", time=c.from)}${c.cleaner == "" ? "" : ` · ${c.cleaner}`}`
+                                    font="-exact-subheadline" color="-exact-secondary-label"
+                              if c.status == "skipped"
+                                Badge(label=t("cleaning.status.skipped"), tint=none)
+                              else if c.late and not c.done
                                 Badge(label=t("cleaning.late"), tint=some("-exact-system-red"))
                               else if c.sameDay and not c.done
                                 Badge(label=t("cleaning.sameDay"), tint=some("-exact-system-orange"))
-                              input type="checkbox" checked=c.done change=setCleaned(c.propertyId, c.date)
+                              input type="checkbox" checked=c.done change=tick(c.propertyId, c.date)
                                 aria-label=t("cleaning.done", property=c.property, date=formatDate(c.date, 0, "month-day"))
                                 testId=`done-${c.key}`
 
-                  if e.name == "settings"
+                  if e.name == "cleaningDay"
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      for c in cleaning.items.filter(x => x.key == e.params.key) key=c.key
+                        section
+                          row
+                            text t("cleaning.when")
+                            text `${formatDate(c.date, 0, "medium")}, ${t("cleaning.from", time=c.from)}` testId="day-when"
+                          if c.cleaner != ""
+                            row
+                              text t("cleaning.cleaner")
+                              text c.cleaner
+                          if c.guest != ""
+                            row
+                              text t("cleaning.leaving")
+                              text c.guest
+                          if c.next != ""
+                            row
+                              text t("cleaning.arriving")
+                              text `${c.next} · ${formatDate(c.nextOn, 0, "month-day")}`
+                        section
+                          header
+                            text t("cleaning.status")
+                          // To do, done, or not needed this time: the same three the web app offers.
+                          row role="radiogroup" aria-label=t("cleaning.status")
+                            for st in ["pending", "done", "skipped"] key=st
+                              button role="radio" aria-checked=(c.status == st) press=setStatus(c.propertyId, c.date, st)
+                                testId=`status-${st}` flex=1
+                                text statusName(st)
+                          footer
+                            text (wroteOn == "cleaningDay" ? wroteError : "") color="-exact-system-red" role="alert" testId="day-error"
+                        if c.notes != ""
+                          section
+                            header
+                              text t("stay.notes")
+                            row padding-top=10 padding-bottom=10
+                              text c.notes flex=1 min-width=0
+                        if c.manual and not cleaner
+                          section
+                            button press=removeCleaning(c.propertyId, c.date) destructive=true testId="remove-cleaning"
+                              text t("cleaning.remove")
+                      if cleaning.items.filter(x => x.key == e.params.key).length == 0 and not pending(cleaning)
+                        section
+                          row
+                            text t("cleaning.gone") color="-exact-secondary-label" flex=1 min-width=0 testId="day-gone"
+
+                  if e.name == "more"
                     list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
                       section
-                        row
-                          text t("settings.server")
-                          text server color="-exact-secondary-label" testId="server"
+                        MoreRow(name="places", href=path("places"), label=t("more.places"), symbol="symbol:home", count=0)
+                        if not cleaner
+                          MoreRow(name="reviews", href=path("reviews"), label=t("more.reviews"), symbol="symbol:star", count=0)
+                          MoreRow(name="revenue", href=path("revenue"), label=t("more.revenue"), symbol="symbol:chart", count=0)
+                          MoreRow(name="pricing", href=path("pricing"), label=t("more.pricing"), symbol="symbol:bag", count=0)
+                          MoreRow(name="tips", href=path("tips"), label=t("more.tips"), symbol="symbol:sparkles", count=overview.urgent)
+                      if me.signedIn
+                        section
+                          if admin
+                            MoreRow(name="people", href=path("people"), label=t("more.people"), symbol="symbol:people", count=0)
+                          MoreRow(name="account", href=path("account"), label=t("more.account"), symbol="symbol:person", count=0)
+                      section
+                        row flex-wrap="wrap"
+                          text t("settings.server") flex="1 1 6rem" min-width=0
+                          text server color="-exact-secondary-label" min-width=0 testId="server"
                         link href=server testId="open-web"
                           text t("settings.open")
+                        footer
+                          text (me.signedIn ? t("settings.as", name=me.name, role=roleName(myRole)) : t("settings.demo")) testId="signed-as"
+                      if bio.available and me.signedIn
+                        section
+                          row
+                            text t("lock.require", how=lockName(bio.biometry))
+                            input type="checkbox" switch checked=lock change=setLock
+                              aria-label=t("lock.require", how=lockName(bio.biometry)) testId="lock"
+                          footer
+                            text t("lock.note")
                       section
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out"
                           text t("settings.signOut")
 
-      // Hidden until connected, and under a pushed stay, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or top(nav).name == "stay" ? "none" : "flex")
+                  if e.name == "places"
+                    if places.server != server
+                      Waiting(busy=pending(places), error="", retry=pull, leave=leave, name="places")
+                    else if places.items.length == 0
+                      EmptyState(symbol="symbol:home", title=t("today.empty.title"), message=t("today.empty.message"))
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(places)
+                        section
+                          for p in places.items key=p.id
+                            link href=path("place", p.id) testId=`place-${p.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text p.name
+                                if p.address != ""
+                                  text p.address font="-exact-subheadline" color="-exact-secondary-label"
+                              if p.feeds.filter(f => f.error != "").length > 0
+                                Badge(label=t("place.feed.failing"), tint=some("-exact-system-red"))
+                              image "symbol:forward-chevron"
+                        if not cleaner
+                          section
+                            button press=syncNow disabled=pending(wrote) testId="sync-now"
+                              text (pending(wrote) and wroteOn == "places" ? t("place.syncing") : t("place.sync"))
+                            footer
+                              text (wroteOn == "places" and wroteError != "" ? wroteError : t("place.sync.note")) testId="sync-note"
+
+                  if e.name == "place"
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      for p in places.items.filter(x => x.id == e.params.id) key=p.id
+                        if p.address != ""
+                          section
+                            row padding-top=10 padding-bottom=10
+                              text p.address flex=1 min-width=0 user-select="text" testId="place-address"
+                        section
+                          row
+                            text t("place.guests")
+                            text `${p.guests}`
+                          row
+                            text t("place.bedrooms")
+                            text `${p.bedrooms}`
+                          row
+                            text t("place.bathrooms")
+                            text `${p.bathrooms}`
+                          row
+                            text t("place.price")
+                            text p.price font-variant-numeric="tabular-nums" testId="place-price"
+                        section
+                          row
+                            text t("stay.checkIn")
+                            text p.checkIn
+                          row
+                            text t("stay.checkOut")
+                            text p.checkOut
+                        section
+                          header
+                            text t("place.calendars")
+                          for f in p.feeds key=f.channel
+                            row flex-wrap="wrap"
+                              text sourceName(f.channel) flex="1 1 8rem" min-width=0
+                              text (f.error != "" ? t("place.feed.failing") : f.syncedAt == 0 ? t("place.feed.never") : formatDay(f.syncedAt, time.epochAtZero + now, time.utcOffset, "day-time"))
+                                color=(f.error != "" ? "-exact-system-red" : "-exact-secondary-label") testId=`feed-${f.channel}`
+                          if p.feeds.length == 0
+                            row
+                              text t("place.feed.none") color="-exact-secondary-label" flex=1 min-width=0
+                          footer
+                            text t("place.calendars.note")
+                        if p.rules != ""
+                          section
+                            header
+                              text t("place.rules")
+                            row padding-top=10 padding-bottom=10
+                              text p.rules flex=1 min-width=0
+
+                  if e.name == "reviews"
+                    if reviews.server != server
+                      Waiting(busy=pending(reviews), error="", retry=pull, leave=leave, name="reviews")
+                    else if reviews.items.length == 0
+                      EmptyState(symbol="symbol:star", title=t("reviews.empty.title"), message=t("reviews.empty.message"))
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(reviews)
+                        for r in reviews.items key=r.id
+                          section
+                            row align-items="center" gap=12 testId=`review-${r.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text r.author
+                                text `${r.property} · ${sourceName(r.source)}${r.on == "" ? "" : ` · ${r.on}`}`
+                                  font="-exact-subheadline" color="-exact-secondary-label"
+                              if r.rating != ""
+                                text r.rating font-variant-numeric="tabular-nums" font="-exact-headline"
+                            if r.title != "" or r.body != ""
+                              row padding-top=10 padding-bottom=10
+                                text (r.title != "" and r.body != "" ? `${r.title}. ${r.body}` : `${r.title}${r.body}`) flex=1 min-width=0
+                            if r.disliked != ""
+                              row padding-top=10 padding-bottom=10
+                                text r.disliked flex=1 min-width=0 color="-exact-secondary-label"
+
+                  if e.name == "revenue"
+                    if revenue.server != server
+                      Waiting(busy=pending(revenue), error="", retry=pull, leave=leave, name="revenue")
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(revenue)
+                        if wroteOn == "revenue" and wroteError != ""
+                          section
+                            Trouble(error=wroteError, retry=pull, name="revenue")
+                        section
+                          header
+                            text t("revenue.months")
+                          for m in revenue.months key=m.key
+                            row testId=`month-${m.key}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                // The month and what it left share a line, and wrap apart when the text is large.
+                                row flex-wrap="wrap" gap="2px 12px"
+                                  text m.label font-weight=(m.current ? 600 : 400) flex="1 1 8rem" min-width=0
+                                  text m.net font-variant-numeric="tabular-nums" color=(m.loss ? "-exact-system-red" : "-exact-label")
+                                    testId=`net-${m.key}`
+                                text t("revenue.month.detail", gross=m.gross, costs=m.costs, occupancy=`${m.occupancy}`)
+                                  font="-exact-subheadline" color="-exact-secondary-label"
+                          footer
+                            text t("revenue.months.note")
+                        section
+                          header
+                            text t("revenue.costs")
+                          for c in revenue.costs key=c.id
+                            row delete=deleteCost(c.id) align-items="center" gap=12 testId=`cost-${c.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text c.label
+                                text `${frequencyName(c.frequency)}${c.property == "" ? "" : ` · ${c.property}`}`
+                                  font="-exact-subheadline" color="-exact-secondary-label"
+                              text c.amount font-variant-numeric="tabular-nums" color="-exact-secondary-label"
+                          if revenue.costs.length == 0
+                            row
+                              text t("revenue.costs.none") color="-exact-secondary-label" flex=1 min-width=0 testId="no-costs"
+                        if revenue.loans.length > 0
+                          section
+                            header
+                              text t("revenue.loans")
+                            for l in revenue.loans key=l.id
+                              row align-items="center" gap=12
+                                column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                  text l.label
+                                  text t("revenue.loan.detail", months=`${l.months}`)
+                                    font="-exact-subheadline" color="-exact-secondary-label"
+                                text l.borrowed font-variant-numeric="tabular-nums" color="-exact-secondary-label"
+                            footer
+                              text t("revenue.loans.note")
+
+                  if e.name == "pricing"
+                    if pricing.server != server
+                      Waiting(busy=pending(pricing), error="", retry=pull, leave=leave, name="pricing")
+                    else if pricing.places.length == 0
+                      EmptyState(symbol="symbol:home", title=t("today.empty.title"), message=t("today.empty.message"))
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(pricing)
+                        section
+                          row
+                            text t("stay.property")
+                            select value=pricing.propertyId change=pickPrice aria-label=t("stay.property") testId="price-place"
+                              for p in pricing.places key=p.id
+                                option p.name value=p.id
+                        if pricing.nights.length == 0
+                          section
+                            row padding-top=10 padding-bottom=10
+                              text t("pricing.empty") color="-exact-secondary-label" flex=1 min-width=0 testId="no-prices"
+                        else
+                          section
+                            header
+                              text t("pricing.average")
+                            row
+                              text "Airbnb"
+                              text (pricing.airbnb == "" ? "–" : pricing.airbnb) font-variant-numeric="tabular-nums" testId="avg-airbnb"
+                            row
+                              text "Booking.com"
+                              text (pricing.booking == "" ? "–" : pricing.booking) font-variant-numeric="tabular-nums" testId="avg-booking"
+                          section
+                            header
+                              text t("pricing.nights")
+                            for n in pricing.nights key=n.date
+                              row align-items="center" gap=12 testId=`night-${n.date}`
+                                column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                  text formatDate(n.date, 0, "medium")
+                                  text `Airbnb ${n.airbnb == "" ? "–" : n.airbnb} · Booking.com ${n.booking == "" ? "–" : n.booking}`
+                                    font="-exact-subheadline" color="-exact-secondary-label" font-variant-numeric="tabular-nums"
+                                if n.gap != ""
+                                  Badge(label=t("pricing.gap", amount=n.gap), tint=some("-exact-system-orange"))
+
+                  if e.name == "tips"
+                    if tips.server != server
+                      Waiting(busy=pending(tips), error="", retry=pull, leave=leave, name="tips")
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(tips)
+                        if wroteOn == "tips" and wroteError != ""
+                          section
+                            Trouble(error=wroteError, retry=pull, name="tips")
+                        if tips.items.length == 0
+                          section
+                            row padding-top=10 padding-bottom=10
+                              text t("tips.empty") color="-exact-secondary-label" flex=1 min-width=0 testId="no-tips"
+                        else
+                          section
+                            for tip in tips.items key=tip.key
+                              row delete=dismissTip(tip.key) align-items="center" gap=12 testId=`tip-${tip.key}`
+                                column flex=1 min-width=0 gap=4 padding-top=6 padding-bottom=6
+                                  text tip.title font-weight=600
+                                  text tip.body font="-exact-subheadline" color="-exact-secondary-label"
+                                if tip.urgent
+                                  Badge(label=t("tips.urgent"), tint=some("-exact-system-red"))
+                            footer
+                              text t("tips.note")
+                        if tips.dismissed > 0
+                          section
+                            button press=restoreTips testId="restore-tips"
+                              text t("tips.restore", count=`${tips.dismissed}`)
+
+                  if e.name == "people"
+                    if people.server != server
+                      Waiting(busy=pending(people), error="", retry=pull, leave=leave, name="people")
+                    else
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                        refresh=pull refreshing=pending(people)
+                        if wroteOn == "people" and wroteError != ""
+                          section
+                            Trouble(error=wroteError, retry=pull, name="people")
+                        section
+                          header
+                            text t("people.members")
+                          for m in people.members key=m.id
+                            row delete=removeMember(m.id) disabled=m.me align-items="center" gap=12 testId=`member-${m.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text (m.me ? t("people.you", name=m.name) : m.name)
+                                text m.email font="-exact-subheadline" color="-exact-secondary-label"
+                              select value=m.role change=setRole(m.id) disabled=m.me aria-label=t("people.role", name=m.name) testId=`role-${m.id}`
+                                option t("people.role.admin") value="admin"
+                                option t("people.role.visitor") value="visitor"
+                          footer
+                            text t("people.members.note")
+                        if people.invites.length > 0
+                          section
+                            header
+                              text t("people.invited")
+                            for i in people.invites key=i.id
+                              row delete=revokeInvite(i.id) align-items="center" gap=12 testId=`invited-${i.id}`
+                                text (i.email == "" ? t("people.invited.anyone") : i.email) flex=1 min-width=0
+                                text roleName(i.role) color="-exact-secondary-label"
+                        if people.asks.length > 0
+                          section
+                            header
+                              text t("people.asks")
+                            for a in people.asks key=a.id
+                              row delete=removeAsk(a.id) align-items="center" gap=12 testId=`ask-${a.id}`
+                                text a.email flex=1 min-width=0
+                                if a.open
+                                  text t("people.asks.open") color="-exact-secondary-label"
+                                else
+                                  button press=approveAsk(a.id) buttonStyle="bordered" testId=`approve-${a.id}`
+                                    text t("people.asks.approve")
+                            footer
+                              text t("people.asks.note")
+
+                  if e.name == "account"
+                    Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`)
+
+      // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
+      row role="tablist" testId="tabs" display=(server == "" or shut or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
-          testId="tab-today" flex=1
+          testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
           text t("tab.today")
         button role="tab" aria-controls="panel-stays" aria-selected=(nav.tab == "stays") press=pick("stays")
-          testId="tab-stays" flex=1
+          testId="tab-stays" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:calendar"
           text t("tab.stays")
         button role="tab" aria-controls="panel-cleaning" aria-selected=(nav.tab == "cleaning") press=pick("cleaning")
@@ -333,10 +1157,26 @@ component App
           if toClean > 0
             row background-color="-exact-system-red" border-radius=12
               text `${toClean}` font-variant-numeric="tabular-nums"
-        button role="tab" aria-controls="panel-settings" aria-selected=(nav.tab == "settings") press=pick("settings")
-          testId="tab-settings" flex=1
-          image "symbol:settings"
-          text t("tab.settings")
+        button role="tab" aria-controls="panel-more" aria-selected=(nav.tab == "more") press=pick("more")
+          testId="tab-more" flex=1
+          image "symbol:more"
+          text t("tab.more")
+
+      // Locked: nothing of the host's shows until the phone's owner is recognised.
+      if shut
+        column position="absolute" inset=0 justify-content="center" align-items="center" gap=16 padding=32
+          background-color="-exact-background" testId="locked"
+          image "symbol:lock" font="-exact-large-title" aria-hidden=true
+          text t("lock.title") role="heading" aria-level=1 font="-exact-title2" text-align="center"
+          button press=prove buttonStyle="filled" disabled=pending(proved) testId="unlock"
+            text t("lock.open", how=lockName(bio.biometry))
+
+      // Asked from a stay the host added: the stay on top is the one it is about.
+      dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
+        button press=deleteStay(top(nav).params.id) destructive=true commandfor="delete-stay" command="close" testId="delete-stay-confirm"
+          text t("stay.delete")
+        button commandfor="delete-stay" command="close" testId="delete-stay-cancel"
+          text t("cancel")
 
       dialog id="sign-out" role="alertdialog" aria-label=t("settings.signOut.ask")
         text t("settings.signOut.detail")
@@ -344,6 +1184,133 @@ component App
           text t("settings.signOut")
         button commandfor="sign-out" command="close" testId="sign-out-cancel"
           text t("cancel")
+
+// Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
+component SignInSheet
+  props
+    route: number
+    send: action
+    cancel: action
+    busy: bool
+    error: string
+  state email = ""
+  state password = ""
+  state own = false
+  state address = ""
+  // The refusal shown is the answer to what this sheet sent.
+  state tried = false
+  derive ready = email.trim() != "" and password != "" and (not own or address.trim() != "")
+  action setEmail(v: string)
+    email = v
+  action setPassword(v: string)
+    password = v
+  action setOwn(on: bool)
+    own = on
+  action setAddress(v: string)
+    address = v
+  action submit
+    if ready and not busy
+      tried = true
+      send((own ? address.trim() : ""), email.trim(), password)
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
+      navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="door-back"
+          image "symbol:close"
+        text t("welcome.signIn") role="heading"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        section
+          row
+            input value=email input=setEmail placeholder=t("connect.email") aria-label=t("connect.email")
+              inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="username"
+              autofocus=true enterkeyhint="next" testId="email" flex=1 min-width=0
+          row
+            input type="password" value=password input=setPassword submit=submit placeholder=t("connect.password")
+              aria-label=t("connect.password") autocomplete="current-password" enterkeyhint="go"
+              testId="password" flex=1 min-width=0
+          footer
+            text (tried and not busy ? error : "") color="-exact-system-red" role="alert" testId="connect-error"
+        section
+          button press=submit disabled=(not ready or busy) testId="connect"
+            text (busy ? t("connect.connecting") : t("welcome.signIn"))
+        section
+          row
+            text t("connect.own")
+            input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
+          if own
+            row
+              input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
+                inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
+                enterkeyhint="done" testId="address" flex=1 min-width=0
+          footer
+            text t("connect.own.note")
+
+// Asking for an account, as a sheet: one field, then what happens next.
+component AccessSheet
+  props
+    route: number
+    send: action
+    signIn: action
+    cancel: action
+    busy: bool
+    error: string
+    sent: bool
+  state email = ""
+  state own = false
+  state address = ""
+  state tried = false
+  action setEmail(v: string)
+    email = v
+  action setOwn(on: bool)
+    own = on
+  action setAddress(v: string)
+    address = v
+  action submit
+    if email.trim() != "" and not busy
+      tried = true
+      send((own ? address.trim() : ""), email.trim())
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
+      navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=(tried and sent ? t("done") : t("cancel")) testId="door-back"
+          image "symbol:close"
+        text t("welcome.access") role="heading"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        if tried and sent and not busy
+          // Asked: nothing more to type. The answer comes by email.
+          section
+            row padding-top=10 padding-bottom=10
+              text t("access.sent") flex=1 min-width=0 role="status" testId="access-sent"
+            footer
+              text t("access.next")
+          section
+            button press=signIn(path("signin")) testId="access-done"
+              text t("welcome.signIn")
+        else
+          section
+            row
+              input value=email input=setEmail submit=submit placeholder=t("connect.email") aria-label=t("connect.email")
+                inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="email"
+                autofocus=true enterkeyhint="send" testId="email" flex=1 min-width=0
+            footer
+              text (tried and not busy and error != "" ? error : t("access.intro"))
+                color=(tried and not busy and error != "" ? "-exact-system-red" : "-exact-secondary-label") testId="ask-note"
+          section
+            button press=submit disabled=(email.trim() == "" or busy) testId="ask"
+              text (busy ? t("access.sending") : t("access.action"))
+          section
+            row
+              text t("connect.own")
+              input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
+            if own
+              row
+                input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
+                  inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
+                  enterkeyhint="done" testId="address" flex=1 min-width=0
+            footer
+              text t("connect.own.note")
 
 // Nothing to show yet: loading, or why not, with the way out.
 component Waiting
@@ -364,9 +1331,9 @@ component Waiting
           text t("retry")
         if error == t("error.signed-out")
           button press=leave testId=`${name}-sign-in`
-            text t("connect.action")
+            text t("welcome.signIn")
 
-// A refresh failed over rows that are still good: say so, in red, above them.
+// A refresh or a change failed over rows that are still good: say so, in red, above them.
 component Trouble
   props
     error: string
@@ -388,14 +1355,43 @@ component Figure
       text label flex="1 1 10rem" min-width=0
       text value font-variant-numeric="tabular-nums" color="-exact-secondary-label" testId=name
 
+// A screen under More: what it is, how many things wait there, and the chevron that says it opens.
+component MoreRow
+  props
+    name: string
+    href: string
+    label: string
+    symbol: string
+    count: number
+  view
+    link href=href testId=`more-${name}`
+      image symbol
+      text label flex=1 min-width=0
+      if count > 0
+        Badge(label=`${count}`, tint=some("-exact-system-red"))
+      image "symbol:forward-chevron"
+
+// The stays two ways: the list of who comes, or the months with their nights taken.
+component StaysView
+  props
+    view: string
+    pick: action
+  view
+    row role="radiogroup" aria-label=t("stays.view")
+      button role="radio" aria-checked=(view == "list") press=pick("list") testId="view-list" flex=1
+        text t("stays.view.list")
+      button role="radio" aria-checked=(view == "month") press=pick("month") testId="view-month" flex=1
+        text t("stays.view.month")
+
 // A stay in the list: who, where and when; the chevron says it opens.
 component StayRow
   props
     stay: Stay
   view
-    link href=path("stay", stay.id) testId=`stay-${stay.id}`
-      column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
-        text guestName(stay.guest)
+    // The warning drops under the name when the text is large, so the name keeps its room.
+    link href=path("stay", stay.id) display="flex" flex-wrap="wrap" align-items="center" gap="4px 8px" testId=`stay-${stay.id}`
+      column flex="1 1 10rem" min-width=0 gap=2 padding-top=4 padding-bottom=4
+        text (stay.kind == "block" ? t("stay.block") : guestName(stay.guest))
         text `${stay.property} · ${span(stay.checkIn, stay.checkOut)}`
           font="-exact-subheadline" color="-exact-secondary-label"
       if stay.clash
@@ -438,12 +1434,320 @@ component StayDetail
             text t("stay.amount")
             text stay.amount font-variant-numeric="tabular-nums" testId="detail-amount"
         if stay.code != ""
-          row
-            text t("stay.code")
+          row flex-wrap="wrap"
+            text t("stay.code") flex="1 1 8rem" min-width=0
             text stay.code user-select="text"
     if stay.notes != ""
       section
         header
           text t("stay.notes")
         row padding-top=10 padding-bottom=10
-          text stay.notes flex=1 min-width=0
+          text stay.notes flex=1 min-width=0 testId="detail-notes"
+
+// Adding a stay or blocked dates, or changing one. Its fields start from the stay it was opened on.
+component StayForm
+  props
+    route: number
+    id: string
+    direct: bool
+    places: Choice[]
+    propertyId: string
+    kind: string
+    guest: string
+    checkIn: string
+    checkOut: string
+    typed: string
+    notes: string
+    save: action
+    cancel: action
+    busy: bool
+    error: string
+  state place = propertyId
+  state what = kind
+  state who = guest
+  state from = checkIn
+  state to = checkOut
+  state paid = typed
+  state note = notes
+  derive isNew = id == ""
+  // Dates are day keys, which compare as text. A platform's booking keeps the dates the platform gave it.
+  derive hint = place == "" ? t("form.place.hint") : to <= from ? t("form.dates.hint") : ""
+  action setPlace(v: string)
+    place = v
+  action setWhat(v: string)
+    what = v
+  action setWho(v: string)
+    who = v
+  action setFrom(v: string)
+    from = v
+  action setTo(v: string)
+    to = v
+  action setPaid(v: string)
+    paid = v
+  action setNote(v: string)
+    note = v
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="form-cancel"
+          image "symbol:close"
+        text (isNew ? t("stays.add") : t("stay.edit")) role="heading"
+        button press=save(id, place, what, who.trim(), from, to, paid.trim(), note.trim()) disabled=(hint != "" or busy)
+          buttonStyle="bordered-prominent" aria-label=t("save") testId="form-save"
+          image "symbol:checkmark"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        if isNew
+          section
+            row
+              text t("stay.property")
+              select value=place change=setPlace aria-label=t("stay.property") testId="form-place"
+                for p in places key=p.id
+                  option p.name value=p.id
+            row
+              text t("form.kind")
+              select value=what change=setWhat aria-label=t("form.kind") testId="form-kind"
+                option t("form.kind.stay") value="reservation"
+                option t("form.kind.block") value="block"
+        if what == "reservation"
+          section
+            row
+              input value=who input=setWho placeholder=t("form.guest") aria-label=t("form.guest")
+                autocapitalize="words" autocomplete="off" testId="form-guest" flex=1 min-width=0
+        if direct
+          section
+            row
+              text t("stay.checkIn")
+              input type="date" value=from change=setFrom aria-label=t("stay.checkIn") testId="form-check-in"
+            row
+              text t("stay.checkOut")
+              input type="date" value=to change=setTo aria-label=t("stay.checkOut") testId="form-check-out"
+            footer
+              text hint testId="form-hint"
+        else
+          section
+            footer
+              text t("form.dates.platform")
+        if what == "reservation"
+          section
+            row
+              input value=paid input=setPaid placeholder=t("stay.amount") aria-label=t("stay.amount")
+                inputmode="decimal" autocomplete="off" testId="form-amount" flex=1 min-width=0
+        section
+          row
+            textarea value=note input=setNote placeholder=t("stay.notes") aria-label=t("stay.notes") rows=3
+              testId="form-notes" flex=1 min-width=0
+          footer
+            text error color="-exact-system-red" role="alert" testId="form-error"
+
+// A cleaning no departure asks for.
+component CleaningForm
+  props
+    route: number
+    places: Choice[]
+    propertyId: string
+    date: string
+    save: action
+    cancel: action
+    busy: bool
+    error: string
+  state place = propertyId
+  state on = date
+  state note = ""
+  action setPlace(v: string)
+    place = v
+  action setOn(v: string)
+    on = v
+  action setNote(v: string)
+    note = v
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="form-cancel"
+          image "symbol:close"
+        text t("cleaning.add") role="heading"
+        button press=save(place, on, note.trim()) disabled=(place == "" or on == "" or busy)
+          buttonStyle="bordered-prominent" aria-label=t("save") testId="form-save"
+          image "symbol:checkmark"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        section
+          row
+            text t("stay.property")
+            select value=place change=setPlace aria-label=t("stay.property") testId="form-place"
+              for p in places key=p.id
+                option p.name value=p.id
+          row
+            text t("cleaning.when")
+            input type="date" value=on change=setOn aria-label=t("cleaning.when") testId="form-date"
+          footer
+            text t("cleaning.add.note")
+        section
+          row
+            textarea value=note input=setNote placeholder=t("stay.notes") aria-label=t("stay.notes") rows=3
+              testId="form-notes" flex=1 min-width=0
+          footer
+            text error color="-exact-system-red" role="alert" testId="form-error"
+
+// A cost counted against the revenue: what, how much, how often.
+component CostForm
+  props
+    route: number
+    save: action
+    cancel: action
+    busy: bool
+    error: string
+  state label = ""
+  state amount = ""
+  state frequency = "monthly"
+  state category = "other"
+  action setLabel(v: string)
+    label = v
+  action setAmount(v: string)
+    amount = v
+  action setFrequency(v: string)
+    frequency = v
+  action setCategory(v: string)
+    category = v
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="form-cancel"
+          image "symbol:close"
+        text t("cost.add") role="heading"
+        button press=save(label.trim(), category, frequency, amount.trim()) disabled=(label.trim() == "" or amount.trim() == "" or busy)
+          buttonStyle="bordered-prominent" aria-label=t("save") testId="form-save"
+          image "symbol:checkmark"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        section
+          row
+            input value=label input=setLabel placeholder=t("cost.label") aria-label=t("cost.label")
+              autocapitalize="sentences" testId="form-label" flex=1 min-width=0
+          row
+            input value=amount input=setAmount placeholder=(frequency == "percent" ? t("cost.amount.percent") : t("cost.amount"))
+              aria-label=(frequency == "percent" ? t("cost.amount.percent") : t("cost.amount"))
+              inputmode="decimal" autocomplete="off" testId="form-amount" flex=1 min-width=0
+        section
+          row
+            text t("cost.frequency")
+            select value=frequency change=setFrequency aria-label=t("cost.frequency") testId="form-frequency"
+              for f in ["monthly", "yearly", "once", "per_stay", "per_night", "percent"] key=f
+                option frequencyName(f) value=f
+          row
+            text t("cost.category")
+            select value=category change=setCategory aria-label=t("cost.category") testId="form-category"
+              for c in ["cleaning", "commission", "utilities", "subscription", "maintenance", "tax", "other"] key=c
+                option categoryName(c) value=c
+          footer
+            text (error != "" ? error : t("cost.note")) color=(error != "" ? "-exact-system-red" : "-exact-secondary-label") testId="form-error"
+
+// Inviting someone: a role, and a link the host sends them. Innkeep sends no email.
+component InviteForm
+  props
+    route: number
+    send: action
+    share: action
+    cancel: action
+    busy: bool
+    error: string
+    link: string
+  state email = ""
+  state role = "visitor"
+  // The link shown is this form's own: one made earlier is not offered again.
+  state asked = false
+  action setEmail(v: string)
+    email = v
+  action setRole(v: string)
+    role = v
+  action make
+    asked = true
+    send(email.trim(), role)
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("done") testId="form-cancel"
+          image "symbol:close"
+        text t("people.invite") role="heading"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        if asked and link != "" and not busy
+          section
+            row padding-top=10 padding-bottom=10
+              text link flex=1 min-width=0 user-select="text" testId="invite-link"
+            button press=share testId="invite-share"
+              text t("people.invite.share")
+            footer
+              text t("people.invite.sent")
+        else
+          section
+            row
+              input value=email input=setEmail placeholder=t("people.invite.email") aria-label=t("people.invite.email")
+                inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="off"
+                testId="invite-email" flex=1 min-width=0
+            row
+              text t("people.invite.role")
+              select value=role change=setRole aria-label=t("people.invite.role") testId="invite-role"
+                option t("people.role.visitor") value="visitor"
+                option t("people.role.admin") value="admin"
+            footer
+              text (role == "visitor" ? t("people.role.visitor.note") : t("people.role.admin.note"))
+          section
+            button press=make disabled=busy testId="invite-make"
+              text t("people.invite.make")
+            footer
+              text (asked ? error : "") color="-exact-system-red" role="alert" testId="invite-error"
+
+// Who is signed in, and their password.
+component Account
+  props
+    name: string
+    email: string
+    role: string
+    change: action
+    busy: bool
+    error: string
+    done: bool
+    scroll: string
+  state current = ""
+  state next = ""
+  // What was typed is checked against the answer to this form's own request.
+  state asked = false
+  derive hint = next != "" and next.length < 10 ? t("account.password.hint") : ""
+  action setCurrent(v: string)
+    current = v
+    asked = false
+  action setNext(v: string)
+    next = v
+    asked = false
+  action submit
+    if current != "" and next.length >= 10 and not busy
+      asked = true
+      change(current, next)
+  view
+    list id=scroll appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+      section
+        row
+          text t("account.name")
+          text name testId="account-name"
+        row flex-wrap="wrap"
+          text t("connect.email") flex="1 1 6rem" min-width=0
+          text email user-select="text" min-width=0 testId="account-email"
+        row
+          text t("account.role")
+          text role
+      section
+        header
+          text t("account.password")
+        row
+          input type="password" value=current input=setCurrent placeholder=t("account.password.current")
+            aria-label=t("account.password.current") autocomplete="current-password" testId="password-current" flex=1 min-width=0
+        row
+          input type="password" value=next input=setNext submit=submit placeholder=t("account.password.new")
+            aria-label=t("account.password.new") autocomplete="new-password" testId="password-new" flex=1 min-width=0
+        footer
+          text (asked and error != "" ? error : asked and done ? t("account.password.done") : hint != "" ? hint : t("account.password.note"))
+            color=(asked and error != "" ? "-exact-system-red" : "-exact-secondary-label") role="status" testId="password-note"
+      section
+        button press=submit disabled=(current == "" or next.length < 10 or busy) testId="password-save"
+          text (busy ? t("account.password.saving") : t("account.password.save"))

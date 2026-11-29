@@ -24,7 +24,7 @@ import { SESSION_COOKIE } from "./scope";
 type Holder = { id: number; passwordHash: string };
 
 /** What proves a member is signed in: a browser keeps it in a cookie, the phone app in its keychain. */
-const sessionOf = async (member: Holder) => memberSessionValue(await serverSecret(), member);
+export const sessionOf = async (member: Holder) => memberSessionValue(await serverSecret(), member);
 
 /** Opens a session in the browser that asked. */
 export async function openSession(c: Context, member: Holder) {
@@ -105,6 +105,21 @@ const json = validator(
 
 const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });
 
+/** Creates the account that was sent, within the hourly limit. */
+async function enrol(sent: Record<string, unknown>) {
+  const now = Date.now();
+  const recent = (await times(SIGN_UPS)).filter((at) => at > now - HOUR);
+  if (recent.length >= MAX_SIGN_UPS) {
+    throw new HTTPException(429, { message: "Too many new accounts just now. Try again in an hour." });
+  }
+  const made = await signUp(sent).catch((error: unknown) => {
+    if (error instanceof NoAccessError) throw new HTTPException(403, { message: error.message });
+    throw error;
+  });
+  await keep(SIGN_UPS, [...recent, now]);
+  return made.user;
+}
+
 /**
  * Creating an account, signing in, following a link and signing out: the only
  * requests answered before the data a request may see is decided.
@@ -114,18 +129,13 @@ export const auth = new Hono<Env>()
   .get("/account", async (c) => c.json(await signUpState()))
   // Signing up: a new space, its admin, and a session at once.
   .post("/account", json, async (c) => {
-    const now = Date.now();
-    const recent = (await times(SIGN_UPS)).filter((at) => at > now - HOUR);
-    if (recent.length >= MAX_SIGN_UPS) {
-      throw new HTTPException(429, { message: "Too many new accounts just now. Try again in an hour." });
-    }
-    const made = await signUp(c.req.valid("json")).catch((error: unknown) => {
-      if (error instanceof NoAccessError) throw new HTTPException(403, { message: error.message });
-      throw error;
-    });
-    await keep(SIGN_UPS, [...recent, now]);
-    await openSession(c, made.user);
+    await openSession(c, await enrol(c.req.valid("json")));
     return c.json({ ok: true as const });
+  })
+  // The same from the phone app: the session comes back as a token (see `sessionOf`).
+  .post("/account/native", json, async (c) => {
+    const member = await enrol(c.req.valid("json"));
+    return c.json({ ok: true as const, role: member.role, token: await sessionOf(member) });
   })
   .post("/session", async (c) => {
     const member = await admit(await c.req.json().catch(() => null));

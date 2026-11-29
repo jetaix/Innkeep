@@ -1,22 +1,26 @@
 # Innkeep for iPhone and Android
 
-What a host checks away from the desk: today's figures, the stays, and the
-cleanings to tick off. It connects to the host's own Innkeep by its address, with
-the host's email and password, and keeps the session in the phone's keychain.
+Innkeep on a phone: today's figures, the stays to add and change (as a list
+or a month calendar), the cleanings to tick off, and under More the
+properties, reviews, revenue and costs, prices, suggestions, members and the
+account. A host signs in with their account, on innkeep.club or at the address
+of their own Innkeep, or asks for access from the welcome screen; the session
+is kept in the phone's keychain.
 
 Built with [Exact](https://github.com/expo/exact), Expo's framework that
 draws each platform's own controls from one source. Exact is pre-1.0 and has
 no packaged release: the app builds against a checkout of it, pinned to one
 commit (`EXACT_REF` in [eas.json](eas.json)).
 
-| File                                       | What it is                                      |
-| ------------------------------------------ | ----------------------------------------------- |
-| [app.contract](app.contract)               | The screens, in Exact's Contract language       |
-| [assets/welcome.wgsl](assets/welcome.wgsl) | The welcome screen's light, a GPU shader        |
-| [app.ts](app.ts)                           | Every request to the Innkeep API (`web/server`) |
-| [strings/](strings)                        | Every word, in English and French               |
-| [app.test.contract](app.test.contract)     | The tests, run against canned answers           |
-| [app.json](app.json)                       | The app's name, identifier, icon and platforms  |
+| File                                       | What it is                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| [app.contract](app.contract)               | The screens, in Exact's Contract language                             |
+| [assets/welcome.wgsl](assets/welcome.wgsl) | The welcome screen's light, a GPU shader                              |
+| [app.forma](app.forma)                     | The few colours of its own: the welcome, and where a night was booked |
+| [app.ts](app.ts)                           | Every request to the Innkeep API (`web/server`)                       |
+| [strings/](strings)                        | Every word, in English and French                                     |
+| [app.test.contract](app.test.contract)     | The tests, run against canned answers                                 |
+| [app.json](app.json)                       | The app's name, identifier, icon and platforms                        |
 
 ## Work on it
 
@@ -42,8 +46,9 @@ bun exact.mjs web
 ```
 
 That serves the app in a browser and reloads on save. To see it against real
-data, run the API (`bun run dev:api` in `web/`) and connect to
-`http://127.0.0.1:3001`.
+data, run the API (`bun run dev:api` in `web/`), choose Sign In, then Use Your
+Own Innkeep, and type `http://127.0.0.1:3001`. A browser refuses that request
+unless the API allows the page's origin; a phone has no such rule.
 
 Before you finish:
 
@@ -136,8 +141,34 @@ commit locally, then run `bun exact.mjs update` and the checks above.
 is [store.config.json](store.config.json), in English and French; the privacy
 policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## What it does not do yet
+## The welcome screen
 
-No push notifications, no adding or editing stays, no revenue or pricing
-screens. A release build has been configured from Exact's guide but not yet
-run; the first one will tell.
+Two ways in, Sign In and Ask for Access, and a demo to look around. Each way
+in opens as a sheet with a grouped form, as iOS presents a sign-in; the
+fields name what they hold, so the phone offers its saved passwords. Its light
+is [assets/welcome.wgsl](assets/welcome.wgsl): the mark's two doorways rise
+from a line of light, then follow the phone's tilt, read from the gravity
+sensor (`@exact/motion`) and eased once per frame in `app.contract`. Each
+choice and each answer has its haptic. Reduce Motion holds the light still and
+leaves the sensor unread; where the shader cannot draw, two still doorways
+stand in.
+
+`bun exact.mjs web` shows the app in a browser, with the browser's controls.
+On a phone the same source draws the platform's own: UIKit's bars, lists,
+sheets, switches, date pickers and glass. Judge the look on a phone or a
+simulator, not in the browser.
+
+## What the phone itself does
+
+Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
+the session is in the keychain; an invitation goes out through the share
+sheet; lists pull to refresh and their rows swipe to delete; dates are the
+system's pickers.
+
+## What is left to the web app
+
+What needs a computer or a long form: adding a property and linking its
+calendars, editing a listing and its preview, loans, cleaners and who cleans
+where, Claude's advice and key, Telegram, the browser extension, sample data
+and creating an account. No push notifications yet. A release build has been
+configured from Exact's guide but not yet run; the first one will tell.

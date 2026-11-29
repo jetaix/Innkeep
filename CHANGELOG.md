@@ -22,6 +22,14 @@ minor version may change how things work.
 - A property's page opens on an overview: what needs your eye on that
   property first, then the state of each platform and where the price stands.
   Platforms, details and the comparison each have a section of their own.
+- A phone app for iPhone and Android, in `mobile/`. Its welcome asks to sign
+  in or for access, and its light follows the phone as you tilt it. Signed in,
+  it has today's figures, the stays as a list or a month calendar (add one,
+  change it, block dates, see the cancelled ones), the cleanings (done,
+  skipped, one added by hand), the properties and their calendars, reviews,
+  revenue and costs, prices, suggestions, the members and their roles,
+  invitations, requests for access and your password. A member with the
+  visitor role sees the cleaning and the properties only, as on the web.
 - A loan can be edited, and takes the monthly payment you type, insurance
   included: that amount is what each month costs, instead of one worked out
   from the rate. Loans entered before keep their computed payment until edited.

@@ -5,13 +5,19 @@ written: the listing is in [store.config.json](../store.config.json) (English
 and French) and the privacy policy in [PRIVACY.md](PRIVACY.md). What only you
 can supply is marked **You**.
 
+> **Since 29 November 2026 the app signs in with an account** (email and
+> password, on innkeep.club unless the host types their own address) and takes
+> requests for access. Parts of this guide were written for the earlier app,
+> which connected to an address with a shared password. Sections 3, 5 and 6
+> below say what changed; the answers given to Apple are yours to review.
+
 ## Before anything: three things that block a submission
 
 1. **A demo Apple's reviewer can open.** The app is useless without an
-   Innkeep to connect to, and a reviewer has none. Deploy an Innkeep that
-   includes the app's API (`/api/app`, with `/api/app/session/native`) with
-   `PUBLIC_DEMO=1` set: the app then opens its sample data when the email and
-   password are left empty. On 25 November 2026 the public site
+   Innkeep to sign in to, and a reviewer has none. The welcome's "Look Around
+   a Demo" opens the sample data of innkeep.club when it is deployed with the
+   app's API (`/api/app`, with `/api/app/session/native`) and `PUBLIC_DEMO=1`.
+   A review account (an email and a password) on it is safer still. On 25 November 2026 the public site
    (innkeep-seven.vercel.app) did not serve that API yet. Without a working
    demo, expect a rejection under guideline 2.1.
 2. **Screenshots from the real iPhone app.** See [Screenshots](#screenshots).
@@ -64,10 +70,17 @@ Price: free, all countries. No in-app purchases.
 
 ## 3. App privacy (**You**, in App Store Connect, App Privacy)
 
-Answer **"No, we do not collect data from this app"**. The label then reads
-"Data Not Collected". This is accurate as long as the app sends data only to
-the host's own Innkeep and includes no analytics or crash reporting; change
-the answer before adding either.
+The earlier app sent data only to the host's own Innkeep, and the answer was
+**"No, we do not collect data from this app"**. That no longer holds when the
+app signs in to innkeep.club, which the project runs: it then receives an
+email address (to sign in, or with a request for access) and what the host
+enters. Review this answer before submitting; "Contact Info: Email Address,
+linked to the user, for App Functionality, not used for tracking" and "User
+Content" are the likely declarations. The app still includes no analytics and
+no crash reporting.
+
+- Motion: the welcome reads the gravity sensor to move its light. Nothing is
+  kept or sent; `strings/*.json` holds the purpose (`purpose.motion`).
 
 - Tracking: none. No App Tracking Transparency prompt.
 - Privacy manifest: the app calls no "required reason" API of its own. Check
@@ -84,8 +97,11 @@ The app uses only HTTPS and the system's keychain. The build sets
 
 - Content rights: the app shows no third-party content. Answer "No".
 - Advertising identifier: not used.
-- Sign-in: the app has no account of its own, so Sign in with Apple does not
-  apply (guideline 4.8) and there is no account to delete (5.1.1(v)).
+- Sign-in: the app signs in with an Innkeep account (email and password). It
+  offers no third-party sign-in, so Sign in with Apple does not apply
+  (guideline 4.8). Accounts are not created in the app, only requested; if
+  account creation is added, guideline 5.1.1(v) asks for a way to delete the
+  account from the app as well.
 - EU Digital Services Act: declare whether you are a trader. A free app with
   no revenue published by an individual is usually "not a trader"; that is
   your call.
@@ -93,23 +109,25 @@ The app uses only HTTPS and the system's keychain. The build sets
 ## 6. Review information (**You**)
 
 Contact name, phone and email are yours to type in App Store Connect; they
-are not kept in this public repository. Sign-in required: **No** (the demo
-needs no account). Paste these notes, with the demo's address filled in:
+are not kept in this public repository. Sign-in required: **No** if the demo
+is open, otherwise give the review account. Paste these notes:
 
 ```text
-Innkeep is the companion app to Innkeep, a free, open-source, self-hosted
-channel manager for people who rent out one or two places
-(https://github.com/jetaix/Innkeep). Each host runs their own Innkeep server;
-the app connects to that server at the address the host types. There is no
-account with us and no purchase.
+Innkeep is the phone app of Innkeep, a free, open-source channel manager
+for people who rent out one or two places (https://github.com/jetaix/Innkeep).
+A host signs in with their Innkeep account, on innkeep.club or on a server
+they run themselves. There is no purchase.
 
 To review the app with sample data:
-1. Open the app. On the welcome screen, type this address:
-   <DEMO ADDRESS, for example demo.innkeep.example>
-2. Leave the email and password empty and tap Connect.
-3. The Today, Stays and Cleaning tabs show sample bookings. The demo is
-   read-only: ticking a cleaning shows "This is a demo: changes are not saved."
-4. Settings > Disconnect returns to the welcome screen.
+1. Open the app. On the welcome screen, tap "Look Around a Demo".
+2. The Today, Stays and Cleaning tabs show sample bookings; More holds the
+   properties, reviews, revenue, pricing and suggestions. The demo is
+   read-only: a change answers "This is a demo: changes are not saved."
+3. More > Sign Out returns to the welcome screen.
+
+"Ask for Access" sends an email address to the Innkeep's host, who answers by
+email. The welcome screen reads the gravity sensor to move its light as the
+phone tilts; nothing is recorded or sent.
 
 The animated background of the welcome screen is a GPU shader drawn by the
 app; it loads no web content. The app collects no data and contains no
@@ -174,7 +192,7 @@ on a real iPhone, select it for the version, and submit for review.
 ## Check before you press Submit
 
 - [ ] The demo address in the review notes opens in the build you are submitting
-- [ ] The build was tried on a real iPhone: welcome screen, connect, all four tabs, disconnect
+- [ ] The build was tried on a real iPhone: welcome screen (tilt, haptics), sign in, all four tabs, sign out
 - [ ] VoiceOver reads the welcome screen and the tabs; the largest text size does not clip
 - [ ] Screenshots uploaded for English and French
 - [ ] App Privacy answered; privacy policy URL opens

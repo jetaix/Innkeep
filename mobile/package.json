@@ -11,7 +11,9 @@
     "release": "bun tools/release.mjs"
   },
   "dependencies": {
-    "@exact/shader": "file:.exact/checkout/packages/shader"
+    "@exact/shader": "file:.exact/checkout/packages/shader",
+    "@exact/motion": "file:.exact/checkout/packages/motion",
+    "@exact/local-auth": "file:.exact/checkout/packages/local-auth"
   },
   "devDependencies": {
     "eas-cli": "27.11.0",

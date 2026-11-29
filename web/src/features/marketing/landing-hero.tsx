@@ -75,9 +75,17 @@ const styles = stylex.create({
     marginInline: "auto",
     filter: `drop-shadow(0 18px 24px color-mix(in oklab, ${color.overlap} 35%, transparent))`,
   },
+  /*
+   * Its lines are as tall as its letters, so a "g" or a "y" on the last line
+   * hangs below the box. While the title settles it is drawn as a picture of
+   * that box (the blur), and some browsers cut the picture at the box's edge:
+   * the tail went missing. The padding puts the tails inside the box, and the
+   * margin takes the same height back, so nothing below moves.
+   */
   title: {
     maxWidth: "16ch",
-    margin: "1.5rem auto 0",
+    margin: "1.5rem auto -0.25em",
+    paddingBottom: "0.25em",
     fontFamily: font.display,
     fontSize: { default: "3rem", [SM]: "5.25rem" },
     fontWeight: 400,
