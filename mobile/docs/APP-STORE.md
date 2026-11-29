@@ -17,7 +17,7 @@ can supply is marked **You**.
    Innkeep to sign in to, and a reviewer has none. The welcome's "Look Around
    a Demo" opens the sample data of innkeep.club when it is deployed with the
    app's API (`/api/app`, with `/api/app/session/native`) and `PUBLIC_DEMO=1`.
-   A review account (an email and a password) on it is safer still. On 25 November 2026 the public site
+   A review account on it is safer still: see [The review account](#the-review-account). On 25 November 2026 the public site
    (innkeep-seven.vercel.app) did not serve that API yet. Without a working
    demo, expect a rejection under guideline 2.1.
 2. **Screenshots from the real iPhone app.** See [Screenshots](#screenshots).
@@ -109,8 +109,9 @@ The app uses only HTTPS and the system's keychain. The build sets
 ## 6. Review information (**You**)
 
 Contact name, phone and email are yours to type in App Store Connect; they
-are not kept in this public repository. Sign-in required: **No** if the demo
-is open, otherwise give the review account. Paste these notes:
+are not kept in this public repository. Sign-in required: **Yes**, with the
+review account below (user name `hello.apple@innkeep.club`, and the password
+the script gave). Paste these notes:
 
 ```text
 Innkeep is the phone app of Innkeep, a free, open-source channel manager
@@ -119,11 +120,15 @@ A host signs in with their Innkeep account, on innkeep.club or on a server
 they run themselves. There is no purchase.
 
 To review the app with sample data:
-1. Open the app. On the welcome screen, tap "Look Around a Demo".
-2. The Today, Stays and Cleaning tabs show sample bookings; More holds the
-   properties, reviews, revenue, pricing and suggestions. The demo is
-   read-only: a change answers "This is a demo: changes are not saved."
-3. More > Sign Out returns to the welcome screen.
+1. Open the app. On the welcome screen, tap "Sign In" and sign in on
+   innkeep.club with the demo account given in the sign-in information
+   (hello.apple@innkeep.club).
+2. The Today, Stays and Cleaning tabs show three sample properties with
+   their bookings; More holds the properties, reviews, revenue, pricing and
+   suggestions. The account is a host's own, so everything can be changed:
+   add a stay, mark a cleaning done, add a cost.
+3. More > Sign Out returns to the welcome screen. "Look Around a Demo" there
+   shows the same kind of sample data without an account, read-only.
 
 "Ask for Access" sends an email address to the Innkeep's host, who answers by
 email. The welcome screen reads the gravity sensor to move its light as the
@@ -133,6 +138,25 @@ The animated background of the welcome screen is a GPU shader drawn by the
 app; it loads no web content. The app collects no data and contains no
 third-party SDK.
 ```
+
+## The review account
+
+`hello.apple@innkeep.club` is an admin on innkeep.club in a space of its own,
+filled with the sample properties, stays, cleanings and costs. Nothing in it
+reaches anyone else's data. Make it, or refresh it before each submission,
+from a shell that has the production database's settings (**You**):
+
+```bash
+export TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… TURSO_ORG=… TURSO_API_TOKEN=… TURSO_GROUP_TOKEN=…
+REVIEW_PASSWORD='…' bun run review-account
+```
+
+Without `REVIEW_PASSWORD` it chooses a password and prints it once. Each run
+sets the password, empties the space and loads the sample data again around
+today, so the reviewer finds arrivals this week whatever the last one changed.
+It ignores `SIGN_UP`. The password is never committed: type it in App Store
+Connect under App Review Information, Sign-in information. The address does
+not need to receive mail; Innkeep sends none to it.
 
 ## Screenshots
 
@@ -191,6 +215,7 @@ on a real iPhone, select it for the version, and submit for review.
 
 ## Check before you press Submit
 
+- [ ] `bun run review-account` was run against innkeep.club today, and the review account signs in from the build you are submitting
 - [ ] The demo address in the review notes opens in the build you are submitting
 - [ ] The build was tried on a real iPhone: welcome screen (tilt, haptics), sign in, all four tabs, sign out
 - [ ] VoiceOver reads the welcome screen and the tabs; the largest text size does not clip
