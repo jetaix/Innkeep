@@ -89,6 +89,12 @@ const shapes = stylex.create({
 });
 
 export type Tint = keyof typeof tints;
+export type Shape = keyof typeof shapes;
+
+/** The glass itself, for an element that cannot be a `Glass`: a span inside a heading. */
+export function glassStyle(tint: Tint, shape: Shape = "arch") {
+  return [styles.glass, tints[tint], shapes[shape]];
+}
 
 type Styled<T> = Omit<T, "className" | "style"> & { xstyle?: stylex.StyleXStyles };
 
@@ -124,7 +130,7 @@ export function Glass({
   xstyle,
 }: {
   tint: Tint;
-  shape?: keyof typeof shapes;
+  shape?: Shape;
   opacity?: number;
   /** How far it travels as the page scrolls, in pixels. Negative is up. */
   drift?: number;
@@ -136,9 +142,7 @@ export function Glass({
     <div
       aria-hidden
       {...stylex.props(
-        styles.glass,
-        tints[tint],
-        shapes[shape],
+        glassStyle(tint, shape),
         plane === "page" && styles.plane,
         plane === "view" && styles.planeInView,
         opacity !== undefined && styles.opacity(opacity),

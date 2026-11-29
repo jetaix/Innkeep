@@ -8,6 +8,7 @@ import { extensionStore, hasPublicDemo, takesAccessRequests } from "../../site";
 import { color, font } from "../../tokens.stylex";
 import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
+import { GlassTitle } from "./glass-title";
 import { kit } from "./landing-kit";
 import { useSettle } from "./settle";
 import { SourceLogo, type SourceLogoName } from "./source-logos";
@@ -200,7 +201,7 @@ export function LandingHero() {
 
       <div {...stylex.props(styles.top)}>
         <LogoMark tone="color" xstyle={[styles.mark, styles.settles]} />
-        <h1 {...stylex.props(styles.title, styles.settles, styles.second)}>{t.hero.title}</h1>
+        <GlassTitle text={t.hero.title} xstyle={[styles.title, styles.settles, styles.second]} />
         <p {...stylex.props(styles.body, styles.settles, styles.third)}>{t.hero.body}</p>
         {takesAccessRequests ? (
           <div id="access" {...stylex.props(styles.access, styles.settles, styles.fourth)}>
