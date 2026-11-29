@@ -34,7 +34,9 @@ answer fetch "https://inn.test/api/app/account/password/native" method PUT with 
 
 test "the welcome offers a way in, and asking for access says it was asked"
   answer fetch "https://www.innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
-  expect tree has "choose-signin"
+  expect tree has "slide-track"
+  expect tree missing "choose-signin"
+  tap "slide-skip"
   tap "choose-access"
   clock settle
   expect disabled "ask"
@@ -53,6 +55,7 @@ test "the welcome offers a way in, and asking for access says it was asked"
 
 test "a wrong password is refused in words, the right one opens today"
   answer fetch "https://inn.test/api/app/session/native" method POST with 401 {"error": "That email and password do not match. Check them and try again."}
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   expect disabled "connect"
@@ -81,6 +84,7 @@ test "a wrong password is refused in words, the right one opens today"
 
 test "a public demo opens without an account, to look"
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
+  tap "slide-skip"
   tap "choose-demo"
   clock data
   expect text "demo-error" == "There is no demo to look at here."
@@ -97,6 +101,7 @@ test "a public demo opens without an account, to look"
 
 test "an address with nothing behind it says so"
   fail fetch "https://nowhere.test"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -118,7 +123,23 @@ test "the welcome's light opens, then follows how the phone is held"
   expect state tiltX >= -1
   expect state tiltX <= 1
 
+test "sliding the mark across brings the doorways together and offers the ways in"
+  expect state met == false
+  tap "slide-mark" drag 150 0 over 300
+  clock +800
+  expect state met == false
+  expect state join <= 0.05
+  expect tree missing "choose-signin"
+  tap "slide-mark" drag 320 0 over 400
+  clock +800
+  expect state met == true
+  expect state join == 1
+  expect tree has "choose-signin"
+  expect tree has "choose-access"
+  expect tree missing "slide-track"
+
 test "stays list who is there and who comes, and a row opens its stay"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -147,6 +168,7 @@ test "stays list who is there and who comes, and a row opens its stay"
   expect tree missing "delete-stay"
 
 test "the calendar marks each night taken, by where it was booked"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -170,6 +192,7 @@ test "the calendar marks each night taken, by where it was booked"
   expect tree has "month-2026-01"
 
 test "a stay is added, with its dates checked before it is sent"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -204,6 +227,7 @@ test "a stay is added, with its dates checked before it is sent"
   expect tree has "add-stay"
 
 test "a stay's notes are changed, and one the host added can be deleted"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -234,6 +258,7 @@ test "a stay's notes are changed, and one the host added can be deleted"
   expect tree has "add-stay"
 
 test "cancelled reservations are kept and listed"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -250,6 +275,7 @@ test "cancelled reservations are kept and listed"
   expect tree has "cancelled-3"
 
 test "a cleaning is ticked off on the Innkeep"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -271,6 +297,7 @@ test "a cleaning is ticked off on the Innkeep"
   expect tree missing "cleaning-error"
 
 test "a cleaning day is skipped from its own screen, and one is added by hand"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -303,6 +330,7 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
 
 test "a refused change is said, and signing out returns to the welcome"
   answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -325,9 +353,10 @@ test "a refused change is said, and signing out returns to the welcome"
   tap "sign-out-confirm"
   clock data
   expect state server == ""
-  expect tree has "choose-signin"
+  expect tree has "slide-track"
 
 test "revenue shows each month after costs, and a cost is added and removed"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -359,6 +388,7 @@ test "revenue shows each month after costs, and a cost is added and removed"
   expect tree missing "revenue-error"
 
 test "suggestions are listed, swiped away and brought back"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -381,6 +411,7 @@ test "suggestions are listed, swiped away and brought back"
   expect tree missing "tips-error"
 
 test "properties show their calendars, and syncing can be asked for"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -405,6 +436,7 @@ test "properties show their calendars, and syncing can be asked for"
   expect text "feed-booking" == "Not syncing"
 
 test "reviews and prices are read"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -427,6 +459,7 @@ test "reviews and prices are read"
   expect tree missing "night-2026-01-02"
 
 test "members are listed, someone is invited by a link, and a request for access is let in"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -457,6 +490,7 @@ test "members are listed, someone is invited by a link, and a request for access
   expect text "invite-link" == "https://inn.test/join?token=t0k3n"
 
 test "a password is changed, the new one long enough"
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -489,6 +523,7 @@ test "a password is changed, the new one long enough"
 test "someone who cleans sees the cleanings and the properties, not the figures"
   answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
   answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -509,6 +544,7 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
 
 test "the app can be locked to the phone's owner, and opens once they are recognised"
   answer source localAuthStatus with {"available": true, "biometry": "faceID", "deviceCredential": true, "state": "granted", "presenceSecrets": true, "apple": null, "android": null}
+  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"

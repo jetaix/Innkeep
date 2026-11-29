@@ -210,5 +210,7 @@
   "lock.note": "Asked each time Innkeep opens.",
   "lock.title": "Innkeep Is Locked",
   "lock.open": "Unlock with {how}",
-  "purpose.unlock": "Unlock Innkeep"
+  "purpose.unlock": "Unlock Innkeep",
+  "welcome.slide": "Slide to open",
+  "welcome.continue": "Continue"
 }

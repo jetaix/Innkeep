@@ -210,5 +210,7 @@
   "lock.note": "Demandé à chaque ouverture d’Innkeep.",
   "lock.title": "Innkeep est verrouillé",
   "lock.open": "Déverrouiller avec {how}",
-  "purpose.unlock": "Déverrouiller Innkeep"
+  "purpose.unlock": "Déverrouiller Innkeep",
+  "welcome.slide": "Glissez pour ouvrir",
+  "welcome.continue": "Continuer"
 }

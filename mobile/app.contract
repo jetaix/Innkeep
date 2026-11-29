@@ -302,6 +302,19 @@ component App
   // Asked for by the host: the app opens only to the phone's owner (Face ID, Touch ID or the passcode).
   state lock = false persist
   state opened = false
+  // The welcome's game: the two doorways start apart, and sliding the mark across brings them
+  // together (0 to 1). Once they have met, the ways in are offered.
+  state join = 0
+  state joinAim = 0
+  state met = false
+  state dragging = false
+  state grabbedAt = 0
+  state grabbedJoin = 0
+  state trackWidth = 0
+  state notch = 0
+  // Whether the shader has ever drawn. It reports "not presented" for an instant after each
+  // change to what it is given, which happens every frame here: only the first time counts.
+  state lit = false
   // The welcome's light: how far it has opened, and where the phone's tilt has it look.
   state intro = 0
   state tiltX = 0
@@ -416,6 +429,46 @@ component App
       intro = min(1, intro + passed / 1800)
     tiltX = glideTo(tiltX, aimX, min(1, passed / 180))
     tiltY = glideTo(tiltY, aimY, min(1, passed / 180))
+    if fx.presented and not lit
+      lit = true
+    // Let go, the mark glides: on to the end once it was slid far enough, else back to the start.
+    if not dragging
+      join = glideTo(join, joinAim, min(1, passed / 140))
+  // The slide. The mark moves as far as the finger does from where it landed, so it never jumps
+  // under it; the track is measured then, and the mark's travel is the track less the mark.
+  action grab(event: PointerEvent)
+    if not met
+      trackWidth = frame("slide-track").width
+      grabbedAt = event.clientX
+      grabbedJoin = join
+      dragging = true
+      notch = 0
+      haptic("impact-light")
+  action slide(event: PointerEvent)
+    if dragging and trackWidth > 64
+      let to = max(0, min(1, grabbedJoin + (event.clientX - grabbedAt) / (trackWidth - 64)))
+      join = to
+      joinAim = to
+      // A tick in the hand at each fifth of the way, and a firmer one where letting go will open.
+      let reached = floor(to * 5)
+      if reached != notch
+        notch = reached
+        haptic(reached >= 5 ? "impact-medium" : "selection")
+  action release(event: PointerEvent)
+    if dragging
+      dragging = false
+      if join >= 0.9
+        joinAim = 1
+        met = true
+        haptic("success")
+      else
+        joinAim = 0
+        haptic("impact-soft")
+  // The same, without the slide: for a keyboard, a screen reader, or anyone who would rather tap.
+  action meet
+    joinAim = 1
+    met = true
+    haptic("success")
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
   action enter(url: string)
     haptic("selection")
@@ -467,6 +520,9 @@ component App
     lock = false
     opened = false
     intro = 0
+    join = 0
+    joinAim = 0
+    met = false
     nav = select(nav, "today")
 
   // Changes. Each says which screen it came from, so a refusal is read where it was asked.
@@ -561,10 +617,10 @@ component App
                   column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area="none" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
                     status-bar-style="light-content"
-                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), tilt=[tiltX, tiltY], maxFps=60)
+                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), join=(still ? 1 : join), tilt=[tiltX, tiltY], maxFps=60)
                       position="absolute" inset=0 width="100%" height="100%" aria-hidden=true
                     // Where the shader cannot draw (an older phone, an emulator), the same two doorways, still.
-                    if not fx.presented
+                    if not (lit or fx.presented)
                       view position="absolute" inset=0 aria-hidden=true testId="welcome-still"
                         view position="absolute" top="20vh" left="18vw" width="36vw" height="50vw"
                           border-radius="18vw 18vw 3vw 3vw" background-color="welcome.coral" opacity=0.85
@@ -579,17 +635,38 @@ component App
                             font-size="min(-exact-large-title, 80px)"
                             color="welcome.ink" testId="welcome-title"
                           text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
-                        // Two ways in: an account, or asking for one. The demo is for looking.
-                        column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
-                          button press=enter(path("signin")) buttonStyle="prominent-glass" testId="choose-signin"
-                            text t("welcome.signIn")
-                          button press=enter(path("access")) buttonStyle="glass" testId="choose-access"
-                            text t("welcome.access")
-                          button press=look disabled=busy testId="choose-demo"
-                            text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
-                          if connectError != "" and isRoot(top(nav).name)
-                            text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
-                              text-align="center" role="alert" testId="demo-error"
+                        if met or still
+                          // Two ways in: an account, or asking for one. The demo is for looking.
+                          column gap=12 animation=(still ? "none" : "rise 500ms 150ms both")
+                            button press=enter(path("signin")) buttonStyle="prominent-glass" testId="choose-signin"
+                              text t("welcome.signIn")
+                            button press=enter(path("access")) buttonStyle="glass" testId="choose-access"
+                              text t("welcome.access")
+                            button press=look disabled=busy testId="choose-demo"
+                              text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
+                            if connectError != "" and isRoot(top(nav).name)
+                              text errorText(connectError) font="-exact-footnote" color="-exact-system-red"
+                                text-align="center" role="alert" testId="demo-error"
+                        else
+                          // The way in is a small game: slide the mark across, and the two doorways above
+                          // come together. The mark is the app's icon, drawn from the same two shapes.
+                          column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
+                            // The track grows with its words at a large text size; the mark keeps to its middle.
+                            view id="slide-track" position="relative" min-height=64 border-radius=32 backgroundMaterial="glass"
+                              display="flex" align-items="center" padding="8px 16px 8px 72px"
+                              touch-action="none" pointerdown=grab pointermove=slide pointerup=release pointercancel=release
+                              testId="slide-track"
+                              text t("welcome.slide") flex=1 min-width=0 text-align="center" color="welcome.soft"
+                                opacity=(1 - join) pointer-events="none" aria-hidden=true
+                              view position="absolute" top="calc(50% - 28px)" left=4 width=56 height=56 border-radius=28
+                                background-color="welcome.ink" translate=`${join * max(0, trackWidth - 64)}px 0px`
+                                aria-hidden=true testId="slide-mark"
+                                view position="absolute" top=16 left=13 width=18 height=24 border-radius="9px 9px 2px 2px"
+                                  background-color="welcome.coral"
+                                view position="absolute" top=16 left=25 width=18 height=24 border-radius="9px 9px 2px 2px"
+                                  background-color="welcome.blue" opacity=0.85
+                            button press=meet testId="slide-skip"
+                              text t("welcome.continue")
                 else if e.name == "signin"
                   SignInSheet(route=e.id, send=connect, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "access"
