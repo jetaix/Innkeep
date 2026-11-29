@@ -107,4 +107,16 @@ describe("who sees which data", () => {
     expect((await asked("Bearer not-a-session")).status).toBe(401);
     process.env.PUBLIC_DEMO = "1";
   });
+
+  it("gives the widget this month's figures alone, and the sample month to a visitor", async () => {
+    const host = await (await get("/month", session)).json();
+    expect(Object.keys(host).sort()).toEqual(
+      ["availableNights", "bookedNights", "currency", "gross", "month", "net", "occupancy"].sort(),
+    );
+    expect(host.month).toMatch(/^\d{4}-\d{2}$/);
+    expect(host.net).toBe(0);
+    expect(host.occupancy).toBe(0);
+    const visitor = await (await get("/month")).json();
+    expect(visitor.availableNights).toBeGreaterThan(0);
+  });
 });

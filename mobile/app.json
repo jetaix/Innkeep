@@ -36,5 +36,24 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "widgets": [
+    {
+      "kind": "month",
+      "title": "This month",
+      "description": "What the month has brought in after costs so far, and the share of its nights booked.",
+      "families": ["systemSmall", "accessoryRectangular"],
+      "component": "MonthWidget",
+      "props": "MonthWidgetProps",
+      "refresh": "monthWidget",
+      "preview": {
+        "heading": "November",
+        "net": "€1,234",
+        "netLabel": "after costs",
+        "occupancy": 0.62,
+        "occupancyLabel": "62% of nights booked",
+        "ready": true
+      }
+    }
   ]
 }

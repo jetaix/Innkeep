@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Added
 
+- A "This month" widget for the iPhone app, on the Home Screen and the Lock
+  Screen: what the month has brought in after costs so far, and the share of
+  its nights booked, in English or French. It asks the Innkeep the phone is
+  connected to, at the new `/api/app/month`. The store build now needs the
+  widget's App ID and profile: see `mobile/docs/APP-STORE.md`.
+
 - Innkeep for Safari, ready for the App Store: the Safari extension's own
   app for iPhone, iPad and Mac, apart from the Innkeep iPhone app. Its screen
   says, in English or French, how to turn the extension on and connect it.
