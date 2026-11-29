@@ -558,6 +558,96 @@
     };
   }
 
+  /**
+   * A search for places to stay on Airbnb, opened with dates: the stay its
+   * address asks for (checkin, checkout, adults). Null on any other page, or
+   * without dates: prices on a search with no dates are for no stay at all.
+   */
+  function parseAirbnbSearch(pathname, search) {
+    if (!/^\/s\//.test(pathname)) return null;
+    const params = new URLSearchParams(search);
+    const checkIn = params.get("checkin") ?? "";
+    const checkOut = params.get("checkout") ?? "";
+    const iso = /^\d{4}-\d{2}-\d{2}$/;
+    if (!iso.test(checkIn) || !iso.test(checkOut) || checkOut <= checkIn) return null;
+    const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
+    const guests = Number(params.get("adults"));
+    return { checkIn, checkOut, nights, guests: Number.isInteger(guests) && guests > 0 ? guests : null };
+  }
+
+  /** Amounts written beside a currency: "€150", "150 €", "EUR 1,250". Counts of nights are left out. */
+  const CURRENCY = "(?:\\p{Sc}|\\b[A-Z]{3}\\b)";
+  const AMOUNT = "\\d[\\d.,\\u202f\\u00a0 ]*";
+  const moneyIn = (text) =>
+    [...text.matchAll(new RegExp(`${CURRENCY}\\s*(${AMOUNT})|(${AMOUNT}?)\\s*${CURRENCY}`, "gu"))]
+      .map((match) => parseMoney(match[1] ?? match[2] ?? ""))
+      .filter((amount) => amount && amount > 0);
+
+  const NIGHT_WORD = /\b(night|nuit|noche|notte|nacht|noite)\b/;
+  const BEDROOMS =
+    /(\d+)\s*(bedrooms?|chambres?|schlafzimmer|habitaci(?:o|ó)n(?:es)?|camer[ae] da letto|quartos?|slaapkamers?)\b/i;
+
+  /**
+   * One result of an Airbnb search: the rental a card links to, what the card
+   * calls it, its rating, and what the stay costs. A card writes the price
+   * for the whole stay ("€150 for 2 nights"), per night ("€75 night"), or
+   * both; with a discount, the price before it stands beside. `nights` is
+   * the length of the stay searched, which tells these apart.
+   */
+  function parseAirbnbCard(href, lines, nights, named = {}) {
+    const listingId = /\/rooms\/(?:plus\/)?(\d{5,25})(?:[/?#]|$)/.exec(href)?.[1];
+    if (!listingId || !(nights >= 1)) return null;
+
+    // The price, and the line after it, which may carry "for 2 nights".
+    const priced = lines.flatMap((line, index) =>
+      isPrice(line) ? [line, isPrice(lines[index + 1] ?? "") ? "" : (lines[index + 1] ?? "")] : [],
+    );
+    const amounts = [...new Set(priced.flatMap((line) => moneyIn(line)))].sort((a, b) => a - b);
+    if (amounts.length === 0) return null;
+    const words = fold(
+      priced.join(" ").replace(new RegExp(`${CURRENCY}|${AMOUNT}(?=\\s*${CURRENCY})`, "gu"), " "),
+    );
+    const countsNights = new RegExp(`(^|\\D)${nights}\\s+\\p{L}`, "u").test(words);
+
+    let total = amounts[0];
+    let original = amounts.length > 1 ? amounts.at(-1) : null;
+    // "€75 night · €150 total": the larger is the smaller times the nights, give or take rounding.
+    const stay = amounts.find(
+      (amount) => nights > 1 && Math.abs(amount - amounts[0] * nights) <= nights * 100,
+    );
+    if (stay && stay !== amounts[0]) {
+      total = stay;
+      original = amounts.at(-1) > stay ? amounts.at(-1) : null;
+    } else if (nights > 1 && !countsNights && NIGHT_WORD.test(words)) {
+      // Only a price per night is written.
+      total = amounts[0] * nights;
+      original = original ? original * nights : null;
+    }
+
+    const score = lines
+      .map(
+        (line) =>
+          /^(\d[.,]\d{1,2})\s*\((\d[\d.,\u202f\u00a0 ]*)\)$/.exec(line) ??
+          /(\d[.,]\d{1,2})\s*(?:out of|sur|von|de|su|van)\s*5\D+?(\d[\d.,\u202f\u00a0 ]*)/i.exec(line),
+      )
+      .find(Boolean);
+    const rating = score ? Number(score[1].replace(",", ".")) : null;
+    const reviews = score ? Number(score[2].replace(/\D/g, "")) : null;
+    const rooms = lines.map((line) => BEDROOMS.exec(line)).find(Boolean);
+
+    const clean = (value) => (value ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
+    return {
+      listingId,
+      title: clean(named.title || lines[0]),
+      name: clean(named.name),
+      total,
+      original: original && original > total ? original : null,
+      rating: rating && rating <= 5 ? rating : null,
+      reviews: rating && rating <= 5 && Number.isInteger(reviews) ? reviews : null,
+      bedrooms: rooms ? Number(rooms[1]) : lines.some((line) => /^studio(\s*·|$)/i.test(line)) ? 0 : null,
+    };
+  }
+
   globalThis.InnkeepParse = {
     parseDate,
     parseMoney,
@@ -569,6 +659,8 @@
     parseBookingRateRow,
     parseAirbnbQuote,
     parseBookingQuote,
+    parseAirbnbSearch,
+    parseAirbnbCard,
     buildPreview,
     highlightLines,
     amenityLines,

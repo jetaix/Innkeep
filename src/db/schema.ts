@@ -397,6 +397,63 @@ export const guestQuotes = sqliteTable(
 export type GuestQuote = typeof guestQuotes.$inferSelect;
 
 /**
+ * A search for rentals like one of the host's, on a platform, for one stay:
+ * the place, dates, guests and bedrooms it was asked with. The host opens it
+ * from the property's page and the extension reads the results it shows.
+ */
+export const similarSearches = sqliteTable(
+  "similar_searches",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    propertyId: integer("property_id")
+      .notNull()
+      .references(() => properties.id, { onDelete: "cascade" }),
+    source: text("source").$type<OtaChannel>().notNull(),
+    checkIn: text("check_in").notNull(),
+    checkOut: text("check_out").notNull(),
+    guests: integer("guests").notNull(),
+    bedrooms: integer("bedrooms").notNull(),
+    /** What the platform was asked to search around: the property's address. */
+    place: text("place").notNull(),
+    requestedAt: integer("requested_at").notNull(),
+    /** When the extension last sent results for it; null until it has. */
+    readAt: integer("read_at"),
+  },
+  (t) => [uniqueIndex("similar_searches_stay").on(t.propertyId, t.source, t.checkIn, t.checkOut)],
+);
+export type SimilarSearch = typeof similarSearches.$inferSelect;
+
+/** One rental a search showed: what its card says, and what the stay costs a guest there. */
+export const similarListings = sqliteTable(
+  "similar_listings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    searchId: integer("search_id")
+      .notNull()
+      .references(() => similarSearches.id, { onDelete: "cascade" }),
+    /** The platform's id for the rental. */
+    externalId: text("external_id").notNull(),
+    /** "Apartment in Lyon": the kind of place and where, as the card heads it. */
+    title: text("title").notNull().default(""),
+    /** The name its host gave it. */
+    name: text("name").notNull().default(""),
+    /** What a guest pays for the whole stay, minor units. */
+    total: integer("total").notNull(),
+    /** The price before a discount, when the card shows one. */
+    original: integer("original"),
+    rating: real("rating"),
+    reviews: integer("reviews"),
+    /** Bedrooms, when the card says; a search only asks for "at least". */
+    bedrooms: integer("bedrooms"),
+    /** Where it came in the results, from 1. */
+    position: integer("position").notNull(),
+    seenAt: integer("seen_at").notNull(),
+  },
+  (t) => [uniqueIndex("similar_listings_rental").on(t.searchId, t.externalId)],
+);
+export type SimilarListing = typeof similarListings.$inferSelect;
+
+/**
  * A review a guest left on a platform, as its public page shows it, with the
  * host's reply when there is one. Read by the browser extension.
  */

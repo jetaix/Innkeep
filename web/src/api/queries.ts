@@ -77,6 +77,28 @@ export const propertyQuery = (id: number) =>
     queryFn: () => unwrap(rpc.properties[":id"].$get({ param: { id: String(id) } })),
   });
 
+/** What needs the host's eye on one property: the suggestions about it. */
+export const propertyAttentionQuery = (id: number, locale: Locale) =>
+  queryOptions({
+    // Under "suggestions", so dismissing one or changing a stay brings it up to date.
+    queryKey: ["suggestions", "property", id, locale],
+    queryFn: () => {
+      // The typed client only knows the address; the locale travels beside it.
+      const asked = { param: { id: String(id) }, query: { locale } };
+      return unwrap(rpc.properties[":id"].attention.$get(asked));
+    },
+  });
+
+/** A property's price among rentals like it, for one of the stays compared (the latest when none is named). */
+export const similarQuery = (id: number, search?: number) =>
+  queryOptions({
+    queryKey: ["properties", id, "similar", search ?? null],
+    queryFn: () => {
+      const asked = { param: { id: String(id) }, query: { search: text(search) } };
+      return unwrap(rpc.properties[":id"].similar.$get(asked));
+    },
+  });
+
 export const propertyPreviewQuery = (id: number) =>
   queryOptions({
     queryKey: ["properties", id, "preview"],

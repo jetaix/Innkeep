@@ -350,6 +350,37 @@ CREATE TABLE IF NOT EXISTS access_requests (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS access_requests_email ON access_requests (email);
 `,
+  // 25: rentals like the host's, read from a platform's search for one stay
+  `
+CREATE TABLE IF NOT EXISTS similar_searches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
+  check_in TEXT NOT NULL,
+  check_out TEXT NOT NULL,
+  guests INTEGER NOT NULL,
+  bedrooms INTEGER NOT NULL,
+  place TEXT NOT NULL,
+  requested_at INTEGER NOT NULL,
+  read_at INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS similar_searches_stay ON similar_searches (property_id, source, check_in, check_out);
+CREATE TABLE IF NOT EXISTS similar_listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  search_id INTEGER NOT NULL REFERENCES similar_searches(id) ON DELETE CASCADE,
+  external_id TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  total INTEGER NOT NULL,
+  original INTEGER,
+  rating REAL,
+  reviews INTEGER,
+  bedrooms INTEGER,
+  position INTEGER NOT NULL,
+  seen_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS similar_listings_rental ON similar_listings (search_id, external_id);
+`,
 ];
 
 /** One statement per entry: a hosted database takes them as a batch, not as a script. */

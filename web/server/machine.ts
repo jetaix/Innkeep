@@ -12,6 +12,7 @@ import { tourSteps } from "../../src/features/extension/tour";
 import { createMcpServer } from "../../src/features/mcp/server";
 import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { ingestPrices, ingestQuote, pricesSchema, quoteSchema } from "../../src/features/pricing/ingest";
+import { ingestSimilar, similarSchema } from "../../src/features/similar/ingest";
 import { ingestListing, listingSchema } from "../../src/features/properties/ingest";
 import { ingestPage, pageSchema } from "../../src/features/properties/pages";
 import { ingestPreview, previewIngestSchema } from "../../src/features/properties/preview";
@@ -189,7 +190,8 @@ async function events(request: Request) {
 
 /**
  * What the extension sends that either lands or names the listing it could
- * not place: one admin page, the public page, nightly prices, a quote, reviews.
+ * not place: one admin page, the public page, nightly prices, a quote, reviews,
+ * the rentals of a search.
  *
  *   POST /api/ingest/<kind>   { source, listingId, … }
  *   Authorization: Bearer $EXTENSION_TOKEN
@@ -325,11 +327,12 @@ export const machine = new Hono()
   .get("/api/ingest/reservations", extension(reservationsTest))
   .post("/api/ingest/reservations", extension(reservations))
   .post("/api/ingest/reviews", extension(ingest(reviewsSchema, ingestReviews)))
+  .post("/api/ingest/similar", extension(ingest(similarSchema, ingestSimilar)))
   .get("/api/ical/:token/:file", (c) => ical(c.req.param("token"), c.req.param("file")))
   .get("/extension/start", real(start))
   .all("/api/cron", notAllowed)
   .all("/api/mcp", notAllowed)
   .all("/api/extension/:route{tour|events}", notAllowed)
-  .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews}", notAllowed)
+  .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)
   .all("/api/ical/:token/:file", notAllowed)
   .all("/extension/start", notAllowed);

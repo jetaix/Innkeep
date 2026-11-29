@@ -12,6 +12,13 @@ type Parse = {
   parseBookingRateRow(label: string, cells: { date: string; text: string }[]): object[];
   parseAirbnbQuote(pathname: string, search: string, lines: string[]): object | null;
   parseBookingQuote(search: string, hotelId: string | null, cells: string[][]): object | null;
+  parseAirbnbSearch(pathname: string, search: string): object | null;
+  parseAirbnbCard(
+    href: string,
+    lines: string[],
+    nights: number,
+    named?: { title?: string; name?: string },
+  ): Record<string, unknown> | null;
   buildPreview(raw: Record<string, unknown>): Record<string, unknown> | null;
   highlightLines(lines: string[]): string[];
   amenityLines(lines: string[]): string[];
@@ -570,5 +577,78 @@ describe("admin pages", () => {
       images: ["https://img.example/1.jpg"],
     });
     expect(buildPage("photos", "Photos", [], [])).toBeNull();
+  });
+});
+
+describe("an Airbnb search read for similar rentals", () => {
+  const { parseAirbnbSearch, parseAirbnbCard } = (globalThis as unknown as { InnkeepParse: Parse })
+    .InnkeepParse;
+  const room = "https://www.airbnb.fr/rooms/12345678?check_in=2027-01-08&check_out=2027-01-10";
+
+  it("takes the stay from the address, and nothing from a search without dates", () => {
+    expect(
+      parseAirbnbSearch(
+        "/s/12%20rue%20Merci%C3%A8re/homes",
+        "?checkin=2027-01-08&checkout=2027-01-10&adults=3",
+      ),
+    ).toEqual({ checkIn: "2027-01-08", checkOut: "2027-01-10", nights: 2, guests: 3 });
+    expect(parseAirbnbSearch("/s/Lyon/homes", "?adults=2")).toBeNull();
+    expect(parseAirbnbSearch("/s/Lyon/homes", "?checkin=2027-01-10&checkout=2027-01-08")).toBeNull();
+    expect(parseAirbnbSearch("/rooms/12345678", "?checkin=2027-01-08&checkout=2027-01-10")).toBeNull();
+  });
+
+  it("reads a card that prices the whole stay, with the price before a discount", () => {
+    expect(
+      parseAirbnbCard(
+        room,
+        [
+          "Guest favorite",
+          "Apartment in Lyon",
+          "Cosy flat near Bellecour",
+          "1 bedroom · 1 bed",
+          "€180 €150",
+          "for 2 nights",
+          "4.92 (120)",
+        ],
+        2,
+        { title: "Apartment in Lyon", name: "Cosy flat near Bellecour" },
+      ),
+    ).toEqual({
+      listingId: "12345678",
+      title: "Apartment in Lyon",
+      name: "Cosy flat near Bellecour",
+      total: 15000,
+      original: 18000,
+      rating: 4.92,
+      reviews: 120,
+      bedrooms: 1,
+    });
+  });
+
+  it("tells a price per night from a price for the stay", () => {
+    const total = (lines: string[], nights: number) => parseAirbnbCard(room, lines, nights)?.total;
+    // Both written: the larger is the stay.
+    expect(total(["Appartement · Lyon", "75 € par nuit", "150 € au total"], 2)).toBe(15000);
+    // Only a night's price.
+    expect(total(["Flat in Lyon", "€ 82 night"], 3)).toBe(24600);
+    expect(total(["Flat in Lyon", "€82", "night"], 3)).toBe(24600);
+    // Only the stay's, with the count of nights left out of the amounts.
+    expect(total(["Flat in Lyon", "1 250 € pour 3 nuits"], 3)).toBe(125000);
+    expect(total(["Loft", "$1,250 for 2 nights"], 2)).toBe(125000);
+    expect(total(["Loft", "€90"], 1)).toBe(9000);
+  });
+
+  it("reads a rating written out for screen readers, and none for a new listing", () => {
+    expect(
+      parseAirbnbCard(room, ["Flat", "€150", "Évaluation moyenne de 4,8 sur 5, 37 commentaires"], 1),
+    ).toMatchObject({ rating: 4.8, reviews: 37 });
+    expect(parseAirbnbCard(room, ["Flat", "€150", "New"], 1)).toMatchObject({ rating: null, reviews: null });
+  });
+
+  it("knows a studio from a place named after one, and skips a card with no price or no rental", () => {
+    expect(parseAirbnbCard(room, ["Flat", "Studio · 1 bed", "€150"], 1)?.bedrooms).toBe(0);
+    expect(parseAirbnbCard(room, ["Flat", "Studio cosy au calme", "€150"], 1)?.bedrooms).toBeNull();
+    expect(parseAirbnbCard(room, ["Flat", "Sold out"], 1)).toBeNull();
+    expect(parseAirbnbCard("https://www.airbnb.fr/experiences/99", ["Walk", "€20"], 1)).toBeNull();
   });
 });
