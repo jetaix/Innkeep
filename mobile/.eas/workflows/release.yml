@@ -31,6 +31,10 @@ jobs:
     name: Android bundle for Google Play
     if: ${{ inputs.platform != 'ios' }}
     type: build
+    # What `bun run release` uploads is this folder without its git history, and
+    # Expo's build refuses a folder that is not a repository unless told so.
+    env:
+      EAS_NO_VCS: "1"
     params:
       platform: android
       profile: production
@@ -39,6 +43,10 @@ jobs:
     name: iPhone archive for the App Store
     if: ${{ inputs.platform != 'android' }}
     type: build
+    # What `bun run release` uploads is this folder without its git history, and
+    # Expo's build refuses a folder that is not a repository unless told so.
+    env:
+      EAS_NO_VCS: "1"
     params:
       platform: ios
       profile: production

@@ -100,7 +100,9 @@ function main(args) {
       "-F",
       `submit=${submit ? "yes" : "no"}`,
     ],
-    { cwd: here, stdio: "inherit" },
+    // eas reads its inputs from standard input when that is not a keyboard, and waits there
+    // for good when the script is started by another program: it is given none to read.
+    { cwd: here, stdio: ["ignore", "inherit", "inherit"] },
   );
   if (run.error) fail("Could not start eas. Run `bun install` in this folder first.");
   process.exit(run.status ?? 1);
