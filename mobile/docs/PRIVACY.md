@@ -1,35 +1,52 @@
 # Privacy policy: Innkeep for iPhone and Android
 
-Last updated: 25 November 2026
+Last updated: 29 November 2026
 
-Innkeep for iPhone and Android ("the app") is a companion to Innkeep, a
-self-hosted channel manager. This page says what the app does with data.
+Innkeep for iPhone and Android ("the app") is the phone app of Innkeep, a
+channel manager you can run yourself or use hosted at innkeep.club. This page
+says what the app does with data.
 
 ## In short
 
-The app collects nothing. It has no account with us, no analytics, no
-advertising, no tracking and no third-party SDK. It talks to one server only:
-the Innkeep you connect it to, at the address you type.
+The app has no analytics, no advertising, no tracking and no third-party SDK.
+It talks to one server only: the Innkeep you sign in to. That is innkeep.club,
+which the Innkeep project runs, unless you type the address of your own.
 
 ## What the app keeps on your phone
 
-- **The address of your Innkeep**, so you do not type it again.
-- **A session token**, when your Innkeep asks for a password. Your password is
-  sent once to your Innkeep, which answers with the token; the app keeps the
-  token in the system keychain (iOS) or the system's encrypted store
-  (Android), and never keeps the password.
+- **The address of the Innkeep you signed in to** and your role there, so you
+  do not sign in at every launch.
+- **A session token.** Your email and password are sent once to that Innkeep,
+  which answers with the token; the app keeps the token in the system keychain
+  (iOS) or the system's encrypted store (Android), and never keeps the
+  password.
+- **How you last looked at your stays** (list or calendar).
 
-Disconnecting in Settings, or deleting the app, removes both.
+Signing out under More, or deleting the app, removes them.
 
 ## What the app sends, and where
 
-The app sends requests to your Innkeep only: to sign in, to read your
-figures, stays and cleanings, and to mark a cleaning done. What that server
-keeps is up to whoever runs it. If you run it yourself, that is you; the
-data stays in the database you own.
+The app sends requests to the Innkeep you signed in to, and to no one else:
 
-The app sends nothing to the Innkeep project, to Expo, to Apple or Google
-beyond what the operating system itself does for any app, or to anyone else.
+- **Your email address and password**, to sign in or to change your password.
+- **Your email address alone**, when you ask for access from the welcome
+  screen. The Innkeep keeps it so its host can answer you.
+- **What you add or change**: a stay, blocked dates, a cleaning, a cost, a
+  dismissed suggestion, an invitation, a member's role.
+
+Everything else is read: figures, stays, cleanings, properties, reviews,
+prices and members. What that server keeps is up to whoever runs it. If you
+run it yourself, that is you; the data stays in the database you own.
+
+The app sends nothing to Expo, to Apple or Google beyond what the operating
+system itself does for any app, or to anyone else.
+
+## Motion
+
+The welcome screen moves its light as you tilt your phone. For that, the app
+reads the phone's gravity sensor while that screen is open. The reading
+moves the picture and nothing else: it is not kept and not sent anywhere. The
+sensor is not read once you are signed in, nor when Reduce Motion is on.
 
 ## What appears on screen
 
@@ -40,7 +57,7 @@ the app beyond what the screen needs while it is open.
 ## Children
 
 The app is a tool for people who rent out a place. It is not directed at
-children and collects no data from anyone.
+children.
 
 ## Changes
 
@@ -55,38 +72,58 @@ Open an issue at <https://github.com/jetaix/Innkeep/issues>.
 
 # Français
 
-Dernière mise à jour : 25 novembre 2026
+Dernière mise à jour : 29 novembre 2026
 
-Innkeep pour iPhone et Android (« l’application ») est le compagnon
-d’Innkeep, un channel manager que l’on héberge soi-même. Cette page dit ce
-que l’application fait des données.
+Innkeep pour iPhone et Android (« l’application ») est l’application mobile
+d’Innkeep, un channel manager que l’on peut héberger soi-même ou utiliser
+hébergé sur innkeep.club. Cette page dit ce que l’application fait des
+données.
 
 ## En bref
 
-L’application ne collecte rien. Elle n’a ni compte chez nous, ni mesure
-d’audience, ni publicité, ni suivi, ni SDK tiers. Elle ne parle qu’à un seul
-serveur : l’Innkeep auquel vous la connectez, à l’adresse que vous saisissez.
+L’application n’a ni mesure d’audience, ni publicité, ni suivi, ni SDK tiers.
+Elle ne parle qu’à un seul serveur : l’Innkeep auquel vous vous connectez.
+C’est innkeep.club, exploité par le projet Innkeep, sauf si vous saisissez
+l’adresse du vôtre.
 
 ## Ce que l’application garde sur votre téléphone
 
-- **L’adresse de votre Innkeep**, pour ne pas la ressaisir.
-- **Un jeton de session**, quand votre Innkeep demande un mot de passe. Votre
-  mot de passe est envoyé une fois à votre Innkeep, qui répond par ce jeton ;
-  l’application garde le jeton dans le trousseau du système (iOS) ou le
-  stockage chiffré du système (Android), et ne garde jamais le mot de passe.
+- **L’adresse de l’Innkeep auquel vous êtes connecté** et votre rôle, pour ne
+  pas vous reconnecter à chaque lancement.
+- **Un jeton de session.** Votre e-mail et votre mot de passe sont envoyés une
+  fois à cet Innkeep, qui répond par ce jeton ; l’application garde le jeton
+  dans le trousseau du système (iOS) ou le stockage chiffré du système
+  (Android), et ne garde jamais le mot de passe.
+- **Votre dernière façon de voir les séjours** (liste ou calendrier).
 
-Se déconnecter dans les Réglages, ou supprimer l’application, efface les deux.
+Se déconnecter depuis Plus, ou supprimer l’application, les efface.
 
 ## Ce que l’application envoie, et où
 
-L’application n’envoie de requêtes qu’à votre Innkeep : pour se connecter,
-pour lire vos chiffres, séjours et ménages, et pour marquer un ménage comme
-fait. Ce que ce serveur conserve dépend de la personne qui l’exploite. Si
+L’application n’envoie de requêtes qu’à l’Innkeep auquel vous êtes connecté :
+
+- **Votre adresse e-mail et votre mot de passe**, pour vous connecter ou
+  changer de mot de passe.
+- **Votre adresse e-mail seule**, quand vous demandez un accès depuis l’écran
+  d’accueil. L’Innkeep la conserve pour que son hôte vous réponde.
+- **Ce que vous ajoutez ou modifiez** : un séjour, des dates bloquées, un
+  ménage, une charge, une suggestion écartée, une invitation, le rôle d’un
+  membre.
+
+Tout le reste est lu : chiffres, séjours, ménages, logements, avis, tarifs et
+membres. Ce que ce serveur conserve dépend de la personne qui l’exploite. Si
 c’est vous, les données restent dans la base qui vous appartient.
 
-L’application n’envoie rien au projet Innkeep, à Expo, à Apple ou Google
-au-delà de ce que le système fait de lui-même pour toute application, ni à
-qui que ce soit d’autre.
+L’application n’envoie rien à Expo, à Apple ou Google au-delà de ce que le
+système fait de lui-même pour toute application, ni à qui que ce soit d’autre.
+
+## Mouvement
+
+L’écran d’accueil déplace sa lumière quand vous inclinez votre téléphone.
+Pour cela, l’application lit le capteur de gravité du téléphone tant que cet
+écran est ouvert. Cette mesure déplace l’image et rien d’autre : elle n’est
+ni conservée ni envoyée. Le capteur n’est plus lu une fois connecté, ni quand
+« Réduire les animations » est activé.
 
 ## Ce qui s’affiche
 
@@ -98,7 +135,7 @@ l’écran a besoin tant qu’il est ouvert.
 ## Enfants
 
 L’application est un outil pour les personnes qui louent un logement. Elle
-ne s’adresse pas aux enfants et ne collecte de données de personne.
+ne s’adresse pas aux enfants.
 
 ## Modifications
 

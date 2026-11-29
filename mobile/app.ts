@@ -55,15 +55,21 @@ async function read(server: string, store: Store, path: string): Promise<Json> {
   return body as Json;
 }
 
+/** Why a write was refused, in a word the view translates. */
+const reason = (status: number) =>
+  status === 401 ? "signed-out" : status === 400 ? "input" : status === 403 ? "demo" : "server";
+
 /** A write: done, or the reason in a word the view translates. */
-async function write(server: string, store: Store, path: string, method: string, body: unknown) {
+async function write(server: string, store: Store, path: string, method: string, body?: unknown) {
   try {
-    const response = await ask(server, store, path, { method, body: JSON.stringify(body) });
+    const response = await ask(server, store, path, {
+      method,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
     if (response.ok) return { ok: true, error: "" };
-    return {
-      ok: false,
-      error: response.status === 401 ? "signed-out" : response.status === 403 ? "demo" : "server",
-    };
+    // A member whose role does not reach this is told so; a visitor of the demo, that nothing is saved.
+    if (response.status === 403 && store.get(SESSION)) return { ok: false, error: "role" };
+    return { ok: false, error: reason(response.status) };
   } catch (e) {
     if ((e as { code?: string }).code === "bake") throw e;
     return { ok: false, error: "unreachable" };
@@ -124,6 +130,95 @@ async function kind(server: string): Promise<"outdated" | "not-innkeep"> {
   const seen = await fetch(`${server}${API}/session`, { credentials: "omit", exactTimeout: 15000 });
   const session = record(await seen.json().catch(() => null));
   return seen.status === 401 || typeof session.signedIn === "boolean" ? "outdated" : "not-innkeep";
+}
+
+/** Minor units as what a person types in an amount field: "612.50", "450". */
+export const plain = (minor: number) => (minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2));
+
+/** A month key ("2026-03", or a year "2026") in words. */
+export function monthLabel(key: string, locale: string): string {
+  const [year, month] = key.split("-").map(Number);
+  if (!month) return key;
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** A share of one as a whole percentage. */
+const share = (value: unknown) => Math.round(Math.min(1, Math.max(0, count(value))) * 100);
+
+/** A stay as the screens show it. */
+function stayOf(stay: Json, places: Map<number, Json>, locale: string, today: string, clashing: Set<number>) {
+  const place = places.get(count(stay.propertyId));
+  const checkIn = day(stay.checkIn);
+  const checkOut = day(stay.checkOut);
+  const paid = typeof stay.amount === "number";
+  return {
+    id: String(count(stay.id)),
+    propertyId: String(count(stay.propertyId)),
+    kind: stay.kind === "block" ? "block" : "reservation",
+    guest: text(stay.guestName),
+    property: text(place?.name),
+    source: text(stay.source),
+    checkIn,
+    checkOut,
+    nights: nights(checkIn, checkOut),
+    guests: count(stay.guests),
+    amount: paid ? money(count(stay.amount), text(place?.currency) || "EUR", locale) : "",
+    typed: paid ? plain(count(stay.amount)) : "",
+    code: text(stay.externalCode),
+    notes: text(stay.notes),
+    now: checkIn <= today,
+    clash: clashing.has(count(stay.id)),
+  };
+}
+
+type Shown = ReturnType<typeof stayOf>;
+const DAY_MS = 86_400_000;
+const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
+
+/**
+ * The calendar: this month and the two after, a cell per day and a mark per
+ * place taken that night, named by where it was booked. Weeks start on Monday.
+ */
+export function monthGrids(stays: Shown[], today: string, locale: string) {
+  if (!DAY.test(today)) return [];
+  const [year, month] = today.split("-").map(Number);
+  const tag = locale === "fr" ? "fr-FR" : "en-GB";
+  const narrow = new Intl.DateTimeFormat(tag, { weekday: "narrow", timeZone: "UTC" });
+  // 2024-01-01 was a Monday.
+  const weekdays = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(Date.UTC(2024, 0, 1 + i))));
+  return [0, 1, 2].map((ahead) => {
+    const first = Date.UTC(year, month - 1 + ahead, 1);
+    const key = dayKey(first).slice(0, 7);
+    const lead = (new Date(first).getUTCDay() + 6) % 7;
+    const days = new Date(Date.UTC(year, month + ahead, 0)).getUTCDate();
+    const blanks = Array.from({ length: lead }, (_, i) => ({
+      key: `${key}-blank-${i}`,
+      day: 0,
+      date: "",
+      today: false,
+      past: false,
+      marks: [] as string[],
+    }));
+    const cells = Array.from({ length: days }, (_, i) => {
+      const date = dayKey(first + i * DAY_MS);
+      return {
+        key: date,
+        day: i + 1,
+        date,
+        today: date === today,
+        past: date < today,
+        marks: stays
+          .filter((stay) => stay.checkIn <= date && date < stay.checkOut)
+          .map((stay) => (stay.kind === "block" ? "block" : stay.source))
+          .slice(0, 4),
+      };
+    });
+    return { key, label: monthLabel(key, locale), weekdays, cells: [...blanks, ...cells] };
+  });
 }
 
 const sources: Sources = {
@@ -210,6 +305,24 @@ const sources: Sources = {
     };
   },
 
+  // Who is signed in here, and as what: decides which screens the app offers.
+  loadMe: async ([server], store): Promise<Result<"loadMe">> => {
+    const body = await read(server, store, "/session");
+    const member = record(body.member);
+    const signedIn = body.signedIn === true;
+    // Whether this space decides who may sign up: only the host's own does.
+    const settings =
+      signedIn && body.role === "admin" ? await read(server, store, "/settings").catch(() => ({})) : {};
+    return {
+      server,
+      signedIn,
+      role: signedIn ? text(body.role) || "admin" : "demo",
+      name: text(member.name),
+      email: text(member.email),
+      hostSpace: record(settings).hostSpace === true,
+    };
+  },
+
   loadStays: async ([server, locale, today], store): Promise<Result<"loadStays">> => {
     const [body, places] = await Promise.all([
       read(server, store, "/stays"),
@@ -217,35 +330,35 @@ const sources: Sources = {
     ]);
     const properties = new Map(list(places.properties).map((place) => [count(place.id), place]));
     const clashing = new Set(Array.isArray(body.conflicts) ? body.conflicts.map(count) : []);
+    const items = list(body.stays)
+      .filter((stay) => day(stay.checkIn) !== "" && day(stay.checkOut) > today)
+      .map((stay) => stayOf(stay, properties, locale, today, clashing));
     return {
       server,
+      places: list(places.properties).map((place) => ({
+        id: String(count(place.id)),
+        name: text(place.name),
+      })),
+      items,
+      months: monthGrids(items, today, locale),
+    };
+  },
+
+  // Cancelled guest stays of the last year, newest first: kept, and left out of every figure.
+  loadCancelled: async ([server, locale, today], store): Promise<Result<"loadCancelled">> => {
+    const [body, places] = await Promise.all([
+      read(server, store, "/stays/cancelled"),
+      read(server, store, "/properties"),
+    ]);
+    const properties = new Map(list(places.properties).map((place) => [count(place.id), place]));
+    return {
+      server,
+      places: [],
+      months: [],
       items: list(body.stays)
-        .filter(
-          (stay) => stay.kind === "reservation" && day(stay.checkIn) !== "" && day(stay.checkOut) > today,
-        )
-        .map((stay) => {
-          const place = properties.get(count(stay.propertyId));
-          const checkIn = day(stay.checkIn);
-          const checkOut = day(stay.checkOut);
-          return {
-            id: String(count(stay.id)),
-            guest: text(stay.guestName),
-            property: text(place?.name),
-            source: text(stay.source),
-            checkIn,
-            checkOut,
-            nights: nights(checkIn, checkOut),
-            guests: count(stay.guests),
-            amount:
-              typeof stay.amount === "number"
-                ? money(stay.amount, text(place?.currency) || "EUR", locale)
-                : "",
-            code: text(stay.externalCode),
-            notes: text(stay.notes),
-            now: checkIn <= today,
-            clash: clashing.has(count(stay.id)),
-          };
-        }),
+        .filter((stay) => day(stay.checkIn) !== "")
+        .map((stay) => stayOf(stay, properties, locale, today, new Set()))
+        .sort((a, b) => (a.checkIn < b.checkIn ? 1 : -1)),
     };
   },
 
@@ -255,14 +368,24 @@ const sources: Sources = {
     const names = new Map(list(body.properties).map((place) => [count(place.id), text(place.name)]));
     return {
       server,
+      today,
+      places: list(body.properties)
+        .filter((place) => place.cleaningEnabled !== false)
+        .map((place) => ({ id: String(count(place.id)), name: text(place.name) })),
+      cleaners: list(body.cleaners).map((cleaner) => ({
+        id: String(count(cleaner.id)),
+        name: text(cleaner.name),
+        phone: text(cleaner.phone),
+      })),
       items: list(body.schedule)
-        // What is left to do, and what was done today: the past is the web app's business.
-        .filter((item) => item.status !== "skipped" && day(item.date) !== "")
+        // What is left to do, and what was done or skipped from today on: the past is the web app's business.
+        .filter((item) => day(item.date) !== "")
         .filter((item) => day(item.date) >= today || item.status === "pending")
         .slice(0, 40)
         .map((item) => {
           const propertyId = count(item.propertyId);
           const date = day(item.date);
+          const status = item.status === "done" || item.status === "skipped" ? item.status : "pending";
           return {
             key: `${propertyId}-${date}`,
             propertyId: String(propertyId),
@@ -270,19 +393,301 @@ const sources: Sources = {
             date,
             from: text(item.from),
             sameDay: item.sameDay === true,
-            done: item.status === "done",
+            status,
+            done: status === "done",
             late: date < today,
+            manual: item.kind === "manual",
             cleaner: text(record(item.cleaner).name),
             guest: text(record(item.after).guestName),
+            next: text(record(item.next).guestName),
+            nextOn: day(record(item.next).checkIn),
+            notes: text(item.notes),
           };
         }),
     };
   },
 
-  setCleaned: ([server, propertyId, date, done], store): Promise<Result<"setCleaned">> =>
+  // The months around this one, the costs counted against them and the loans.
+  loadRevenue: async ([server, locale], store): Promise<Result<"loadRevenue">> => {
+    const body = await read(server, store, "/revenue?back=2&ahead=3");
+    const currency = text(body.currency) || "EUR";
+    const current = text(body.current);
+    const names = new Map(list(body.properties).map((place) => [count(place.id), text(place.name)]));
+    const euros = (value: unknown) => money(count(value), currency, locale);
+    return {
+      server,
+      months: list(body.summaries).map((month) => ({
+        key: text(month.month),
+        label: monthLabel(text(month.month), locale),
+        net: euros(month.net),
+        gross: euros(count(month.gross) + count(month.estimated)),
+        costs: euros(month.charges),
+        occupancy: share(month.occupancy),
+        arrivals: count(month.arrivals),
+        current: text(month.month) === current,
+        loss: count(month.net) < 0,
+      })),
+      costs: list(body.charges).map((charge) => ({
+        id: String(count(charge.id)),
+        label: text(charge.label),
+        frequency: text(charge.frequency),
+        property: charge.propertyId == null ? "" : (names.get(count(charge.propertyId)) ?? ""),
+        // A percentage is kept in basis points, an amount in cents.
+        amount: charge.frequency === "percent" ? `${count(charge.amount) / 100}%` : euros(charge.amount),
+      })),
+      loans: list(body.loans).map((loan) => ({
+        id: String(count(loan.id)),
+        label: text(loan.label),
+        borrowed: euros(loan.principal),
+        months: count(loan.months),
+      })),
+    };
+  },
+
+  // What Innkeep's rules say to fix, most pressing first.
+  loadTips: async ([server, locale], store): Promise<Result<"loadTips">> => {
+    const body = await read(server, store, `/suggestions?locale=${locale === "fr" ? "fr" : "en"}`);
+    return {
+      server,
+      dismissed: count(body.dismissed),
+      items: list(body.active).map((tip) => ({
+        key: text(tip.key),
+        title: text(tip.title),
+        body: text(tip.body),
+        urgent: tip.severity === "urgent",
+      })),
+    };
+  },
+
+  // Each place, and how its calendars on the platforms are doing.
+  loadPlaces: async ([server, locale], store): Promise<Result<"loadPlaces">> => {
+    const body = await read(server, store, "/properties");
+    const feeds = list(body.listings);
+    return {
+      server,
+      items: list(body.properties).map((place) => ({
+        id: String(count(place.id)),
+        name: text(place.name),
+        address: text(place.address),
+        guests: count(place.maxGuests),
+        bedrooms: count(place.bedrooms),
+        bathrooms: count(place.bathrooms),
+        // The base price is whole units of the currency, not cents.
+        price: money(count(place.basePrice) * 100, text(place.currency) || "EUR", locale),
+        checkIn: text(place.checkInTime),
+        checkOut: text(place.checkOutTime),
+        rules: text(place.houseRules),
+        feeds: feeds
+          .filter((feed) => count(feed.propertyId) === count(place.id) && text(feed.icalUrl) !== "")
+          .map((feed) => ({
+            channel: text(feed.channel),
+            syncedAt: count(feed.lastSyncedAt),
+            error: text(feed.lastSyncError),
+          })),
+      })),
+    };
+  },
+
+  // What guests wrote, newest first.
+  loadReviews: async ([server], store): Promise<Result<"loadReviews">> => {
+    const [body, places] = await Promise.all([
+      read(server, store, "/reviews"),
+      read(server, store, "/properties"),
+    ]);
+    const names = new Map(list(places.properties).map((place) => [count(place.id), text(place.name)]));
+    return {
+      server,
+      items: list(body.reviews)
+        .map((review) => ({
+          id: String(count(review.id)),
+          author: text(review.author),
+          property: names.get(count(review.propertyId)) ?? "",
+          source: text(review.source),
+          rating: typeof review.rating === "number" ? `${review.rating} / ${count(review.scale) || 5}` : "",
+          on: text(review.reviewedOn),
+          title: text(review.title),
+          body: text(review.body),
+          disliked: text(review.dislike),
+        }))
+        .sort((a, b) => (a.on < b.on ? 1 : -1)),
+    };
+  },
+
+  // The nightly prices each platform shows for one place, where they have been read.
+  loadPricing: async ([server, propertyId, locale], store): Promise<Result<"loadPricing">> => {
+    const places = list((await read(server, store, "/properties")).properties);
+    const chosen = places.find((place) => String(count(place.id)) === propertyId) ?? places[0];
+    const options = places.map((place) => ({ id: String(count(place.id)), name: text(place.name) }));
+    if (!chosen) return { server, propertyId: "", places: options, airbnb: "", booking: "", nights: [] };
+    const body = record((await read(server, store, `/pricing?property=${count(chosen.id)}`)).pricing);
+    const currency = text(chosen.currency) || "EUR";
+    const price = (value: unknown) => (typeof value === "number" ? money(value, currency, locale) : "");
+    const summary = record(body.summary);
+    return {
+      server,
+      propertyId: String(count(chosen.id)),
+      places: options,
+      airbnb: price(record(summary.airbnb).average),
+      booking: price(record(summary.booking).average),
+      nights: list(body.nights)
+        .filter((night) => typeof night.airbnb === "number" || typeof night.booking === "number")
+        .slice(0, 60)
+        .map((night) => ({
+          date: day(night.date),
+          airbnb: price(night.airbnb),
+          booking: price(night.booking),
+          gap: typeof night.gap === "number" && night.gap !== 0 ? price(Math.abs(night.gap)) : "",
+        })),
+    };
+  },
+
+  // Who has access, who was invited and, in the host's own space, who asked for an account.
+  loadPeople: async ([server], store): Promise<Result<"loadPeople">> => {
+    const [body, session] = await Promise.all([
+      read(server, store, "/members"),
+      read(server, store, "/session"),
+    ]);
+    const mine = count(record(session.member).id);
+    // Only the host's own space decides who may sign up: elsewhere this is refused, and there is nothing to list.
+    const asked = await read(server, store, "/access-requests").catch(() => ({ requests: [] }));
+    return {
+      server,
+      members: list(body.members).map((member) => ({
+        id: String(count(member.id)),
+        name: text(member.name),
+        email: text(member.email),
+        role: text(member.role),
+        me: count(member.id) === mine,
+      })),
+      invites: list(body.invitations).map((invite) => ({
+        id: String(count(invite.id)),
+        email: text(invite.email),
+        role: text(invite.role),
+      })),
+      asks: list(record(asked).requests).map((request) => ({
+        id: String(count(request.id)),
+        email: text(request.email),
+        open: request.status === "approved",
+      })),
+    };
+  },
+
+  setCleaning: ([server, propertyId, date, status], store): Promise<Result<"setCleaning">> =>
     write(server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`, "PUT", {
-      status: done ? "done" : "pending",
+      status,
     }),
+
+  // A cleaning no departure asks for: after an owner's stay, before a first guest.
+  addCleaning: ([server, propertyId, date, notes], store): Promise<Result<"addCleaning">> =>
+    write(server, store, "/cleanings", "POST", { propertyId: Number(propertyId), date, notes }),
+
+  removeCleaning: ([server, propertyId, date], store): Promise<Result<"removeCleaning">> =>
+    write(
+      server,
+      store,
+      `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`,
+      "DELETE",
+    ),
+
+  // A stay or blocked dates the host adds, or changes. A platform's booking keeps its dates.
+  saveStay: (
+    [server, id, propertyId, kind, guestName, checkIn, checkOut, amount, notes],
+    store,
+  ): Promise<Result<"saveStay">> =>
+    id === ""
+      ? write(server, store, "/stays", "POST", {
+          propertyId: Number(propertyId),
+          kind,
+          guestName,
+          checkIn,
+          checkOut,
+          amount,
+          notes,
+        })
+      : write(server, store, `/stays/${encodeURIComponent(id)}`, "PUT", {
+          guestName,
+          checkIn,
+          checkOut,
+          amount,
+          notes,
+        }),
+
+  deleteStay: ([server, id], store): Promise<Result<"deleteStay">> =>
+    write(server, store, `/stays/${encodeURIComponent(id)}`, "DELETE"),
+
+  addCost: ([server, label, category, frequency, amount, startsOn], store): Promise<Result<"addCost">> =>
+    write(server, store, "/charges", "POST", {
+      label,
+      category,
+      frequency,
+      amount,
+      appliesTo: "all",
+      propertyId: "",
+      startsOn,
+      endsOn: "",
+    }),
+
+  deleteCost: ([server, id], store): Promise<Result<"deleteCost">> =>
+    write(server, store, `/charges/${encodeURIComponent(id)}`, "DELETE"),
+
+  dismissTip: ([server, key], store): Promise<Result<"dismissTip">> =>
+    write(server, store, "/suggestions/dismiss", "POST", { key }),
+
+  restoreTips: ([server], store): Promise<Result<"restoreTips">> =>
+    write(server, store, "/suggestions/restore", "POST", {}),
+
+  // Reads every calendar link again, now.
+  syncNow: ([server], store): Promise<Result<"syncNow">> => write(server, store, "/sync", "POST", {}),
+
+  // An invitation is a link the host sends themselves: Innkeep sends no email.
+  invite: async ([server, email, role], store): Promise<Result<"invite">> => {
+    try {
+      const response = await ask(server, store, "/invitations", {
+        method: "POST",
+        body: JSON.stringify({ email, role }),
+      });
+      const token = text(record(await response.json().catch(() => null)).token);
+      if (!response.ok || token === "") return { ok: false, error: reason(response.status), link: "" };
+      return { ok: true, error: "", link: `${server}/join?token=${encodeURIComponent(token)}` };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ok: false, error: "unreachable", link: "" };
+    }
+  },
+
+  revokeInvite: ([server, id], store): Promise<Result<"revokeInvite">> =>
+    write(server, store, `/invitations/${encodeURIComponent(id)}`, "DELETE"),
+
+  setRole: ([server, id, role], store): Promise<Result<"setRole">> =>
+    write(server, store, `/members/${encodeURIComponent(id)}`, "PUT", { role }),
+
+  removeMember: ([server, id], store): Promise<Result<"removeMember">> =>
+    write(server, store, `/members/${encodeURIComponent(id)}`, "DELETE"),
+
+  approveAsk: ([server, id], store): Promise<Result<"approveAsk">> =>
+    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "PUT", {}),
+
+  removeAsk: ([server, id], store): Promise<Result<"removeAsk">> =>
+    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "DELETE"),
+
+  // A new password signs the session again: the new token replaces the one in the keychain.
+  changePassword: async ([server, current, password], store): Promise<Result<"changePassword">> => {
+    try {
+      const response = await ask(server, store, "/account/password/native", {
+        method: "PUT",
+        body: JSON.stringify({ current, password }),
+      });
+      const token = text(record(await response.json().catch(() => null)).token);
+      if (response.status === 400) return { ok: false, error: "current" };
+      if (response.status === 404) return { ok: false, error: "outdated" };
+      if (!response.ok || token === "") return { ok: false, error: reason(response.status) };
+      store.set(SESSION, token);
+      return { ok: true, error: "" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ok: false, error: "unreachable" };
+    }
+  },
 };
 
 export const answer: Answer = (source, args, store, storage, native) =>

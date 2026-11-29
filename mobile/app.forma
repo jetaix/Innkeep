@@ -6,3 +6,6 @@ theme
   welcome.soft = #c9cdd8  scheme=fixed
   welcome.coral = #ff5d73  scheme=fixed
   welcome.blue = #3d6df2  scheme=fixed
+  source.airbnb = #ff5d73  scheme=fixed
+  source.booking = #3d6df2  scheme=fixed
+  source.direct = #10a88f  scheme=fixed
