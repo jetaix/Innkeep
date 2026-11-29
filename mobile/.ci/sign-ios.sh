@@ -13,7 +13,18 @@ trap 'security delete-keychain "$CI_KEYCHAIN"; rm -rf "$CI_SIGN_DIR"' EXIT
 security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN"
 security set-keychain-settings -lut 21600 "$CI_KEYCHAIN"
 security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN"
-security import "$CI_IOS_P12" -k "$CI_KEYCHAIN" -P "$CI_IOS_P12_PASSWORD" -T /usr/bin/codesign
+# Expo hands a secret file over under a name with no extension, and `security`
+# reads the format from the name: it must be told this is a PKCS#12 archive.
+# One pasted as base64 text is decoded first.
+CI_P12="$CI_IOS_P12"
+if [ "$(head -c 1 "$CI_IOS_P12" | od -An -tx1 | tr -d ' ')" != 30 ]; then
+  CI_P12="$CI_SIGN_DIR/identity.p12"
+  base64 -D -i "$CI_IOS_P12" -o "$CI_P12" || {
+    echo "CI_IOS_P12 is neither a .p12 file nor one written as base64: export the certificate with its private key as .p12 and upload that file." >&2
+    exit 1
+  }
+fi
+security import "$CI_P12" -f pkcs12 -k "$CI_KEYCHAIN" -P "$CI_IOS_P12_PASSWORD" -T /usr/bin/codesign
 security set-key-partition-list -S apple-tool:,apple: -s -k "$CI_KEYCHAIN_PASSWORD" "$CI_KEYCHAIN"
 security list-keychains -d user -s "$CI_KEYCHAIN"
 EXACT_IDENTITY=$(security find-identity -v -p codesigning "$CI_KEYCHAIN" | awk '/[0-9A-F]{40}/ {print $2}')
