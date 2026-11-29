@@ -104,8 +104,10 @@ persistent disk.
   ratings, your replies, and filters for unanswered and lower-rated ones.
 - **Keyboard.** Command menu (`⌘K`), `G` then a letter to jump between pages,
   per-page shortcuts.
-- **MCP server.** Lets an AI assistant read your calendar, revenue and
-  suggestions, and block dates.
+- **MCP server.** Lets an AI assistant read what the dashboard shows
+  (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and
+  make the everyday changes you ask for: add a stay, block dates, tick off a
+  cleaning, add a cost.
 - **Light and dark mode**: follow your system or pick one.
 - **English and French**, switchable from the sidebar or Settings.
 
@@ -221,9 +223,45 @@ snippet for your address):
 }
 ```
 
-Tools: `list_properties`, `list_reservations`, `get_revenue`,
-`list_suggestions`, `block_dates`. The website's
-[AI page](https://innkeep.club/ai) shows what each one does, with an
+It has 23 tools. Twelve only read; eleven change something, and only inside
+Innkeep.
+
+| Tool                          |         | What it does                                                                                                                                                      |
+| ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_properties`             | Reads   | Your places: capacity, nightly rate, the listing's title, description and house rules, and how each platform's calendar link is doing.                            |
+| `list_reservations`           | Reads   | Stays and blocked dates in a period, across Airbnb, Booking.com and direct bookings, with guest names, payouts, confirmation codes and a flag on double bookings. |
+| `list_cancelled_reservations` | Reads   | The stays that were cancelled, which the calendar and the figures leave out.                                                                                      |
+| `get_cleaning_schedule`       | Reads   | A cleaning for each departure: the day, when the place is free, who cleans, whether a guest arrives the same day, and whether it is done.                         |
+| `get_revenue`                 | Reads   | Revenue, costs, net and occupancy month by month, and what each platform brought in and cost.                                                                     |
+| `list_costs`                  | Reads   | What is counted against revenue: each cost with how often it falls, and each loan with what it costs a month.                                                     |
+| `list_reviews`                | Reads   | What guests wrote on Airbnb and Booking.com, with ratings and your replies.                                                                                       |
+| `get_pricing`                 | Reads   | The nightly price each platform shows for the nights ahead, what you keep after its cut, and where the two disagree.                                              |
+| `get_similar_rentals`         | Reads   | How your price for a stay compares with similar rentals nearby, for the stays you asked to compare.                                                               |
+| `list_suggestions`            | Reads   | What Innkeep thinks needs attention: double bookings, calendars that stopped syncing, listings that read poorly, pricing signals.                                 |
+| `get_advice`                  | Reads   | The advice Claude last wrote for you in the dashboard, when you have asked for some. It never asks for more.                                                      |
+| `get_data_freshness`          | Reads   | When each thing read from the platforms was last read, and what has gone stale.                                                                                   |
+| `block_dates`                 | Changes | Blocks nights on a place. It refuses when the dates overlap a stay, and the platforms close the nights at their next read of your calendar link, not at once.     |
+| `add_reservation`             | Changes | Adds a stay you took directly. It refuses dates that overlap another stay.                                                                                        |
+| `update_reservation`          | Changes | Changes a stay's guest name, notes and payout, and the dates of a stay you added. A platform's booking keeps its dates.                                           |
+| `delete_reservation`          | Changes | Removes a stay or a block you added. A platform's booking is refused: that is cancelled on the platform.                                                          |
+| `set_cleaning_status`         | Changes | Marks a cleaning done, skipped, or to do again.                                                                                                                   |
+| `add_cleaning`                | Changes | Plans a cleaning no departure asks for.                                                                                                                           |
+| `add_cost`                    | Changes | Adds a cost: what it is, how much, how often.                                                                                                                     |
+| `delete_cost`                 | Changes | Removes a cost. Loans are changed in the dashboard.                                                                                                               |
+| `dismiss_suggestion`          | Changes | Puts a suggestion aside once it is dealt with.                                                                                                                    |
+| `restore_suggestions`         | Changes | Brings back the suggestions that were put aside.                                                                                                                  |
+| `sync_calendars`              | Changes | Reads every calendar link again, now. It fetches the platforms' public calendars and changes nothing on them.                                                     |
+
+Amounts are in minor units (cents) wherever a tool answers with money, and in
+units of the currency ("450", "612.50") wherever one takes an amount.
+
+What the server leaves out on purpose: who has access (members, invitations,
+passwords, requests for access), the keys and tokens of Settings, adding or
+deleting a property, loans, and anything on Airbnb or Booking.com themselves.
+Whoever holds the token can read guest names, payouts and reviews and make
+the changes above, so treat it like a password.
+
+The website's [AI page](https://innkeep.club/ai) shows the same list with an
 example conversation and its limits.
 
 ## Security

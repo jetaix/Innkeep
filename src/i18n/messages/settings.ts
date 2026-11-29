@@ -46,7 +46,7 @@ const en = {
     },
     mcp: {
       name: "MCP server",
-      body: "Lets an AI assistant read your calendar, revenue and suggestions, and block dates, over the Model Context Protocol.",
+      body: "Lets an AI assistant read what this dashboard shows (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and make the everyday changes you ask for, over the Model Context Protocol. It cannot reach members, passwords or these settings.",
       steps: "How to connect an assistant",
       /** Step 1, when the token is not set yet. */
       token: "Create a secret token: a long random text only you know. This command makes one:",
@@ -193,7 +193,7 @@ const fr: typeof en = {
     },
     mcp: {
       name: "Serveur MCP",
-      body: "Permet à un assistant IA de lire votre calendrier, vos revenus et vos suggestions, et de bloquer des dates, via le Model Context Protocol.",
+      body: "Permet à un assistant IA de lire ce que montre ce tableau de bord (calendrier, ménages, revenus et charges, avis, tarifs, suggestions) et de faire les modifications courantes que vous lui demandez, via le Model Context Protocol. Il n’atteint ni les membres, ni les mots de passe, ni ces réglages.",
       steps: "Comment connecter un assistant",
       token:
         "Créez un jeton secret : un long texte aléatoire que vous seul connaissez. Cette commande en fabrique un :",
