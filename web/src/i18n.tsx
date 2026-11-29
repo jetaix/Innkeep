@@ -30,6 +30,7 @@ const AREAS = {
   reviews: () => import("@/i18n/messages/reviews").then((file) => file.reviews),
   properties: () => import("@/i18n/messages/properties").then((file) => file.properties),
   preview: () => import("@/i18n/messages/preview").then((file) => file.preview),
+  similar: () => import("@/i18n/messages/similar").then((file) => file.similar),
   setup: () => import("@/i18n/messages/setup").then((file) => file.setup),
   settings: () => import("@/i18n/messages/settings").then((file) => file.settings),
   data: () => import("@/i18n/messages/data").then((file) => file.data),
@@ -41,6 +42,7 @@ const AREAS = {
   ai: () => import("@/i18n/messages/ai").then((file) => file.ai),
   design: () => import("@/i18n/messages/design").then((file) => file.design),
   privacy: () => import("@/i18n/messages/privacy").then((file) => file.privacy),
+  mobile: () => import("@/i18n/messages/mobile").then((file) => file.mobile),
 } satisfies { [A in keyof Messages]?: () => Promise<Record<Locale, Messages[A]>> };
 
 /** An area that is downloaded when first needed. */

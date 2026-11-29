@@ -9,6 +9,19 @@ minor version may change how things work.
 
 ### Added
 
+- Revenue per platform, on the Revenue page: for the month or the year on
+  screen, what Airbnb, Booking.com and direct stays each brought in, their
+  share, what their stays cost (commission, cleanings, fees per night) and
+  what was kept, in total and per night.
+- Similar rentals, on a property's page. Pick a stay: Innkeep opens an Airbnb
+  search for whole homes around the address, for your guests and bedrooms, and
+  the extension (0.17 or later) reads what each one costs. The page then
+  shows your price beside the median, where a night stands among them, and
+  whether there is room to raise it. Rentals of another size are listed but
+  left out of the figures.
+- A property's page opens on an overview: what needs your eye on that
+  property first, then the state of each platform and where the price stands.
+  Platforms, details and the comparison each have a section of their own.
 - A phone app for iPhone and Android, in `mobile/`. Its welcome asks to sign
   in or for access, and its light follows the phone as you tilt it. Signed in,
   it has today's figures, the stays as a list or a month calendar (add one,

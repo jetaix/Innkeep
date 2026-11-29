@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { Link } from "@tanstack/react-router";
 import type { ExtensionStatus } from "@/features/extension/status";
 import { useI18n } from "../../i18n";
 import { color, text } from "../../tokens.stylex";
@@ -16,7 +15,8 @@ const styles = stylex.create({
 /**
  * The one thing to press where data is missing: starts a run of the browser
  * extension, which reads the host's own pages and comes back. Without a
- * working extension it leads to setting one up instead. A run needs a
+ * working extension it shows nothing: the corner button of every page leads
+ * to setting one up. A run needs a
  * desktop browser, so a phone gets a line saying so rather than a button
  * that cannot work.
  */
@@ -32,13 +32,8 @@ export function SyncCta({
   const { m } = useI18n("extension");
   const t = m.extension;
 
-  if (state !== "ready") {
-    return (
-      <Link to="/extension" {...stylex.props(buttonStyle({ size: "sm", variant }))}>
-        {state === "outdated" ? t.button.update : t.button.add}
-      </Link>
-    );
-  }
+  // While the extension has to be added or updated, the corner button asks for it, once per page.
+  if (state !== "ready") return null;
   return (
     <>
       <a

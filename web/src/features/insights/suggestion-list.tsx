@@ -4,6 +4,7 @@ import { Link, linkOptions } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import type { Severity, Suggestion } from "@/features/insights/rules";
 import { isISODate } from "@/lib/dates";
+import { isPropertyTab } from "../properties/shared";
 import { dismissSuggestion } from "../../api/mutations";
 import { useI18n } from "../../i18n";
 import { color, text } from "../../tokens.stylex";
@@ -73,7 +74,16 @@ const styles = stylex.create({
 function destination(href: string) {
   const url = new URL(href, window.location.origin);
   const property = url.pathname.match(/^\/properties\/(\d+)$/);
-  if (property) return linkOptions({ to: "/properties/$id", params: { id: Number(property[1]) } });
+  if (property) {
+    const tab = url.searchParams.get("tab");
+    return linkOptions({
+      to: "/properties/$id",
+      params: { id: Number(property[1]) },
+      search: { tab: isPropertyTab(tab) ? tab : undefined },
+    });
+  }
+  const preview = url.pathname.match(/^\/properties\/(\d+)\/preview$/);
+  if (preview) return linkOptions({ to: "/properties/$id/preview", params: { id: Number(preview[1]) } });
   if (url.pathname === "/calendar") {
     const start = url.searchParams.get("start");
     const stay = Number(url.searchParams.get("r"));

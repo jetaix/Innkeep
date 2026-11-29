@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Glass, GlassField, Panel, type Tint } from "../../brand/glass";
 import { useI18n } from "../../i18n";
 import { color, font } from "../../tokens.stylex";
-import { Badge } from "../../ui/primitives";
 import { kit } from "./landing-kit";
 import { SourceLogo } from "./source-logos";
 
@@ -19,6 +18,18 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: { default: "6rem", [SM]: "9rem" },
     marginTop: { default: "5rem", [SM]: "7rem" },
+  },
+  told: {
+    display: "grid",
+    gridTemplateColumns: { default: "minmax(0, 1fr)", [MD]: "repeat(3, minmax(0, 1fr))" },
+    columnGap: "3rem",
+    margin: { default: "4rem 0 0", [SM]: "5rem 0 0" },
+  },
+  point: {
+    paddingBlock: "1.5rem",
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: color.line,
   },
   note: { margin: "2.5rem 0 0", color: color.muted, fontSize: "0.8125rem", textAlign: "center" },
   feature: {
@@ -63,19 +74,6 @@ const styles = stylex.create({
     lineHeight: 1.4286,
   },
 
-  rows: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.875rem",
-    margin: 0,
-    padding: 0,
-    listStyle: "none",
-  },
-  row: { display: "flex", alignItems: "center", gap: "0.625rem" },
-  dot: { flexShrink: 0, width: "0.625rem", height: "0.625rem", borderRadius: "999px" },
-  name: { flexGrow: 1, flexShrink: 1, flexBasis: "0%", fontWeight: 500 },
-  detail: { color: color.muted, fontSize: "0.8125rem", textAlign: "right" },
-
   plain: { margin: 0, padding: 0, listStyle: "none" },
   first: { paddingBottom: "1rem" },
   middle: { paddingBlock: "1rem" },
@@ -97,26 +95,6 @@ const styles = stylex.create({
   under: { margin: "0.25rem 0 0", color: color.muted, fontSize: "0.8125rem" },
   quoteLabel: { margin: 0, color: color.muted, fontSize: "0.8125rem" },
   quote: { margin: "0.25rem 0 0", lineHeight: 1.625 },
-
-  sums: {
-    display: "grid",
-    gridTemplateColumns: "1fr auto",
-    rowGap: "0.625rem",
-    margin: 0,
-    fontVariantNumeric: "tabular-nums",
-  },
-  amount: { margin: 0, textAlign: "right" },
-  total: {
-    marginTop: "0.25rem",
-    paddingTop: "0.75rem",
-    borderTopWidth: 1,
-    borderTopStyle: "solid",
-    borderTopColor: color.line,
-  },
-  net: { fontFamily: font.display, fontSize: "1.5rem", lineHeight: 1.3333 },
-
-  suggestion: { display: "flex", alignItems: "flex-start", gap: "0.625rem" },
-  shrinks: { minWidth: 0 },
 
   talk: { display: "flex", flexDirection: "column", gap: "1rem" },
   who: {
@@ -140,12 +118,6 @@ const styles = stylex.create({
   moreLink: { display: "inline-block", alignSelf: "flex-start", fontWeight: 500 },
 });
 
-const sources = stylex.create({
-  airbnb: { backgroundColor: color.airbnb },
-  booking: { backgroundColor: color.booking },
-  direct: { backgroundColor: color.direct },
-});
-
 type Shape = "arch" | "pill" | "tile";
 
 // The near shape of each field, by its own form.
@@ -167,7 +139,6 @@ const ECHO_SHAPE = { arch: "pill", pill: "tile", tile: "arch" } as const;
 export function LandingFeatures() {
   const { m, fmt } = useI18n("marketing", "cleaning");
   const f = m.marketing.features;
-  const euros = (amount: number) => fmt.money(amount * 100, "EUR", { cents: false });
 
   return (
     <section id="features" {...stylex.props(kit.section)}>
@@ -176,23 +147,17 @@ export function LandingFeatures() {
         <p {...stylex.props(kit.lead, styles.lead)}>{f.intro}</p>
       </div>
 
-      <div {...stylex.props(styles.features)}>
-        <Feature title={f.sync.title} body={f.sync.body} glass="coral" shape="arch">
-          <ul {...stylex.props(styles.rows)}>
-            <SyncRow
-              source="airbnb"
-              name={m.common.sources.airbnb}
-              detail={f.sync.synced(fmt.timeAgo(0, 4 * 60_000))}
-            />
-            <SyncRow
-              source="booking"
-              name={m.common.sources.booking}
-              detail={f.sync.synced(fmt.timeAgo(0, 4 * 60_000))}
-            />
-            <SyncRow source="direct" name={f.sync.direct} detail={f.sync.shared} />
-          </ul>
-        </Feature>
+      {/* The film above already shows these three at work; here each is said once, in words. */}
+      <dl {...stylex.props(styles.told)}>
+        {[f.sync, f.money, f.suggestions].map((item) => (
+          <div key={item.title} {...stylex.props(styles.point)}>
+            <dt {...stylex.props(kit.term)}>{item.title}</dt>
+            <dd {...stylex.props(kit.definition)}>{item.body}</dd>
+          </div>
+        ))}
+      </dl>
 
+      <div {...stylex.props(styles.features)}>
         <Feature title={f.cleaning.title} body={f.cleaning.body} glass="blue" shape="tile">
           <ul {...stylex.props(styles.plain)}>
             <li {...stylex.props(styles.first)}>
@@ -229,32 +194,6 @@ export function LandingFeatures() {
                 )}
               </p>
             </li>
-          </ul>
-        </Feature>
-
-        <Feature title={f.money.title} body={f.money.body} glass="green" shape="pill">
-          <dl {...stylex.props(styles.sums)}>
-            <dt {...stylex.props(styles.muted)}>{f.money.revenue(m.common.count.nights(28))}</dt>
-            <dd {...stylex.props(styles.amount)}>{euros(4609)}</dd>
-            <dt {...stylex.props(styles.muted)}>{f.money.cleaning(m.common.count.stays(9))}</dt>
-            <dd {...stylex.props(styles.amount)}>−{euros(495)}</dd>
-            <dt {...stylex.props(styles.muted)}>{f.money.commission}</dt>
-            <dd {...stylex.props(styles.amount)}>−{euros(324)}</dd>
-            <dt {...stylex.props(styles.muted)}>{f.money.bills}</dt>
-            <dd {...stylex.props(styles.amount)}>−{euros(250)}</dd>
-            <dt {...stylex.props(styles.total, styles.strong)}>{f.money.net}</dt>
-            <dd {...stylex.props(styles.amount, styles.total, styles.net)}>{euros(3540)}</dd>
-          </dl>
-        </Feature>
-
-        <Feature title={f.suggestions.title} body={f.suggestions.body} glass="overlap" shape="arch">
-          <ul {...stylex.props(styles.rows)}>
-            {f.suggestions.rows.map((row) => (
-              <li key={row.text} {...stylex.props(styles.suggestion)}>
-                <Badge tone={row.tone}>{row.label}</Badge>
-                <span {...stylex.props(styles.shrinks)}>{row.text}</span>
-              </li>
-            ))}
           </ul>
         </Feature>
 
@@ -314,15 +253,5 @@ function Feature({
         <Panel xstyle={styles.card}>{children}</Panel>
       </GlassField>
     </article>
-  );
-}
-
-function SyncRow({ source, name, detail }: { source: keyof typeof sources; name: string; detail: string }) {
-  return (
-    <li {...stylex.props(styles.row)}>
-      <span aria-hidden {...stylex.props(styles.dot, sources[source])} />
-      <span {...stylex.props(styles.name)}>{name}</span>
-      <span {...stylex.props(styles.detail)}>{detail}</span>
-    </li>
   );
 }

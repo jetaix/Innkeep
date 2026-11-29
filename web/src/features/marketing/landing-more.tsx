@@ -353,7 +353,7 @@ export function LandingInstall() {
     <section id="install" {...stylex.props(kit.section, styles.install)}>
       <div {...stylex.props(kit.intro)}>
         <h2 {...stylex.props(kit.h2)}>{t.title}</h2>
-        <p {...stylex.props(kit.lead, styles.installLead)}>{t.body(site.license)}</p>
+        <p {...stylex.props(kit.lead, styles.installLead)}>{t.body}</p>
       </div>
 
       <div {...stylex.props(styles.installGrid)}>

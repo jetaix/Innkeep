@@ -10,9 +10,10 @@ import * as members from "../../src/features/members/mutations";
 import * as place from "../../src/features/properties/mutations";
 import * as stay from "../../src/features/reservations/mutations";
 import * as revenue from "../../src/features/revenue/mutations";
+import * as similar from "../../src/features/similar/mutations";
 import * as setup from "../../src/features/setup/mutations";
 import { LOCALES } from "../../src/i18n/config";
-import { openSession, tokenFor } from "./auth";
+import { openSession, sessionOf } from "./auth";
 import { adminOnly, badRequest, type Env, hostOnly } from "./env";
 
 const done = { ok: true as const };
@@ -122,12 +123,12 @@ export const write = new Hono<Env>()
     return c.json(done);
   })
 
-  // The same from the phone app, whose new session is answered as a token (see `tokenFor`).
+  // The same from the phone app, whose new session is answered as a token (see `sessionOf`).
   .put("/account/password/native", json, async (c) => {
     const member = c.get("member");
     if (!member) throw hostOnly();
     const changed = await members.changePassword(member.id, c.req.valid("json"));
-    return c.json({ ok: true as const, token: await tokenFor(changed) });
+    return c.json({ ok: true as const, token: await sessionOf(changed) });
   })
 
   // Suggestions and advice
@@ -172,6 +173,15 @@ export const write = new Hono<Env>()
       id: await place.saveListing(num(c.req.param("id")), c.req.param("channel"), c.req.valid("json")),
     }),
   )
+  // The host is about to open a search for rentals like this one, for a stay.
+  .put("/properties/:id/similar", json, async (c) => {
+    await similar.requestSearch(num(c.req.param("id")), c.req.valid("json"));
+    return c.json(done);
+  })
+  .delete("/properties/:id/similar/:search", async (c) => {
+    await similar.removeSearch(num(c.req.param("id")), num(c.req.param("search")));
+    return c.json(done);
+  })
   .post("/listings/:id/sync", async (c) => {
     await place.syncOne(num(c.req.param("id")));
     return c.json(done);

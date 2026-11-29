@@ -3,7 +3,12 @@
   "private": true,
   "scripts": {
     "build": "bun exact.mjs web-build --out dist",
-    "start": "bun exact.mjs serve dist"
+    "start": "bun exact.mjs serve dist",
+    "build:dev:ios": "eas build --profile development --platform ios",
+    "build:dev:android": "eas build --profile development --platform android",
+    "build:device:ios": "eas build --profile development-device --platform ios",
+    "build:device:android": "eas build --profile development-device --platform android",
+    "release": "bun tools/release.mjs"
   },
   "dependencies": {
     "@exact/shader": "file:.exact/checkout/packages/shader",

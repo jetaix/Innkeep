@@ -18,25 +18,37 @@ import { TelegramTest } from "../../features/cleaning/telegram-test";
 import { DataSection } from "../../features/settings/data-section";
 import { loadMessages, useI18n } from "../../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../../shell/preferences";
+import { site } from "../../site";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
+import { buttonStyle } from "../../ui/button";
 import { Badge, Kbd, PageHeader } from "../../ui/primitives";
 
-/** The page in four parts, one on screen at a time. The first is the default. */
-const TABS = ["general", "connections", "assistant", "data"] as const;
+/**
+ * The page in five parts, one on screen at a time, from what is closest to the
+ * person to what is closest to the server: their preferences, their account,
+ * the apps that go with Innkeep, what the server is connected to, the data.
+ * The first is the default.
+ */
+const TABS = ["general", "account", "apps", "connections", "data"] as const;
 type Tab = (typeof TABS)[number];
-/** What the server is set up with is the host's to see: a visitor of the demo gets the other two. */
-const HOST_ONLY: readonly Tab[] = ["connections", "assistant"];
+/** An account and the server's set-up are the host's: a visitor of the demo gets the other three. */
+const HOST_ONLY: readonly Tab[] = ["account", "connections"];
+/** Parts that were renamed: old links and bookmarks still open the right one. */
+const RENAMED: Record<string, Tab> = { assistant: "apps" };
 
 export const Route = createFileRoute("/_app/settings")({
-  validateSearch: (search: Record<string, unknown>): { tab?: Exclude<Tab, "general"> } => ({
-    tab: TABS.find((value) => value !== "general" && value === search.tab) as
-      | Exclude<Tab, "general">
-      | undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { tab?: Exclude<Tab, "general"> } => {
+    const asked = RENAMED[String(search.tab)] ?? search.tab;
+    return {
+      tab: TABS.find((value) => value !== "general" && value === asked) as
+        | Exclude<Tab, "general">
+        | undefined,
+    };
+  },
   // Started while this route's code downloads; the components read the same queries.
   loader: async ({ context: { queryClient } }) => {
-    void loadMessages("settings", "data", "extension", "cleaning");
+    void loadMessages("settings", "data", "extension", "cleaning", "mobile");
     const session = await queryClient.ensureQueryData(sessionQuery);
     return Promise.all([
       queryClient.ensureQueryData(freshnessQuery),
@@ -104,6 +116,10 @@ const styles = stylex.create({
   },
   stacked: { gridTemplateColumns: "minmax(0, 1fr)" },
   sectionTitle: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: "0.625rem",
     margin: 0,
     fontFamily: font.display,
     fontSize: "1.375rem",
@@ -141,7 +157,14 @@ const styles = stylex.create({
   integrationHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" },
   variable: { marginInlineStart: "auto", color: color.muted, fontFamily: font.mono, fontSize: text.sm },
   body: { maxWidth: "65ch", marginTop: "0.375rem", color: color.muted, lineHeight: 1.6 },
-  action: { marginTop: "0.75rem" },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "0.75rem 1.25rem",
+    marginTop: "1.25rem",
+  },
+  tag: { fontFamily: font.sans, letterSpacing: 0 },
   block: { display: "block", marginTop: "0.25rem" },
   link: { color: color.ink, textDecorationColor: color.lineStrong, textUnderlineOffset: 4 },
   footerLink: {
@@ -234,8 +257,9 @@ function Settings() {
       </nav>
 
       {tab === "general" && <General />}
+      {tab === "account" && <People />}
+      {tab === "apps" && <Apps />}
       {tab === "connections" && <Connections />}
-      {tab === "assistant" && <Assistant />}
       {tab === "data" && (
         <Section id="data-heading" title={m.data.title} note={m.data.description} stacked>
           <DataSection />
@@ -248,7 +272,6 @@ function Settings() {
 function General() {
   const { m } = useI18n("settings");
   const t = m.settings;
-  const { signedIn } = useSuspenseQuery(sessionQuery).data;
 
   return (
     <div {...stylex.props(styles.parts)}>
@@ -262,17 +285,6 @@ function General() {
           </Preference>
         </div>
       </Section>
-      {signedIn && (
-        <Section id="account-heading" title={t.account.title} note={t.account.note} stacked>
-          <Account />
-        </Section>
-      )}
-      {signedIn && <BetaAccess />}
-      {signedIn && (
-        <Section id="members-heading" title={t.members.title} note={t.members.note} stacked>
-          <Members />
-        </Section>
-      )}
       <Section id="shortcuts-heading" title={t.shortcuts.title}>
         <dl {...stylex.props(styles.shortcuts)}>
           <Shortcut keys={["⌘", "K"]}>{t.shortcuts.commandMenu}</Shortcut>
@@ -288,6 +300,76 @@ function General() {
         </dl>
       </Section>
     </div>
+  );
+}
+
+/** Who is signed in, and who else may be. */
+function People() {
+  const t = useI18n("settings").m.settings;
+  return (
+    <div {...stylex.props(styles.parts)}>
+      <Section id="account-heading" title={t.account.title} note={t.account.note} stacked>
+        <Account />
+      </Section>
+      <Section id="members-heading" title={t.members.title} note={t.members.note} stacked>
+        <Members />
+      </Section>
+      <BetaAccess />
+    </div>
+  );
+}
+
+/** What goes with Innkeep: the phone app for everyone, the extension and an assistant for the host. */
+function Apps() {
+  const { signedIn } = useSuspenseQuery(sessionQuery).data;
+  return (
+    <div {...stylex.props(styles.parts)}>
+      {signedIn ? <OwnApps /> : <PhoneApp address={window.location.origin} />}
+    </div>
+  );
+}
+
+function OwnApps() {
+  const i = useI18n("settings").m.settings.integrations;
+  const { appUrl, extensionTokenSet, hostSpace } = useSuspenseQuery(settingsQuery).data;
+  return (
+    <>
+      <PhoneApp address={appUrl ?? window.location.origin} />
+      <Section id="extension-heading" title={i.extension.name}>
+        <div {...stylex.props(styles.integrationHead)}>
+          <Badge tone={extensionTokenSet ? "good" : "neutral"}>{extensionTokenSet ? i.on : i.off}</Badge>
+          {hostSpace && <code {...stylex.props(styles.variable)}>EXTENSION_TOKEN</code>}
+        </div>
+        <div {...stylex.props(styles.body)}>
+          {i.extension.body}{" "}
+          <Link to="/extension" {...stylex.props(styles.link)}>
+            {i.extension.link}
+          </Link>
+        </div>
+      </Section>
+      <Assistant />
+    </>
+  );
+}
+
+/** The iPhone app: where to get it, and the address it asks for. */
+function PhoneApp({ address }: { address: string }) {
+  const { m } = useI18n("settings", "mobile");
+  const t = m.mobile;
+  return (
+    <Section id="phone-heading" title={t.settings.title} tag={t.fresh} note={t.settings.note}>
+      <h3 {...stylex.props(styles.name)}>{t.settings.address}</h3>
+      <Snippet code={address} />
+      <p {...stylex.props(styles.help)}>{t.settings.addressHelp}</p>
+      <p {...stylex.props(styles.actions)}>
+        <a href={site.appStore} {...stylex.props(buttonStyle({ variant: "primary" }))}>
+          {t.store}
+        </a>
+        <Link to="/app" {...stylex.props(styles.link)}>
+          {t.settings.more}
+        </Link>
+      </p>
+    </Section>
   );
 }
 
@@ -309,7 +391,7 @@ function Connections() {
   const t = m.settings;
   const i = t.integrations;
   const state = (on: boolean) => (on ? i.on : i.off);
-  const { sync, extensionTokenSet, telegram, claude, hostSpace } = useSuspenseQuery(settingsQuery).data;
+  const { sync, telegram, claude, hostSpace } = useSuspenseQuery(settingsQuery).data;
   // The variables are the server's: named only to the host, who can set them.
   const named = (variable: string) => (hostSpace ? variable : undefined);
   const telegramChat = telegram.bot ? telegram.chat : null;
@@ -327,17 +409,6 @@ function Connections() {
           variable={named(sync.hosted ? "CRON_SECRET" : "SYNC_INTERVAL_MINUTES")}
         >
           {i.sync.body}
-        </Integration>
-        <Integration
-          name={i.extension.name}
-          on={extensionTokenSet}
-          status={state(extensionTokenSet)}
-          variable={named("EXTENSION_TOKEN")}
-        >
-          {i.extension.body}{" "}
-          <Link to="/extension" {...stylex.props(styles.link)}>
-            {i.extension.link}
-          </Link>
         </Integration>
         <Integration
           name={i.telegram.name}
@@ -404,7 +475,7 @@ function Assistant() {
   ];
 
   return (
-    <Section id="assistant-heading" title={t.tabs.assistant} note={hostSpace ? <Footer /> : undefined}>
+    <Section id="assistant-heading" title={t.apps.assistant} note={hostSpace ? <Footer /> : undefined}>
       <ul {...stylex.props(styles.list)}>
         <Integration
           name={i.mcp.name}
@@ -462,12 +533,15 @@ function Footer() {
 function Section({
   id,
   title,
+  tag,
   note,
   stacked,
   children,
 }: {
   id: string;
   title: string;
+  /** A word beside the name, for a part that is new. */
+  tag?: string;
   note?: ReactNode;
   /** The name above instead of beside, for a part too wide to share a row. */
   stacked?: boolean;
@@ -478,6 +552,7 @@ function Section({
       <div>
         <h2 id={id} {...stylex.props(styles.sectionTitle)}>
           {title}
+          {tag && <Badge xstyle={styles.tag}>{tag}</Badge>}
         </h2>
         {note && <p {...stylex.props(styles.sectionNote)}>{note}</p>}
       </div>

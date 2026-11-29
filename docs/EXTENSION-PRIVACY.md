@@ -24,6 +24,10 @@ Only from pages you open, or that it opens during a run you start yourself:
   on your public listing for given dates.
 - **Your listing:** title, description, address, check-in and check-out
   times, house rules, amenities, photos' addresses, rating.
+- **Similar rentals:** when you open an Airbnb search from a property's page
+  in Innkeep, what each result's card shows publicly: the rental's number,
+  title, rating, review count and the price of the stay. Nothing about their
+  hosts, and nothing from a search you start yourself.
 - **Reviews** of your listing as shown on its public page: the reviewer's
   public name, rating, date, text, and your reply.
 - **Property pages of your host admin** (for example photos, facilities,

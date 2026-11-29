@@ -229,6 +229,85 @@ InnkeepUI.reservations({
   });
 })();
 
+// A search for places to stay, opened from a property's page in Innkeep: the
+// rentals it shows for that stay, to set the host's own price against. Only
+// what each card says: no card is opened, and nothing is read on a search the
+// host started on their own.
+(() => {
+  const stay = () => InnkeepParse.parseAirbnbSearch(location.pathname, location.search);
+  const linesOf = (element) =>
+    element.innerText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const roomOf = (link) => /\/rooms\/(?:plus\/)?(\d{5,25})/.exec(link.pathname)?.[1] ?? null;
+
+  /** The card around a link to a rental: Airbnb's own container, else the largest box that holds no other rental. */
+  const cardOf = (link) => {
+    const marked = link.closest('[data-testid="card-container"], [itemprop="itemListElement"]');
+    if (marked) return marked;
+    const id = roomOf(link);
+    let card = null;
+    for (let box = link.parentElement, depth = 0; box && depth < 8; box = box.parentElement, depth++) {
+      const others = [...box.querySelectorAll('a[href*="/rooms/"]')].some((other) => roomOf(other) !== id);
+      if (others) break;
+      card = box;
+    }
+    return card;
+  };
+
+  // More results come with each page of the search, so they are remembered as they appear.
+  const seen = new Map();
+  let seenFor = null;
+
+  const collect = () => {
+    const asked = stay();
+    const key = asked ? `${asked.checkIn}:${asked.checkOut}:${asked.guests}` : null;
+    if (key !== seenFor) {
+      seen.clear();
+      seenFor = key;
+    }
+    if (!asked) return;
+    for (const link of document.querySelectorAll('a[href*="/rooms/"]')) {
+      const id = roomOf(link);
+      const card = id && !seen.has(id) ? cardOf(link) : null;
+      if (!card) continue;
+      const named = (testid) => card.querySelector(`[data-testid="${testid}"]`)?.innerText ?? "";
+      const rental = InnkeepParse.parseAirbnbCard(link.href, linesOf(card), asked.nights, {
+        title: named("listing-card-title"),
+        name: named("listing-card-name"),
+      });
+      if (rental) seen.set(id, { ...rental, position: seen.size + 1 });
+    }
+  };
+
+  InnkeepUI.mount({
+    isActive: () => {
+      if (!InnkeepUI.trusted()) return false;
+      collect();
+      return seen.size > 0;
+    },
+    prompt: "Innkeep can read these rentals to compare your price. Open the next page for more.",
+    button: "Send to Innkeep",
+    // The host may go through several pages of results.
+    keepOpen: true,
+    autoKey: () => (seen.size ? `${seenFor}:${seen.size}` : null),
+    collect: () => {
+      const asked = stay();
+      return asked
+        ? {
+            path: "/api/ingest/similar",
+            payload: { source: "airbnb", ...asked, rentals: [...seen.values()] },
+          }
+        : { error: "Could not read this search." };
+    },
+    describe: (result) => ({
+      tone: "good",
+      text: `${result.saved} rentals in Innkeep for these dates. Open the next page for more.`,
+    }),
+  });
+})();
+
 // Listing editor, one section open: that section as the editor shows it (every
 // amenity, every rule, every photo), kept as a page. No control of its own.
 (() => {

@@ -3,6 +3,8 @@
 # packages, the pinned Rust with one platform's target, and the Hermes bundle
 # that bakes app.ts. From Exact's guide, docs/reference.md "Native CI
 # preparation". Run as `sh .ci/prepare-native.sh ios|ios-simulator|android|web`.
+# For Android, APK_ABIS names the processors to build for (arm64-v8a alone
+# when unset): a phone is arm64-v8a, an emulator on an Intel computer x86_64.
 set -eu
 export EXACT="$PWD/../exact"
 git clone https://github.com/expo/exact.git "$EXACT"
@@ -17,9 +19,18 @@ fi
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 pin=$(bun -e 'console.log(Bun.TOML.parse(await Bun.file(process.env.EXACT + "/rust-toolchain.toml").text()).toolchain.channel)')
 case "$1" in
-  ios) triple=aarch64-apple-ios ;;
-  ios-simulator) triple=aarch64-apple-ios-sim ;;
-  android) triple=aarch64-linux-android ;;
+  ios) triples=aarch64-apple-ios ;;
+  ios-simulator) triples=aarch64-apple-ios-sim ;;
+  android)
+    triples=
+    for abi in $(printf '%s' "${APK_ABIS:-arm64-v8a}" | tr , ' '); do
+      case "$abi" in
+        arm64-v8a) triples="$triples aarch64-linux-android" ;;
+        x86_64) triples="$triples x86_64-linux-android" ;;
+        *) exit 2 ;;
+      esac
+    done
+    ;;
   # The checks run the app in a browser: Exact's own setup installs what that takes.
   web)
     rustup toolchain install "$pin" --profile minimal
@@ -30,8 +41,10 @@ case "$1" in
     ;;
   *) exit 2 ;;
 esac
-rustup toolchain install "$pin" --profile minimal --target "$triple"
-cargo +"$pin" run --locked --manifest-path "$EXACT/vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml" -- --target "$triple"
+for triple in $triples; do
+  rustup toolchain install "$pin" --profile minimal --target "$triple"
+  cargo +"$pin" run --locked --manifest-path "$EXACT/vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml" -- --target "$triple"
+done
 cargo +"$pin" fetch --locked --manifest-path "$EXACT/Cargo.toml"
 set-env EXACT "$EXACT"
 set-env PATH "$PATH"

@@ -45,9 +45,31 @@
     "development": {
       "extends": "base",
       "environment": "development",
+      "env": {
+        "APK_ABIS": "arm64-v8a,x86_64"
+      },
       "ios": {
         "simulator": true,
         "config": "ios-simulator.yml"
+      },
+      "android": {
+        "config": "android-dev.yml",
+        "distribution": "internal"
+      }
+    },
+    "development-device": {
+      "extends": "base",
+      "environment": "development",
+      "env": {
+        "APK_ABIS": "arm64-v8a"
+      },
+      "ios": {
+        "config": "ios-device.yml",
+        "distribution": "internal"
+      },
+      "android": {
+        "config": "android-dev.yml",
+        "distribution": "internal"
       }
     }
   },
@@ -55,6 +77,9 @@
     "production": {
       "ios": {
         "metadataPath": "store.config.json"
+      },
+      "android": {
+        "track": "internal"
       }
     }
   }

@@ -21,19 +21,14 @@ import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } fro
 import type { Env } from "./env";
 import { SESSION_COOKIE } from "./scope";
 
-type Signed = { id: number; passwordHash: string };
+type Holder = { id: number; passwordHash: string };
 
-/**
- * The session of the phone app, which keeps no cookies: the same value a
- * browser's cookie holds, answered in the body for the app to keep in the
- * phone's keychain and send back as `Authorization: Bearer`. The web app
- * never asks for it: its session stays in a cookie no script reads.
- */
-export const tokenFor = async (member: Signed) => memberSessionValue(await serverSecret(), member);
+/** What proves a member is signed in: a browser keeps it in a cookie, the phone app in its keychain. */
+export const sessionOf = async (member: Holder) => memberSessionValue(await serverSecret(), member);
 
 /** Opens a session in the browser that asked. */
-export async function openSession(c: Context, member: Signed) {
-  setCookie(c, SESSION_COOKIE, await tokenFor(member), {
+export async function openSession(c: Context, member: Holder) {
+  setCookie(c, SESSION_COOKIE, await sessionOf(member), {
     path: "/",
     httpOnly: true,
     sameSite: "Lax",
@@ -87,19 +82,9 @@ async function failed(earlier: number[], now: number): Promise<never> {
   });
 }
 
-/** What was sent, as an object: the change itself checks every field. */
-const json = validator(
-  "json",
-  (value): Record<string, unknown> =>
-    value && typeof value === "object" ? (value as Record<string, unknown>) : {},
-);
-
-const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });
-
 /**
- * Checks the email and password that were sent and answers with the member
- * they open. A wrong pair is counted and answered slowly; too many and all
- * are refused.
+ * Checks the email and password that were sent and answers with their member.
+ * A wrong pair is counted and answered slowly; too many and all are refused.
  */
 async function admit(sent: unknown) {
   const given = signingIn.safeParse(sent);
@@ -110,6 +95,15 @@ async function admit(sent: unknown) {
   if (!found || !passwordFits(given.data.password, found.passwordHash)) return failed(earlier, now);
   return bringOwnerHome(found);
 }
+
+/** What was sent, as an object: the change itself checks every field. */
+const json = validator(
+  "json",
+  (value): Record<string, unknown> =>
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {},
+);
+
+const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });
 
 /** Creates the account that was sent, within the hourly limit. */
 async function enrol(sent: Record<string, unknown>) {
@@ -138,19 +132,26 @@ export const auth = new Hono<Env>()
     await openSession(c, await enrol(c.req.valid("json")));
     return c.json({ ok: true as const });
   })
-  // The same from the phone app: the session comes back as a token (see `tokenFor`).
+  // The same from the phone app: the session comes back as a token (see `sessionOf`).
   .post("/account/native", json, async (c) => {
     const member = await enrol(c.req.valid("json"));
-    return c.json({ ok: true as const, role: member.role, token: await tokenFor(member) });
+    return c.json({ ok: true as const, role: member.role, token: await sessionOf(member) });
   })
   .post("/session", async (c) => {
     const member = await admit(await c.req.json().catch(() => null));
     await openSession(c, member);
     return c.json({ ok: true as const, role: member.role });
   })
+  /*
+   * Signing in from the phone app, which keeps no cookies: the same email and
+   * password, the same limit, and the session comes back in the answer for
+   * the app to keep in the phone's keychain and send as `Authorization:
+   * Bearer`. The web app never calls this: its session stays in a cookie no
+   * script reads.
+   */
   .post("/session/native", async (c) => {
     const member = await admit(await c.req.json().catch(() => null));
-    return c.json({ ok: true as const, role: member.role, token: await tokenFor(member) });
+    return c.json({ ok: true as const, role: member.role, token: await sessionOf(member) });
   })
   // What a link offers, for the page that opens from it: a place in a space, or a new password.
   .get("/invitations/:token", async (c) => {

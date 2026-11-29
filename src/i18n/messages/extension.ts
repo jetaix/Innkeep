@@ -219,38 +219,14 @@ const en = {
     /** Shown on a phone in place of the button that starts a run. */
     computer: "To read it, open Innkeep on a computer.",
   },
+  /** The line across the top of a page when something is more than a day old, and the two buttons that start a run. */
   prompt: {
-    title: "Update your reservations",
-    body: "Open each page below. It opens in a new tab, the extension reads your reservations, and the tab closes by itself. Come back here and the line is ticked.",
-    /** "Your extension is out of date, so some details will be missing. Reload it first." */
-    outdated: {
-      before: "Your extension is out of date, so some details will be missing.",
-      link: "Reload it first",
-      after: ".",
-    },
-    done: "Done:",
-    todo: "To do:",
-    /** "Read 5 min ago, 12 stays" */
-    read: (ago: string, stays: string) => `Read ${ago}, ${stays}`,
-    never: "Never read",
-    again: "Read again",
-    open: (platform: string) => `Open ${platform}`,
-    footnote:
-      "Sign in to the platform first if it asks. Nothing happens if you skip this: dates still sync from your calendar links, but new guest names and payouts will be missing.",
     refresh: {
       title: "Your data is more than a day old",
-      /** "Last read: Airbnb reservations 2 d ago, Booking.com reservations never." */
-      body: (n: number) =>
-        `${n} source${n === 1 ? " has" : "s have"} not been read for over a day. The extension can go through your pages for you, in one tab.`,
+      body: (n: number) => `${n} source${n === 1 ? " has" : "s have"} not been read for over a day.`,
+      what: "See what is old",
       everything: "Refresh everything",
-      everythingHint: "A few minutes",
       reservations: "Reservations only",
-      reservationsHint: "Under a minute",
-      what: "What is old:",
-      lastRead: (ago: string) => `Read ${ago}`,
-      neverRead: "Never read",
-      byRun: "Read by “Refresh everything”",
-      signIn: "Sign in to Airbnb and Booking.com first.",
     },
   },
   run: {
@@ -485,34 +461,13 @@ const fr: typeof en = {
     computer: "Pour le lire, ouvrez Innkeep sur un ordinateur.",
   },
   prompt: {
-    title: "Mettez à jour vos réservations",
-    body: "Ouvrez chaque page ci-dessous. Elle s’ouvre dans un nouvel onglet, l’extension lit vos réservations, puis l’onglet se ferme tout seul. Revenez ici : la ligne est cochée.",
-    outdated: {
-      before: "Votre extension n’est pas à jour : certains détails manqueront.",
-      link: "Rechargez-la d’abord",
-      after: ".",
-    },
-    done: "Fait :",
-    todo: "À faire :",
-    read: (ago, stays) => `Lu ${ago}, ${stays}`,
-    never: "Jamais lu",
-    again: "Relire",
-    open: (platform) => `Ouvrir ${platform}`,
-    footnote:
-      "Connectez-vous d’abord à la plateforme si elle le demande. Rien de grave si vous passez cette étape : les dates se synchronisent toujours grâce à vos liens de calendrier, mais les nouveaux noms de voyageurs et les nouveaux versements manqueront.",
     refresh: {
       title: "Vos données ont plus d’un jour",
       body: (n) =>
-        `${n} source${n > 1 ? "s n’ont" : " n’a"} pas été lue${n > 1 ? "s" : ""} depuis plus d’un jour. L’extension peut parcourir vos pages pour vous, dans un seul onglet.`,
+        `${n} source${n > 1 ? "s n’ont" : " n’a"} pas été lue${n > 1 ? "s" : ""} depuis plus d’un jour.`,
+      what: "Voir lesquelles",
       everything: "Tout mettre à jour",
-      everythingHint: "Quelques minutes",
       reservations: "Réservations seulement",
-      reservationsHint: "Moins d’une minute",
-      what: "Ce qui a vieilli :",
-      lastRead: (ago) => `Lu ${ago}`,
-      neverRead: "Jamais lu",
-      byRun: "Lu par « Tout mettre à jour »",
-      signIn: "Connectez-vous d’abord à Airbnb et à Booking.com.",
     },
   },
   run: {

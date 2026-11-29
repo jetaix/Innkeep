@@ -40,6 +40,42 @@ const en = {
     label: "Name",
     placeholder: "A name only you see, e.g. Canal Loft",
   },
+  /** "3 guests" */
+  guests: (n: number): string => `${n} guest${n === 1 ? "" : "s"}`,
+  tabs: {
+    label: "Sections of this property",
+    overview: "Overview",
+    similar: "Similar rentals",
+    platforms: "Platforms",
+    details: "Details",
+  },
+  attention: {
+    heading: "Needs your eye",
+    none: "Nothing needs you here right now.",
+    severity: { urgent: "Urgent", recommended: "Recommended", idea: "Idea" },
+    all: "All suggestions",
+  },
+  platforms: {
+    heading: "Platforms",
+    intro: "Calendar links, what each platform shows, and what was read from it.",
+    manage: "Manage platforms",
+    calendar: {
+      notConnected: "Calendar not connected",
+      failing: (error: string): string => `Calendar not syncing: ${error}`,
+      synced: (ago: string): string => `Calendar synced ${ago}`,
+      never: "Calendar not synced yet",
+    },
+    details: {
+      current: "Details up to date",
+      outdated: "Details changed since last publish",
+      never: "Details not published yet",
+    },
+  },
+  price: { heading: "Price" },
+  remove: {
+    heading: "Delete this property",
+    body: "Removes the property with its reservations, prices and reviews from Innkeep. Nothing changes on the platforms.",
+  },
   property: {
     title: "Property",
     saving: "Saving…",
@@ -135,6 +171,41 @@ const en = {
 const fr: typeof en = {
   title: "Logements",
   description: "Détails des annonces et connexions aux plateformes.",
+  guests: (n) => `${n} voyageur${n > 1 ? "s" : ""}`,
+  tabs: {
+    label: "Sections de ce logement",
+    overview: "Vue d’ensemble",
+    similar: "Locations similaires",
+    platforms: "Plateformes",
+    details: "Détails",
+  },
+  attention: {
+    heading: "À surveiller",
+    none: "Rien ne demande votre attention ici pour le moment.",
+    severity: { urgent: "Urgent", recommended: "Recommandé", idea: "Idée" },
+    all: "Toutes les suggestions",
+  },
+  platforms: {
+    heading: "Plateformes",
+    intro: "Les liens de calendrier, ce que chaque plateforme affiche et ce qui y a été lu.",
+    manage: "Gérer les plateformes",
+    calendar: {
+      notConnected: "Calendrier non connecté",
+      failing: (error) => `Calendrier non synchronisé : ${error}`,
+      synced: (ago) => `Calendrier synchronisé ${ago}`,
+      never: "Calendrier pas encore synchronisé",
+    },
+    details: {
+      current: "Détails à jour",
+      outdated: "Détails modifiés depuis la dernière publication",
+      never: "Détails pas encore publiés",
+    },
+  },
+  price: { heading: "Prix" },
+  remove: {
+    heading: "Supprimer ce logement",
+    body: "Retire d’Innkeep le logement avec ses réservations, ses prix et ses avis. Rien ne change sur les plateformes.",
+  },
   list: {
     noAddress: "Sans adresse",
     bedrooms: (n) => `${n} chambre${n > 1 ? "s" : ""}`,

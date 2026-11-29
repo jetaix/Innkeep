@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Innkeep",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "Reads your own Airbnb and Booking.com host pages and sends what they show to your self-hosted Innkeep. Nothing goes anywhere else.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -69,7 +69,21 @@
         "https://www.airbnb.at/rooms/*",
         "https://www.airbnb.ie/rooms/*",
         "https://www.airbnb.ca/rooms/*",
-        "https://www.airbnb.com.au/rooms/*"
+        "https://www.airbnb.com.au/rooms/*",
+        "https://www.airbnb.com/s/*",
+        "https://www.airbnb.fr/s/*",
+        "https://www.airbnb.co.uk/s/*",
+        "https://www.airbnb.de/s/*",
+        "https://www.airbnb.es/s/*",
+        "https://www.airbnb.it/s/*",
+        "https://www.airbnb.pt/s/*",
+        "https://www.airbnb.nl/s/*",
+        "https://www.airbnb.be/s/*",
+        "https://www.airbnb.ch/s/*",
+        "https://www.airbnb.at/s/*",
+        "https://www.airbnb.ie/s/*",
+        "https://www.airbnb.ca/s/*",
+        "https://www.airbnb.com.au/s/*"
       ],
       "js": ["parse.js", "ui.js", "airbnb.js"],
       "run_at": "document_idle"

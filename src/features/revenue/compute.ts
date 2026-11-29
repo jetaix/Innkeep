@@ -1,4 +1,4 @@
-import type { Charge, CostCategory, Property, Reservation } from "@/db/schema";
+import type { Charge, CostCategory, Property, Reservation, Source } from "@/db/schema";
 import { addDays, diffDays, type ISODate } from "@/lib/dates";
 import type { Minor } from "@/lib/money";
 
@@ -34,7 +34,27 @@ export type MonthSummary = {
   availableNights: number;
   occupancy: number;
   arrivals: number;
+  /** The same period, one line per platform that had a stay in it, the largest revenue first. */
+  bySource: SourceSummary[];
 };
+
+/** What one platform brought in over a period, and what its stays cost. */
+export type SourceSummary = {
+  source: Source;
+  gross: Minor;
+  estimated: Minor;
+  /**
+   * Costs that exist because of this platform's stays: a commission, a cleaning
+   * per stay, a tax per night. Costs that fall whatever is booked (a loan, a
+   * subscription) belong to no platform and are left out.
+   */
+  costs: Minor;
+  net: Minor;
+  nights: number;
+  arrivals: number;
+};
+
+const SOURCE_ORDER: Source[] = ["airbnb", "booking", "direct"];
 
 export function monthOf(date: ISODate): Month {
   return date.slice(0, 7);
@@ -113,26 +133,49 @@ export function summariseMonth(month: Month, stays: Stay[], charges: Cost[], rat
           (charge.propertyId == null || charge.propertyId === entry.stay.propertyId) &&
           (charge.appliesTo === "all" || charge.appliesTo === entry.stay.source),
       );
-      const amount = (() => {
+      /** What these stays make the charge come to; null when it falls whatever is booked. */
+      const caused = (entries: typeof matching): Minor | null => {
         switch (charge.frequency) {
-          case "once":
-          case "monthly":
-            return charge.amount;
-          case "yearly":
-            return Math.round(charge.amount / 12);
           case "per_stay":
-            return charge.amount * matching.filter((entry) => entry.arrives).length;
+            return charge.amount * entries.filter((entry) => entry.arrives).length;
           case "per_night":
-            return charge.amount * matching.reduce((sum, entry) => sum + entry.nights, 0);
+            return charge.amount * entries.reduce((sum, entry) => sum + entry.nights, 0);
           case "percent":
             return Math.round(
-              (matching.reduce((sum, entry) => sum + entry.value, 0) * charge.amount) / 10_000,
+              (entries.reduce((sum, entry) => sum + entry.value, 0) * charge.amount) / 10_000,
             );
+          default:
+            return null;
         }
-      })();
-      return { id: charge.id, label: charge.label, category: charge.category, amount };
+      };
+      const fixed = charge.frequency === "yearly" ? Math.round(charge.amount / 12) : charge.amount;
+      const amount = caused(matching) ?? fixed;
+      const perSource = new Map<Source, Minor>(
+        SOURCE_ORDER.map((source) => [
+          source,
+          caused(matching.filter((entry) => entry.stay.source === source)) ?? 0,
+        ]),
+      );
+      return { id: charge.id, label: charge.label, category: charge.category, amount, perSource };
     })
     .filter((line) => line.amount !== 0);
+
+  const bySource = SOURCE_ORDER.map((source): SourceSummary => {
+    const own = inMonth.filter((entry) => entry.stay.source === source);
+    const brought = own.reduce((sum, entry) => sum + entry.value, 0);
+    const costs = chargeLines.reduce((sum, line) => sum + (line.perSource.get(source) ?? 0), 0);
+    return {
+      source,
+      gross: brought,
+      estimated: own.reduce((sum, entry) => sum + (entry.estimated ? entry.value : 0), 0),
+      costs,
+      net: brought - costs,
+      nights: own.reduce((sum, entry) => sum + entry.nights, 0),
+      arrivals: own.filter((entry) => entry.arrives).length,
+    };
+  })
+    .filter((line) => line.nights > 0)
+    .sort((a, b) => b.gross - a.gross);
 
   const totalCharges = chargeLines.reduce((sum, line) => sum + line.amount, 0);
   const availableNights = diffDays(from, to) * rates.length;
@@ -143,11 +186,12 @@ export function summariseMonth(month: Month, stays: Stay[], charges: Cost[], rat
     estimated,
     charges: totalCharges,
     net: gross - totalCharges,
-    chargeLines,
+    chargeLines: chargeLines.map(({ perSource: _split, ...line }) => line),
     bookedNights,
     availableNights,
     occupancy: availableNights > 0 ? bookedNights / availableNights : 0,
     arrivals: inMonth.filter((entry) => entry.arrives).length,
+    bySource,
   };
 }
 
@@ -168,6 +212,24 @@ export function summariseYear(year: string, stays: Stay[], charges: Cost[], rate
     const known = lines.get(line.id);
     lines.set(line.id, known ? { ...known, amount: known.amount + line.amount } : line);
   }
+  const sources = new Map<Source, SourceSummary>();
+  for (const line of months.flatMap((summary) => summary.bySource)) {
+    const known = sources.get(line.source);
+    sources.set(
+      line.source,
+      known
+        ? {
+            source: line.source,
+            gross: known.gross + line.gross,
+            estimated: known.estimated + line.estimated,
+            costs: known.costs + line.costs,
+            net: known.net + line.net,
+            nights: known.nights + line.nights,
+            arrivals: known.arrivals + line.arrivals,
+          }
+        : line,
+    );
+  }
   return {
     month: year,
     gross: sum((summary) => summary.gross),
@@ -179,6 +241,7 @@ export function summariseYear(year: string, stays: Stay[], charges: Cost[], rate
     availableNights,
     occupancy: availableNights > 0 ? bookedNights / availableNights : 0,
     arrivals: sum((summary) => summary.arrivals),
+    bySource: [...sources.values()].sort((a, b) => b.gross - a.gross),
   };
 }
 

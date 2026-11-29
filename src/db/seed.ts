@@ -13,7 +13,10 @@ import {
   listings,
   properties,
   reservations,
+  similarListings,
+  similarSearches,
 } from "./index";
+import { defaultStay } from "@/features/similar/compute";
 
 /**
  * The secret in a property's calendar links. Outside the host's space it
@@ -61,6 +64,23 @@ const PROPERTIES = [
     basePrice: 110,
     houseRules: "No smoking.",
   },
+];
+
+/** Rentals like the loft, as a search would list them: name, a night's price, rating, reviews, bedrooms. */
+const SIMILAR: [string, number, number | null, number | null, number | null][] = [
+  ["Studio under the roofs, Goncourt", 139, 4.71, 88, 1],
+  ["Calm one-bedroom by the canal", 152, 4.83, 214, 1],
+  ["Courtyard flat near République", 158, 4.64, 47, 1],
+  ["Sunny flat, rue de Lancry", 171, 4.9, 132, 1],
+  ["One-bedroom with a balcony", 176, 4.78, 65, null],
+  ["Artist's flat, Canal Saint-Martin", 184, 4.92, 301, 1],
+  ["Loft with canal view", 189, 4.88, 156, 1],
+  ["Designer one-bedroom, Oberkampf", 196, 4.95, 79, null],
+  ["Bright flat by the Marais", 205, 4.69, 23, 1],
+  ["New flat, Jacques Bonsergent", 212, null, null, 1],
+  ["Top-floor flat with terrace", 238, 4.97, 118, 1],
+  ["Family flat, two bedrooms", 264, 4.8, 54, 2],
+  ["Three rooms on the canal", 310, 4.86, 91, 2],
 ];
 
 const GUESTS: Record<string, string[]> = {
@@ -200,6 +220,41 @@ export async function seedDemo(): Promise<void> {
         createdAt: Date.now(),
       },
     ])
+    .run();
+
+  // What the extension would have read from an Airbnb search around the loft, for a weekend ahead.
+  const weekend = defaultStay(now);
+  const search = await db
+    .insert(similarSearches)
+    .values({
+      propertyId: ids[0],
+      source: "airbnb",
+      ...weekend,
+      guests: PROPERTIES[0].maxGuests,
+      bedrooms: PROPERTIES[0].bedrooms,
+      place: PROPERTIES[0].address,
+      requestedAt: Date.now(),
+      readAt: Date.now(),
+    })
+    .returning({ id: similarSearches.id })
+    .get();
+  await db
+    .insert(similarListings)
+    .values(
+      SIMILAR.map(([name, nightly, rating, reviews, bedrooms], index) => ({
+        searchId: search.id,
+        externalId: String(48_210_000 + index * 7919),
+        title: "Apartment in Paris",
+        name,
+        total: nightly * 2 * 100,
+        original: index === 3 ? Math.round(nightly * 2 * 1.15) * 100 : null,
+        rating,
+        reviews,
+        bedrooms,
+        position: ((index * 5) % SIMILAR.length) + 1,
+        seenAt: Date.now(),
+      })),
+    )
     .run();
 
   const yearStart = `${now.slice(0, 4)}-01-01`;

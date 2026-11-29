@@ -44,7 +44,7 @@ const robots = siteEnv.takesAccess
   ? [
       "User-agent: *",
       // With a public demo the dashboard is reachable too; only the public pages are worth finding.
-      ...["/$", "/alternatives", "/guides", "/ai", "/design", "/privacy"].map(
+      ...["/$", "/alternatives", "/guides", "/ai", "/design", "/privacy", "/app"].map(
         (allowed) => `Allow: ${allowed}`,
       ),
       "Disallow: /",

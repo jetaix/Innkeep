@@ -22,6 +22,6 @@ export const MOVED = [
 export const SERVER_PATHS = /^\/(?:api\/.*|extension\/start)$/;
 
 /** With `LANDING_ONLY=1`, the only pages there are. Anything else leads back to the home page. */
-export const PUBLIC_PAGES = /^\/(?:(?:alternatives|guides)(?:\/[a-z0-9-]+)?|ai|design)?\/?$/;
+export const PUBLIC_PAGES = /^\/(?:(?:alternatives|guides)(?:\/[a-z0-9-]+)?|ai|design|app)?\/?$/;
 
 export const landingOnly = () => process.env.LANDING_ONLY === "1";
