@@ -45,10 +45,10 @@ const en = {
       before: "Click",
       strong: "Load unpacked",
       after:
-        "(top left) and choose the folder below. On a Mac, press Command + Shift + G in the window that opens and paste the path. A card named Innkeep appears.",
+        "(top left) and choose the folder below. On a Mac, press Command + Shift + G in the window that opens and paste the path. A card named Innkeep Club appears.",
       /** When Innkeep runs on a server: the folder comes from the download. */
       afterHosted:
-        "(top left) and choose the innkeep-extension folder you get by unzipping the download below. A card named Innkeep appears.",
+        "(top left) and choose the innkeep-extension folder you get by unzipping the download below. A card named Innkeep Club appears.",
       elsewhere: "On another computer, download the extension instead:",
     },
     /** In place of the two steps above, once the extension is on the Chrome Web Store. */
@@ -291,9 +291,9 @@ const fr: typeof en = {
       before: "Cliquez sur",
       strong: "Charger l’extension non empaquetée",
       after:
-        "(en haut à gauche) et choisissez le dossier ci-dessous. Sur Mac, appuyez sur Commande + Maj + G dans la fenêtre qui s’ouvre et collez le chemin. Une carte nommée Innkeep apparaît.",
+        "(en haut à gauche) et choisissez le dossier ci-dessous. Sur Mac, appuyez sur Commande + Maj + G dans la fenêtre qui s’ouvre et collez le chemin. Une carte nommée Innkeep Club apparaît.",
       afterHosted:
-        "(en haut à gauche) et choisissez le dossier innkeep-extension obtenu en décompressant le téléchargement ci-dessous. Une carte nommée Innkeep apparaît.",
+        "(en haut à gauche) et choisissez le dossier innkeep-extension obtenu en décompressant le téléchargement ci-dessous. Une carte nommée Innkeep Club apparaît.",
       elsewhere: "Sur un autre ordinateur, téléchargez plutôt l’extension :",
     },
     store: {
