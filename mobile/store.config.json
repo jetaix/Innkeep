@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.1",
+    "version": "0.1.2",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "The first version: today's figures, your stays, and cleanings to tick off.",
+        "releaseNotes": "A new welcome, with a light to carry to the door. Signing in now holds when your Innkeep's address redirects.",
         "promoText": "Who arrives today, what the month pays, which cleaning is next: your own Innkeep, in your pocket.",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
@@ -45,7 +45,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "La première version : les chiffres du jour, vos séjours et les ménages à cocher.",
+        "releaseNotes": "Un nouvel accueil, avec une lumière à porter jusqu’à la porte. La connexion tient désormais quand l’adresse de votre Innkeep redirige.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte le mois, quel ménage vient ensuite : votre Innkeep, dans la poche.",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
