@@ -5,6 +5,7 @@ import { Glass, GlassField, Panel, type Tint } from "../../brand/glass";
 import { useI18n } from "../../i18n";
 import { color, font } from "../../tokens.stylex";
 import { kit } from "./landing-kit";
+import { useSettle } from "./settle";
 import { SourceLogo } from "./source-logos";
 
 // StyleX reads a media query only from the file that uses it.
@@ -139,21 +140,19 @@ const ECHO_SHAPE = { arch: "pill", pill: "tile", tile: "arch" } as const;
 export function LandingFeatures() {
   const { m, fmt } = useI18n("marketing", "cleaning");
   const f = m.marketing.features;
+  const intro = useSettle();
 
   return (
     <section id="features" {...stylex.props(kit.section)}>
-      <div {...stylex.props(kit.intro)}>
+      <div ref={intro.ref} {...stylex.props(kit.intro, intro.style)}>
         <h2 {...stylex.props(kit.h2)}>{f.title}</h2>
         <p {...stylex.props(kit.lead, styles.lead)}>{f.intro}</p>
       </div>
 
       {/* The film above already shows these three at work; here each is said once, in words. */}
       <dl {...stylex.props(styles.told)}>
-        {[f.sync, f.money, f.suggestions].map((item) => (
-          <div key={item.title} {...stylex.props(styles.point)}>
-            <dt {...stylex.props(kit.term)}>{item.title}</dt>
-            <dd {...stylex.props(kit.definition)}>{item.body}</dd>
-          </div>
+        {[f.sync, f.money, f.suggestions].map((item, index) => (
+          <Point key={item.title} title={item.title} body={item.body} delay={index * 80} />
         ))}
       </dl>
 
@@ -221,6 +220,17 @@ export function LandingFeatures() {
   );
 }
 
+/** One of the three things said in words. They arrive one after the other, as a list does. */
+function Point({ title, body, delay }: { title: string; body: string; delay: number }) {
+  const settles = useSettle("text", delay);
+  return (
+    <div ref={settles.ref} {...stylex.props(styles.point, settles.style)}>
+      <dt {...stylex.props(kit.term)}>{title}</dt>
+      <dd {...stylex.props(kit.definition)}>{body}</dd>
+    </div>
+  );
+}
+
 /** One reading per panel: the text states it, the white card shows it over a field of its colour. */
 function Feature({
   title,
@@ -235,13 +245,15 @@ function Feature({
   shape: Shape;
   children: ReactNode;
 }) {
+  const text = useSettle();
+  const field = useSettle("panel", 120);
   return (
     <article {...stylex.props(styles.feature)}>
-      <div>
+      <div ref={text.ref} {...stylex.props(text.style)}>
         <h3 {...stylex.props(styles.title)}>{title}</h3>
         <p {...stylex.props(styles.body)}>{body}</p>
       </div>
-      <GlassField tint={glass} xstyle={styles.field}>
+      <GlassField ref={field.ref} tint={glass} xstyle={[styles.field, field.style]}>
         <Glass tint={glass} shape={shape} plane="view" drift={-36} xstyle={[kit.behind, shapes[shape]]} />
         <Glass
           tint={glass}
