@@ -9,6 +9,7 @@
     "app": "node scripts/start.mjs",
     "package:extension": "node scripts/package-extension.mjs",
     "build:safari": "node scripts/build-safari.mjs",
+    "release:safari": "node scripts/release-safari.mjs",
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
     "lint": "biome lint .",
     "test": "vitest run",

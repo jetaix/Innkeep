@@ -94,6 +94,14 @@ responsible for holding it lawfully, as you already are when you read it on
 the platforms. Airbnb's and Booking.com's terms restrict automated collection
 of data; using this extension on your account is your decision.
 
+## In Safari
+
+In Safari, on a Mac, iPhone or iPad, the extension comes inside the app
+Innkeep for Safari. It is the same extension and this policy applies to it
+word for word, with Safari asking the permissions that Chrome asks above. The
+app itself only explains how to turn the extension on: it reads nothing and
+sends nothing. Remove the app to remove the extension and its settings.
+
 ## Changes and contact
 
 Changes to this policy are published in this file, with the date above.

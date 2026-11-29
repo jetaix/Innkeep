@@ -37,6 +37,7 @@
 		B8948FF230B6D62600A784C9 /* options.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE530B6D62600A784C9 /* options.js */; };
 		B8948FF430B6D62600A784C9 /* parse.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE830B6D62600A784C9 /* parse.js */; };
 		B8948FF530B6D62600A784C9 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE930B6D62600A784C9 /* icons */; };
+		1A2B3C4D5E6F708192A3B4C1 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A3B4C0 /* fonts */; };
 		B8948FF630B6D62600A784C9 /* airbnb.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEA30B6D62600A784C9 /* airbnb.js */; };
 		B8948FF730B6D62600A784C9 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEB30B6D62600A784C9 /* manifest.json */; };
 		B8948FF830B6D62600A784C9 /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEC30B6D62600A784C9 /* options.html */; };
@@ -48,6 +49,7 @@
 		B8948FFE30B6D62600A784C9 /* options.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE530B6D62600A784C9 /* options.js */; };
 		B894900030B6D62600A784C9 /* parse.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE830B6D62600A784C9 /* parse.js */; };
 		B894900130B6D62600A784C9 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = B8948FE930B6D62600A784C9 /* icons */; };
+		1A2B3C4D5E6F708192A3B4C2 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A3B4C0 /* fonts */; };
 		B894900230B6D62600A784C9 /* airbnb.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEA30B6D62600A784C9 /* airbnb.js */; };
 		B894900330B6D62600A784C9 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEB30B6D62600A784C9 /* manifest.json */; };
 		B894900430B6D62600A784C9 /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEC30B6D62600A784C9 /* options.html */; };
@@ -125,6 +127,7 @@
 		B8948FE530B6D62600A784C9 /* options.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = options.js; path = ../../../extension/options.js; sourceTree = "<group>"; };
 		B8948FE830B6D62600A784C9 /* parse.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = parse.js; path = ../../../extension/parse.js; sourceTree = "<group>"; };
 		B8948FE930B6D62600A784C9 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../../../extension/icons; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A3B4C0 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../../extension/fonts; sourceTree = "<group>"; };
 		B8948FEA30B6D62600A784C9 /* airbnb.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = airbnb.js; path = ../../../extension/airbnb.js; sourceTree = "<group>"; };
 		B8948FEB30B6D62600A784C9 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../../extension/manifest.json; sourceTree = "<group>"; };
 		B8948FEC30B6D62600A784C9 /* options.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = options.html; path = ../../../extension/options.html; sourceTree = "<group>"; };
@@ -265,6 +268,7 @@
 				B8948FE530B6D62600A784C9 /* options.js */,
 				B8948FE830B6D62600A784C9 /* parse.js */,
 				B8948FE930B6D62600A784C9 /* icons */,
+				1A2B3C4D5E6F708192A3B4C0 /* fonts */,
 				B8948FEA30B6D62600A784C9 /* airbnb.js */,
 				B8948FEB30B6D62600A784C9 /* manifest.json */,
 				B8948FEC30B6D62600A784C9 /* options.html */,
@@ -439,6 +443,7 @@
 				B8948FFE30B6D62600A784C9 /* options.js in Resources */,
 				B8948FFD30B6D62600A784C9 /* popup.html in Resources */,
 				B894900130B6D62600A784C9 /* icons in Resources */,
+				1A2B3C4D5E6F708192A3B4C2 /* fonts in Resources */,
 				B894900330B6D62600A784C9 /* manifest.json in Resources */,
 				B8948FFA30B6D62600A784C9 /* ui.js in Resources */,
 				B8948FFB30B6D62600A784C9 /* popup.js in Resources */,
@@ -457,6 +462,7 @@
 				B8948FF230B6D62600A784C9 /* options.js in Resources */,
 				B8948FF130B6D62600A784C9 /* popup.html in Resources */,
 				B8948FF530B6D62600A784C9 /* icons in Resources */,
+				1A2B3C4D5E6F708192A3B4C1 /* fonts in Resources */,
 				B8948FF730B6D62600A784C9 /* manifest.json in Resources */,
 				B8948FEE30B6D62600A784C9 /* ui.js in Resources */,
 				B8948FEF30B6D62600A784C9 /* popup.js in Resources */,
@@ -689,7 +695,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari.Extension;
 				PRODUCT_NAME = "Innkeep Extension";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -722,7 +728,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari.Extension;
 				PRODUCT_NAME = "Innkeep Extension";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -745,7 +751,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "iOS (App)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep";
+				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep Safari";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIMainStoryboardFile = Main;
@@ -763,7 +771,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari;
 				PRODUCT_NAME = "Innkeep";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -785,7 +793,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "iOS (App)/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep";
+				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep Safari";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIMainStoryboardFile = Main;
@@ -803,7 +813,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari;
 				PRODUCT_NAME = "Innkeep";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -840,7 +850,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari.Extension;
 				PRODUCT_NAME = "Innkeep Extension";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -875,7 +885,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari.Extension;
 				PRODUCT_NAME = "Innkeep Extension";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -901,6 +911,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "macOS (App)/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSMainStoryboardFile = Main;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -915,7 +927,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari;
 				PRODUCT_NAME = "Innkeep";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
@@ -942,6 +954,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "macOS (App)/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Innkeep";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSMainStoryboardFile = Main;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -956,7 +970,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.jetaix.Innkeep;
+				PRODUCT_BUNDLE_IDENTIFIER = club.innkeep.safari;
 				PRODUCT_NAME = "Innkeep";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;

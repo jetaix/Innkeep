@@ -137,7 +137,7 @@ const en = {
     },
     run: {
       title: "Put the app on the phone",
-      body: "At the top of the Xcode window, click the name that starts with Innkeep and choose “Innkeep (iOS)”, then click the device next to it and choose your phone. Press the ▶ button. The first time takes a few minutes. If the phone says the developer is not trusted, open Settings, General, VPN & Device Management, tap your Apple account, then Trust, and press ▶ again. The Innkeep app opens on the phone; you can close it.",
+      body: "At the top of the Xcode window, click the name that starts with Innkeep and choose “Innkeep (iOS)”, then click the device next to it and choose your phone. Press the ▶ button. The first time takes a few minutes. If the phone says the developer is not trusted, open Settings, General, VPN & Device Management, tap your Apple account, then Trust, and press ▶ again. The Innkeep Safari app opens on the phone; you can close it.",
     },
     enable: {
       title: "Turn it on in Safari",
@@ -379,7 +379,7 @@ const fr: typeof en = {
     },
     run: {
       title: "Installez l’application sur le téléphone",
-      body: "En haut de la fenêtre de Xcode, cliquez sur le nom qui commence par Innkeep et choisissez « Innkeep (iOS) », puis cliquez sur l’appareil à côté et choisissez votre téléphone. Appuyez sur le bouton ▶. La première fois prend quelques minutes. Si le téléphone indique que le développeur n’est pas approuvé, ouvrez Réglages, Général, VPN et gestion de l’appareil, touchez votre compte Apple, puis Faire confiance, et appuyez de nouveau sur ▶. L’application Innkeep s’ouvre sur le téléphone ; vous pouvez la fermer.",
+      body: "En haut de la fenêtre de Xcode, cliquez sur le nom qui commence par Innkeep et choisissez « Innkeep (iOS) », puis cliquez sur l’appareil à côté et choisissez votre téléphone. Appuyez sur le bouton ▶. La première fois prend quelques minutes. Si le téléphone indique que le développeur n’est pas approuvé, ouvrez Réglages, Général, VPN et gestion de l’appareil, touchez votre compte Apple, puis Faire confiance, et appuyez de nouveau sur ▶. L’application Innkeep Safari s’ouvre sur le téléphone ; vous pouvez la fermer.",
     },
     enable: {
       title: "Activez-la dans Safari",

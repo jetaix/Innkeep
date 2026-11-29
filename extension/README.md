@@ -117,10 +117,12 @@ After changing a file in this folder, build again and reopen Safari.
 
 ### Safari on an iPhone or iPad
 
-The same Xcode project has an iPhone and iPad app. There is no script for it:
-open `safari/Innkeep/Innkeep.xcodeproj` in Xcode, choose
-the scheme **Innkeep (iOS)**, pick your device or a simulator, set
-your own team under Signing, and press Run.
+The same Xcode project has an iPhone and iPad app, **Innkeep for Safari**
+(`club.innkeep.safari`), separate from the Innkeep iPhone app in `mobile/`. To
+try it, open `safari/Innkeep/Innkeep.xcodeproj` in Xcode, choose the scheme
+**Innkeep (iOS)**, pick your device or a simulator, set your own team under
+Signing, and press Run. `bun run release:safari` sends it to the App Store;
+see [docs/SAFARI-APP-STORE.md](../docs/SAFARI-APP-STORE.md).
 
 1. **Turn it on.** In the Settings app, open Apps → Safari → Extensions and
    switch on Innkeep.

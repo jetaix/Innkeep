@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Added
 
+- Innkeep for Safari, ready for the App Store: the Safari extension's own
+  app for iPhone, iPad and Mac, apart from the Innkeep iPhone app. Its screen
+  says, in English or French, how to turn the extension on and connect it.
+  `bun run release:safari` signs it and sends it to App Store Connect; the
+  listing and the review notes are in `docs/SAFARI-APP-STORE.md`.
+
 - Revenue per platform, on the Revenue page: for the month or the year on
   screen, what Airbnb, Booking.com and direct stays each brought in, their
   share, what their stays cost (commission, cleanings, fees per night) and
@@ -111,6 +117,8 @@ minor version may change how things work.
 
 ### Fixed
 
+- The Safari extension shows its own fonts in its popup and settings: the
+  Xcode project did not copy them into the extension.
 - Pointing at the first or last reservation of a list no longer paints a
   square corner over the rounded card, on Reservations and on the Overview.
 - A link to any page of Innkeep, the sign-in page and the dashboard included,
