@@ -19,8 +19,13 @@ export const grants = [
   "device.local-auth purpose.unlock",
 ].join("\n");
 
-/** The Innkeep run for hosts who do not run their own: where the app signs in unless told otherwise. */
-export const HOSTED = "https://innkeep.club";
+/**
+ * The Innkeep run for hosts who do not run their own: where the app signs in unless told otherwise.
+ * It is the address that answers, not one that sends on to it: see `settled`.
+ */
+export const HOSTED = "https://www.innkeep.club";
+/** The same Innkeep under the address the app used to keep, which only redirects to it. */
+const HOSTED_BEFORE = "https://innkeep.club";
 
 const API = "/api/app";
 
@@ -44,7 +49,9 @@ function ask(server: string, store: Store, path: string, init: RequestInit = {})
   const token = store.get(SESSION);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body != null) headers.set("content-type", "application/json");
-  return fetch(`${server}${API}${path}`, { ...init, headers, credentials: "omit", exactTimeout: 15000 });
+  // A phone signed in before the app followed redirects kept the address that only sends on.
+  const home = server === HOSTED_BEFORE ? HOSTED : server;
+  return fetch(`${home}${API}${path}`, { ...init, headers, credentials: "omit", exactTimeout: 15000 });
 }
 
 /** A read: the answer's JSON, or a failure the view can name. No connection fails by itself. */
@@ -118,14 +125,39 @@ const refused = (error: string) => ({ ok: false, error, server: "", role: "" });
 /** Something that could be an email address: the server decides the rest. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const post = (server: string, path: string, body: unknown) =>
+const post = (server: string, path: string, body: unknown, redirect: RequestRedirect = "follow") =>
   fetch(`${server}${API}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
     credentials: "omit",
+    redirect,
     exactTimeout: 15000,
   });
+
+/**
+ * Where an address answers, and its answer. An address that sends its visitors on to another
+ * (`innkeep.club` to `www.innkeep.club`) is followed here by hand, and the app keeps the address
+ * it arrives at: a request redirected to another host loses its `Authorization` header on the
+ * way, so every later one would arrive without its session and be shown the demo, or turned away.
+ */
+export async function settled(
+  typed: string,
+  send: (server: string, redirect: RequestRedirect) => Promise<Response>,
+): Promise<{ server: string; answer: Response }> {
+  let server = typed;
+  for (let hop = 0; hop < 3; hop++) {
+    const answer = await send(server, "manual");
+    const moved = answer.status === 0 || (answer.status >= 300 && answer.status < 400);
+    if (!moved) return { server, answer };
+    const location = answer.headers.get("location") ?? "";
+    const next = /^https?:\/\//i.test(location) ? origin(location) : null;
+    // A redirect within the same address, or one a browser will not show, is the engine's to follow.
+    if (!next || next === server) break;
+    server = next;
+  }
+  return { server, answer: await send(server, "follow") };
+}
 
 /** Why an address had no answer for the app: an Innkeep from before accounts, or something else. */
 async function kind(server: string): Promise<"outdated" | "not-innkeep"> {
@@ -226,11 +258,13 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
 const sources: Sources = {
   // Signing in with an account: the session comes back as a token, kept in the keychain.
   signIn: async ([typed, email, password], store): Promise<Result<"signIn">> => {
-    const server = typed === "" ? HOSTED : origin(typed);
-    if (!server) return refused("address");
+    const asked = typed === "" ? HOSTED : origin(typed);
+    if (!asked) return refused("address");
     if (!EMAIL.test(email)) return refused("email");
     try {
-      const answer = await post(server, "/session/native", { email, password });
+      const { server, answer } = await settled(asked, (at, redirect) =>
+        post(at, "/session/native", { email, password }, redirect),
+      );
       if (answer.status === 401) return refused("password");
       if (answer.status === 429) return refused("too-many");
       // An address that answers, but not as an Innkeep with accounts.
@@ -248,10 +282,12 @@ const sources: Sources = {
 
   // Looking around: the sample data an Innkeep shows whoever is not signed in, where it offers any.
   openDemo: async ([typed], store): Promise<Result<"openDemo">> => {
-    const server = typed === "" ? HOSTED : origin(typed);
-    if (!server) return refused("address");
+    const asked = typed === "" ? HOSTED : origin(typed);
+    if (!asked) return refused("address");
     try {
-      const seen = await fetch(`${server}${API}/session`, { credentials: "omit", exactTimeout: 15000 });
+      const { server, answer: seen } = await settled(asked, (at, redirect) =>
+        fetch(`${at}${API}/session`, { credentials: "omit", redirect, exactTimeout: 15000 }),
+      );
       const session = record(await seen.json().catch(() => null));
       if (seen.status === 401) return refused("no-demo");
       if (!seen.ok || typeof session.signedIn !== "boolean") return refused("not-innkeep");
