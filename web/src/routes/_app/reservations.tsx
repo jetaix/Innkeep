@@ -282,7 +282,7 @@ function Reservations() {
       {data.links.length > 0 && (
         /*
          * One-click refresh of guest names, payouts and past stays. Each button opens the host's
-         * own reservations page on the platform in a new tab; the Innkeep Companion extension
+         * own reservations page on the platform in a new tab; the Innkeep Club extension
          * reads it, sends the details here and closes the tab again. Deliberately not
          * `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer.
          */

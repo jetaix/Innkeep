@@ -45,7 +45,7 @@ It writes `dist/innkeep-extension-<version>.zip`.
 
 ## Store listing
 
-**Name** (from the manifest): Innkeep
+**Name** (from the manifest): Innkeep Club
 
 **Summary** (from the manifest, 132 characters at most):
 

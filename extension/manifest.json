@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Innkeep",
+  "name": "Innkeep Club",
   "version": "0.17.0",
   "description": "Reads your own Airbnb and Booking.com host pages and sends what they show to your self-hosted Innkeep. Nothing goes anywhere else.",
   "icons": {
@@ -18,7 +18,7 @@
   },
   "options_page": "options.html",
   "action": {
-    "default_title": "Innkeep",
+    "default_title": "Innkeep Club",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
