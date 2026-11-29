@@ -170,8 +170,10 @@ Its name arrives a letter at a time, and three small glass tiles (an arrival,
 a cleaning, the month) drift around the doorways at different depths: out of
 focus and apart at first, they gather and sharpen as the doorways join, and
 shift with the phone's tilt. It opens on a small game: the two doorways of the mark stand apart, and
-sliding the mark across its track brings them together, with a tick in the
-hand at each fifth of the way. Once they meet, the ways in are offered:
+a light rests on the doorstep between them. Carrying it away with a finger brings
+them together, with a tick in the hand at each fifth of the way and a ring in
+their colours opening round it; let go far enough and the light floods the
+screen, let go nearer and it comes home. Once they meet, the ways in are offered:
 Sign In and Ask for Access, and a demo to look around. A Continue button does
 the same for a keyboard or a screen reader, and Reduce Motion skips the game. Each way
 in opens as a sheet with a grouped form, as iOS presents a sign-in; the

@@ -34,7 +34,7 @@ answer fetch "https://inn.test/api/app/account/password/native" method PUT with 
 
 test "the welcome offers a way in, and asking for access says it was asked"
   answer fetch "https://www.innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
-  expect tree has "slide-track"
+  expect tree has "slide-skip"
   expect tree missing "choose-signin"
   tap "slide-skip"
   tap "choose-access"
@@ -123,20 +123,24 @@ test "the welcome's light opens, then follows how the phone is held"
   expect state tiltX >= -1
   expect state tiltX <= 1
 
-test "sliding the mark across brings the doorways together and offers the ways in"
+test "carrying the light away brings the doorways together and offers the ways in"
+  clock +2500
   expect state met == false
-  tap "slide-mark" drag 150 0 over 300
-  clock +800
+  tap "welcome-lamp" drag 0 -60 over 300 hold 100
+  clock +2000
   expect state met == false
+  expect state lampY == 0
   expect state join <= 0.05
   expect tree missing "choose-signin"
-  tap "slide-mark" drag 320 0 over 400
-  clock +800
+  tap "welcome-lamp" drag 40 -200 over 400 hold 100
+  clock +3000
   expect state met == true
   expect state join == 1
+  expect state flood == 0
   expect tree has "choose-signin"
   expect tree has "choose-access"
-  expect tree missing "slide-track"
+  expect tree missing "welcome-lamp"
+  expect tree missing "slide-skip"
 
 test "stays list who is there and who comes, and a row opens its stay"
   tap "slide-skip"
@@ -353,7 +357,7 @@ test "a refused change is said, and signing out returns to the welcome"
   tap "sign-out-confirm"
   clock data
   expect state server == ""
-  expect tree has "slide-track"
+  expect tree has "slide-skip"
 
 test "revenue shows each month after costs, and a cost is added and removed"
   tap "slide-skip"
