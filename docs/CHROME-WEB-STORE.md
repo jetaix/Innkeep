@@ -161,7 +161,9 @@ The only network requests the extension makes go to the address saved in step 3 
 
   The "Browser extension" page and the "Add a property" guide then show an
   **Install from the Chrome Web Store** button in place of the "Load
-  unpacked" steps. Hosts still open **Settings** in the extension to paste
+  unpacked" steps. The public landing page shows an **Add the extension
+  to Chrome** button too; it reads the link when the site is built, so
+  build (or redeploy) again after setting it. Hosts still open **Settings** in the extension to paste
   their Innkeep address and token.
 - To publish an update: raise `version` in `extension/manifest.json`, run
   `bun run package:extension`, upload the new zip under **Package**, and
