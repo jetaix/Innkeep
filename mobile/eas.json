@@ -36,7 +36,8 @@
       "distribution": "store",
       "autoIncrement": true,
       "ios": {
-        "config": "ios-store.yml"
+        "config": "ios-store.yml",
+        "withoutCredentials": false
       },
       "android": {
         "config": "android-store.yml"

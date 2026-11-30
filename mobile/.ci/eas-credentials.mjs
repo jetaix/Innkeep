@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * For a device build: turns the signing credentials Expo keeps for the app
+ * For a device build or a store build: turns the signing credentials Expo keeps for the app
  * (`eas credentials`, or the first `eas build`, makes them) into the files
  * `.ci/sign-ios.sh` reads. Run as
  *
@@ -51,7 +51,7 @@ if (import.meta.main) {
   if (!signing) process.exit(3);
   if (!signing.widgetsProfile) {
     console.log(
-      "Expo keeps credentials for the app but none for its widget extension: run `bun run build:device:ios` from a computer once, so that it makes them.",
+      "Expo keeps credentials for the app but none for its widget extension: start this build from a computer once (`bunx eas build`, with this build's profile), so that it makes them.",
     );
     process.exit(3);
   }

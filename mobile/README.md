@@ -142,8 +142,18 @@ version and stop there. The version is written in `eas.json`
 (`EXACT_VERSION`) and in `store.config.json`: write what is new in that
 file's `releaseNotes`, and commit.
 
-It reads these from the project's production environment on expo.dev (the
-iPhone build above reads the first four from the development environment):
+The iPhone archive is signed with the certificate and the App Store profiles
+Expo makes and keeps, one for the app and one for its widget. Start the first
+store build from a computer, so that it can sign in to your Apple account and
+make them; after that `bun run release` builds from anywhere:
+
+```bash
+bunx eas build --profile production --platform ios
+```
+
+Without credentials kept by Expo, the builds read these from the project's
+production environment on expo.dev (the iPhone build above reads the first
+four from the development environment):
 
 | Name                                                               | Kind        | What                                                           |
 | ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- |
