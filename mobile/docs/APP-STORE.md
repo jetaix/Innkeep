@@ -33,7 +33,8 @@ can supply is marked **You**.
     capabilities **App Groups** (that group) and **Keychain Sharing**. The
     widget reads the address and the session the app keeps, through them;
   - an Apple Distribution certificate, and an App Store provisioning profile
-    for each App ID, made after the capabilities are on.
+    for each App ID, made after the capabilities are on. Expo makes all three
+    for you at the first store build started from a computer (see the README).
 - In App Store Connect: a new app, platform iOS, primary language English
   (U.S.), that bundle ID, SKU `innkeep-ios`. Check the name "Innkeep" is free;
   if not, the title in `store.config.json` needs a suffix (30 characters at
