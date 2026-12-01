@@ -20,12 +20,16 @@
  *
  * The version is written in two places that must agree: `EXACT_VERSION` in
  * eas.json, which the build bakes into the app, and `version` in
- * store.config.json, which the App Store listing is pushed under. The build
+ * store.config.json, which the App Store listing is pushed under. Each run
+ * also writes the listing of that version to releases/<version>.md
+ * (tools/store-sheet.mjs), to commit with it: the history of what each version
+ * told the App Store. The build
  * number is Expo's to count: it goes up by one at each store build.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { sheetPath, writeStoreSheet } from "./store-sheet.mjs";
 
 const BUMPS = ["patch", "minor", "major"];
 const PLATFORMS = ["ios", "android"];
@@ -107,6 +111,10 @@ function main(args) {
     console.log('Write what is new in "releaseNotes" (store.config.json, both languages), then commit.');
   } else {
     console.log(`Version ${version}, as before: only the build number goes up.`);
+  }
+  // The version's App Store listing, kept in releases/ and committed with it.
+  if (writeStoreSheet(here)) {
+    console.log(`Wrote ${path.relative(here, sheetPath(here, version))}: commit it with the version.`);
   }
   if (!build) return;
 
