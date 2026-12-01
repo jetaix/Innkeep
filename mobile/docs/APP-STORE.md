@@ -60,7 +60,7 @@ What the listing comes to:
 | Field              | English                                    | French                       |
 | ------------------ | ------------------------------------------ | ---------------------------- |
 | Name               | Innkeep                                    | Innkeep                      |
-| Subtitle           | Bookings and cleanings, to go              | Séjours et ménages, en poche |
+| Subtitle           | Your rentals, in your pocket               | Vos locations, dans la poche |
 | Categories         | Business, then Productivity                | same                         |
 | Age rating         | 4+ (every answer "none"), set by hand      | same                         |
 | Release            | Manual, after approval; phased for updates | same                         |
