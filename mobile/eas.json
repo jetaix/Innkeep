@@ -10,7 +10,8 @@
       "env": {
         "EXACT_REF": "6bc548e675e553502b496364cd171c475c1cdf68",
         "EXACT_VERSION": "0.1.4",
-        "EXACT_NON_EXEMPT_ENCRYPTION": "false"
+        "EXACT_NON_EXEMPT_ENCRYPTION": "false",
+        "EXACT_UPDATE_GENESIS": "1"
       },
       "ios": {
         "image": "macos-tahoe-26.6-xcode-27.2"

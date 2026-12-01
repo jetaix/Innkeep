@@ -8,7 +8,9 @@
     "build:dev:android": "eas build --profile development --platform android",
     "build:device:ios": "eas build --profile development-device --platform ios",
     "build:device:android": "eas build --profile development-device --platform android",
-    "release": "bun tools/release.mjs"
+    "release": "bun tools/release.mjs",
+    "update": "bun exact.mjs deploy --dirty --platform ios",
+    "update:publish": "bun exact.mjs deploy --dirty --platform ios --yes"
   },
   "dependencies": {
     "@exact/shader": "file:.exact/checkout/packages/shader",
