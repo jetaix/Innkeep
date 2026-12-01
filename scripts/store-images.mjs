@@ -3,14 +3,17 @@
  * Makes the store images from `docs/store/images.html` (the look of Innkeep's
  * home page). For the Chrome Web Store: the screenshot (1280 × 800), the small
  * promotional image (440 × 280) and the large banner (1400 × 560). For the
- * App Store product page: the header, in English and French, in the two
- * shapes Apple takes (5244 × 2950 and 3840 × 1646), and the five screenshots
+ * App Store product page: in English and French, the universal image for
+ * the header and the search results (5244 × 2950), the header alone
+ * (3840 × 1646), the search results alone (3840 × 2560), and the five screenshots
  * (1206 × 2622, the 6.3-inch iPhone App Store Connect asks for), each a headline over the app's own screen from
  * `mobile/docs/store/raw`. Chrome draws them, so it
- * needs Google Chrome on a Mac and a connection for the two typefaces. Run it
+ * needs Google Chrome (on a Mac, or named by CHROME, as on Linux:
+ * `CHROME=/path/to/chrome node scripts/store-images.mjs`) and a connection
+ * for the two typefaces. Run it
  * again only if the wording or the look changes: `node
- * scripts/store-images.mjs`, or `node scripts/store-images.mjs header` for
- * the images whose path matches "header" (a regular expression). `bun run
+ * scripts/store-images.mjs`, or `node scripts/store-images.mjs "header|search"` for
+ * the images whose path matches (a regular expression). `bun run
  * store:screenshots` draws the App Store screenshots alone.
  */
 import { spawnSync } from "node:child_process";
@@ -19,7 +22,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Google Chrome on a Mac, unless CHROME names another Chrome or Chromium.
+const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const page = pathToFileURL(path.resolve("docs/store/images.html")).href;
 const only = process.argv[2] && new RegExp(process.argv[2]);
 
@@ -32,6 +36,7 @@ const images = [
   ...["en", "fr"].flatMap((lang) => [
     [`v=header&lang=${lang}`, 5244, 2950, `mobile/docs/store/${lang}/header.png`, 2],
     [`v=header-wide&lang=${lang}`, 3840, 1646, `mobile/docs/store/${lang}/header-wide.png`, 2],
+    [`v=search&lang=${lang}`, 3840, 2560, `mobile/docs/store/${lang}/search.png`, 2],
     ...["today", "stays", "stay", "cleaning", "private"].map((name, i) => [
       `v=panel&n=${i + 1}&lang=${lang}`,
       1206,
@@ -50,6 +55,8 @@ for (const [query, width, height, file, scale] of images) {
     CHROME,
     [
       "--headless=new",
+      // It draws this repository's own page, and a Linux container runs it as root.
+      "--no-sandbox",
       "--hide-scrollbars",
       `--force-device-scale-factor=${scale}`,
       `--window-size=${width / scale},${height / scale}`,
