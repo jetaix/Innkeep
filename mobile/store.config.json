@@ -25,7 +25,7 @@
           "short-term"
         ],
         "releaseNotes": "A “This month” widget for the Home Screen and the Lock Screen. A new welcome, with a light to carry to the door. Signing in now holds when your Innkeep's address redirects.",
-        "promoText": "Who arrives today, what the month pays, which cleaning is next: your own Innkeep, in your pocket.",
+        "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
         "privacyPolicyUrl": "https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md"
@@ -46,7 +46,7 @@
           "auto-hébergé"
         ],
         "releaseNotes": "Un widget « Ce mois-ci » pour l’écran d’accueil et l’écran verrouillé. Un nouvel accueil, avec une lumière à porter jusqu’à la porte. La connexion tient désormais quand l’adresse de votre Innkeep redirige.",
-        "promoText": "Qui arrive aujourd’hui, ce que rapporte le mois, quel ménage vient ensuite : votre Innkeep, dans la poche.",
+        "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
         "privacyPolicyUrl": "https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md#français"
