@@ -10,6 +10,13 @@
  *   bun run release minor ios        one platform (`ios` or `android`; both when left out)
  *   bun run release --no-submit      build, and send nothing to the stores
  *   bun run release patch --no-build name the version and stop there
+ *   bun run release --no-github      send to App Store Connect without a GitHub Release
+ *
+ * Once the iPhone archive is in App Store Connect, the version gets its GitHub
+ * Release (ios-v<version>), at the commit this folder is. So a run that sends
+ * the iPhone app starts only from a commit that is pushed, with nothing left
+ * to commit in this folder: name a new version with `--no-build`, write its
+ * notes, commit, push, then run `bun run release`.
  *
  * The version is written in two places that must agree: `EXACT_VERSION` in
  * eas.json, which the build bakes into the app, and `version` in
@@ -43,6 +50,22 @@ function fail(message) {
   process.exit(1);
 }
 
+function git(args) {
+  const result = spawnSync("git", args, { encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : null;
+}
+
+/** The commit this folder is, for the GitHub Release; or why it cannot be named. */
+export function releasedCommit(here) {
+  const sha = git(["-C", here, "rev-parse", "HEAD"]);
+  if (!sha) return { why: "this folder is not in a git repository" };
+  if (git(["-C", here, "status", "--porcelain", "--", "."]))
+    return { why: "this folder has changes not committed" };
+  if (!git(["-C", here, "branch", "--remotes", "--contains", sha]))
+    return { why: `${sha.slice(0, 7)} is not pushed` };
+  return { sha };
+}
+
 function rewrite(file, field, version) {
   const text = readFileSync(file, "utf8");
   if (!field.test(text)) fail(`${path.basename(file)} names no version to change.`);
@@ -59,11 +82,14 @@ function main(args) {
 
   const build = !args.includes("--no-build");
   const submit = !args.includes("--no-submit");
-  const words = args.filter((arg) => arg !== "--no-build" && arg !== "--no-submit");
+  const github = !args.includes("--no-github");
+  const words = args.filter((arg) => !["--no-build", "--no-submit", "--no-github"].includes(arg));
   const platform = words.find((word) => PLATFORMS.includes(word));
   const asked = words.find((word) => !PLATFORMS.includes(word));
   if (words.length > (platform ? 1 : 0) + (asked ? 1 : 0)) {
-    fail("Usage: bun run release [patch|minor|major|<version>] [ios|android] [--no-submit] [--no-build]");
+    fail(
+      "Usage: bun run release [patch|minor|major|<version>] [ios|android] [--no-submit] [--no-build] [--no-github]",
+    );
   }
 
   let version = current;
@@ -83,6 +109,19 @@ function main(args) {
     console.log(`Version ${version}, as before: only the build number goes up.`);
   }
   if (!build) return;
+
+  // The iPhone app's GitHub Release names the commit it was built from: it has to be that commit.
+  let commit = "";
+  if (submit && platform !== "android" && github) {
+    const named = releasedCommit(here);
+    if (named.why) {
+      fail(
+        `No GitHub Release can name this build: ${named.why}. Commit and push, then run \`bun run release\` again` +
+          " (or add --no-github to send it without one).",
+      );
+    }
+    commit = named.sha;
+  }
   console.log(
     submit
       ? "Building, then sending to the stores. Follow it at the address below."
@@ -99,6 +138,8 @@ function main(args) {
       `platform=${platform ?? "all"}`,
       "-F",
       `submit=${submit ? "yes" : "no"}`,
+      "-F",
+      `commit=${commit}`,
     ],
     // eas reads its inputs from standard input when that is not a keyboard, and waits there
     // for good when the script is started by another program: it is given none to read.
