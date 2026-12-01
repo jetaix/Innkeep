@@ -5,7 +5,8 @@
   scripts/store-images.mjs` opens this page in Chrome once per image and saves
   what it shows: ?v=shot, ?v=small and ?v=marquee for the Chrome Web Store,
   ?v=header and ?v=header-wide (with &lang=en or &lang=fr) for the App Store
-  product page header, ?v=panel&n=1 to 5 (with &lang) for its screenshots.
+  product page header, ?v=search (with &lang) for its search results,
+  ?v=panel&n=1 to 5 (with &lang) for its screenshots.
 -->
 <html lang="en">
   <head>
@@ -304,9 +305,11 @@
         rotate: -12deg;
       }
       /*
-        5244 × 2950 and 3840 × 1646: the App Store product page header. Sized
-        in vh so both shapes share one layout. Apple crops the sides on a
-        phone held upright, so everything that must be read is in the middle.
+        5244 × 2950 (Apple's universal asset, for the header and the search
+        results), 3840 × 1646 (the header alone) and 3840 × 2560 (the search
+        results alone). Sized in vh so the three shapes share one layout.
+        Apple crops the sides on a phone held upright, so everything that
+        must be read is in the middle.
       */
       .header .glass {
         border-radius: 999px 999px 5vh 5vh;
@@ -657,15 +660,15 @@
       </div>
     </div>
 
-    <div class="stage header" data-v="header header-wide" hidden>
+    <div class="stage header" data-v="header header-wide search" hidden>
       <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span
       ><span class="glass d"></span>
       <div class="copy">
         <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
         <h1 data-lang="en">Your places,<br />wherever you are.</h1>
         <h1 data-lang="fr">Vos logements,<br />où que vous soyez.</h1>
-        <p class="lead" data-lang="en">Bookings and cleanings, to go</p>
-        <p class="lead" data-lang="fr">Séjours et ménages, en poche</p>
+        <p class="lead" data-lang="en">Your rentals, in your pocket</p>
+        <p class="lead" data-lang="fr">Vos locations, dans la poche</p>
       </div>
     </div>
 

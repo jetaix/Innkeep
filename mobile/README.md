@@ -142,7 +142,12 @@ to build without sending anything to the stores, `--no-build` to name the
 version and stop there, `--no-github` to send the iPhone app without a GitHub
 Release. The version is written in `eas.json`
 (`EXACT_VERSION`) and in `store.config.json`: write what is new in that
-file's `releaseNotes`, and commit.
+file's `releaseNotes`, run `bun run release --no-build` again, and commit.
+Each run writes the version's whole App Store listing to
+`releases/<version>.md`, so every release's pull request shows what the App
+Store will be told, and the folder keeps the history of each version's. A
+test fails when the page of the current version no longer matches
+`store.config.json`.
 
 Once the iPhone archive is in App Store Connect, the version gets its own
 GitHub Release, tagged `ios-v<version>` on the commit it was built from: the

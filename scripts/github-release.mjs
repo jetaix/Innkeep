@@ -36,8 +36,16 @@ const APPS = {
     title: "iPhone app",
     paths: ["mobile"],
     version: (commit) => readJson(commit, "mobile/eas.json").build.base.env.EXACT_VERSION,
-    intro: (commit) => {
+    intro: (commit, version) => {
       const info = readJson(commit, "mobile/store.config.json").apple.info;
+      // The whole listing of this version, as committed with it (mobile/tools/store-sheet.mjs).
+      const sheet = `mobile/releases/${version}.md`;
+      const listing = run("git", ["cat-file", "-e", `${commit}:${sheet}`], { quiet: true }).ok
+        ? [
+            `The whole App Store listing of this version: [${sheet}](https://github.com/jetaix/Innkeep/blob/${commit}/${sheet}).`,
+            "",
+          ]
+        : [];
       return [
         "## What's new (App Store)",
         "",
@@ -45,6 +53,7 @@ const APPS = {
         "",
         `> ${info["fr-FR"].releaseNotes}`,
         "",
+        ...listing,
         "Built by Expo and sent to App Store Connect with `cd mobile && bun run release`; the app itself is on the App Store, not here.",
       ];
     },
