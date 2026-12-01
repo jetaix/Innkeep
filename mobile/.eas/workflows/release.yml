@@ -17,7 +17,7 @@ on:
           - all
           - android
           - ios
-        default: ios
+        default: all
       submit:
         type: choice
         description: Send what was built to its store
