@@ -1,0 +1,77 @@
+name: Releases
+
+# Each version of the iPhone app and of the browser extension gets its own
+# GitHub Release, tagged `ios-v<version>` or `extension-v<version>`, on the
+# commit of main that brings it (scripts/github-release.mjs). A version that
+# already has its release is left alone, so only a new version makes one:
+# `cd mobile && bun run release patch` for the app, `bun run release:extension`
+# for the extension.
+#
+# The extension also keeps one download that is replaced at each change, so
+# its link never moves:
+# https://github.com/jetaix/Innkeep/releases/download/extension/innkeep-extension.zip
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/**"
+      - "mobile/eas.json"
+      - "mobile/store.config.json"
+      - "scripts/github-release.mjs"
+      - "scripts/package-extension.mjs"
+      - "scripts/zip-extension.mjs"
+      - ".github/workflows/releases.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: releases
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  extension:
+    name: Browser extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Release its version, if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-release.mjs extension
+      - name: Replace the download under the "extension" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/zip-extension.mjs
+          version=$(node -p 'require("./extension/manifest.json").version')
+          notes="The latest Innkeep browser extension, version $version, as a folder to load in Chrome. Unzip it, then follow extension/README.md. Rebuilt from main each time the extension changes; each version also has its own release, tagged extension-v<version>."
+          if gh release view extension >/dev/null 2>&1; then
+            gh release edit extension --title "Browser extension (latest download)" --notes "$notes" --latest=false
+          else
+            gh release create extension --title "Browser extension (latest download)" --notes "$notes" --target "$GITHUB_SHA" --latest=false
+          fi
+          gh release upload extension web/public/innkeep-extension.zip --clobber
+
+  ios:
+    name: iPhone app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Release its version, if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-release.mjs ios

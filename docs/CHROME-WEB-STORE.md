@@ -169,7 +169,10 @@ The only network requests the extension makes go to the address saved in step 3 
   in `extension/manifest.json` (0.17.0 becomes 0.17.1; add `minor`, `major`
   or an exact version to choose another) and writes the new zip. Commit the
   manifest, upload the zip under **Package**, and submit. Installed copies
-  update by themselves within a day or so.
+  update by themselves within a day or so. Once the new manifest reaches
+  `main`, the version gets its own GitHub Release, tagged
+  `extension-v<version>`, with the same zip and the commits that touched
+  `extension/` since the previous one (`.github/workflows/releases.yml`).
 - If the review asks for changes, answer in the dashboard; rejections name
   the policy concerned.
 
