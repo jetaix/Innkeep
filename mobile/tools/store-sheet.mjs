@@ -26,6 +26,13 @@ function block(label, text, limit) {
   return [`**${label}**${count}`, "", "```text", text, "```", ""];
 }
 
+/** A table with its columns aligned, as Biome formats Markdown. */
+function table(rows) {
+  const widths = rows[0].map((_, at) => Math.max(3, ...rows.map((row) => [...row[at]].length)));
+  const line = (cells) => `| ${cells.map((cell, at) => cell.padEnd(widths[at])).join(" | ")} |`;
+  return [line(rows[0]), line(widths.map((width) => "-".repeat(width))), ...rows.slice(1).map(line)];
+}
+
 /** The page for `store`, the parsed `store.config.json`. */
 export function storeSheet(store) {
   const apple = store.apple;
@@ -36,13 +43,17 @@ export function storeSheet(store) {
     "`bun run release`; do not edit it by hand. `docs/APP-STORE.md` covers what is set once",
     "per app (privacy, age rating, review information).",
     "",
-    "| Field | Value |",
-    "| --- | --- |",
-    `| Version | ${apple.version} |`,
-    `| Categories | ${apple.categories.join(", ")} |`,
-    `| Copyright | ${apple.copyright} |`,
-    `| Release | ${apple.release.automaticRelease ? "Automatically, after approval" : "Manually, after approval"} |`,
-    `| Phased release | ${apple.release.phasedRelease ? "Yes" : "No"} |`,
+    ...table([
+      ["Field", "Value"],
+      ["Version", apple.version],
+      ["Categories", apple.categories.join(", ")],
+      ["Copyright", apple.copyright],
+      [
+        "Release",
+        apple.release.automaticRelease ? "Automatically, after approval" : "Manually, after approval",
+      ],
+      ["Phased release", apple.release.phasedRelease ? "Yes" : "No"],
+    ]),
     "",
   ];
   for (const [code, name] of Object.entries(LANGUAGES)) {
@@ -57,11 +68,12 @@ export function storeSheet(store) {
       ...block("What's new in this version", info.releaseNotes, LIMITS.releaseNotes),
       ...block("Keywords", info.keywords.join(","), LIMITS.keywords),
       ...block("Description", info.description, LIMITS.description),
-      "| Link | Address |",
-      "| --- | --- |",
-      `| Support | ${info.supportUrl} |`,
-      `| Marketing | ${info.marketingUrl} |`,
-      `| Privacy policy | ${info.privacyPolicyUrl} |`,
+      ...table([
+        ["Link", "Address"],
+        ["Support", info.supportUrl],
+        ["Marketing", info.marketingUrl],
+        ["Privacy policy", info.privacyPolicyUrl],
+      ]),
       "",
     );
   }
