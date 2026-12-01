@@ -1,0 +1,48 @@
+name: iPhone release
+
+# Each version of the iPhone app gets its own GitHub Release, tagged
+# `ios-v<version>`, once Expo has sent a build of it to App Store Connect:
+# the last job of mobile/.eas/workflows/release.yml starts this workflow with
+# the version, the build number and the commit it was built from. A build of
+# a version that already has its release is added to that release's notes.
+# It can also be started by hand (Actions, iPhone release, Run workflow) for
+# a build sent some other way.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version sent, such as 0.1.4
+        required: true
+      build:
+        description: Its build number, such as 12
+        required: true
+      commit:
+        description: The commit it was built from
+        required: true
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release the version sent
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Release it, or add the build to its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          COMMIT: ${{ inputs.commit }}
+        run: node scripts/github-release.mjs ios --version "$VERSION" --build "$BUILD" --commit "$COMMIT"

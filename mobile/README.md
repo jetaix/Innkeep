@@ -131,22 +131,32 @@ apps for the stores, when asked. One script names the new version and starts
 it:
 
 ```bash
-bun run release patch
+bun run release patch --no-build   # names the version; write its notes, commit and push
+bun run release                    # builds it and sends it to the stores
 ```
 
 `patch` takes 0.1.0 to 0.1.1; `minor`, `major` or a version such as `1.0.0`
 work the same. With no word the version stays and only the build number goes
 up, which Expo counts. Add `ios` or `android` for one platform, `--no-submit`
 to build without sending anything to the stores, `--no-build` to name the
-version and stop there. The version is written in `eas.json`
+version and stop there, `--no-github` to send the iPhone app without a GitHub
+Release. The version is written in `eas.json`
 (`EXACT_VERSION`) and in `store.config.json`: write what is new in that
 file's `releaseNotes`, and commit.
 
-Once a new version reaches `main`, it gets its own GitHub Release, tagged
-`ios-v<version>` ([releases.yml](../.github/workflows/releases.yml)). Its notes
-are the `releaseNotes` in both languages and the commits that touched `mobile/`
-since the previous `ios-v` release. Only a new version makes one: a build that
-only raises the build number doesn't.
+Once the iPhone archive is in App Store Connect, the version gets its own
+GitHub Release, tagged `ios-v<version>` on the commit it was built from: the
+release workflow's last job asks
+[ios-release.yml](../.github/workflows/ios-release.yml) for it. Its notes are
+the `releaseNotes` in both languages, the commits that touched `mobile/` since
+the previous `ios-v` release, and each build sent; a later build of the same
+version is added to that list. So a run that sends the iPhone app starts only
+from a pushed commit with nothing left to commit in this folder. It needs a
+`GITHUB_RELEASE_TOKEN` secret in the production environment on expo.dev: a
+fine-grained GitHub token for jetaix/Innkeep alone, with Actions read and
+write. Without it the app is still sent, and the job says no release was made.
+A build sent some other way can be released by hand: Actions, iPhone release,
+Run workflow.
 
 The iPhone archive is signed with the certificate and the App Store profiles
 Expo makes and keeps, one for the app and one for its widget. Start the first

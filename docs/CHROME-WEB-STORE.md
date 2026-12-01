@@ -172,7 +172,9 @@ The only network requests the extension makes go to the address saved in step 3 
   update by themselves within a day or so. Once the new manifest reaches
   `main`, the version gets its own GitHub Release, tagged
   `extension-v<version>`, with the same zip and the commits that touched
-  `extension/` since the previous one (`.github/workflows/releases.yml`).
+  `extension/` since the previous one (`.github/workflows/releases.yml`). The iPhone app's
+  releases, tagged `ios-v<version>`, are made once a build reaches App Store
+  Connect (mobile/README.md).
 - If the review asks for changes, answer in the dashboard; rejections name
   the policy concerned.
 
