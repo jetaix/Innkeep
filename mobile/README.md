@@ -142,6 +142,12 @@ version and stop there. The version is written in `eas.json`
 (`EXACT_VERSION`) and in `store.config.json`: write what is new in that
 file's `releaseNotes`, and commit.
 
+Once a new version reaches `main`, it gets its own GitHub Release, tagged
+`ios-v<version>` ([releases.yml](../.github/workflows/releases.yml)). Its notes
+are the `releaseNotes` in both languages and the commits that touched `mobile/`
+since the previous `ios-v` release. Only a new version makes one: a build that
+only raises the build number doesn't.
+
 The iPhone archive is signed with the certificate and the App Store profiles
 Expo makes and keeps, one for the app and one for its widget. Start the first
 store build from a computer, so that it can sign in to your Apple account and
