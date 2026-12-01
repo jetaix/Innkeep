@@ -66,6 +66,11 @@ jobs:
     params:
       build_id: ${{ needs.android.outputs.build_id }}
       profile: production
+    # A submission installs this folder's dependencies, which name Exact's
+    # packages through .exact/checkout: the builds make it, and so must this job.
+    hooks:
+      after_checkout:
+        - run: sh .ci/prepare-native.sh packages
 
   submit_ios:
     name: Send the archive to App Store Connect
@@ -75,6 +80,11 @@ jobs:
     params:
       build_id: ${{ needs.ios.outputs.build_id }}
       profile: production
+    # A submission installs this folder's dependencies, which name Exact's
+    # packages through .exact/checkout: the builds make it, and so must this job.
+    hooks:
+      after_checkout:
+        - run: sh .ci/prepare-native.sh packages
 
   github_release:
     name: Name the version in a GitHub Release

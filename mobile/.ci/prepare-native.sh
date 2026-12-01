@@ -2,16 +2,24 @@
 # Puts Exact on a build worker: the commit eas.json names (EXACT_REF), its
 # packages, the pinned Rust with one platform's target, and the Hermes bundle
 # that bakes app.ts. From Exact's guide, docs/reference.md "Native CI
-# preparation". Run as `sh .ci/prepare-native.sh ios|ios-simulator|android|web`.
+# preparation". Run as `sh .ci/prepare-native.sh ios|ios-simulator|android|web`,
+# or `packages` for a job that only installs the app's dependencies (a store
+# submission): those name Exact's packages through .exact/checkout.
 # For Android, APK_ABIS names the processors to build for (arm64-v8a alone
 # when unset): a phone is arm64-v8a, an emulator on an Intel computer x86_64.
 set -eu
+# A build reads EXACT_REF from its profile in eas.json; a submission is given none.
+EXACT_REF="${EXACT_REF:-$(bun -e 'console.log(require("./eas.json").build.base.env.EXACT_REF)')}"
 export EXACT="$PWD/../exact"
 git clone https://github.com/expo/exact.git "$EXACT"
 git -C "$EXACT" checkout --detach "$EXACT_REF"
 bun install --frozen-lockfile --cwd "$EXACT"
 # The app's packages are named through .exact/checkout: the launcher makes that link to this clone.
 bun exact.mjs --help >/dev/null
+if [ "$1" = packages ]; then
+  set-env EXACT "$EXACT"
+  exit 0
+fi
 if ! command -v rustup >/dev/null; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/exact-rustup.sh
   sh /tmp/exact-rustup.sh -y --profile minimal --default-toolchain none --no-modify-path
