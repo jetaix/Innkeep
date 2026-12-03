@@ -193,6 +193,56 @@ store. Expo needs a key for each, kept in the project's credentials
 account key. Google also wants the very first bundle of an app uploaded by
 hand in the Play Console; until then, release with `ios` or `--no-submit`.
 
+## Updates without the store
+
+The iPhone app can take a change to its screens (`app.contract`), its
+strings and assets, and `app.ts` without a new store build: Exact's own
+signed updates, not Expo's EAS Update, which has nothing to replace in an
+app that is not React Native. Native code, a new permission or a newer Exact
+still need a store build. [app.json](app.json) says how, under `deploy`:
+
+- `store.ios` is `"A"`: the iPhone build links the update store. A build made
+  before that (0.1.4 and earlier) never looks for an update.
+- `channels.production` is `"appdrop"`: installed apps ask
+  [AppDrop](https://appdrop.app), Expo's host for these updates, which needs
+  no account and no server. It is the only channel, so every build is on it.
+- `signing` names the public half of the key an update must be signed with.
+  The private half is `~/.config/exact/keys/innkeep.pem` on the computer that
+  made it (`EXACT_SIGNING_KEY_DIR` names another folder): keep a copy
+  somewhere safe and out of the repository. Without it no update can be
+  signed, and a new key only reaches builds made after it is named here.
+
+Every build that bakes production trust starts its stream of updates at zero
+(`EXACT_UPDATE_GENESIS` in [eas.json](eas.json)); without it Exact refuses to
+archive an app that has an update store. An update applies at the launch
+after the one that fetched it.
+
+Two scripts, run from this folder on a Mac set up for an iPhone build
+(`bun .exact/checkout/scripts/exact.mjs setup --check --platform ios --device`),
+with the key above:
+
+```bash
+bun run update           # says what installed apps would take; writes nothing
+bun run update:publish   # signs it and publishes it to the production channel
+```
+
+Both read this folder as it is, committed or not: check out the commit to
+publish first. The table they print names the stream (the builds that can run
+the same update) and what changes; a row that says `binary` needs a store
+build instead. A published update reaches everyone on that stream at their
+next launches, and nothing takes it back but publishing another.
+
+Two things to know before relying on it:
+
+- **Updates are refused while the app has its widget.** At the Exact commit
+  `eas.json` pins, the first release of a stream publishes, and every one
+  after it stops on `exact-bake graph: the plan: WrongEntry`: the publisher
+  reads the "This month" widget's plan as if it were the app's. Until Exact
+  fixes that, a change still goes through the stores.
+- **After a store build, publish from its commit.** A new build starts at
+  zero again, so on a stream that already has updates it would take the last
+  one published, which may be older than what it was built from.
+
 To move to a newer Exact, change `EXACT_REF` in `eas.json`, pull the same
 commit locally, then run `bun exact.mjs update` and the checks above.
 
