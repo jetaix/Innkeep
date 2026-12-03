@@ -31,6 +31,9 @@ answer fetch "https://inn.test/api/app/invitations/" method DELETE with 200 {"ok
 answer fetch "https://inn.test/api/app/access-requests" with 200 {"requests": [{"id": 1, "email": "camille@example.com", "status": "pending"}]}
 answer fetch "https://inn.test/api/app/access-requests/" method PUT with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
+// The host has set Innkeep up on the web: the extension is connected and has read their bookings.
+answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
 
 test "the welcome offers a way in, and asking for access says it was asked"
   answer fetch "https://www.innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
@@ -81,6 +84,51 @@ test "a wrong password is refused in words, the right one opens today"
   reload
   expect tree missing "connect"
   expect text "arriving" == "1"
+
+test "a new host is held on the setup checklist until the extension has synced, then the app opens"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state server == "https://inn.test"
+  expect tree has "setup"
+  expect tree has "setup-account-done"
+  expect tree has "setup-places-todo"
+  expect tree has "setup-extension-todo"
+  expect tree has "setup-sync-todo"
+  expect text "setup-progress" == "1 of 4 done"
+  expect state setupFor == ""
+  // Places added and the extension connected, but nothing read yet: still held.
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+  tap "setup-check"
+  clock data
+  clock settle
+  expect tree has "setup-places-done"
+  expect tree has "setup-extension-done"
+  expect tree has "setup-sync-todo"
+  expect text "setup-progress" == "3 of 4 done"
+  expect state setupFor == ""
+  // The first bookings arrive: the app opens, and stays open.
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
+  tap "setup-check"
+  clock data
+  clock settle
+  expect state setupFor == "https://inn.test"
+  expect tree missing "setup"
+  expect text "arriving" == "1"
+  reload
+  clock data
+  expect tree missing "setup"
 
 test "a public demo opens without an account, to look"
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}

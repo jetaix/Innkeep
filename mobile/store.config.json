@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.4",
+    "version": "0.1.5",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "• The “This month” widget, on the Home Screen and the Lock Screen: the month’s revenue and nights booked.\n• A new welcome screen, with a light to guide to the door.\n• Fix: you stay signed in when your Innkeep’s address redirects to another one.",
+        "releaseNotes": "• Getting started: a checklist walks new hosts through setting up Innkeep on a computer first (your places, the Chrome extension, a first sync of your bookings). The app opens as soon as your bookings arrive.\n• Send the setup link to your computer straight from the phone.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
@@ -45,7 +45,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "• Le widget « Ce mois-ci », sur l’écran d’accueil et l’écran verrouillé : les revenus et les nuits réservées du mois.\n• Un nouvel écran de bienvenue, avec une lumière à guider jusqu’à la porte.\n• Correction : vous restez connecté quand l’adresse de votre Innkeep redirige vers une autre.",
+        "releaseNotes": "• Premiers pas : une liste guide les nouveaux hôtes pour configurer Innkeep d’abord sur un ordinateur (vos logements, l’extension Chrome, une première synchronisation de vos réservations). L’app s’ouvre dès que vos réservations arrivent.\n• Envoyez le lien de configuration à votre ordinateur, directement depuis le téléphone.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",

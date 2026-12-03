@@ -212,5 +212,22 @@
   "lock.open": "Déverrouiller avec {how}",
   "purpose.unlock": "Déverrouiller Innkeep",
   "welcome.slide": "Emportez la lumière pour ouvrir",
-  "welcome.continue": "Continuer"
+  "welcome.continue": "Continuer",
+  "setup.title": "Terminez la configuration sur votre ordinateur",
+  "setup.intro": "Innkeep lit vos logements et vos réservations grâce à son extension Chrome. Installez-la d’abord sur un ordinateur ; ce téléphone s’ouvre dès que vos réservations arrivent.",
+  "setup.progress": "{done} sur 4 faites",
+  "setup.account": "Créer votre compte",
+  "setup.account.detail": "Connecté en tant que {email}.",
+  "setup.places": "Ouvrir Innkeep dans Chrome",
+  "setup.places.detail": "Sur un ordinateur, allez sur {address} et ajoutez vos logements.",
+  "setup.extension": "Installer l’extension Chrome",
+  "setup.extension.detail": "Suivez le guide de cette page pour ajouter l’extension à Chrome et la relier à votre compte.",
+  "setup.sync": "Synchroniser vos réservations",
+  "setup.sync.detail": "Ouvrez vos réservations Airbnb ou Booking.com avec l’extension activée, et Innkeep les lit.",
+  "setup.done": "fait",
+  "setup.todo": "à faire",
+  "setup.check": "Vérifier à nouveau",
+  "setup.checking": "Vérification…",
+  "setup.send": "Envoyer le lien à mon ordinateur",
+  "setup.note": "Chaque étape est cochée ici dès qu’Innkeep la voit faite. Rien n’est synchronisé depuis le téléphone."
 }
