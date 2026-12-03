@@ -11,8 +11,17 @@
   "deploy": {
     "store": {
       "web": "0",
-      "ios": "0",
+      "ios": "A",
       "android": "0"
+    },
+    "channels": {
+      "production": "appdrop"
+    },
+    "signing": {
+      "key": "innkeep",
+      "keys": {
+        "innkeep": "l4GvxsBfDZm+3wyxrBckyXBtsIZg5ndozninxj1ynu8="
+      }
     }
   },
   "$schema": ".exact/checkout/scripts/app.schema.json",
