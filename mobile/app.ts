@@ -416,6 +416,27 @@ const sources: Sources = {
     };
   },
 
+  // What a host must do on a computer before the phone has anything to show: their places, the
+  // Chrome extension, and a first read of their bookings. The app waits for all three.
+  loadSetup: async ([server], store): Promise<Result<"loadSetup">> => {
+    const [places, extension, freshness] = await Promise.all([
+      read(server, store, "/properties"),
+      read(server, store, "/extension"),
+      read(server, store, "/freshness"),
+    ]);
+    const state = text(record(extension.status).state);
+    return {
+      server,
+      places: list(places.properties).length > 0,
+      extension: state === "ready" || state === "outdated",
+      synced: list(freshness.sources).some(
+        (source) => source.kind === "reservations" && count(source.at) > 0,
+      ),
+      // Where the guide is on the web, to send to the host's computer.
+      guide: `${server === HOSTED_BEFORE ? HOSTED : server}/extension`,
+    };
+  },
+
   monthWidget: async ([date], store): Promise<Result<"monthWidget">> => [
     { date, props: await monthFigures(store, date) },
   ],

@@ -212,5 +212,22 @@
   "lock.open": "Unlock with {how}",
   "purpose.unlock": "Unlock Innkeep",
   "welcome.slide": "Carry the light away to open",
-  "welcome.continue": "Continue"
+  "welcome.continue": "Continue",
+  "setup.title": "Finish Setting Up on Your Computer",
+  "setup.intro": "Innkeep reads your places and bookings through its Chrome extension. Set it up on a computer first; this phone opens as soon as your bookings arrive.",
+  "setup.progress": "{done} of 4 done",
+  "setup.account": "Create your account",
+  "setup.account.detail": "Signed in as {email}.",
+  "setup.places": "Open Innkeep in Chrome",
+  "setup.places.detail": "On a computer, go to {address} and add your places.",
+  "setup.extension": "Install the Chrome extension",
+  "setup.extension.detail": "Follow the guide on that page to add the extension to Chrome and connect it to your account.",
+  "setup.sync": "Sync your bookings",
+  "setup.sync.detail": "Open your Airbnb or Booking.com reservations with the extension on, and Innkeep reads them.",
+  "setup.done": "done",
+  "setup.todo": "to do",
+  "setup.check": "Check Again",
+  "setup.checking": "Checking…",
+  "setup.send": "Send the Link to My Computer",
+  "setup.note": "Each step is ticked here once Innkeep sees it done. Nothing is synced from the phone."
 }

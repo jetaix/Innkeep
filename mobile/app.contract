@@ -222,6 +222,14 @@ shape Places
   server: string
   items: Place[]
 
+// What the host has done on a computer: the phone opens once all three are.
+shape Setup
+  server: string
+  places: bool
+  extension: bool
+  synced: bool
+  guide: string
+
 shape Review
   id: string
   author: string
@@ -304,6 +312,8 @@ component App
   state role = "" persist
   // Asked for by the host: the app opens only to the phone's owner (Face ID, Touch ID or the passcode).
   state lock = false persist
+  // The Innkeep whose setup on the web was seen through: until then a host sees the checklist.
+  state setupFor = "" persist
   state opened = false
   // The welcome's game: the two doorways start apart, and a light rests on the doorstep between
   // them. Carrying it away brings them together (`join`, 0 to 1). Let go far enough, the light
@@ -358,6 +368,13 @@ component App
   derive myRole = me.server == server ? me.role : role
   derive cleaner = myRole == "visitor"
   derive admin = myRole == "admin"
+  // A host's first steps are on a computer: the Chrome extension brings their places and
+  // bookings in. Until it has, the phone shows what is left to do, and nothing else.
+  derive gated = server != "" and admin and setupFor != server
+  resource setup = loadSetup(server) when gated as shape Setup else empty()
+  derive setupKnown = setup.server == server
+  derive setupDone = (setup.places ? 1 : 0) + (setup.extension ? 1 : 0) + (setup.synced ? 1 : 0)
+  derive setupError = pending(setup) ? "" : match failure(setup) { case some(f) => loadText(f.code), case none => "" }
   // Stays as a list, or as the months' calendar.
   state staysView = "list" persist
   // The pricing screen's place; the first one until another is picked.
@@ -530,6 +547,18 @@ component App
       send asked = askAccess(address, email, lang)
   action afterAsk
     haptic(askSent ? "success" : "error")
+  // Every step done: the app opens, for good on this phone.
+  task seen when gated and setupKnown and setupDone == 3
+    after(1, finishSetup)
+  action finishSetup
+    if setupKnown and setupDone == 3
+      setupFor = server
+      haptic("success")
+  action checkSetup
+    haptic("impact-light")
+    refresh setup
+  action sendGuide
+    share(url=setup.guide)
   // The lock. It is asked for as the app opens, and again from the button if that was turned down.
   task knock when shut
     after(250, prove)
@@ -548,6 +577,7 @@ component App
   action afterLeave
     server = ""
     role = ""
+    setupFor = ""
     lock = false
     opened = false
     intro = 0
@@ -636,7 +666,8 @@ component App
   view
     main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%"
       display="flex" flex-direction="column"
-      column flex=1 min-height=0 position="relative"
+      // While the setup checklist holds the host, nothing of the app is drawn beneath it.
+      column flex=1 min-height=0 position="relative" display=(gated and not shut ? "none" : "flex")
         for tb in nav.tabs key=tb.name
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
@@ -1270,7 +1301,7 @@ component App
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`)
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or shut or not isRoot(top(nav).name) ? "none" : "flex")
+      row role="tablist" testId="tabs" display=(server == "" or shut or gated or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
           testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
@@ -1300,6 +1331,40 @@ component App
           button press=prove buttonStyle="filled" disabled=pending(proved) testId="unlock"
             text t("lock.open", how=lockName(bio.biometry))
 
+      // Not set up yet: the steps on the web, ticked as the Innkeep sees them done. A blocker:
+      // the phone has nothing of the host's to show until the extension has brought it in.
+      if gated and not shut
+        column position="absolute" inset=0 background-color="-exact-background" testId="setup"
+          if not setupKnown
+            Waiting(busy=pending(setup), error=setupError, retry=checkSetup, leave=leave, name="setup")
+          else
+            scroll flex=1 min-height=0
+              column gap=20 padding="calc(24px + var(--exact-safe-area-inset-top)) 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px"
+                column gap=8
+                  image "symbol:link" width=44 height=44 aria-hidden=true
+                  text t("setup.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                    font-size="min(-exact-title1, 34px)"
+                  text t("setup.intro") color="-exact-secondary-label"
+                  text t("setup.progress", done=`${setupDone + 1}`) font="-exact-footnote" color="-exact-secondary-label" testId="setup-progress"
+                column background-color="-exact-secondary-background" border-radius=12 padding="4px 16px" role="list"
+                  SetupStep(done=true, title=t("setup.account"), detail=t("setup.account.detail", email=me.email), name="account")
+                  hr
+                  SetupStep(done=setup.places, title=t("setup.places"), detail=t("setup.places.detail", address=setup.guide), name="places")
+                  hr
+                  SetupStep(done=setup.extension, title=t("setup.extension"), detail=t("setup.extension.detail"), name="extension")
+                  hr
+                  SetupStep(done=setup.synced, title=t("setup.sync"), detail=t("setup.sync.detail"), name="sync")
+                if setupError != ""
+                  Trouble(error=setupError, retry=checkSetup, name="setup")
+                column gap=12
+                  button press=checkSetup buttonStyle="filled" disabled=pending(setup) testId="setup-check"
+                    text (pending(setup) ? t("setup.checking") : t("setup.check"))
+                  button press=sendGuide buttonStyle="bordered" testId="setup-send"
+                    text t("setup.send")
+                  button commandfor="sign-out" command="show-modal" testId="setup-sign-out"
+                    text t("settings.signOut")
+                text t("setup.note") font="-exact-footnote" color="-exact-secondary-label"
+
       // Asked from a stay the host added: the stay on top is the one it is about.
       dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
         button press=deleteStay(top(nav).params.id) destructive=true commandfor="delete-stay" command="close" testId="delete-stay-confirm"
@@ -1313,6 +1378,22 @@ component App
           text t("settings.signOut")
         button commandfor="sign-out" command="close" testId="sign-out-cancel"
           text t("cancel")
+
+// One step of the setup on the web: ticked once the Innkeep sees it done.
+component SetupStep
+  props
+    done: bool
+    title: string
+    detail: string
+    name: string
+  view
+    row role="listitem" align-items="flex-start" flex-wrap="wrap" gap=12 padding="12px 0" testId=`setup-${name}`
+      aria-label=`${title}, ${done ? t("setup.done") : t("setup.todo")}`
+      image (done ? "symbol:select-fill" : "symbol:circle") aria-hidden=true
+        color=(done ? "-exact-system-green" : "-exact-tertiary-label") testId=`setup-${name}-${done ? "done" : "todo"}`
+      column gap=2 flex="1 1 12rem" min-width=0
+        text title font="-exact-headline"
+        text detail font="-exact-subheadline" color="-exact-secondary-label"
 
 // A small glass tile on the welcome. `depth` is how far it stands from the reader: a far one is
 // more out of focus and moves more as the phone tilts. `away` is where it drifts to while the
