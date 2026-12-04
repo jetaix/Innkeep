@@ -4,10 +4,11 @@
   "scripts": {
     "build": "bun exact.mjs web-build --out dist",
     "start": "bun exact.mjs serve dist",
-    "build:dev:ios": "eas build --profile development --platform ios",
-    "build:dev:android": "eas build --profile development --platform android",
-    "build:device:ios": "eas build --profile development-device --platform ios",
-    "build:device:android": "eas build --profile development-device --platform android",
+    "eas": "EAS_BUILD_NO_EXPO_GO_WARNING=true bunx eas-cli@27.11.0",
+    "build:dev:ios": "bun run eas build --profile development --platform ios",
+    "build:dev:android": "bun run eas build --profile development --platform android",
+    "build:device:ios": "bun run eas build --profile development-device --platform ios",
+    "build:device:android": "bun run eas build --profile development-device --platform android",
     "release": "bun tools/release.mjs",
     "update": "bun exact.mjs deploy --dirty --platform ios",
     "update:publish": "bun exact.mjs deploy --dirty --platform ios --yes"
@@ -18,7 +19,6 @@
     "@exact/local-auth": "file:.exact/checkout/packages/local-auth"
   },
   "devDependencies": {
-    "eas-cli": "27.11.0",
     "expo-modules-autolinking": "^58.1.0"
   }
 }
