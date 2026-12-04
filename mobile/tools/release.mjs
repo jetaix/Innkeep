@@ -137,9 +137,12 @@ function main(args) {
   );
 
   // Expo is sent this folder as it is now, the new version included, committed or not.
+  // `bun run eas` is the one place that names the version of eas-cli (package.json).
   const run = spawnSync(
-    "eas",
+    "bun",
     [
+      "run",
+      "eas",
       "workflow:run",
       ".eas/workflows/release.yml",
       "-F",
@@ -153,7 +156,7 @@ function main(args) {
     // for good when the script is started by another program: it is given none to read.
     { cwd: here, stdio: ["ignore", "inherit", "inherit"] },
   );
-  if (run.error) fail("Could not start eas. Run `bun install` in this folder first.");
+  if (run.error) fail("Could not start eas: bun is not on the path.");
   process.exit(run.status ?? 1);
 }
 

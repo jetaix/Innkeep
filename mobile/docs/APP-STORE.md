@@ -47,7 +47,7 @@ can supply is marked **You**.
 Push the text, categories, version and release settings:
 
 ```bash
-bunx eas metadata:push
+bun run eas metadata:push
 ```
 
 It reads `store.config.json`. Its `version` must be the build's
@@ -214,7 +214,7 @@ Until both are there, build with `bun run release --no-submit` and send the
 archive yourself, answering its questions:
 
 ```bash
-bunx eas submit --platform ios --profile production --latest
+bun run eas submit --platform ios --profile production --latest
 ```
 
 Then, in App Store Connect: wait for processing, try the build in TestFlight

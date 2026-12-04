@@ -74,6 +74,11 @@ or Google account. Link the repository to the Expo project (expo.dev, Project
 settings, GitHub) with `mobile` as the base directory, and set
 `EAS_PROJECT_ID` in [app.config.js](app.config.js).
 
+Expo's command line is not a dependency here: `bun run eas <command>` fetches
+the version [package.json](package.json) names and runs it, and
+[eas.json](eas.json) refuses an older one. The script also tells it not to
+warn about Expo Go, which this app does not use.
+
 To try the app before a release, four scripts ask Expo for a build each:
 
 | Script                         | What it builds                                     |
@@ -98,7 +103,7 @@ profile and its certificate, as in its guide to
 Once per phone, then once per computer:
 
 ```bash
-bunx eas device:create
+bun run eas device:create
 ```
 
 ```bash
@@ -189,7 +194,7 @@ store build from a computer, so that it can sign in to your Apple account and
 make them; after that `bun run release` builds from anywhere:
 
 ```bash
-bunx eas build --profile production --platform ios
+bun run eas build --profile production --platform ios
 ```
 
 Without credentials kept by Expo, the builds read these from the project's
@@ -210,7 +215,7 @@ Once built, each app is sent to its store: the iPhone archive to App Store
 Connect, where it waits in TestFlight, and the Android bundle to Google
 Play's internal track. Nothing reaches the public until you say so in the
 store. Expo needs a key for each, kept in the project's credentials
-(`bunx eas credentials`): an App Store Connect API key, and a Google service
+(`bun run eas credentials`): an App Store Connect API key, and a Google service
 account key. Google also wants the very first bundle of an app uploaded by
 hand in the Play Console; until then, release with `ios` or `--no-submit`.
 
