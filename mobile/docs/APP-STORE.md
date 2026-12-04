@@ -89,6 +89,11 @@ no crash reporting.
 - Motion: the welcome reads the gravity sensor to move its light. Nothing is
   kept or sent; `strings/*.json` holds the purpose (`purpose.motion`).
 
+- Safari extension: once the host turns it on, it reads their own Airbnb and
+  Booking.com host pages and sends what they show to the Innkeep they typed
+  in its settings. On innkeep.club that is data the project receives: count
+  it with "User Content" above. The privacy policy has a section for it.
+
 - Tracking: none. No App Tracking Transparency prompt.
 - Privacy manifest: the app calls no "required reason" API of its own. Check
   the archive Exact produces contains a `PrivacyInfo.xcprivacy`
@@ -140,6 +145,16 @@ To review the app with sample data:
 "Ask for Access" sends an email address to the Innkeep's host, who answers by
 email. The welcome screen reads the gravity sensor to move its light as the
 phone tilts; nothing is recorded or sent.
+
+The app includes a Safari web extension (Settings > Apps > Safari >
+Extensions > Innkeep Club). It is off by default. Once the host turns it on
+and allows it on a site, it reads the pages of their own Airbnb and
+Booking.com host accounts when they open them in Safari, and sends what
+those pages show (their reservations, prices and listing) to their own
+Innkeep, at the address they enter in the extension's settings. It sends
+nothing anywhere else, reads no password or cookie, and adds only its own
+"Send to Innkeep" button to those pages. Reviewing it needs a host account on those sites; the app itself is
+complete without it.
 
 The animated background of the welcome screen is a GPU shader drawn by the
 app; it loads no web content. The app collects no data and contains no
@@ -226,6 +241,7 @@ on a real iPhone, select it for the version, and submit for review.
 - [ ] The demo address in the review notes opens in the build you are submitting
 - [ ] The build was tried on a real iPhone: welcome screen (tilt, haptics), sign in, all four tabs, sign out
 - [ ] VoiceOver reads the welcome screen and the tabs; the largest text size does not clip
+- [ ] The Safari extension appears under Settings, Apps, Safari, Extensions on that iPhone
 - [ ] Screenshots uploaded for English and French
 - [ ] App Privacy answered; privacy policy URL opens
 - [ ] Age rating answered in App Store Connect
