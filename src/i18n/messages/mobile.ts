@@ -61,6 +61,29 @@ const en = {
         },
       ],
     },
+    extension: {
+      title: "The Safari extension, built in.",
+      intro:
+        "Calendar links only carry dates. The app carries Innkeep's extension for Safari on the iPhone: it reads your own Airbnb and Booking.com pages and sends them to your Innkeep, without a computer.",
+      steps: [
+        {
+          term: "Turn it on",
+          body: "On the iPhone, open Settings, Apps, Safari, Extensions, tap Innkeep and switch on “Allow Extension”.",
+        },
+        {
+          term: "Allow it on Airbnb and Booking.com",
+          body: "In Safari, open airbnb.com and sign in. Tap the icon at the left end of the address bar, then Innkeep, and choose “Always Allow on This Website”. Do the same on admin.booking.com.",
+        },
+        {
+          term: "Connect it to your Innkeep",
+          body: "From the same icon, open the extension's settings and paste your Innkeep's address and its token. Both are on the “Browser extension” page of your Innkeep.",
+        },
+        {
+          term: "Open your reservations",
+          body: "On your reservations page, a small Innkeep box sends what the page shows: guests, payouts and prices. Nothing is read until you open the page.",
+        },
+      ],
+    },
     privacy: {
       title: "Private by design.",
       items: [
@@ -147,6 +170,29 @@ const fr: typeof en = {
         {
           term: "Connectez-vous",
           body: "Avec votre mot de passe, si votre Innkeep en demande un. L’app garde une session, jamais le mot de passe.",
+        },
+      ],
+    },
+    extension: {
+      title: "L’extension Safari, incluse.",
+      intro:
+        "Les liens de calendrier ne contiennent que des dates. L’app embarque l’extension d’Innkeep pour Safari sur l’iPhone : elle lit vos propres pages Airbnb et Booking.com et les envoie à votre Innkeep, sans ordinateur.",
+      steps: [
+        {
+          term: "Activez-la",
+          body: "Sur l’iPhone, ouvrez Réglages, Apps, Safari, Extensions, touchez Innkeep et activez « Autoriser l’extension ».",
+        },
+        {
+          term: "Autorisez-la sur Airbnb et Booking.com",
+          body: "Dans Safari, ouvrez airbnb.com et connectez-vous. Touchez l’icône à gauche de la barre d’adresse, puis Innkeep, et choisissez « Toujours autoriser sur ce site web ». Faites de même sur admin.booking.com.",
+        },
+        {
+          term: "Reliez-la à votre Innkeep",
+          body: "Depuis la même icône, ouvrez les réglages de l’extension et collez l’adresse de votre Innkeep et son jeton. Les deux se trouvent sur la page « Extension de navigateur » de votre Innkeep.",
+        },
+        {
+          term: "Ouvrez vos réservations",
+          body: "Sur votre page de réservations, un petit cadre Innkeep envoie ce qu’elle affiche : voyageurs, versements et prix. Rien n’est lu tant que vous n’ouvrez pas la page.",
         },
       ],
     },
