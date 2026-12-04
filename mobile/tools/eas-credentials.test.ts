@@ -14,7 +14,17 @@ describe("the credentials Expo hands a device build", () => {
       password: "pw",
       profile: "cHJvZmlsZQ==",
       widgetsProfile: null,
+      safariProfile: null,
     });
+  });
+
+  it("include the Safari extension's profile when the build names that target", () => {
+    const safari = { ...target("c2FmYXJp"), provisioningProfileBase64: "c2FmYXJp" };
+    const all = { InnkeepSafari: safari, InnkeepWidgets: target("d2lkZ2V0"), Innkeep: target("YXBw") };
+    const signing = signingOf(JSON.stringify(all));
+    expect(signing?.name).toBe("Innkeep");
+    expect(signing?.safariProfile).toBe("c2FmYXJp");
+    expect(signing?.widgetsProfile).toBe("cHJvZmlsZQ==");
   });
 
   it("are the app's own when an extension has some too", () => {

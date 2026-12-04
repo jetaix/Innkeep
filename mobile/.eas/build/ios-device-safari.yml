@@ -1,0 +1,56 @@
+# A trial: the iPhone app for your own phones (as ios-device.yml builds it),
+# with the Safari extension grafted in afterwards by .ci/graft-safari.sh. Exact
+# does not build a Safari extension itself. Started with
+# `bun run build:device:ios:safari`; see the README. Nothing else uses it:
+# the store build and the ordinary device build are unchanged.
+build:
+  name: Innkeep for iPhone, with the Safari extension (registered phones)
+  steps:
+    - eas/checkout
+    - run:
+        name: Prepare Exact
+        command: sh .ci/prepare-native.sh ios
+    - eas/install_node_modules
+    - run:
+        name: Archive
+        command: |
+          set -eu
+          bun "$EXACT/scripts/exact.mjs" setup --check --platform ios --device
+          # Expo's own credentials for the app, its widget and the Safari extension (a first
+          # `eas build` with this profile, from a computer, makes the extension's). Without
+          # any, the secret files of the development environment are used instead.
+          CI_EAS_DIR=$(mktemp -d)
+          cat > "$CI_EAS_DIR/job.json" <<'EAS_CREDENTIALS'
+          ${ eas.job.secrets.buildCredentials }
+          EAS_CREDENTIALS
+          if bun .ci/eas-credentials.mjs "$CI_EAS_DIR/job.json" "$CI_EAS_DIR"; then
+            export CI_IOS_P12="$CI_EAS_DIR/identity.p12"
+            export CI_IOS_P12_PASSWORD="$(cat "$CI_EAS_DIR/password")"
+            export EXACT_PROFILE="$CI_EAS_DIR/profile.mobileprovision"
+            export CI_IOS_WIDGETS_PROFILE="$CI_EAS_DIR/widgets.mobileprovision"
+            if [ -f "$CI_EAS_DIR/safari.mobileprovision" ]; then
+              export CI_IOS_SAFARI_PROFILE="$CI_EAS_DIR/safari.mobileprovision"
+            fi
+          else
+            echo "Signing with CI_IOS_P12, EXACT_PROFILE, CI_IOS_WIDGETS_PROFILE and CI_IOS_SAFARI_PROFILE from the environment."
+          fi
+          rm -f "$CI_EAS_DIR/job.json" "$CI_EAS_DIR/password"
+          # Said before the long build, not after it.
+          CI_IOS_SAFARI_PROFILE="$(printenv CI_IOS_SAFARI_PROFILE || true)"
+          export CI_IOS_SAFARI_PROFILE
+          test -n "$CI_IOS_SAFARI_PROFILE" || {
+            echo "No provisioning profile for the Safari extension (club.innkeep.main.safari): start this build from a computer once, so that Expo makes it, or upload one as CI_IOS_SAFARI_PROFILE in the development environment." >&2
+            exit 1
+          }
+          sh .ci/check-profile.sh club.innkeep.main
+          EXACT_PROFILE="$CI_IOS_WIDGETS_PROFILE" sh .ci/check-profile.sh club.innkeep.main.widgets
+          EXACT_PROFILE="$CI_IOS_SAFARI_PROFILE" sh .ci/check-profile.sh club.innkeep.main.safari
+          . .ci/sign-ios.sh
+          bun exact.mjs ios --device --archive out.ipa --json > artifact.json
+          sh .ci/graft-safari.sh out.ipa club.innkeep.main.safari
+          # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.
+          cp out.ipa ../innkeep-device-safari.ipa
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: innkeep-device-safari.ipa

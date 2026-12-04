@@ -6,8 +6,9 @@
  *
  *   bun .ci/eas-credentials.mjs <job credentials, as JSON> <directory>
  *
- * It writes `identity.p12`, `password`, `profile.mobileprovision` (the app's)
- * and `widgets.mobileprovision` (the widget extension's) in the directory and
+ * It writes `identity.p12`, `password`, `profile.mobileprovision` (the app's),
+ * `widgets.mobileprovision` (the widget extension's) and, when Expo keeps one,
+ * `safari.mobileprovision` (the Safari extension's) in the directory and
  * exits 0, or exits 3 when Expo handed the build none, or none for the
  * extension, so the build can fall back on the secret files of its
  * environment. It prints nothing that is secret.
@@ -37,12 +38,15 @@ export function signingOf(text) {
   // The app itself, when Expo names several targets (an extension has its own profile).
   const [name, target] = targets.find(([key]) => /^innkeep$/i.test(key)) ?? targets[0];
   const widgets = targets.find(([key]) => key !== name && /widgets$/i.test(key))?.[1];
+  // Only the trial build with the Safari extension names this target (`app.config.js`).
+  const safari = targets.find(([key]) => key !== name && /safari$/i.test(key))?.[1];
   return {
     name,
     certificate: target.distributionCertificate.dataBase64,
     password: target.distributionCertificate.password ?? "",
     profile: target.provisioningProfileBase64,
     widgetsProfile: widgets?.provisioningProfileBase64 ?? null,
+    safariProfile: safari?.provisioningProfileBase64 ?? null,
   };
 }
 
@@ -60,6 +64,7 @@ if (import.meta.main) {
   write("password", signing.password);
   write("profile.mobileprovision", Buffer.from(signing.profile, "base64"));
   write("widgets.mobileprovision", Buffer.from(signing.widgetsProfile, "base64"));
+  if (signing.safariProfile) write("safari.mobileprovision", Buffer.from(signing.safariProfile, "base64"));
   console.log(
     `Signing with the credentials Expo keeps for the app (target ${signing.name}) and its widget extension.`,
   );

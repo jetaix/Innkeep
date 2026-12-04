@@ -14,6 +14,15 @@ const ID = "club.innkeep.main";
  */
 const SHARED = { "com.apple.security.application-groups": [`group.${ID}`] };
 
+/**
+ * A trial: the Safari extension grafted into the device build (.ci/graft-safari.sh). Only the build
+ * profile that makes it (`development-device-safari`) asks Expo for its credentials.
+ */
+const SAFARI =
+  process.env.INNKEEP_SAFARI === "1"
+    ? [{ targetName: "InnkeepSafari", bundleIdentifier: `${ID}.safari` }]
+    : [];
+
 module.exports = {
   name: "Innkeep",
   slug: process.env.EXPO_SLUG || "inkeepclub",
@@ -31,6 +40,7 @@ module.exports = {
           ios: {
             appExtensions: [
               { targetName: "InnkeepWidgets", bundleIdentifier: `${ID}.widgets`, entitlements: SHARED },
+              ...SAFARI,
             ],
           },
         },

@@ -1,0 +1,110 @@
+#!/bin/sh
+# A trial: puts the Safari extension (../extension, wrapped by the Xcode project
+# in ../safari) inside the iPhone app Exact has just archived. Exact builds a
+# fixed set of extensions and Safari's is not one of them, so this adds it
+# afterwards: it compiles the extension, places it in the app's PlugIns folder,
+# signs it with a profile of its own, signs the app again with the entitlements
+# it already had, and writes the archive back.
+#
+#   sh .ci/graft-safari.sh <archive.ipa> <the extension's bundle id>
+#
+# Run in the step that sourced .ci/sign-ios.sh: it needs EXACT_IDENTITY and the
+# keychain that step made, and CI_IOS_SAFARI_PROFILE, a provisioning profile for
+# the extension's bundle id made with the same certificate. Only the device
+# build with the Safari extension (.eas/build/ios-device-safari.yml) calls it.
+set -eu
+ipa=$1
+id=$2
+here=$PWD
+safari="$here/../safari/Innkeep"
+for needed in "$safari/Innkeep.xcodeproj" "$here/../extension/manifest.json"; do
+  test -e "$needed" || {
+    echo "The Safari extension is not on this worker: $needed is missing. The build must be sent from the repository's root, with safari/ and extension/." >&2
+    exit 1
+  }
+done
+: "${EXACT_IDENTITY:?source .ci/sign-ios.sh first}"
+: "${CI_IOS_SAFARI_PROFILE:?the provisioning profile of the Safari extension}"
+
+work=$(mktemp -d)
+# The keychain's own clean-up (.ci/sign-ios.sh) is this shell's EXIT trap: leave it, and clear this folder by hand.
+unzip -q "$ipa" -d "$work/ipa"
+app=$(find "$work/ipa/Payload" -maxdepth 1 -name '*.app' | head -n 1)
+test -d "$app"
+plist() { /usr/libexec/PlistBuddy -c "$1" "$2"; }
+version=$(plist "Print :CFBundleShortVersionString" "$app/Info.plist")
+build=$(plist "Print :CFBundleVersion" "$app/Info.plist")
+minimum=$(plist "Print :MinimumOSVersion" "$app/Info.plist")
+host=$(plist "Print :CFBundleIdentifier" "$app/Info.plist")
+case "$id" in
+  "$host".*) ;;
+  *)
+    echo "An extension's bundle id starts with its app's: $id is not under $host." >&2
+    exit 1
+    ;;
+esac
+
+# The extension alone, unsigned: it is signed below, with the app's certificate.
+xcodebuild -project "$safari/Innkeep.xcodeproj" -target "Innkeep Extension (iOS)" \
+  -configuration Release -sdk iphoneos -quiet \
+  SYMROOT="$work/products" OBJROOT="$work/objects" \
+  PRODUCT_BUNDLE_IDENTIFIER="$id" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" \
+  IPHONEOS_DEPLOYMENT_TARGET="$minimum" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+  build
+built=$(find "$work/products" -maxdepth 2 -name '*.appex' | head -n 1)
+test -d "$built"
+test -f "$built/manifest.json"
+
+mkdir -p "$app/PlugIns"
+appex="$app/PlugIns/InnkeepSafari.appex"
+rm -rf "$appex"
+cp -R "$built" "$appex"
+# An extension carries its app's version and build number, or the App Store refuses the pair.
+plist "Set :CFBundleIdentifier $id" "$appex/Info.plist"
+plist "Set :CFBundleShortVersionString $version" "$appex/Info.plist"
+plist "Set :CFBundleVersion $build" "$appex/Info.plist"
+
+# What the extension may do is what its profile grants: its App ID and team, nothing shared with the app yet.
+security cms -D -i "$CI_IOS_SAFARI_PROFILE" > "$work/profile.plist"
+granted=$(plist "Print :Entitlements:application-identifier" "$work/profile.plist")
+case "$granted" in
+  *".$id") ;;
+  *)
+    echo "CI_IOS_SAFARI_PROFILE is for $granted: it must be for $id." >&2
+    exit 1
+    ;;
+esac
+team=$(plist "Print :Entitlements:com.apple.developer.team-identifier" "$work/profile.plist")
+task=$(plist "Print :Entitlements:get-task-allow" "$work/profile.plist" 2>/dev/null || echo false)
+cat > "$work/safari.entitlements" <<ENTITLEMENTS
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>$granted</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>$team</string>
+	<key>get-task-allow</key>
+	<$task/>
+</dict>
+</plist>
+ENTITLEMENTS
+cp "$CI_IOS_SAFARI_PROFILE" "$appex/embedded.mobileprovision"
+codesign --force --sign "$EXACT_IDENTITY" --timestamp=none --entitlements "$work/safari.entitlements" "$appex"
+
+# The app's seal covers what is inside it: sign it again, with exactly the entitlements Exact signed it with.
+codesign -d --entitlements - --xml "$app" > "$work/app.entitlements" 2>/dev/null
+test -s "$work/app.entitlements"
+codesign --force --sign "$EXACT_IDENTITY" --timestamp=none --entitlements "$work/app.entitlements" "$app"
+codesign --verify --deep --strict --verbose=1 "$app"
+
+rm -f "$ipa"
+(cd "$work/ipa" && zip -qry "$work/out.ipa" Payload)
+case "$ipa" in
+  /*) mv "$work/out.ipa" "$ipa" ;;
+  *) mv "$work/out.ipa" "$here/$ipa" ;;
+esac
+rm -rf "$work"
+echo "Grafted the Safari extension ($id, version $version build $build) into $(basename "$app")."

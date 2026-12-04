@@ -114,6 +114,22 @@ identifier; the phones install it from the build's page, with Developer Mode
 on (Settings, Privacy & Security). To add a phone later, register it and
 build again.
 
+### A trial: the Safari extension inside the iPhone app
+
+Exact builds a fixed set of extensions, and Safari's is not one of them. One
+build tries adding it afterwards: `bun run build:device:ios:safari` makes the
+same app for your phones, then [.ci/graft-safari.sh](.ci/graft-safari.sh)
+compiles the extension from `../safari` and `../extension`, places it in the
+app as `club.innkeep.main.safari`, signs it with a profile of its own and signs
+the app again. Run it from a computer the first time, so that Expo can make
+that profile; without credentials kept by Expo it reads `CI_IOS_SAFARI_PROFILE`
+from the development environment, beside the four secrets below.
+
+It is a trial, not yet tried on a phone. What to look at once it installs: the
+app opens and its widget still shows; Innkeep is listed under Settings, Apps,
+Safari, Extensions; and, once allowed on Airbnb, it reads the reservations
+page. The store build and the ordinary device build do not include it.
+
 The app's "This month" widget is an extension with an App ID of its own,
 `club.innkeep.main.widgets`: Expo makes it a profile beside the app's, and
 turns on the App Group the two share. After adding the widget to an app built
