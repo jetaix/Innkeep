@@ -7,7 +7,6 @@
     "build:dev:ios": "eas build --profile development --platform ios",
     "build:dev:android": "eas build --profile development --platform android",
     "build:device:ios": "eas build --profile development-device --platform ios",
-    "build:device:ios:safari": "eas build --profile development-device-safari --platform ios",
     "build:device:android": "eas build --profile development-device --platform android",
     "release": "bun tools/release.mjs",
     "update": "bun exact.mjs deploy --dirty --platform ios",

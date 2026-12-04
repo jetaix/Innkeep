@@ -38,7 +38,7 @@ export function signingOf(text) {
   // The app itself, when Expo names several targets (an extension has its own profile).
   const [name, target] = targets.find(([key]) => /^innkeep$/i.test(key)) ?? targets[0];
   const widgets = targets.find(([key]) => key !== name && /widgets$/i.test(key))?.[1];
-  // Only the trial build with the Safari extension names this target (`app.config.js`).
+  // The Safari extension's, grafted into the app once Exact has built it (.ci/graft-safari.sh).
   const safari = targets.find(([key]) => key !== name && /safari$/i.test(key))?.[1];
   return {
     name,

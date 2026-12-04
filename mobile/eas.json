@@ -59,18 +59,6 @@
         "distribution": "internal"
       }
     },
-    "development-device-safari": {
-      "extends": "development-device",
-      "env": {
-        "APK_ABIS": "arm64-v8a",
-        "INNKEEP_SAFARI": "1"
-      },
-      "ios": {
-        "config": "ios-device-safari.yml",
-        "distribution": "internal",
-        "withoutCredentials": false
-      }
-    },
     "development-device": {
       "extends": "base",
       "environment": "development",

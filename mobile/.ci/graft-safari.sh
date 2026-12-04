@@ -1,5 +1,5 @@
 #!/bin/sh
-# A trial: puts the Safari extension (../extension, wrapped by the Xcode project
+# Puts the Safari extension (../extension, wrapped by the Xcode project
 # in ../safari) inside the iPhone app Exact has just archived. Exact builds a
 # fixed set of extensions and Safari's is not one of them, so this adds it
 # afterwards: it compiles the extension, places it in the app's PlugIns folder,
@@ -10,8 +10,8 @@
 #
 # Run in the step that sourced .ci/sign-ios.sh: it needs EXACT_IDENTITY and the
 # keychain that step made, and CI_IOS_SAFARI_PROFILE, a provisioning profile for
-# the extension's bundle id made with the same certificate. Only the device
-# build with the Safari extension (.eas/build/ios-device-safari.yml) calls it.
+# the extension's bundle id made with the same certificate. The device build
+# and the store build call it; the unsigned and Simulator builds do not.
 set -eu
 ipa=$1
 id=$2
