@@ -1,9 +1,15 @@
 # What a build on Expo is sent. Only the phone app is built there, so only
-# `mobile/` goes: nothing else in the repository, and no local data or secrets.
+# `mobile/` goes, with the Safari extension its signed builds graft into it
+# (`extension/` and the Xcode project that wraps it, `safari/`): nothing else
+# in the repository, and no local data or secrets.
 # This file replaces every .gitignore for that upload, so mobile's own ignored
 # paths are repeated here.
 /*
 !/mobile
+!/extension
+!/safari
+/safari/build
+xcuserdata
 /mobile/node_modules
 /mobile/target
 /mobile/dist

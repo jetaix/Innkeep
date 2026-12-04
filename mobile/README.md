@@ -114,15 +114,34 @@ identifier; the phones install it from the build's page, with Developer Mode
 on (Settings, Privacy & Security). To add a phone later, register it and
 build again.
 
+### The Safari extension inside the iPhone app
+
+The app carries Innkeep's browser extension for Safari on the phone, so a host
+can send their Airbnb and Booking.com reservations without a computer. Exact
+builds a fixed set of extensions, and Safari's is not one of them, so the
+device build and the store build add it afterwards:
+[.ci/graft-safari.sh](.ci/graft-safari.sh) compiles it from `../safari` and
+`../extension`, places it in the archive Exact made as
+`club.innkeep.main.safari`, signs it with a profile of its own and signs the
+app again. Expo makes that profile beside the app's: after adding the
+extension to an app built before it, run each build from a computer once more
+(`bun run build:device:ios`, and the store build below), so that it can. The
+unsigned archive of a pull request and the Simulator build do not carry it.
+
+A host turns it on under Settings, Apps, Safari, Extensions, allows it on
+Airbnb and Booking.com from the page menu in Safari, and connects it as in
+[extension/README.md](../extension/README.md).
+
 The app's "This month" widget is an extension with an App ID of its own,
 `club.innkeep.main.widgets`: Expo makes it a profile beside the app's, and
 turns on the App Group the two share. After adding the widget to an app built
 before it, run the second command from a computer once more, so that it can.
 
-Without credentials kept by Expo, the build falls back on four secrets of
+Without credentials kept by Expo, the build falls back on five secrets of
 the development environment: `CI_IOS_P12`, `CI_IOS_P12_PASSWORD`,
-`EXACT_PROFILE` and `CI_IOS_WIDGETS_PROFILE`, ad hoc profiles made with that
-certificate for the app and for its widget. It is the
+`EXACT_PROFILE`, `CI_IOS_WIDGETS_PROFILE` and `CI_IOS_SAFARI_PROFILE`, ad hoc
+profiles made with that certificate for the app, its widget and its Safari
+extension. It is the
 optimized app, not a development one: Exact only starts a
 development build on a phone once something else has signed it.
 
@@ -164,7 +183,8 @@ A build sent some other way can be released by hand: Actions, iPhone release,
 Run workflow.
 
 The iPhone archive is signed with the certificate and the App Store profiles
-Expo makes and keeps, one for the app and one for its widget. Start the first
+Expo makes and keeps, one each for the app, its widget and its Safari
+extension. Start the first
 store build from a computer, so that it can sign in to your Apple account and
 make them; after that `bun run release` builds from anywhere:
 
@@ -174,7 +194,7 @@ bunx eas build --profile production --platform ios
 
 Without credentials kept by Expo, the builds read these from the project's
 production environment on expo.dev (the iPhone build above reads the first
-four from the development environment):
+five from the development environment):
 
 | Name                                                               | Kind        | What                                                           |
 | ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- |
@@ -182,6 +202,7 @@ four from the development environment):
 | `CI_IOS_P12_PASSWORD`                                              | secret      | That file's password                                           |
 | `EXACT_PROFILE`                                                    | secret file | App Store provisioning profile for `club.innkeep.main`         |
 | `CI_IOS_WIDGETS_PROFILE`                                           | secret file | App Store provisioning profile for `club.innkeep.main.widgets` |
+| `CI_IOS_SAFARI_PROFILE`                                            | secret file | App Store provisioning profile for `club.innkeep.main.safari`  |
 | `EXACT_KEYSTORE`                                                   | secret file | Android upload keystore                                        |
 | `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD` | secrets     | That keystore's                                                |
 

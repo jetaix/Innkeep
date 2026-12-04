@@ -31,6 +31,9 @@ module.exports = {
           ios: {
             appExtensions: [
               { targetName: "InnkeepWidgets", bundleIdentifier: `${ID}.widgets`, entitlements: SHARED },
+              // The Safari extension, which Exact does not build: .ci/graft-safari.sh adds it to the
+              // signed builds, with the profile Expo makes for this target.
+              { targetName: "InnkeepSafari", bundleIdentifier: `${ID}.safari` },
             ],
           },
         },
