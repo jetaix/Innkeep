@@ -15,6 +15,11 @@ build:
         name: Archive
         command: |
           set -eu
+          # Said before the long build, not after it: the extension's sources came with this folder.
+          test -d ../safari/Innkeep/Innkeep.xcodeproj && test -f ../extension/manifest.json || {
+            echo "safari/ and extension/ were not sent with this build: the repository's .easignore must let them through." >&2
+            exit 1
+          }
           bun "$EXACT/scripts/exact.mjs" setup --check --platform ios --device
           # Expo's own credentials for the app, its widget and the Safari extension (a first
           # `eas build` with this profile, from a computer, makes the extension's). Without
