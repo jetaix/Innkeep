@@ -93,6 +93,25 @@ const styles = stylex.create({
   needsBody: { maxWidth: "54ch", marginInline: "auto" },
 });
 
+/** Numbered steps, each a short title and what to do. */
+function Steps({ steps }: { steps: { term: string; body: string }[] }) {
+  return (
+    <ol {...stylex.props(styles.list)}>
+      {steps.map((step, index) => (
+        <li key={step.term} {...stylex.props(styles.item, styles.step, index > 0 && styles.divided)}>
+          <span aria-hidden {...stylex.props(styles.number)}>
+            {index + 1}
+          </span>
+          <div>
+            <h3 {...stylex.props(kit.term)}>{step.term}</h3>
+            <p {...stylex.props(kit.definition, styles.body)}>{step.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The page of Innkeep for iPhone: what it shows, how to connect it, what it keeps. */
 export function MobilePage() {
   const { m } = useI18n("mobile");
@@ -136,19 +155,17 @@ export function MobilePage() {
           </h2>
           <p {...stylex.props(kit.lead, styles.intro)}>{p.connect.intro}</p>
         </div>
-        <ol {...stylex.props(styles.list)}>
-          {p.connect.steps.map((step, index) => (
-            <li key={step.term} {...stylex.props(styles.item, styles.step, index > 0 && styles.divided)}>
-              <span aria-hidden {...stylex.props(styles.number)}>
-                {index + 1}
-              </span>
-              <div>
-                <h3 {...stylex.props(kit.term)}>{step.term}</h3>
-                <p {...stylex.props(kit.definition, styles.body)}>{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <Steps steps={p.connect.steps} />
+      </section>
+
+      <section aria-labelledby="extension-title" {...stylex.props(kit.section, styles.split)}>
+        <div>
+          <h2 id="extension-title" {...stylex.props(kit.h2)}>
+            {p.extension.title}
+          </h2>
+          <p {...stylex.props(kit.lead, styles.intro)}>{p.extension.intro}</p>
+        </div>
+        <Steps steps={p.extension.steps} />
       </section>
 
       <section aria-labelledby="private-title" {...stylex.props(kit.section, styles.split)}>
