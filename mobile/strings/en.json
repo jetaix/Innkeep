@@ -243,5 +243,8 @@
   "turn.arrives": "{guest} arrives at {time}",
   "turn.stays": "{guest} stays until {date}",
   "turn.clean": "Cleaning",
-  "turn.cleans": "{cleaner} cleans"
+  "turn.cleans": "{cleaner} cleans",
+  "turn.arrivesOn": "{guest} arrives on {date}",
+  "revenue.income": "Income",
+  "revenue.share": "Costs take {share}% of what came in"
 }

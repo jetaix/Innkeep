@@ -228,6 +228,33 @@ export function turnOf(place: Json, today: string) {
   };
 }
 
+/**
+ * A cleaning as the same bar: the glass of the guest who left, the window to clean in, and
+ * the glass of the next guest when they arrive that very day. With nobody due, the window
+ * runs to the end of the day.
+ */
+export function cleaningSegs(item: Json, checkInTime: string) {
+  const tone = (stay: Json) => (SOURCES.includes(text(stay.source)) ? text(stay.source) : "direct");
+  const after = item.after == null ? null : record(item.after);
+  const next = item.sameDay === true && item.next != null ? record(item.next) : null;
+  const left = along(minutesOf(text(item.from)));
+  const outAt = after ? Math.min(40, Math.max(18, left)) : 0;
+  const due = along(minutesOf(checkInTime));
+  const inAt = next ? Math.max(60, Math.min(82, due < 0 ? 100 : due)) : 100;
+  const segs: { key: string; tone: string; from: number; to: number; label: string; stay: string }[] = [];
+  if (after)
+    segs.push({ key: "out", tone: tone(after), from: 0, to: outAt, label: text(after.guestName), stay: "" });
+  segs.push({ key: "clean", tone: "clean", from: outAt, to: inAt, label: "", stay: "" });
+  if (next)
+    segs.push({ key: "in", tone: tone(next), from: inAt, to: 100, label: text(next.guestName), stay: "" });
+  return segs;
+}
+
+/** The share of a month's income its costs take, in percent; -1 when nothing came in. */
+export function costShare(costs: number, income: number): number {
+  return income > 0 ? Math.round(Math.min(1, Math.max(0, costs / income)) * 100) : -1;
+}
+
 /** Nights between two day keys. */
 export function nights(checkIn: string, checkOut: string): number {
   const span = Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`);
@@ -410,6 +437,8 @@ const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
 /**
  * The calendar: this month and the two after, a cell per day and a mark per
  * place taken that night, named by where it was booked. Weeks start on Monday.
+ * Each place also keeps a lane of its own down the months, so a stay reads as one
+ * slab across its nights: where it starts, where it ends, and violet where two overlap.
  */
 export function monthGrids(stays: Shown[], today: string, locale: string) {
   if (!DAY.test(today)) return [];
@@ -418,6 +447,32 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
   const narrow = new Intl.DateTimeFormat(tag, { weekday: "narrow", timeZone: "UTC" });
   // 2024-01-01 was a Monday.
   const weekdays = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(Date.UTC(2024, 0, 1 + i))));
+  const places = [...new Set(stays.map((stay) => String(stay.propertyId ?? "")))]
+    .sort((a, b) => Number(a) - Number(b))
+    .slice(0, 4);
+  // Who holds a place on a night: nobody, one stay, or two that should not both be there.
+  const held = (place: string, date: string) => {
+    const there = stays.filter(
+      (stay) => String(stay.propertyId ?? "") === place && stay.checkIn <= date && date < stay.checkOut,
+    );
+    const [only] = there;
+    return {
+      who: there.map((stay) => stay.id).join("+"),
+      tone:
+        there.length === 0 ? "" : there.length > 1 ? "clash" : only.kind === "block" ? "block" : only.source,
+    };
+  };
+  const lanesOn = (at: number) =>
+    places.map((place) => {
+      const night = held(place, dayKey(at));
+      return {
+        key: place,
+        tone: night.tone,
+        start: night.tone !== "" && held(place, dayKey(at - DAY_MS)).who !== night.who,
+        end: night.tone !== "" && held(place, dayKey(at + DAY_MS)).who !== night.who,
+      };
+    });
+  type Lane = ReturnType<typeof lanesOn>[number];
   return [0, 1, 2].map((ahead) => {
     const first = Date.UTC(year, month - 1 + ahead, 1);
     const key = dayKey(first).slice(0, 7);
@@ -430,6 +485,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
       today: false,
       past: false,
       marks: [] as string[],
+      lanes: [] as Lane[],
     }));
     const cells = Array.from({ length: days }, (_, i) => {
       const date = dayKey(first + i * DAY_MS);
@@ -443,6 +499,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
           .filter((stay) => stay.checkIn <= date && date < stay.checkOut)
           .map((stay) => (stay.kind === "block" ? "block" : stay.source))
           .slice(0, 4),
+        lanes: lanesOn(first + i * DAY_MS),
       };
     });
     return { key, label: monthLabel(key, locale), weekdays, cells: [...blanks, ...cells] };
@@ -629,6 +686,9 @@ const sources: Sources = {
     const body = await read(server, store, "/cleaning");
     const today = day(body.today);
     const names = new Map(list(body.properties).map((place) => [count(place.id), text(place.name)]));
+    const arrivals = new Map(
+      list(body.properties).map((place) => [count(place.id), text(place.checkInTime)]),
+    );
     return {
       server,
       today,
@@ -665,6 +725,7 @@ const sources: Sources = {
             next: text(record(item.next).guestName),
             nextOn: day(record(item.next).checkIn),
             notes: text(item.notes),
+            segs: cleaningSegs(item, arrivals.get(propertyId) ?? ""),
           };
         }),
     };
@@ -685,6 +746,8 @@ const sources: Sources = {
         net: euros(month.net),
         gross: euros(count(month.gross) + count(month.estimated)),
         costs: euros(month.charges),
+        // What the costs take out of what came in, for the bar under the two figures.
+        costShare: costShare(count(month.charges), count(month.gross) + count(month.estimated)),
         occupancy: share(month.occupancy),
         arrivals: count(month.arrivals),
         current: text(month.month) === current,

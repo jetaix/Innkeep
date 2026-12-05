@@ -265,6 +265,10 @@ test "the calendar marks each night taken, by where it was booked"
   expect state stays.months.0 .cells.4 .marks == ["block"]
   expect state stays.months.0 .cells.5 .marks == ["airbnb"]
   expect state stays.months.0 .cells.9 .marks == []
+  expect state stays.months.0 .cells.3 .lanes.0 .tone == "booking"
+  expect state stays.months.0 .cells.3 .lanes.0 .end == true
+  expect state stays.months.0 .cells.4 .lanes.0 .tone == "block"
+  expect state stays.months.0 .cells.5 .lanes.0 .start == true
   reload
   expect tree has "month-2026-01"
 
@@ -365,6 +369,7 @@ test "a cleaning is ticked off on the Innkeep"
   tap "tab-cleaning"
   clock data
   expect tree has "cleaning-1-2026-01-02"
+  expect tree has "bar-1-2026-01-02"
   expect tree has "cleaning-2-2026-01-12"
   expect tree missing "cleaning-1-2025-12-30"
   expect tree has "cleaning-2-2026-01-20"
@@ -448,6 +453,10 @@ test "revenue shows each month after costs, and a cost is added and removed"
   clock data
   expect text "net-2025-12" == "€700"
   expect text "net-2026-01" == "-€150"
+  expect text "figure-net" == "-€150"
+  expect text "figure-income" == "€150"
+  expect text "figure-costs" == "€300"
+  expect text "figure-share" == "Costs take 100% of what came in"
   expect tree has "cost-4"
   expect tree has "cost-5"
   tap "add-cost"

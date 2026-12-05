@@ -13,16 +13,16 @@ draws each platform's own controls from one source. Exact is pre-1.0 and has
 no packaged release: the app builds against a checkout of it, pinned to one
 commit (`EXACT_REF` in [eas.json](eas.json)).
 
-| File                                                 | What it is                                                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                    |
-| [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                     |
-| [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and Today's ground, panels and glass |
-| [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                             |
-| [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                              |
-| [strings/](strings)                                  | Every word, in English and French                                                            |
-| [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                        |
-| [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                               |
+| File                                                 | What it is                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                    |
+| [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                                     |
+| [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and the ground, panels and glass every screen shares |
+| [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                                             |
+| [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                              |
+| [strings/](strings)                                  | Every word, in English and French                                                                            |
+| [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                                        |
+| [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                                               |
 
 ## Work on it
 

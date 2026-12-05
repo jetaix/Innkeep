@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { along, money, monthGrids, monthLabel, nights, origin, plain, settled, turnOf } from "../app";
+import {
+  along,
+  cleaningSegs,
+  costShare,
+  money,
+  monthGrids,
+  monthLabel,
+  nights,
+  origin,
+  plain,
+  settled,
+  turnOf,
+} from "../app";
 
 describe("the address a host types", () => {
   it("is https unless it says otherwise, and keeps only the origin", () => {
@@ -40,6 +52,83 @@ describe("what a person types and reads", () => {
     expect(monthLabel("2026-03", "en")).toBe("March 2026");
     expect(monthLabel("2026-03", "fr")).toBe("mars 2026");
     expect(monthLabel("2026", "en")).toBe("2026");
+  });
+});
+
+describe("a stay as one slab across its nights", () => {
+  const stay = (id: string, propertyId: string, source: string, checkIn: string, checkOut: string) =>
+    ({ id, propertyId, source, kind: "stay", checkIn, checkOut }) as Parameters<typeof monthGrids>[0][number];
+  const months = monthGrids(
+    [
+      stay("1", "1", "airbnb", "2026-01-05", "2026-01-08"),
+      stay("2", "1", "booking", "2026-01-07", "2026-01-09"),
+      stay("3", "2", "direct", "2026-01-30", "2026-02-02"),
+    ],
+    "2026-01-01",
+    "en",
+  );
+  const lanes = (date: string) =>
+    months.flatMap((month) => month.cells).find((cell) => cell.date === date)?.lanes;
+
+  it("gives each place its own lane, with where the stay starts and ends", () => {
+    expect(lanes("2026-01-04")).toEqual([
+      { key: "1", tone: "", start: false, end: false },
+      { key: "2", tone: "", start: false, end: false },
+    ]);
+    expect(lanes("2026-01-05")?.[0]).toEqual({ key: "1", tone: "airbnb", start: true, end: false });
+    expect(lanes("2026-01-06")?.[0]).toEqual({ key: "1", tone: "airbnb", start: false, end: true });
+  });
+
+  it("turns the night two stays share into a clash of its own", () => {
+    expect(lanes("2026-01-07")?.[0]).toEqual({ key: "1", tone: "clash", start: true, end: true });
+    expect(lanes("2026-01-08")?.[0]).toEqual({ key: "1", tone: "booking", start: true, end: true });
+  });
+
+  it("carries a slab over the end of a month without cutting it", () => {
+    expect(lanes("2026-01-31")?.[1]).toEqual({ key: "2", tone: "direct", start: false, end: false });
+    expect(lanes("2026-02-01")?.[1]).toEqual({ key: "2", tone: "direct", start: false, end: true });
+  });
+});
+
+describe("a cleaning, as its bar draws it", () => {
+  it("runs from who left to who arrives the same day", () => {
+    const segs = cleaningSegs(
+      {
+        from: "11:00",
+        sameDay: true,
+        after: { guestName: "Grace", source: "booking" },
+        next: { guestName: "Ada", source: "airbnb" },
+      },
+      "15:00",
+    );
+    expect(segs.map((seg) => [seg.key, seg.tone, seg.from, seg.to, seg.label])).toEqual([
+      ["out", "booking", 0, 21.4, "Grace"],
+      ["clean", "clean", 21.4, 60, ""],
+      ["in", "airbnb", 60, 100, "Ada"],
+    ]);
+  });
+
+  it("leaves the window open to the end of the day when nobody arrives", () => {
+    const later = cleaningSegs(
+      { from: "10:00", sameDay: false, after: { guestName: "Grace" }, next: { guestName: "Ada" } },
+      "15:00",
+    );
+    expect(later.map((seg) => [seg.key, seg.to])).toEqual([
+      ["out", 18],
+      ["clean", 100],
+    ]);
+    expect(later[0].tone).toBe("direct");
+    expect(cleaningSegs({ from: "10:00", after: null }, "")).toEqual([
+      { key: "clean", tone: "clean", from: 0, to: 100, label: "", stay: "" },
+    ]);
+  });
+});
+
+describe("what the costs take out of a month", () => {
+  it("is a share of what came in, and nothing to say when nothing did", () => {
+    expect(costShare(25_000, 100_000)).toBe(25);
+    expect(costShare(150_000, 100_000)).toBe(100);
+    expect(costShare(5_000, 0)).toBe(-1);
   });
 });
 
