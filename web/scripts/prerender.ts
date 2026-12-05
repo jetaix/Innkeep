@@ -47,6 +47,11 @@ const robots = siteEnv.takesAccess
       ...["/$", "/alternatives", "/guides", "/ai", "/design", "/privacy", "/app"].map(
         (allowed) => `Allow: ${allowed}`,
       ),
+      // And what those pages are read with: the sitemap that lists them (a crawler obeys
+      // this file for it too), the scripts and styles they are drawn with, their images.
+      ...["/sitemap.xml", "/assets/", "/*.png$", "/*.svg$", "/*.ico$", "/*.webmanifest$"].map(
+        (allowed) => `Allow: ${allowed}`,
+      ),
       "Disallow: /",
       "",
       `Sitemap: ${siteEnv.url}/sitemap.xml`,
