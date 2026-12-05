@@ -277,9 +277,13 @@ five from the development environment):
 | `CI_IOS_SAFARI_PROFILE`  | secret file | App Store provisioning profile for `club.innkeep.main.safari`  |
 
 Once built, the iPhone archive is sent to App Store Connect, where it waits in
-TestFlight. The release waits for Apple to process it, then gives it the
-version's English `releaseNotes` as what testers should test. It reaches the
-internal groups that have automatic distribution on. Nothing reaches the
+TestFlight. It reaches the internal groups that have automatic distribution
+on. What testers should test is written by hand: on Expo's free plan a
+workflow can send an archive, not write its TestFlight notes (that takes a
+`testflight` job, which a paid plan alone lets start from an Expo build). So
+`bun run release` prints the version's English `releaseNotes`: once Apple has
+processed the build, paste them in App Store Connect, TestFlight, the build,
+"What to Test". Nothing reaches the
 public until you say so in the store. Expo
 needs an App Store Connect API key for it, kept in the project's credentials
 (`bun run eas credentials`).
