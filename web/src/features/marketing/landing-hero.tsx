@@ -11,7 +11,7 @@ import { DemoFilm } from "./demo-film";
 import { GlassTitle } from "./glass-title";
 import { kit } from "./landing-kit";
 import { useSettle } from "./settle";
-import { SourceLogo, type SourceLogoName } from "./source-logos";
+import { ChromeLogo, SourceLogo, type SourceLogoName } from "./source-logos";
 
 // StyleX reads a media query only from the file that uses it.
 const SM = "@media (min-width: 40rem)";
@@ -173,7 +173,7 @@ const styles = stylex.create({
   // Under the first action: the extension is one press away from the top of the page.
   early: { display: "flex", justifyContent: "center", margin: "1.25rem 0 0" },
   chrome: { gap: "0.625rem" },
-  chromeMark: { width: "1.125rem", height: "1.125rem" },
+  chromeMark: { width: "1.25rem", height: "1.25rem" },
   note: {
     margin: "0.5rem 0 0",
     color: color.faint,
@@ -261,7 +261,7 @@ function AddToChrome({ href }: { href: string }) {
       rel="noreferrer"
       {...stylex.props(pillStyle("secondary", "lg"), styles.chrome)}
     >
-      <SourceLogo name="chrome" xstyle={styles.chromeMark} />
+      <ChromeLogo xstyle={styles.chromeMark} />
       {m.marketing.hero.addToChrome}
     </a>
   );

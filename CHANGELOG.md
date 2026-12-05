@@ -15,7 +15,7 @@ minor version may change how things work.
   on the phone. The extension's App ID now needs the App Groups capability:
   see `mobile/docs/APP-STORE.md`.
 - The home page offers the browser extension from its first screen: an "Add
-  to Chrome, free" button with Chrome's mark, which opens the Chrome Web
+  to Chrome, free" button with Chrome's mark in its own colours, which opens the Chrome Web
   Store. It shows where `EXTENSION_STORE_URL` is set, as the link lower down
   did.
 - Four more screenshots for the extension's Chrome Web Store listing, in
