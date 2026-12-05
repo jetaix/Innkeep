@@ -82,6 +82,37 @@ the version [package.json](package.json) names and runs it, and
 [eas.json](eas.json) refuses an older one. The script also tells it not to
 warn about Expo Go, which this app does not use.
 
+### Upgrading Expo's command line
+
+Every run prints "eas-cli@… is now available" and suggests
+`npm install -g eas-cli` once a newer version is out. Don't follow it: a
+global install is not what `bun run eas` runs, so the notice stays and the
+build goes on with the pinned version, which is fine. To move to the newer
+one, change the version here, in a pull request of its own:
+
+1. In [package.json](package.json), the number in the `eas` script
+   (`bunx eas-cli@<version>`). This is the one that decides what runs.
+2. In [eas.json](eas.json), `cli.version` (`>= <version>`), so that nobody
+   builds with an older one.
+3. Read [eas-cli's changelog](https://github.com/expo/eas-cli/blob/main/CHANGELOG.md)
+   between the two versions, the breaking changes of a new major first.
+4. Check it runs and still reads the project:
+
+   ```bash
+   bun run eas --version
+   ```
+
+   ```bash
+   bun run eas config --profile production --platform ios
+   ```
+
+5. Look for the old number in this folder's docs (`grep -rn "eas-cli" docs`):
+   a workaround written for it, such as the age rating in
+   [docs/APP-STORE.md](docs/APP-STORE.md), may no longer be needed.
+
+Nothing else names the version: the other scripts, `bun run release`
+included, go through `bun run eas`.
+
 To try the app before a release, two scripts ask Expo for a build each:
 
 | Script                     | What it builds                                |
