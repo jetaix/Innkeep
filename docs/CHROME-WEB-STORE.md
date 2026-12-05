@@ -24,11 +24,14 @@ It writes `dist/innkeep-extension-<version>.zip`.
    the EU you also state whether you publish as a trader.
 3. **The images**, all in [`docs/store/`](store/):
    - Store icon, 128 × 128: `extension/icons/icon-128.png`.
-   - Screenshot, 1280 × 800: `screenshot-1.png`.
+   - Screenshots, 1280 × 800, in this order: `screenshot-1.png` (what it is),
+     `screenshot-2.png` (the button on a page), `screenshot-3.png` (a run),
+     `screenshot-4.png` (what arrives in Innkeep) and `screenshot-5.png` (the
+     one address it sends to). The store takes five at most.
    - Small promotional image, 440 × 280: `promo-small.png`.
    - Extra-large promotional banner, 1400 × 560 (optional): `promo-marquee.png`.
 
-   The screenshot and the two promotional images are drawn from
+   The screenshots and the two promotional images are drawn from
    `docs/store/images.html` by `node scripts/store-images.mjs` (needs Google
    Chrome).
 

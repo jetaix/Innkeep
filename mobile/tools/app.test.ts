@@ -9,6 +9,7 @@ import {
   nights,
   origin,
   plain,
+  safariOn,
   settled,
   turnOf,
 } from "../app";
@@ -308,5 +309,40 @@ describe("a place's day, as Today's bar draws it", () => {
       [18, 82],
       [82, 100],
     ]);
+  });
+});
+
+describe("the Safari extension the iPhone app carries", () => {
+  const phone = (answer: unknown) => ({ available: true, call: () => answer });
+
+  it("is not there to ask about off the iPhone", () => {
+    expect(safariOn(null)).toEqual({ carried: false, safari: false });
+    expect(safariOn({ available: false, call: () => ({ carried: true, seenAt: 1 }) })).toEqual({
+      carried: false,
+      safari: false,
+    });
+  });
+
+  it("is on once it has left the moment it said so", () => {
+    expect(safariOn(phone({ carried: true, seenAt: 0 }))).toEqual({ carried: true, safari: false });
+    expect(safariOn(phone({ carried: true, seenAt: 1796500000.5 }))).toEqual({ carried: true, safari: true });
+  });
+
+  it("is not on in a build that does not carry it, whatever an older one left", () => {
+    expect(safariOn(phone({ carried: false, seenAt: 1796500000 }))).toEqual({
+      carried: false,
+      safari: false,
+    });
+  });
+
+  it("is left out when the phone does not answer, and asked again when the build has no answer yet", () => {
+    const refuses = (code?: string) => ({
+      available: true,
+      call: () => {
+        throw Object.assign(new Error("no"), { code });
+      },
+    });
+    expect(safariOn(refuses())).toEqual({ carried: false, safari: false });
+    expect(() => safariOn(refuses("bake"))).toThrow();
   });
 });

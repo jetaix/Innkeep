@@ -3,7 +3,7 @@
   The store images, in the look of Innkeep's home page: glass arches on the
   dark page, the colour mark, the display typeface. `node
   scripts/store-images.mjs` opens this page in Chrome once per image and saves
-  what it shows: ?v=shot, ?v=small and ?v=marquee for the Chrome Web Store,
+  what it shows: ?v=shot&n=1 to 5, ?v=small and ?v=marquee for the Chrome Web Store,
   ?v=header and ?v=header-wide (with &lang=en or &lang=fr) for the App Store
   product page header, ?v=search (with &lang) for its search results,
   ?v=panel&n=1 to 5 (with &lang) for its screenshots.
@@ -223,6 +223,205 @@
       }
       .toast span {
         color: var(--muted);
+      }
+      /* The other screenshots: the same copy on the left, what the extension shows on the right. */
+      .shot.more .copy {
+        width: 540px;
+      }
+      .shot.more h1 {
+        font-size: 60px;
+      }
+      .window {
+        position: absolute;
+        right: 80px;
+        top: 150px;
+        width: 500px;
+        height: 500px;
+        border-radius: 16px;
+        background: #ffffff;
+        color: #15171c;
+        overflow: hidden;
+        box-shadow:
+          0 40px 80px -30px rgb(0 0 0 / 0.8),
+          0 0 0 1px rgb(255 255 255 / 0.08);
+        font-size: 13px;
+      }
+      .window .bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 14px;
+        background: #f1f1ee;
+        color: #6b6b73;
+        font-size: 12px;
+      }
+      .window .bar i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #d4d4d0;
+      }
+      .window .bar span {
+        flex: 1;
+        margin-left: 10px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: #ffffff;
+      }
+      /* A host page, drawn as plain lines: the page is the platform's, not Innkeep's. */
+      .window .page {
+        padding: 28px 26px;
+      }
+      .window .page b {
+        display: block;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .window .page p {
+        display: grid;
+        grid-template-columns: 3fr 2fr 1fr;
+        gap: 18px;
+        padding: 15px 0;
+        border-bottom: 1px solid #ececea;
+      }
+      .window .page p:first-of-type {
+        margin-top: 14px;
+        border-top: 1px solid #ececea;
+      }
+      .window .page u {
+        height: 9px;
+        border-radius: 5px;
+        background: #e4e4e1;
+      }
+      .window .page u:first-child {
+        background: #c9c9c5;
+      }
+      .send,
+      .reading {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #ffffff;
+        line-height: 1.4;
+        box-shadow:
+          0 0 0 1px rgb(21 23 28 / 0.08),
+          0 16px 36px -14px rgb(21 23 28 / 0.45);
+      }
+      .send svg,
+      .reading svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+      }
+      .send em,
+      .reading em {
+        flex: none;
+        padding: 0 14px;
+        border-radius: 999px;
+        background: #15171c;
+        color: #ffffff;
+        font-style: normal;
+        font-weight: 500;
+        font-size: 12px;
+        line-height: 32px;
+      }
+      .send {
+        right: 16px;
+        bottom: 16px;
+        max-width: 380px;
+        padding: 8px 8px 8px 12px;
+        border-radius: 16px;
+      }
+      .reading {
+        left: 50%;
+        top: 52px;
+        translate: -50% 0;
+        width: max-content;
+        padding: 6px 6px 6px 12px;
+        border-radius: 999px;
+        font-weight: 500;
+      }
+      .reading em {
+        line-height: 28px;
+        padding: 0 12px;
+      }
+      /* Innkeep's own Reservations page, from docs/screenshots: the part with the stays. */
+      .window.inn {
+        background: #0b0c10;
+        box-shadow:
+          0 40px 80px -30px rgb(0 0 0 / 0.8),
+          0 0 0 1px var(--line);
+      }
+      .window.inn .bar {
+        background: var(--panel);
+        color: var(--muted);
+      }
+      .window.inn .bar i {
+        background: var(--line);
+      }
+      .window.inn .bar span {
+        background: var(--bg);
+      }
+      .window.inn {
+        right: 40px;
+        width: 616px;
+      }
+      .shot.wide .copy {
+        width: 500px;
+      }
+      .window.inn div {
+        position: relative;
+        height: 460px;
+        overflow: hidden;
+      }
+      .window.inn img {
+        position: absolute;
+        left: -132px;
+        top: -34px;
+        width: 900px;
+      }
+      /* The extension's settings, as its own page words them. */
+      .window.settings {
+        top: 190px;
+        height: auto;
+        padding: 30px;
+      }
+      .settings h2 {
+        font-size: 21px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      .settings h2 + p {
+        margin-top: 6px;
+        color: #6b6b73;
+      }
+      .settings label {
+        display: block;
+        margin-top: 20px;
+        font-weight: 500;
+      }
+      .settings .field {
+        margin-top: 7px;
+        padding: 10px 12px;
+        border: 1px solid #d4d4d0;
+        border-radius: 9px;
+        font-size: 14px;
+      }
+      .settings .save {
+        display: inline-block;
+        margin-top: 22px;
+        padding: 0 18px;
+        border-radius: 999px;
+        background: #15171c;
+        color: #ffffff;
+        font-weight: 500;
+        line-height: 38px;
+      }
+      .settings .ok {
+        margin-top: 14px;
+        color: #6b6b73;
       }
 
       /* 440 × 280 and 1400 × 560: the promotional images */
@@ -618,7 +817,7 @@
       </symbol>
     </svg>
 
-    <div class="stage shot" data-v="shot" hidden>
+    <div class="stage shot" data-v="shot" data-n="1" hidden>
       <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
       <div class="copy">
         <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
@@ -648,6 +847,105 @@
             and reviews. A few minutes; keep the tab open.
           </p>
         </div>
+      </div>
+    </div>
+
+    <div class="stage shot more" data-v="shot" data-n="2" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1>One button, on the page you are on.</h1>
+        <p class="lead">Open your reservations on Airbnb or Booking.com. The extension offers to send what the page shows.</p>
+        <ul>
+          <li>Reservations, with guest, dates, code and payout</li>
+          <li>Finished and cancelled stays too</li>
+          <li>It never clicks, types or submits anything there</li>
+        </ul>
+      </div>
+      <div class="window">
+        <p class="bar"><i></i><i></i><i></i><span>Your reservations page</span></p>
+        <div class="page">
+          <b>Reservations</b>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+        </div>
+        <p class="send">
+          <svg><use href="#mark" /></svg>Innkeep can add the reservations shown here.<em>Send to Innkeep</em>
+        </p>
+      </div>
+    </div>
+
+    <div class="stage shot more" data-v="shot" data-n="3" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1>Or let it do the rounds.</h1>
+        <p class="lead">A run takes one tab through your own host pages, one at a time, and ends back on Innkeep.</p>
+        <ul>
+          <li>Starts only from the toolbar button, or a button in Innkeep</li>
+          <li>Says where it is, with a Stop button on every page</li>
+          <li>Nothing runs in the background or on a schedule</li>
+        </ul>
+      </div>
+      <div class="window">
+        <p class="bar"><i></i><i></i><i></i><span>Your calendar page</span></p>
+        <p class="reading"><svg><use href="#mark" /></svg>Innkeep is reading your pages: 4 of 12<em>Stop</em></p>
+        <div class="page">
+          <b>&nbsp;</b>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+          <p><u></u><u></u><u></u></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage shot more wide" data-v="shot" data-n="4" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1>Names, payouts, prices and reviews.</h1>
+        <p class="lead">Calendar links between platforms only carry dates. The extension brings the rest into your Innkeep.</p>
+        <ul>
+          <li>Every stay from both platforms in one list</li>
+          <li>What each one pays, and each month after costs</li>
+          <li>Double bookings flagged at once</li>
+        </ul>
+      </div>
+      <div class="window inn">
+        <p class="bar"><i></i><i></i><i></i><span>Your Innkeep</span></p>
+        <div><img src="../screenshots/reservations.png" alt="" /></div>
+      </div>
+    </div>
+
+    <div class="stage shot more" data-v="shot" data-n="5" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1>One address. Yours.</h1>
+        <p class="lead">It sends to the Innkeep you enter in its settings, once Chrome has asked your permission for that address.</p>
+        <ul>
+          <li>No server of its own: its authors receive nothing</li>
+          <li>No passwords, cookies, messages or guest phone numbers</li>
+          <li>Open source, like Innkeep</li>
+        </ul>
+      </div>
+      <div class="window settings">
+        <h2>Connect the extension to your own Innkeep.</h2>
+        <p>Nothing is sent anywhere else.</p>
+        <label>Innkeep address</label>
+        <p class="field">https://innkeep.example.com</p>
+        <label>Extension token</label>
+        <p class="field">••••••••••••••••••••••••</p>
+        <p class="save">Save and test</p>
       </div>
     </div>
 
@@ -750,7 +1048,7 @@
         img.src = `../../mobile/docs/store/raw/${lang}/${img.dataset.shot}.png`;
       for (const stage of document.querySelectorAll(".stage")) {
         if (!stage.dataset.v.split(" ").includes(v)) continue;
-        if (stage.dataset.n && stage.dataset.n !== query.get("n")) continue;
+        if (stage.dataset.n && stage.dataset.n !== (query.get("n") ?? "1")) continue;
         stage.hidden = false;
         stage.classList.add(v);
       }

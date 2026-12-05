@@ -8,9 +8,10 @@
  */
 const ID = "club.innkeep.main";
 /**
- * What the app and its "This month" widget share: the widget reads the address
- * and the session the app keeps. Expo turns the capability on for both App IDs
- * and makes each its own profile.
+ * What the app shares with its extensions. The "This month" widget reads the
+ * address and the session the app keeps; the Safari extension leaves the moment
+ * it was last on, which the setup checklist reads. Expo turns the capability on
+ * for each App ID and makes each its own profile.
  */
 const SHARED = { "com.apple.security.application-groups": [`group.${ID}`] };
 
@@ -33,7 +34,7 @@ module.exports = {
               { targetName: "InnkeepWidgets", bundleIdentifier: `${ID}.widgets`, entitlements: SHARED },
               // The Safari extension, which Exact does not build: .ci/graft-safari.sh adds it to the
               // signed builds, with the profile Expo makes for this target.
-              { targetName: "InnkeepSafari", bundleIdentifier: `${ID}.safari` },
+              { targetName: "InnkeepSafari", bundleIdentifier: `${ID}.safari`, entitlements: SHARED },
             ],
           },
         },

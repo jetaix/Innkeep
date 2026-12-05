@@ -61,7 +61,8 @@ until you turn it on in Settings and allow it on a site. It then reads the
 pages of your own Airbnb and Booking.com host accounts that you open in
 Safari, and sends what they show (reservations, prices, your listing) to the
 Innkeep whose address you typed in its settings, and to no one else. It keeps
-that address and its token on the phone. It reads no password, cookie, guest
+that address and its token on the phone, and the moment it was last on, which
+the app reads to tick that step of its setup. It reads no password, cookie, guest
 phone number or message. Its own policy lists everything it reads:
 [EXTENSION-PRIVACY.md](../../docs/EXTENSION-PRIVACY.md).
 
@@ -169,7 +170,9 @@ un site. Elle lit alors les pages de vos propres comptes d’hôte Airbnb et
 Booking.com que vous ouvrez dans Safari, et envoie ce qu’elles affichent
 (réservations, prix, votre annonce) à l’Innkeep dont vous avez saisi l’adresse
 dans ses réglages, et à personne d’autre. Elle garde cette adresse et son
-jeton sur le téléphone. Elle ne lit ni mot de passe, ni cookie, ni numéro de
+jeton sur le téléphone, ainsi que le moment où elle a été active pour la
+dernière fois, que l’application lit pour cocher cette étape de sa
+configuration. Elle ne lit ni mot de passe, ni cookie, ni numéro de
 téléphone ou message de voyageur. Sa propre politique (en anglais) détaille
 tout ce qu’elle lit : [EXTENSION-PRIVACY.md](../../docs/EXTENSION-PRIVACY.md).
 

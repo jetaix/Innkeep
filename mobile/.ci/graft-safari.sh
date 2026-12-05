@@ -64,8 +64,18 @@ cp -R "$built" "$appex"
 plist "Set :CFBundleIdentifier $id" "$appex/Info.plist"
 plist "Set :CFBundleShortVersionString $version" "$appex/Info.plist"
 plist "Set :CFBundleVersion $build" "$appex/Info.plist"
+# Safari gives the extension its call to the native half (the setup checklist's "I am on") only
+# with this permission. It is added here and not in ../extension/manifest.json, which Chrome reads
+# too: there it would be a new permission to accept, for a call Chrome never makes.
+MANIFEST="$appex/manifest.json" bun -e '
+  const { readFileSync, writeFileSync } = require("node:fs");
+  const manifest = JSON.parse(readFileSync(process.env.MANIFEST, "utf8"));
+  manifest.permissions = [...new Set([...(manifest.permissions ?? []), "nativeMessaging"])];
+  writeFileSync(process.env.MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+'
 
-# What the extension may do is what its profile grants: its App ID and team, nothing shared with the app yet.
+# What the extension may do is what its profile grants: its App ID and team, and the App Group it
+# shares with the app, where it leaves the moment it was last on for the setup checklist to read.
 security cms -D -i "$CI_IOS_SAFARI_PROFILE" > "$work/profile.plist"
 granted=$(plist "Print :Entitlements:application-identifier" "$work/profile.plist")
 case "$granted" in
@@ -77,6 +87,16 @@ case "$granted" in
 esac
 team=$(plist "Print :Entitlements:com.apple.developer.team-identifier" "$work/profile.plist")
 task=$(plist "Print :Entitlements:get-task-allow" "$work/profile.plist" 2>/dev/null || echo false)
+group="group.$host"
+if plist "Print :Entitlements:com.apple.security.application-groups" "$work/profile.plist" 2>/dev/null |
+  sed 's/^[[:space:]]*//' | grep -Fqx "$group"; then
+  shared="<key>com.apple.security.application-groups</key><array><string>$group</string></array>"
+  # The extension's native half reads the group's name here; without the key it keeps nothing.
+  plist "Add :InnkeepAppGroup string $group" "$appex/Info.plist"
+else
+  shared=
+  echo "warning: CI_IOS_SAFARI_PROFILE does not grant $group, so the extension cannot tell the app it is on and the setup checklist will not tick \"on in Safari\". Start this build from a computer once more, so that Expo makes the profile again with the App Group (see the README)." >&2
+fi
 cat > "$work/safari.entitlements" <<ENTITLEMENTS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -88,9 +108,13 @@ cat > "$work/safari.entitlements" <<ENTITLEMENTS
 	<string>$team</string>
 	<key>get-task-allow</key>
 	<$task/>
+	$shared
 </dict>
 </plist>
 ENTITLEMENTS
+# Why the extension reads and writes user defaults: the App Group it shares with the app,
+# where it says it is on. The same declaration as the app's own (PrivacyInfo.xcprivacy).
+cp "$here/PrivacyInfo.xcprivacy" "$appex/PrivacyInfo.xcprivacy"
 cp "$CI_IOS_SAFARI_PROFILE" "$appex/embedded.mobileprovision"
 codesign --force --sign "$EXACT_IDENTITY" --timestamp=none --entitlements "$work/safari.entitlements" "$appex"
 
@@ -107,4 +131,4 @@ case "$ipa" in
   *) mv "$work/out.ipa" "$here/$ipa" ;;
 esac
 rm -rf "$work"
-echo "Grafted the Safari extension ($id, version $version build $build) into $(basename "$app")."
+echo "Grafted the Safari extension ($id, version $version build $build${shared:+, in $group}) into $(basename "$app")."

@@ -16,6 +16,18 @@ minor version may change how things work.
   `EXPO_ACCESS_TOKEN` is only needed if the Expo project requires it. Expo
   needs the project's APNs key, and the iPhone App ID the Push Notifications
   capability: see `mobile/docs/APP-STORE.md`. Android is not set up yet.
+- On an iPhone, the setup checklist says whether Innkeep's Safari extension is
+  turned on, with where to turn it on. iOS does not tell an app this, so the
+  extension tells the app itself, each time Safari starts it; the moment stays
+  on the phone. The extension's App ID now needs the App Groups capability:
+  see `mobile/docs/APP-STORE.md`.
+- The home page offers the browser extension from its first screen: an "Add
+  to Chrome, free" button with Chrome's mark in its own colours, which opens the Chrome Web
+  Store. It shows where `EXTENSION_STORE_URL` is set, as the link lower down
+  did.
+- Four more screenshots for the extension's Chrome Web Store listing, in
+  `docs/store/`: the button on a page, a run, what arrives in Innkeep, and
+  the one address it sends to. `docs/CHROME-WEB-STORE.md` gives their order.
 
 - A "This month" widget for the iPhone app, on the Home Screen and the Lock
   Screen: what the month has brought in after costs so far, and the share of

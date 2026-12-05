@@ -324,3 +324,20 @@ async function checkEvents() {
 
 // The browser wakes this script for an alarm, so the listeners must be in place as soon as it loads.
 listenForNotifications();
+
+/**
+ * Inside Innkeep's iPhone app, Safari runs this extension beside a small native
+ * part of the app. Saying "I am on" to it, each time Safari starts this script,
+ * lets the app tick that step of its setup. The moment is kept on the phone, in
+ * a place only the app and this extension share, and goes nowhere else. Any
+ * other browser has no such part: there the call does not exist, or fails.
+ */
+function tellTheApp() {
+  try {
+    const told = chrome.runtime.sendNativeMessage?.("club.innkeep.main", { type: "innkeep:on" });
+    told?.catch?.(() => {});
+  } catch {
+    // No native part here: nothing to tell.
+  }
+}
+tellTheApp();
