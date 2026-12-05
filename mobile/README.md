@@ -139,6 +139,22 @@ A host turns it on under Settings, Apps, Safari, Extensions, allows it on
 Airbnb and Booking.com from the page menu in Safari, and connects it as in
 [extension/README.md](../extension/README.md).
 
+iOS does not tell an app whether its Safari extension is turned on, so the
+extension says so itself. Each time Safari starts it, its background script
+calls its native half
+([SafariWebExtensionHandler.swift](<../safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift>)),
+which writes the moment in the App Group the app shares with its extensions.
+The app's own Swift module ([modules/apple/Safari.swift](modules/apple/Safari.swift))
+reads it for the setup checklist, which then ticks "Or turn it on in Safari on
+this iPhone". That row shows only in a build that carries the extension, and
+opens nothing by itself: the phone still waits for the first bookings. The
+graft gives the extension what this takes: the App Group in its entitlements,
+the group's name in its `Info.plist`, and the `nativeMessaging` permission in
+its copy of the manifest (Chrome's copy does without it). The extension's
+profile must grant the group: after this change, run each build from a
+computer once more, so that Expo makes the profile again. Until then the
+graft warns, and the row stays unticked.
+
 The app's "This month" widget is an extension with an App ID of its own,
 `club.innkeep.main.widgets`: Expo makes it a profile beside the app's, and
 turns on the App Group the two share. After adding the widget to an app built
