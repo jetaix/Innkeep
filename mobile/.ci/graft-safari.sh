@@ -60,6 +60,14 @@ mkdir -p "$app/PlugIns"
 appex="$app/PlugIns/InnkeepSafari.appex"
 rm -rf "$appex"
 cp -R "$built" "$appex"
+# The App Store wants a bundle's executable named as its folder (ITMS-90362): Xcode built it as
+# "<product>.appex" around "<product>", and it is kept here as InnkeepSafari.appex.
+executable=$(plist "Print :CFBundleExecutable" "$appex/Info.plist")
+if [ "$executable" != InnkeepSafari ]; then
+  mv "$appex/$executable" "$appex/InnkeepSafari"
+  plist "Set :CFBundleExecutable InnkeepSafari" "$appex/Info.plist"
+fi
+test -x "$appex/InnkeepSafari"
 # An extension carries its app's version and build number, or the App Store refuses the pair.
 plist "Set :CFBundleIdentifier $id" "$appex/Info.plist"
 plist "Set :CFBundleShortVersionString $version" "$appex/Info.plist"
@@ -67,10 +75,15 @@ plist "Set :CFBundleVersion $build" "$appex/Info.plist"
 # Safari gives the extension its call to the native half (the setup checklist's "I am on") only
 # with this permission. It is added here and not in ../extension/manifest.json, which Chrome reads
 # too: there it would be a new permission to accept, for a call Chrome never makes.
+# The App Store takes a Safari extension's description of 112 characters at most (ITMS-90849);
+# Chrome's summary, from the same manifest, may run to 132, so Safari's is written here.
 MANIFEST="$appex/manifest.json" bun -e '
   const { readFileSync, writeFileSync } = require("node:fs");
   const manifest = JSON.parse(readFileSync(process.env.MANIFEST, "utf8"));
   manifest.permissions = [...new Set([...(manifest.permissions ?? []), "nativeMessaging"])];
+  manifest.description =
+    "Reads your own Airbnb and Booking.com host pages and sends what they show to your Innkeep, and nowhere else.";
+  if (manifest.description.length > 112) throw new Error("Safari takes a description of 112 characters at most");
   writeFileSync(process.env.MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
 '
 
