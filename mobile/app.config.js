@@ -14,6 +14,14 @@ const ID = "club.innkeep.main";
  * for each App ID and makes each its own profile.
  */
 const SHARED = { "com.apple.security.application-groups": [`group.${ID}`] };
+/**
+ * The app alone is sent notifications (`@exact/push`). Expo makes each App ID's
+ * capabilities match what is written here whenever it sets up credentials: left
+ * out, Push Notifications is turned off again in the Apple Developer portal, the
+ * next profile lacks it and the archive is refused. Expo reads only that the key
+ * is there; the build writes the value it signs with.
+ */
+const APP = { ...SHARED, "aps-environment": "production" };
 
 module.exports = {
   name: "Innkeep",
@@ -21,7 +29,7 @@ module.exports = {
   owner: process.env.EXPO_OWNER || "j3studio",
   // One place names the version: the build profiles in eas.json (`bun run release` writes it).
   version: process.env.EXACT_VERSION || require("./eas.json").build.base.env.EXACT_VERSION,
-  ios: { bundleIdentifier: ID, infoPlist: { ITSAppUsesNonExemptEncryption: false }, entitlements: SHARED },
+  ios: { bundleIdentifier: ID, infoPlist: { ITSAppUsesNonExemptEncryption: false }, entitlements: APP },
   android: { package: ID },
   extra: {
     eas: {
