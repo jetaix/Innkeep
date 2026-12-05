@@ -30,11 +30,6 @@ on:
         required: false
         description: The commit of jetaix/Innkeep this folder is, named in the iPhone app's GitHub Release
         default: ""
-      notes:
-        type: string
-        required: false
-        description: What TestFlight testers are told to test (the version's English releaseNotes)
-        default: ""
 
 jobs:
   ios:
@@ -48,19 +43,20 @@ jobs:
       platform: ios
       profile: production
 
-  # A testflight job, not a plain submit: it waits for App Store Connect to
-  # process the build, then writes its "What to Test" notes. Without notes or
-  # groups that step is skipped. The build reaches the internal groups that
-  # have automatic distribution on.
+  # A plain submit, not a testflight job: on Expo's free plan a testflight job
+  # is refused an Expo build (build_id) and only takes a build already in App
+  # Store Connect (asc_build_id), an id no job here gives. So nothing waits for
+  # Apple to process the build, and its "What to Test" notes are written by
+  # hand in TestFlight: `bun run release` prints them. The build reaches the
+  # internal groups that have automatic distribution on.
   submit_ios:
-    name: Send the archive to TestFlight
+    name: Send the archive to App Store Connect
     needs: [ios]
     if: ${{ inputs.submit == 'yes' }}
-    type: testflight
+    type: submit
     params:
       build_id: ${{ needs.ios.outputs.build_id }}
       profile: production
-      changelog: ${{ inputs.notes }}
     # A submission installs this folder's dependencies, which name Exact's
     # packages through .exact/checkout: the builds make it, and so must this job.
     hooks:

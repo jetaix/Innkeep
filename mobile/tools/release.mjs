@@ -16,8 +16,10 @@
  * Release (ios-v<version>), at the commit this folder is. So a run that sends
  * the iPhone app starts only from a commit that is pushed, with nothing left
  * to commit in this folder: name a new version with `--no-build`, write its
- * notes, commit, push, then run `bun run release`. TestFlight testers are
- * told the version's English releaseNotes as what to test.
+ * notes, commit, push, then run `bun run release`. What TestFlight testers
+ * are told to test is written by hand in App Store Connect: on Expo's free
+ * plan no job can write it. The run prints the version's English releaseNotes
+ * to paste there.
  *
  * The version is written in two places that must agree: `EXACT_VERSION` in
  * eas.json, which the build bakes into the app, and `version` in
@@ -74,7 +76,7 @@ export function releasedCommit(here) {
 /** TestFlight's "What to Test" takes 4000 characters at most. */
 export const TESTFLIGHT_NOTES_LIMIT = 4000;
 
-/** What TestFlight testers are told for this version: its English App Store notes, cut to TestFlight's limit. */
+/** What to paste as TestFlight's "What to Test" for this version: its English App Store notes, cut to TestFlight's limit. */
 export function testflightNotes(store) {
   const notes = (store.apple?.info?.["en-US"]?.releaseNotes ?? "").trim();
   if (notes.length <= TESTFLIGHT_NOTES_LIMIT) return notes;
@@ -147,6 +149,17 @@ function main(args) {
       : "Building only: nothing is sent to the stores.",
   );
 
+  if (submit) {
+    // Read again: this run may have just written the new version's notes.
+    const notes = testflightNotes(JSON.parse(readFileSync(storeFile, "utf8")));
+    if (notes) {
+      console.log(
+        'Once Apple has processed the build, paste this as its "What to Test" (App Store Connect, TestFlight):',
+      );
+      console.log(`\n${notes}\n`);
+    }
+  }
+
   // Expo is sent this folder as it is now, the new version included, committed or not.
   // `bun run eas` is the one place that names the version of eas-cli (package.json).
   const run = spawnSync(
@@ -162,9 +175,6 @@ function main(args) {
       `submit=${submit ? "yes" : "no"}`,
       "-F",
       `commit=${commit}`,
-      "-F",
-      // Read again: this run may have just written the new version's notes.
-      `notes=${testflightNotes(JSON.parse(readFileSync(storeFile, "utf8")))}`,
     ],
     // eas reads its inputs from standard input when that is not a keyboard, and waits there
     // for good when the script is started by another program: it is given none to read.
