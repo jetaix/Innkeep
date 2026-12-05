@@ -4,7 +4,8 @@
     "ios": {
       "minimumOS": "17.0",
       "deviceFamily": ["iphone"],
-      "localNetworking": true
+      "localNetworking": true,
+      "backgroundModes": ["audio"]
     }
   },
   "deploy": {

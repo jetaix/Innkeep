@@ -35,6 +35,13 @@ minor version may change how things work.
   extension tells the app itself, each time Safari starts it; the moment stays
   on the phone. The extension's App ID now needs the App Groups capability:
   see `mobile/docs/APP-STORE.md`.
+- "Add the Extension" on the iPhone app's setup checklist, where the app
+  carries the Safari extension: it opens Safari on your Innkeep's extension
+  page with a 33-second film of the steps floating over it in picture in
+  picture (turn it on, connect it, allow it on Airbnb and Booking.com), in
+  English or French. The film is made from screenshots of Safari by
+  `mobile/tools/guide-video.mjs`. The app now declares the audio background
+  mode, which picture in picture needs: see `mobile/README.md`.
 - The home page offers the browser extension from its first screen: an "Add
   to Chrome, free" button with Chrome's mark in its own colours, which opens the Chrome Web
   Store. It shows where `EXTENSION_STORE_URL` is set, as the link lower down

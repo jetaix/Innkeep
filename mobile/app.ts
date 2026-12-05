@@ -84,6 +84,25 @@ async function read(server: string, store: Store, path: string): Promise<Json> {
 const reason = (status: number) =>
   status === 401 ? "signed-out" : status === 400 ? "input" : status === 403 ? "demo" : "server";
 
+/**
+ * Floats the film of the Safari steps and opens Safari on `url` under it: the phone's own module
+ * does both (modules/apple/Safari.swift). Whether Safari opened; elsewhere there is none to open.
+ */
+export async function guideShown(
+  native: { available: boolean; later(request: Json): Promise<unknown> } | null | undefined,
+  url: string,
+  locale: string,
+): Promise<boolean> {
+  if (!native?.available) return false;
+  try {
+    const shown = record(await native.later({ ask: "guide", url, locale: locale === "fr" ? "fr" : "en" }));
+    return shown.ok === true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return false;
+  }
+}
+
 /** A write: done, or the reason in a word the view translates. */
 async function write(server: string, store: Store, path: string, method: string, body?: unknown) {
   try {
@@ -612,6 +631,12 @@ const sources: Sources = {
   },
 
   // The phone stops being told about bookings first, while the session still opens the Innkeep.
+  // The film of the Safari steps, then Safari. Where nothing opened, the view opens the guide as a link.
+  showGuide: async ([url, locale], _store, _storage, native): Promise<Result<"showGuide">> => ({
+    ok: await guideShown(native, url, locale),
+    error: "",
+  }),
+
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
     if (server && store.get(PUSH)) await forgetPushToken(server, store);

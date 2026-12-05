@@ -225,6 +225,8 @@
   "setup.safari": "Ou l’activer dans Safari, sur cet iPhone",
   "setup.safari.detail": "Dans Réglages, ouvrez Apps, Safari, Extensions et activez Innkeep Club. Ouvrez ensuite Safari.",
   "setup.safari.on": "Elle est activée. Dans Safari, ouvrez ses réglages et connectez-la à votre compte, comme le montre le guide.",
+  "setup.add": "Ajouter l’extension",
+  "setup.add.note": "Safari s’ouvre avec un court film des étapes, qui reste à l’écran pendant que vous les suivez.",
   "setup.sync": "Synchroniser vos réservations",
   "setup.sync.detail": "Ouvrez vos réservations Airbnb ou Booking.com avec l’extension activée, et Innkeep les lit.",
   "setup.done": "fait",
