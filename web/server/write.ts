@@ -13,6 +13,7 @@ import {
   registerLiveActivity,
 } from "../../src/features/notifications/live-activity";
 import * as notifications from "../../src/features/notifications/mutations";
+import { sendWebhookTest } from "../../src/features/notifications/webhook";
 import * as place from "../../src/features/properties/mutations";
 import * as stay from "../../src/features/reservations/mutations";
 import * as revenue from "../../src/features/revenue/mutations";
@@ -315,4 +316,19 @@ export const write = new Hono<Env>()
   .put("/telegram/chat", json, async (c) => {
     if (!c.get("signedIn")) throw hostOnly();
     return c.json({ kept: await cleaning.chooseTelegramChat(c.req.valid("json")) });
+  })
+
+  // The webhook for new bookings: the server posts to an address of the host's choosing.
+  .put("/webhook", json, async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    return c.json(await notifications.setWebhook(c.req.valid("json")));
+  })
+  .delete("/webhook", async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    await notifications.removeWebhook();
+    return c.json(done);
+  })
+  .post("/webhook/test", async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    return c.json(await sendWebhookTest());
   });

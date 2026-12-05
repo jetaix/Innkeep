@@ -44,6 +44,27 @@ const en = {
       name: "Telegram notifications",
       body: "Sends you a Telegram message each time a cleaning has to be arranged: a new check-out, or a cleaning added by hand. Needs a bot token and a chat.",
     },
+    webhook: {
+      name: "Webhook for new reservations",
+      body: "Posts a sentence to an address of yours each time a reservation arrives, such as “New reservation on Airbnb: Inès, 10 nights at Maison Colibri”. A home automation can say it on a speaker, or pass it on anywhere else.",
+      address: "Address to post to",
+      hint: "For Home Assistant: the address of a webhook trigger. The sentence arrives as “text”, in the language this page is in when you save.",
+      save: "Save",
+      saving: "Saving…",
+      saved: "Saved. Reservations that arrive from now on are posted there.",
+      remove: "Remove",
+      test: "Send a test",
+      testing: "Sending…",
+      tested: "Sent. The address took it.",
+      failed: {
+        address:
+          "That is not an address Innkeep can post to. It starts with https:// or http://, with no name and password in it.",
+        private:
+          "That address is on a private network, which this Innkeep does not post to. Give it an address reachable from the internet.",
+        unreachable: "Nothing answered at that address. Check it, and that the machine behind it is on.",
+        status: (status: number) => `The address answered with an error (${status}).`,
+      },
+    },
     mcp: {
       name: "MCP server",
       body: "Lets an AI assistant read what this dashboard shows (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and make the everyday changes you ask for, over the Model Context Protocol. It cannot reach members, passwords or these settings.",
@@ -191,6 +212,27 @@ const fr: typeof en = {
     telegram: {
       name: "Notifications Telegram",
       body: "Vous envoie un message Telegram chaque fois qu’un ménage est à demander : un nouveau départ, ou un ménage ajouté à la main. Nécessite le jeton d’un bot et une conversation.",
+    },
+    webhook: {
+      name: "Webhook des nouvelles réservations",
+      body: "Envoie une phrase à une adresse de votre choix à chaque réservation qui arrive, par exemple « Nouvelle réservation sur Airbnb : Inès, 10 nuits à Maison Colibri ». Une domotique peut la dire sur une enceinte, ou la transmettre où vous voulez.",
+      address: "Adresse à appeler",
+      hint: "Pour Home Assistant : l’adresse d’un déclencheur webhook. La phrase arrive sous « text », dans la langue de cette page au moment de l’enregistrement.",
+      save: "Enregistrer",
+      saving: "Enregistrement…",
+      saved: "Enregistré. Les réservations qui arrivent désormais y sont envoyées.",
+      remove: "Retirer",
+      test: "Envoyer un test",
+      testing: "Envoi…",
+      tested: "Envoyé. L’adresse l’a accepté.",
+      failed: {
+        address:
+          "Ce n’est pas une adresse qu’Innkeep peut appeler. Elle commence par https:// ou http://, sans identifiant ni mot de passe.",
+        private:
+          "Cette adresse est sur un réseau privé, qu’Innkeep n’appelle pas ici. Donnez-lui une adresse joignable depuis Internet.",
+        unreachable: "Rien n’a répondu à cette adresse. Vérifiez-la, et que la machine derrière est allumée.",
+        status: (status) => `L’adresse a répondu par une erreur (${status}).`,
+      },
     },
     mcp: {
       name: "Serveur MCP",

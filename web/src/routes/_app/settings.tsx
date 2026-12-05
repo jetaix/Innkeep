@@ -16,6 +16,7 @@ import {
 import { TelegramFind } from "../../features/cleaning/telegram-find";
 import { TelegramTest } from "../../features/cleaning/telegram-test";
 import { DataSection } from "../../features/settings/data-section";
+import { Webhook } from "../../features/settings/webhook";
 import { loadMessages, useI18n } from "../../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../../shell/preferences";
 import { site } from "../../site";
@@ -393,7 +394,7 @@ function Connections() {
   const t = m.settings;
   const i = t.integrations;
   const state = (on: boolean) => (on ? i.on : i.off);
-  const { sync, telegram, claude, hostSpace } = useSuspenseQuery(settingsQuery).data;
+  const { sync, telegram, claude, webhook, hostSpace } = useSuspenseQuery(settingsQuery).data;
   // The variables are the server's: named only to the host, who can set them.
   const named = (variable: string) => (hostSpace ? variable : undefined);
   const telegramChat = telegram.bot ? telegram.chat : null;
@@ -424,6 +425,10 @@ function Connections() {
           )}
           {telegramOn && <TelegramTest />}
           {telegram.bot && !telegramChat && <TelegramFind />}
+        </Integration>
+        <Integration name={i.webhook.name} on={webhook !== null} status={state(webhook !== null)}>
+          {i.webhook.body}
+          <Webhook address={webhook} />
         </Integration>
         <Integration
           name={i.ai.name}

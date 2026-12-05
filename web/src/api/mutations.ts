@@ -228,6 +228,19 @@ export const chooseTelegramChat = mutationOptions({
   ...stale(["settings"]),
 });
 
+// The webhook for new reservations (host only)
+export const saveWebhook = mutationOptions({
+  mutationFn: (json: { url: string; locale: Locale }) => unwrap(rpc.webhook.$put({ json })),
+  ...stale(["settings"]),
+});
+export const removeWebhook = mutationOptions({
+  mutationFn: () => unwrap(rpc.webhook.$delete()),
+  ...stale(["settings"]),
+});
+export const sendWebhookTest = mutationOptions({
+  mutationFn: () => unwrap(rpc.webhook.test.$post()),
+});
+
 // Accounts and sessions
 
 /**

@@ -164,6 +164,7 @@ describe("GET /api/cron", () => {
       notified: { needed: 0, cancelled: 0 },
       pushed: { sent: 0 },
       live: { sent: 0 },
+      webhook: { sent: 0 },
       spaces: 1,
     });
     expect(fetched).toHaveBeenCalledTimes(1);
