@@ -1,6 +1,6 @@
 # Privacy policy: Innkeep for iPhone and Android
 
-Last updated: 29 November 2026
+Last updated: 4 December 2026
 
 Innkeep for iPhone and Android ("the app") is the phone app of Innkeep, a
 channel manager you can run yourself or use hosted at innkeep.club. This page
@@ -42,6 +42,17 @@ run it yourself, that is you; the data stays in the database you own.
 The app sends nothing to Expo, to Apple or Google beyond what the operating
 system itself does for any app, or to anyone else.
 
+## The Safari extension
+
+The iPhone app comes with Innkeep's extension for Safari. It does nothing
+until you turn it on in Settings and allow it on a site. It then reads the
+pages of your own Airbnb and Booking.com host accounts that you open in
+Safari, and sends what they show (reservations, prices, your listing) to the
+Innkeep whose address you typed in its settings, and to no one else. It keeps
+that address and its token on the phone. It reads no password, cookie, guest
+phone number or message. Its own policy lists everything it reads:
+[EXTENSION-PRIVACY.md](../../docs/EXTENSION-PRIVACY.md).
+
 ## Motion
 
 The welcome screen moves its light as you tilt your phone. For that, the app
@@ -79,7 +90,7 @@ Open an issue at <https://github.com/jetaix/Innkeep/issues>.
 
 # Français
 
-Dernière mise à jour : 29 novembre 2026
+Dernière mise à jour : 4 décembre 2026
 
 Innkeep pour iPhone et Android (« l’application ») est l’application mobile
 d’Innkeep, un channel manager que l’on peut héberger soi-même ou utiliser
@@ -124,6 +135,18 @@ c’est vous, les données restent dans la base qui vous appartient.
 
 L’application n’envoie rien à Expo, à Apple ou Google au-delà de ce que le
 système fait de lui-même pour toute application, ni à qui que ce soit d’autre.
+
+## L’extension Safari
+
+L’application iPhone est fournie avec l’extension Innkeep pour Safari. Elle ne
+fait rien tant que vous ne l’avez pas activée dans Réglages et autorisée sur
+un site. Elle lit alors les pages de vos propres comptes d’hôte Airbnb et
+Booking.com que vous ouvrez dans Safari, et envoie ce qu’elles affichent
+(réservations, prix, votre annonce) à l’Innkeep dont vous avez saisi l’adresse
+dans ses réglages, et à personne d’autre. Elle garde cette adresse et son
+jeton sur le téléphone. Elle ne lit ni mot de passe, ni cookie, ni numéro de
+téléphone ou message de voyageur. Sa propre politique (en anglais) détaille
+tout ce qu’elle lit : [EXTENSION-PRIVACY.md](../../docs/EXTENSION-PRIVACY.md).
 
 ## Mouvement
 
