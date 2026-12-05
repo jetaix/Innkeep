@@ -170,6 +170,10 @@ const styles = stylex.create({
     textWrap: "pretty",
   },
   store: { display: "flex", justifyContent: "center", margin: "1.25rem 0 1rem" },
+  // Under the first action: the extension is one press away from the top of the page.
+  early: { display: "flex", justifyContent: "center", margin: "1.25rem 0 0" },
+  chrome: { gap: "0.625rem" },
+  chromeMark: { width: "1.125rem", height: "1.125rem" },
   note: {
     margin: "0.5rem 0 0",
     color: color.faint,
@@ -230,6 +234,11 @@ export function LandingHero() {
             </Link>
           </div>
         )}
+        {extensionStore && (
+          <p {...stylex.props(styles.early, styles.settles, styles.fourth)}>
+            <AddToChrome href={extensionStore} />
+          </p>
+        )}
       </div>
 
       <div {...stylex.props(styles.film, styles.settles, styles.last)}>
@@ -239,6 +248,22 @@ export function LandingHero() {
         <Works />
       </div>
     </section>
+  );
+}
+
+/** The extension's page on the Chrome Web Store, in a new tab: Chrome's mark, then the words. */
+function AddToChrome({ href }: { href: string }) {
+  const { m } = useI18n("marketing");
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      {...stylex.props(pillStyle("secondary", "lg"), styles.chrome)}
+    >
+      <SourceLogo name="chrome" xstyle={styles.chromeMark} />
+      {m.marketing.hero.addToChrome}
+    </a>
   );
 }
 
@@ -264,14 +289,7 @@ function Works() {
       <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
       {extensionStore && (
         <p {...stylex.props(styles.store)}>
-          <a
-            href={extensionStore}
-            target="_blank"
-            rel="noreferrer"
-            {...stylex.props(pillStyle("secondary", "lg"))}
-          >
-            {t.hero.addToChrome}
-          </a>
+          <AddToChrome href={extensionStore} />
         </p>
       )}
       <p {...stylex.props(styles.note)}>{t.works.note}</p>

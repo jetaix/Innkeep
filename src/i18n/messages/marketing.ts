@@ -24,7 +24,7 @@ const en = {
     dashboard: "Open the dashboard",
     extension:
       "Works with an extension for Chrome and Safari, included. Calendar links only carry dates; the extension reads the rest (guests, payouts, prices, reviews) from your own Airbnb and Booking.com pages.",
-    addToChrome: "Add the extension to Chrome",
+    addToChrome: "Add to Chrome, free",
   },
   access: {
     label: "Your email address",
@@ -255,7 +255,7 @@ const fr: typeof en = {
     dashboard: "Ouvrir le tableau de bord",
     extension:
       "Fonctionne avec une extension pour Chrome et Safari, fournie. Les liens de calendrier ne contiennent que des dates ; l’extension lit le reste (voyageurs, versements, prix, avis) sur vos propres pages Airbnb et Booking.com.",
-    addToChrome: "Ajouter l’extension à Chrome",
+    addToChrome: "Ajouter à Chrome gratuitement",
   },
   access: {
     label: "Votre adresse e-mail",

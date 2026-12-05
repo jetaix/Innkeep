@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Makes the store images from `docs/store/images.html` (the look of Innkeep's
- * home page). For the Chrome Web Store: the screenshot (1280 × 800), the small
+ * home page). For the Chrome Web Store: the five screenshots (1280 × 800), the small
  * promotional image (440 × 280) and the large banner (1400 × 560). For the
  * App Store product page: in English and French, the universal image for
  * the header and the search results (5244 × 2950), the header alone
@@ -30,7 +30,7 @@ const only = process.argv[2] && new RegExp(process.argv[2]);
 // [query, width, height, file, scale]: Chrome draws a window of
 // width / scale by height / scale at that many pixels per point.
 const images = [
-  ["v=shot", 1280, 800, "docs/store/screenshot-1.png", 1],
+  ...[1, 2, 3, 4, 5].map((n) => [`v=shot&n=${n}`, 1280, 800, `docs/store/screenshot-${n}.png`, 1]),
   ["v=small", 440, 280, "docs/store/promo-small.png", 1],
   ["v=marquee", 1400, 560, "docs/store/promo-marquee.png", 1],
   ...["en", "fr"].flatMap((lang) => [
