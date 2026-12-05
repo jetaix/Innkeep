@@ -4,7 +4,7 @@
   "scripts": {
     "build": "bun exact.mjs web-build --out dist",
     "start": "bun exact.mjs serve dist",
-    "eas": "EAS_BUILD_NO_EXPO_GO_WARNING=true bunx eas-cli@27.11.0",
+    "eas": "EAS_BUILD_NO_EXPO_GO_WARNING=true bunx eas-cli@28.1.1",
     "build:dev:ios": "bun run eas build --profile development --platform ios",
     "build:device:ios": "bun run eas build --profile development-device --platform ios",
     "release": "bun tools/release.mjs",

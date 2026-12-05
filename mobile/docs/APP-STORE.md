@@ -54,7 +54,7 @@ bun run eas metadata:push
 It reads `store.config.json`. Its `version` must be the build's
 (`EXACT_VERSION` in `eas.json`): the push renames the version App Store
 Connect created ("1.0") to it. The age rating is not in that file: Apple's
-questionnaire has a question (`socialMedia`) that eas-cli 27.11.0 cannot
+questionnaire has a question (`socialMedia`) that eas-cli 28.1.1 cannot
 send, so the push fails if it tries. Answer it by hand (**You**) under App
 Information, Age Rating: "None" or "No" to every question gives 4+.
 
