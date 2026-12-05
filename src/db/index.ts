@@ -381,6 +381,17 @@ CREATE TABLE IF NOT EXISTS similar_listings (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS similar_listings_rental ON similar_listings (search_id, external_id);
 `,
+  // 26: the phones that asked to be told about new and cancelled bookings, through Expo's push service
+  `
+CREATE TABLE IF NOT EXISTS push_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  locale TEXT NOT NULL DEFAULT 'en',
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS push_devices_token ON push_devices (token);
+`,
 ];
 
 /** One statement per entry: a hosted database takes them as a batch, not as a script. */

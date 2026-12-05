@@ -10,6 +10,7 @@ import { consumeRunKey, createRunKey } from "../../src/features/extension/run";
 import { recordExtension, recordFullRun, recordUpdate } from "../../src/features/extension/status";
 import { tourSteps } from "../../src/features/extension/tour";
 import { createMcpServer } from "../../src/features/mcp/server";
+import { sendReservationPushes } from "../../src/features/notifications/push";
 import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { ingestPrices, ingestQuote, pricesSchema, quoteSchema } from "../../src/features/pricing/ingest";
 import { ingestSimilar, similarSchema } from "../../src/features/similar/ingest";
@@ -91,7 +92,8 @@ const sent = (request: Request): Promise<unknown> => request.json().catch(() => 
 
 /**
  * One round of background work, for hosts with no process that stays awake:
- * imports every calendar of every space, then sends the Telegram messages that are due.
+ * imports every calendar of every space, then sends the Telegram messages that are due
+ * and the phones' push notifications about new and cancelled bookings.
  *
  *   GET /api/cron
  *   Authorization: Bearer $CRON_SECRET
@@ -103,10 +105,10 @@ async function cron(request: Request) {
   const round = async () => {
     const sync = await syncAll();
     // A failed message must not hide the sync that worked; it is retried on the next run.
-    const notified = await notifyCleanings().catch((cause: unknown) => ({
-      error: cause instanceof Error ? cause.message : String(cause),
-    }));
-    return { sync, notified };
+    const failed = (cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) });
+    const notified = await notifyCleanings().catch(failed);
+    const pushed = await sendReservationPushes().catch(failed);
+    return { sync, notified, pushed };
   };
   // Every space in turn, the host's first: its result is the one reported, as before.
   const [host, ...others] = await everySpace();
@@ -244,6 +246,8 @@ async function reservations(request: Request) {
   if (!parsed.success) return invalidPayload(parsed.error);
   const result = await ingestReservations(parsed.data);
   await recordUpdate(parsed.data.source, result.updated + result.unchanged + result.added);
+  // A booking the extension just found reaches the phones now, not at the next sync.
+  await sendReservationPushes().catch((error) => console.error("[innkeep] push notifications failed", error));
   return Response.json({ ok: true, ...result });
 }
 

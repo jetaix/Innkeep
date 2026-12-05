@@ -1,7 +1,8 @@
 import "server-only";
-import { asc, desc, eq, gt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { CHANNELS } from "@/channels";
 import { getDb, properties, reservationEvents, reservations } from "@/db";
+import type { EventKind } from "./compute";
 import type { Locale } from "@/i18n/config";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
@@ -20,13 +21,20 @@ export async function latestEventId(): Promise<number> {
 /** A few at a time: a first calendar import can bring a season of stays. */
 const MAX_SHOWN = 3;
 
-export type BrowserNotification = { id: number; title: string; body: string };
+/** `stayId` is the stay it is about; 0 for the line that stands in for many. */
+export type BrowserNotification = { id: number; title: string; body: string; stayId: number };
 
-/** The notifications to show for what happened after event `after`, worded in `locale`. */
-export async function notificationsAfter(after: number, locale: Locale) {
+const EVERY_KIND: EventKind[] = ["new", "cancelled", "changed"];
+
+/**
+ * The notifications to show for what happened after event `after`, worded in
+ * `locale`; only events of `kinds`, when given.
+ */
+export async function notificationsAfter(after: number, locale: Locale, kinds: EventKind[] = EVERY_KIND) {
   const rows = await getDb()
     .select({
       id: reservationEvents.id,
+      stayId: reservationEvents.reservationId,
       kind: reservationEvents.kind,
       detail: reservationEvents.detail,
       source: reservations.source,
@@ -39,7 +47,7 @@ export async function notificationsAfter(after: number, locale: Locale) {
     .from(reservationEvents)
     .innerJoin(reservations, eq(reservations.id, reservationEvents.reservationId))
     .innerJoin(properties, eq(properties.id, reservations.propertyId))
-    .where(gt(reservationEvents.id, after))
+    .where(and(gt(reservationEvents.id, after), inArray(reservationEvents.kind, kinds)))
     .orderBy(asc(reservationEvents.id))
     .limit(200)
     .all();
@@ -54,6 +62,7 @@ export async function notificationsAfter(after: number, locale: Locale) {
     const [wasIn, wasOut] = row.detail.split("/");
     return {
       id: row.id,
+      stayId: row.stayId,
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
       body: [
         row.guestName,
@@ -67,7 +76,7 @@ export async function notificationsAfter(after: number, locale: Locale) {
   });
   const more = rows.length - shown.length;
   if (more > 0) {
-    shown.push({ id: rows[rows.length - 1].id, title: t.many.title(more), body: t.many.body });
+    shown.push({ id: rows[rows.length - 1].id, title: t.many.title(more), body: t.many.body, stayId: 0 });
   }
   return { last: rows.at(-1)?.id ?? after, notifications: shown };
 }
