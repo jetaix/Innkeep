@@ -13,3 +13,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it describes the folder layout an
 - Use bun for installs and scripts (`bun install`, `bun run <script>`), and Biome for formatting and linting.
 - Tests run with Vitest: `bun run test`, not `bun test`.
 - Run `bun run check` before finishing.
+- Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): description`, with `!` before the colon and a `BREAKING CHANGE:` footer for a breaking change. The types and scopes are in CONTRIBUTING.md, “Commit messages”.

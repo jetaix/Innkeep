@@ -15,6 +15,7 @@ export default defineConfig({
       "web/server/**/*.test.ts",
       "mobile/tools/**/*.test.ts",
       "mobile/widget.test.ts",
+      "scripts/**/*.test.ts",
     ],
     setupFiles: ["./vitest.setup.ts"],
   },

@@ -1,0 +1,30 @@
+name: Pull request title
+
+# A pull request is squashed into one commit named by its title, so the title
+# follows Conventional Commits like any commit (CONTRIBUTING.md, "Commit messages").
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-title-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Conventional commit title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the title
+        # The title goes in through the environment, never into the script's text.
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/commit-message.mjs --title

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs on every `git commit`: the first line must follow Conventional Commits
+# (CONTRIBUTING.md, "Commit messages"). Skip once with `git commit --no-verify`.
+exec node scripts/commit-message.mjs "$1"
