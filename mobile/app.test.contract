@@ -132,6 +132,7 @@ test "a new host is held on the setup checklist until the extension has synced, 
   expect tree has "setup-sync-todo"
   // Only the iPhone app that carries the Safari extension offers to turn it on there.
   expect tree missing "setup-safari"
+  expect tree missing "setup-add"
   expect text "setup-progress" == "1 of 4 done"
   expect state setupFor == ""
   // Places added and the extension connected, but nothing read yet: still held.
