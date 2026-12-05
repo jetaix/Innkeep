@@ -27,6 +27,37 @@ tests run before every `git push`, and a failure stops the push. GitHub Actions
 runs the same checks plus the build on every push to `main` and every pull
 request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
+## Commit messages
+
+Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```
+type(scope): description
+
+optional body: why, and what a reader of the diff would not guess
+
+optional footers, such as `BREAKING CHANGE: amounts are now in minor units`
+```
+
+- **type** is one of `feat` (something new for whoever uses Innkeep), `fix`
+  (a bug), `docs`, `style` (formatting only), `refactor`, `perf`, `test`,
+  `build` (dependencies, packaging), `ci`, `chore` (versions, housekeeping)
+  and `revert`.
+- **scope** is optional and names the part touched, in lower case: `web`,
+  `mobile`, `extension`, `safari`, `site`, `landing`, `releases`, or a feature
+  such as `calendar` or `cleaning`.
+- **description** says what is now true, in a sentence without a full stop:
+  `fix(mobile): today opens on the right month`.
+- A **breaking change** has `!` before the colon (`feat(api)!: …`), a
+  `BREAKING CHANGE:` footer that says what breaks, or both.
+
+A pull request is squashed into one commit named by its title, so **the title
+follows the same rule**. `.githooks/commit-msg` refuses a commit whose first
+line does not follow it, and
+[.github/workflows/pr-title.yml](.github/workflows/pr-title.yml) does the same
+for a pull request's title; both run `scripts/commit-message.mjs`. Merges,
+reverts and `fixup!` commits, which git names itself, pass as they are.
+
 ## How the code is organised
 
 Innkeep is the app in `web/`: pages in `web/src/routes`, their parts in

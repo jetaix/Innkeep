@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Points git at the hooks kept in `.githooks`, so the checks in
- * `.githooks/pre-push` run before every push. Called by `bun install`.
+ * Points git at the hooks kept in `.githooks`, so `.githooks/commit-msg` reads
+ * every commit message and the checks in `.githooks/pre-push` run before every
+ * push. Called by `bun install`.
  * Does nothing, quietly, when the folder is not a git checkout (a ZIP
  * download) or git is not installed.
  */

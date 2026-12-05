@@ -2,6 +2,7 @@
 
 ## How to check it
 
+- [ ] The title is a conventional commit: `type(scope): description`
 - [ ] `bun run check` passes
 - [ ] Tried in the browser, with the keyboard only where UI changed
 - [ ] Light and dark mode look right where UI changed
