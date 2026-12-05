@@ -18,6 +18,7 @@ commit (`EXACT_REF` in [eas.json](eas.json)).
 | [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                    |
 | [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                                     |
 | [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and the ground, panels and glass every screen shares |
+| [PrivacyInfo.xcprivacy](PrivacyInfo.xcprivacy)       | Why the app's own native code reads user defaults: the App Group shared with its Safari extension            |
 | [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                                             |
 | [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                              |
 | [strings/](strings)                                  | Every word, in English and French                                                                            |
