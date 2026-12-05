@@ -651,3 +651,51 @@ test "the app can be locked to the phone's owner, and opens once they are recogn
   clock data
   expect tree missing "locked"
   expect tree has "turn-1"
+
+test "an admin turns on notifications for new and cancelled bookings, and the phone is handed to the Innkeep"
+  answer source pushPermissionState with {"available": true, "state": "granted"}
+  answer source pushSubscription with {"apple": {"deviceToken": "ab12", "appId": "club.innkeep.main", "installationId": "6f1d3a52-8c0e-4b7a-9e21-5d4c3b2a1f00"}, "android": null}
+  answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 500 {"error": "Something went wrong."}
+  answer fetch "https://inn.test/api/app/push-device" method DELETE with 200 {"ok": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "alerts-note" == "A notification when a booking arrives or is cancelled on Airbnb or Booking.com."
+  tap "alerts"
+  clock data
+  expect state alerts == true
+  expect text "alerts-note" == "This phone could not be registered for notifications. Try again later."
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 200 {"ok": true}
+  reload
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "alerts-note" == "A notification when a booking arrives or is cancelled on Airbnb or Booking.com."
+  tap "alerts"
+  clock data
+  expect state alerts == false
+
+test "notifications turned off in the phone's settings are said, and the switch cannot be turned on"
+  answer source pushPermissionState with {"available": true, "state": "denied"}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  expect disabled "alerts"
+  expect text "alerts-note" == "Notifications are off for Innkeep. Turn them on in Settings, then come back."

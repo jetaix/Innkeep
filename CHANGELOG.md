@@ -9,6 +9,14 @@ minor version may change how things work.
 
 ### Added
 
+- Push notifications in the iPhone app when a booking arrives or is cancelled
+  on Airbnb or Booking.com. An admin turns them on under More; a tap opens the
+  stay. The Innkeep sends them through Expo's push service after each calendar
+  sync and each upload from the extension, at the new `/api/app/push-device`.
+  `EXPO_ACCESS_TOKEN` is only needed if the Expo project requires it. Expo
+  needs the project's APNs key, and the iPhone App ID the Push Notifications
+  capability: see `mobile/docs/APP-STORE.md`. Android is not set up yet.
+
 - A "This month" widget for the iPhone app, on the Home Screen and the Lock
   Screen: what the month has brought in after costs so far, and the share of
   its nights booked, in English or French. It asks the Innkeep the phone is

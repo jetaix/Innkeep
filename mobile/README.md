@@ -308,6 +308,19 @@ simulator, not in the browser.
 
 ## What the phone itself does
 
+An admin can be told when a booking arrives or is cancelled (More, New and
+Cancelled Bookings, `@exact/push`): the app exchanges the phone's push address
+with Expo's push service and hands the token to the Innkeep, which sends
+through Expo after each sync (`src/features/notifications/push.ts`). On
+iPhone, Expo needs the project's APNs key (`bun run eas credentials`), and
+APNS_SANDBOX=1, which the development profile sets, marks a simulator build.
+Android is not set up yet, and until it is, an Android build stops: Exact
+links Firebase's messaging into any app that uses `@exact/push`. It needs a
+Firebase project with an Android app `club.innkeep.main`, its
+`google-services.json` beside `app.json`, its FCM v1 key on Expo, and the
+Gradle lock files that `bun exact.mjs build android --write-locks` writes on a
+computer with the Android SDK.
+
 Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
 the session is in the keychain; an invitation goes out through the share
 sheet; lists pull to refresh and their rows swipe to delete; dates are the
@@ -318,5 +331,5 @@ system's pickers.
 What needs a computer or a long form: adding a property and linking its
 calendars, editing a listing and its preview, loans, cleaners and who cleans
 where, Claude's advice and key, Telegram, the browser extension, sample data
-and creating an account. No push notifications yet. A release build has been
+and creating an account. A release build has been
 configured from Exact's guide but not yet run; the first one will tell.

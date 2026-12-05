@@ -7,6 +7,7 @@ use Badge, EmptyState, SummaryCard from "exact:content"
 use ShaderState from "@exact/shader"
 use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
+use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -468,6 +469,16 @@ component App
   derive busy = pending(connected) or pending(asked)
   resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
   mutation proved as shape LocalAuthentication then afterProve
+  // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
+  // Once allowed, the phone's push address is handed to the Innkeep on every launch, as it can change.
+  state alerts = false persist
+  resource alertsAllowed = pushPermissionState() when server != "" and admin as shape PushPermissionStatus else empty()
+  resource subscription = pushSubscription() when server != "" and admin and alerts as shape option<PushSubscription>
+  resource alertsOn = registerPush(server, subscription, lang) when server != "" and admin and alerts as shape Reply else empty()
+  mutation subscribed as shape PushSubscription
+  mutation alertsOff as shape Reply
+  derive alertsDenied = alertsAllowed.state == "denied"
+  derive alertsError = alertsDenied ? t("alerts.denied") : pending(alertsOn) ? "" : failed(alertsOn) or alertsOn.error != "" ? t("alerts.failed") : ""
   derive shut = server != "" and lock and not opened
   derive overviewError = pending(overview) ? "" : match failure(overview) { case some(f) => loadText(f.code), case none => "" }
   derive staysError = pending(stays) ? "" : match failure(stays) { case some(f) => loadText(f.code), case none => "" }
@@ -631,6 +642,13 @@ component App
     haptic("selection")
     lock = on
     opened = true
+  action setAlerts(on: bool)
+    haptic("selection")
+    alerts = on
+    if on and alertsAllowed.state == "prompt"
+      send subscribed = subscribePush()
+    if not on
+      send alertsOff = forgetPush(server)
   action leave
     send left = signOut()
   action afterLeave
@@ -638,6 +656,7 @@ component App
     role = ""
     setupFor = ""
     lock = false
+    alerts = false
     opened = false
     intro = 0
     join = 0
@@ -1121,6 +1140,14 @@ component App
                               aria-label=t("lock.require", how=lockName(bio.biometry)) testId="lock"
                           footer
                             text t("lock.note")
+                      if admin and me.signedIn and alertsAllowed.available
+                        section
+                          row
+                            text t("alerts.title")
+                            input type="checkbox" switch checked=(alerts and not alertsDenied) disabled=alertsDenied change=setAlerts
+                              aria-label=t("alerts.title") testId="alerts"
+                          footer
+                            text (alertsError == "" ? t("alerts.note") : alertsError) testId="alerts-note"
                       section
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out"
                           text t("settings.signOut")

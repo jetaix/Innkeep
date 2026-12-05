@@ -246,5 +246,10 @@
   "turn.cleans": "{cleaner} cleans",
   "turn.arrivesOn": "{guest} arrives on {date}",
   "revenue.income": "Income",
-  "revenue.share": "Costs take {share}% of what came in"
+  "revenue.share": "Costs take {share}% of what came in",
+  "alerts.title": "New and Cancelled Bookings",
+  "alerts.note": "A notification when a booking arrives or is cancelled on Airbnb or Booking.com.",
+  "alerts.denied": "Notifications are off for Innkeep. Turn them on in Settings, then come back.",
+  "alerts.failed": "This phone could not be registered for notifications. Try again later.",
+  "purpose.notifications": "Tells you when a booking arrives or is cancelled."
 }

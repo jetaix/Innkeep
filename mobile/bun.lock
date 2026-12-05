@@ -7,6 +7,7 @@
       "dependencies": {
         "@exact/local-auth": "file:.exact/checkout/packages/local-auth",
         "@exact/motion": "file:.exact/checkout/packages/motion",
+        "@exact/push": "file:.exact/checkout/packages/push",
         "@exact/shader": "file:.exact/checkout/packages/shader",
       },
       "devDependencies": {
@@ -54,6 +55,8 @@
     "@exact/local-auth": ["@exact/local-auth@file:.exact/checkout/packages/local-auth", {}],
 
     "@exact/motion": ["@exact/motion@file:.exact/checkout/packages/motion", {}],
+
+    "@exact/push": ["@exact/push@file:.exact/checkout/packages/push", {}],
 
     "@exact/shader": ["@exact/shader@file:.exact/checkout/packages/shader", {}],
 

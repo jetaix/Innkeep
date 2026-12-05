@@ -246,5 +246,10 @@
   "turn.cleans": "Ménage : {cleaner}",
   "turn.arrivesOn": "{guest} arrive le {date}",
   "revenue.income": "Revenus",
-  "revenue.share": "Les charges prennent {share} % des revenus"
+  "revenue.share": "Les charges prennent {share} % des revenus",
+  "alerts.title": "Réservations nouvelles et annulées",
+  "alerts.note": "Une notification quand une réservation arrive ou est annulée sur Airbnb ou Booking.com.",
+  "alerts.denied": "Les notifications d’Innkeep sont désactivées. Activez-les dans Réglages, puis revenez.",
+  "alerts.failed": "Ce téléphone n’a pas pu être inscrit aux notifications. Réessayez plus tard.",
+  "purpose.notifications": "Vous prévient quand une réservation arrive ou est annulée."
 }
