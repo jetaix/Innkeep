@@ -5,6 +5,7 @@ import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
 import { site, takesAccessRequests } from "../../site";
 import { color, font, shadow } from "../../tokens.stylex";
+import { HandOff } from "../../ui/hand-off";
 import { Hidden } from "../../ui/primitives";
 
 const SMALL = "@media (min-width: 40rem)";
@@ -236,6 +237,7 @@ const styles = stylex.create({
     fontSize: "13px",
     lineHeight: "1.5rem",
   },
+  handOff: { marginTop: "1rem" },
   preAfter: { marginTop: "0.75rem" },
   code: { fontFamily: "inherit" },
   other: { marginTop: "1.25rem" },
@@ -287,7 +289,8 @@ const styles = stylex.create({
 
 /** The public AI page: the MCP server, how to connect an assistant, and where it stops. */
 export function AiPage() {
-  const t = useI18n("ai").m.ai;
+  const { m } = useI18n("ai", "handoff");
+  const t = m.ai;
   return (
     <main>
       <section {...stylex.props(styles.hero)}>
@@ -366,6 +369,20 @@ export function AiPage() {
                 <p {...stylex.props(styles.body)}>{step.body}</p>
                 {index === 1 && (
                   <>
+                    <div {...stylex.props(styles.handOff)}>
+                      <HandOff
+                        look="pill"
+                        label={m.handoff.mcp.label}
+                        intro={m.handoff.mcp.intro}
+                        request={m.handoff.mcp.request({
+                          url: "https://your-innkeep/api/mcp",
+                          command: COMMAND,
+                          config: CONFIG,
+                          before: "unknown",
+                        })}
+                        assistants={["claudeCode", "codex"]}
+                      />
+                    </div>
                     <pre {...stylex.props(styles.pre)}>
                       <code {...stylex.props(styles.code)}>{COMMAND}</code>
                     </pre>

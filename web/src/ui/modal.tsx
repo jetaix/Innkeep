@@ -32,6 +32,7 @@ const styles = stylex.create({
   title: { margin: 0, fontSize: text.md, fontWeight: 600, letterSpacing: "-0.01em" },
   description: { margin: "0.125rem 0 0", color: color.muted, fontSize: text.sm },
   body: { padding: "1.25rem" },
+  wide: { maxWidth: "38rem" },
 });
 
 /**
@@ -45,10 +46,16 @@ export function Modal({
   description,
   children,
   xstyle,
+  wide,
+  trigger,
   ...style
 }: {
   /** The button's text. */
   label: ReactNode;
+  /** Room for a text to read, not only a form. */
+  wide?: boolean;
+  /** Another look for the button, e.g. the public pages' pill: spread into `stylex.props`. */
+  trigger?: stylex.StyleXStyles;
   title: string;
   description?: ReactNode;
   children: ReactNode;
@@ -57,25 +64,28 @@ export function Modal({
   const { m } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const open = () => {
+    dialog.current?.showModal();
+    // Start in the form, not on the close button.
+    dialog.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+  };
 
   return (
     <>
-      <Button
-        xstyle={xstyle}
-        {...style}
-        onClick={() => {
-          dialog.current?.showModal();
-          // Start in the form, not on the close button.
-          dialog.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
-        }}
-      >
-        {label}
-      </Button>
+      {trigger ? (
+        <button type="button" {...stylex.props(trigger, xstyle)} onClick={open}>
+          {label}
+        </button>
+      ) : (
+        <Button xstyle={xstyle} {...style} onClick={open}>
+          {label}
+        </Button>
+      )}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes it with Escape or the close button */}
       <dialog
         ref={dialog}
         aria-labelledby={heading}
-        {...stylex.props(styles.dialog)}
+        {...stylex.props(styles.dialog, wide && styles.wide)}
         // A click on the backdrop lands on the dialog element itself. Escape is the dialog's own.
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();

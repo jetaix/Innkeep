@@ -9,6 +9,15 @@ minor version may change how things work.
 
 ### Added
 
+- Handing a task to your AI assistant, in one click. Where Innkeep gives a
+  request written for an assistant, buttons now open Claude, ChatGPT, Claude
+  Code or Codex with the request already in the box, beside "Copy the
+  request". Nothing is sent until you press Enter, and opening also copies
+  the request in case the box comes up empty. It is on the home page's
+  install panel, and new in Settings, Apps and on the AI page: "Let your
+  assistant connect itself" gives the assistant what it needs to add
+  Innkeep's MCP server and check it. A request that holds your token is never
+  put in a link to a website.
 - Push notifications in the iPhone app when a booking arrives or is cancelled
   on Airbnb or Booking.com. An admin turns them on under More; a tap opens the
   stay. The Innkeep sends them through Expo's push service after each calendar

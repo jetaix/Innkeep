@@ -44,6 +44,16 @@ const en = {
     newTab: "(opens a new tab)",
   },
   loading: "Loading…",
+  /** Handing a written request to an AI assistant: the dialog and its buttons. */
+  handOff: {
+    title: "Hand it to your AI assistant",
+    request: "Request for your assistant",
+    open: (assistant: string) => `Open in ${assistant}`,
+    copy: "Copy the request",
+    note: "Opening an assistant also copies the request: paste it if its box is empty. Nothing is sent until you press Enter.",
+    secret:
+      "This request holds your token. Give it only to an assistant you trust, and do not share the conversation.",
+  },
   /** What a member may do. Keyed by the stored value. */
   roles: { admin: "Admin", visitor: "Visitor" },
   account: {
@@ -118,6 +128,15 @@ const fr: typeof en = {
     newTab: "(ouvre un nouvel onglet)",
   },
   loading: "Chargement…",
+  handOff: {
+    title: "Confiez-le à votre assistant IA",
+    request: "Demande pour votre assistant",
+    open: (assistant) => `Ouvrir dans ${assistant}`,
+    copy: "Copier la demande",
+    note: "Ouvrir un assistant copie aussi la demande : collez-la si sa zone de saisie est vide. Rien n’est envoyé tant que vous n’appuyez pas sur Entrée.",
+    secret:
+      "Cette demande contient votre jeton. Ne la donnez qu’à un assistant de confiance, et ne partagez pas la conversation.",
+  },
   roles: { admin: "Administrateur", visitor: "Visiteur" },
   account: {
     signOut: "Se déconnecter",

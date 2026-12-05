@@ -6,6 +6,7 @@ import { useI18n } from "../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../shell/preferences";
 import { color, radius, shadow, text } from "../tokens.stylex";
 import { CopyButton } from "../ui/actions";
+import { HandOff } from "../ui/hand-off";
 import { Button } from "../ui/button";
 import { Field, Input, Select, Textarea } from "../ui/form";
 import { Modal } from "../ui/modal";
@@ -191,6 +192,12 @@ function Pieces() {
           {c.actions.copy}
         </Button>
         <CopyButton value="Innkeep" />
+        <HandOff
+          label={c.handOff.title}
+          intro={c.handOff.note}
+          request={c.command.addBooking}
+          assistants={["claude", "chatgpt", "claudeCode", "codex"]}
+        />
       </div>
       <div {...stylex.props(styles.row)}>
         <Badge>{c.preferences.system}</Badge>

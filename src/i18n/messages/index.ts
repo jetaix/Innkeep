@@ -26,6 +26,7 @@ import { notifications } from "./notifications";
 import { privacy } from "./privacy";
 import { mobile } from "./mobile";
 import { similar } from "./similar";
+import { handoff } from "./handoff";
 
 /**
  * One file per area of the app, each holding English and French side by side
@@ -59,6 +60,7 @@ const AREAS = {
   privacy,
   mobile,
   similar,
+  handoff,
 };
 
 type Area = keyof typeof AREAS;
