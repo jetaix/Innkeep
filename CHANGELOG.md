@@ -178,6 +178,8 @@ minor version may change how things work.
 
 ### Fixed
 
+- Adding or editing a stay whose check-out is not after its check-in now says
+  so in your language, instead of `Check "checkOut".`.
 - Pointing at the first or last reservation of a list no longer paints a
   square corner over the rounded card, on Reservations and on the Overview.
 - A link to any page of Innkeep, the sign-in page and the dashboard included,

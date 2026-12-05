@@ -68,6 +68,14 @@ const styles = stylex.create({
   small: { margin: 0, color: color.muted, fontSize: text.sm },
 });
 
+/**
+ * What to tell the host when a stay was refused. The server answers in
+ * English and names the field (`Check "checkOut".`); dates the wrong way
+ * round, the one refusal a host can cause here, are said in their language.
+ */
+const said = (error: Error, datesOrder: string): string =>
+  error.message.includes('"checkOut"') ? datesOrder : error.message;
+
 function Panel({
   title,
   close,
@@ -236,7 +244,7 @@ export function StayPanel({
         </Field>
         {failed && (
           <Notice tone="critical" role="alert">
-            {failed.message}
+            {said(failed, t.datesOrder)}
           </Notice>
         )}
         <SubmitButton
@@ -336,7 +344,7 @@ export function NewStayPanel({
         </Field>
         {create.error && (
           <Notice tone="critical" role="alert">
-            {create.error.message}
+            {said(create.error, fields.datesOrder)}
           </Notice>
         )}
         <SubmitButton

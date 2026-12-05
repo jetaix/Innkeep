@@ -67,6 +67,8 @@ const en = {
     payoutHint: (estimate: string) => `Leave empty to estimate ${estimate} from the nightly rate.`,
     checkIn: "Check-in",
     checkOut: "Check-out",
+    /** When the server refuses the dates of a stay. */
+    datesOrder: "The check-out must be after the check-in.",
     notes: "Notes",
     save: "Save",
     saving: "Saving…",
@@ -155,6 +157,7 @@ const fr: typeof en = {
     payoutHint: (estimate) => `Laissez vide pour estimer ${estimate} à partir du tarif par nuit.`,
     checkIn: "Arrivée",
     checkOut: "Départ",
+    datesOrder: "Le départ doit être après l’arrivée.",
     notes: "Notes",
     save: "Enregistrer",
     saving: "Enregistrement…",
