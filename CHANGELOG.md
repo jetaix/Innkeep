@@ -140,6 +140,9 @@ minor version may change how things work.
 - Reservations ends with a Cancelled section: the guest stays a platform
   cancelled, for the past year and ahead, kept for the record. They free their
   dates and count in no total; one opens like any other reservation.
+- For contributors: how to upgrade Expo's command line for the phone app,
+  which is pinned in `mobile/package.json` and not installed globally. See
+  mobile/README.md, “Upgrading Expo's command line”.
 
 ### Changed
 
