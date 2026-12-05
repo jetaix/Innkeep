@@ -2,7 +2,7 @@
 // canned answers; the day is 2026-01-01, the default.
 answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "admin", "member": {"id": 1, "name": "Ada", "email": "ada@inn.test"}}
 answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "admin", "token": "s3ss10n"}
-answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 2, "currency": "EUR", "arrivingToday": 1, "occupancy": 0.5, "urgent": 2, "months": [{"month": "2026-01", "net": 123400}, {"month": "2026-02", "net": 0}], "upcoming": [{"id": 7, "property": "Loft", "guest": "Ada Lovelace", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"id": 8, "property": "Cabin", "guest": null, "checkIn": "2026-01-10", "checkOut": "2026-01-12"}]}
+answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 2, "currency": "EUR", "arrivingToday": 1, "occupancy": 0.5, "urgent": 2, "today": "2026-01-01", "places": [{"propertyId": 1, "name": "Loft", "checkInTime": "15:00", "checkOutTime": "11:00", "leaving": {"id": 5, "guest": "Grace Hopper", "source": "booking", "checkIn": "2025-12-30", "checkOut": "2026-01-01"}, "arriving": {"id": 7, "guest": "Ada Lovelace", "source": "airbnb", "checkIn": "2026-01-01", "checkOut": "2026-01-06"}, "staying": null, "closed": false, "clash": false, "cleaning": {"status": "pending", "cleaner": "Marie"}}, {"propertyId": 2, "name": "Cabin", "checkInTime": "16:00", "checkOutTime": "10:00", "leaving": null, "arriving": null, "staying": null, "closed": false, "clash": false, "cleaning": null}], "months": [{"month": "2026-01", "net": 123400}, {"month": "2026-02", "net": 0}], "upcoming": [{"id": 7, "property": "Loft", "guest": "Ada Lovelace", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"id": 8, "property": "Cabin", "guest": null, "checkIn": "2026-01-10", "checkOut": "2026-01-12"}]}
 answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft", "address": "12 Quai de Jemmapes", "maxGuests": 4, "bedrooms": 1, "bathrooms": 1, "basePrice": 165, "currency": "EUR", "checkInTime": "15:00", "checkOutTime": "11:00", "houseRules": "No smoking."}, {"id": 2, "name": "Cabin", "address": "", "maxGuests": 2, "bedrooms": 1, "bathrooms": 1, "basePrice": 90, "currency": "EUR", "checkInTime": "16:00", "checkOutTime": "10:00", "houseRules": ""}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://a.test/1.ics", "lastSyncedAt": 0, "lastSyncError": null}, {"id": 2, "propertyId": 1, "channel": "booking", "icalUrl": "https://b.test/1.ics", "lastSyncedAt": 0, "lastSyncError": "404"}]}
 answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "booking", "kind": "reservation", "guestName": "Grace Hopper", "checkIn": "2025-12-30", "checkOut": "2026-01-02", "amount": 45000, "guests": 2, "externalCode": "", "notes": ""}, {"id": 6, "propertyId": 1, "source": "direct", "kind": "block", "guestName": "", "checkIn": "2026-01-02", "checkOut": "2026-01-03", "notes": "Plumber"}, {"id": 7, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Ada Lovelace", "checkIn": "2026-01-03", "checkOut": "2026-01-06", "amount": 61250, "guests": 3, "externalCode": "HMABC123", "notes": "Late arrival"}, {"id": 8, "propertyId": 2, "source": "direct", "kind": "reservation", "guestName": "", "checkIn": "2026-01-10", "checkOut": "2026-01-12", "amount": null, "guests": null, "externalCode": null, "notes": ""}], "conflicts": [7], "links": []}
 answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft"}, {"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 1, "date": "2025-12-30", "status": "done", "from": "11:00", "sameDay": false, "cleaner": null, "after": null}, {"propertyId": 1, "date": "2026-01-02", "status": "pending", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie"}, "after": {"guestName": "Grace Hopper"}}, {"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "pending", "from": "10:00", "sameDay": false, "cleaner": null, "after": null, "next": {"guestName": "Linus", "checkIn": "2026-01-14"}, "notes": "Windows too"}, {"propertyId": 2, "date": "2026-01-20", "status": "skipped", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
@@ -78,12 +78,37 @@ test "a wrong password is refused in words, the right one opens today"
   clock settle
   expect state server == "https://inn.test"
   expect state role == "admin"
-  expect text "arriving" == "1"
+  expect tree has "turn-1"
   expect text "net" == "€1,234"
   expect tree has "arrival-7"
   reload
   expect tree missing "connect"
-  expect text "arriving" == "1"
+  expect tree has "turn-1"
+
+test "today draws each place's day as a bar, and its glass opens the stay"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect text "occupancy" == "50%"
+  expect tree has "seg-1-out"
+  expect tree has "seg-1-clean"
+  expect tree has "seg-1-in"
+  expect tree missing "seg-2-stay"
+  expect text "pill-2" == "Free tonight"
+  expect text "day-1" == "Grace Hopper leaves at 11:00 · Ada Lovelace arrives at 15:00"
+  expect text "urgent" == "2"
+  tap "seg-1-in"
+  clock data
+  clock settle
+  expect text "detail-property" == "Loft"
+  expect text "detail-source" == "Airbnb"
 
 test "a new host is held on the setup checklist until the extension has synced, then the app opens"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
@@ -125,7 +150,7 @@ test "a new host is held on the setup checklist until the extension has synced, 
   clock settle
   expect state setupFor == "https://inn.test"
   expect tree missing "setup"
-  expect text "arriving" == "1"
+  expect tree has "turn-1"
   reload
   clock data
   expect tree missing "setup"
@@ -137,7 +162,7 @@ test "a public demo opens without an account, to look"
   clock data
   expect text "demo-error" == "There is no demo to look at here."
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": true, "role": null, "member": null}
-  answer fetch "https://www.innkeep.club/api/app/overview" with 200 {"properties": 3, "currency": "EUR", "arrivingToday": 2, "occupancy": 0.4, "urgent": 0, "months": [], "upcoming": []}
+  answer fetch "https://www.innkeep.club/api/app/overview" with 200 {"properties": 3, "currency": "EUR", "arrivingToday": 2, "occupancy": 0.4, "urgent": 0, "today": "2026-01-01", "places": [{"propertyId": 3, "name": "Mill", "checkInTime": "15:00", "checkOutTime": "11:00", "leaving": null, "arriving": null, "staying": {"id": 4, "guest": "Linus", "source": "direct", "checkIn": "2025-12-28", "checkOut": "2026-01-04"}, "closed": false, "clash": false, "cleaning": null}], "months": [], "upcoming": []}
   answer fetch "https://www.innkeep.club/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://www.innkeep.club/api/app/stays" with 200 {"stays": [], "conflicts": [], "links": []}
   answer fetch "https://www.innkeep.club/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [], "cleaners": [], "assignments": [], "schedule": []}
@@ -145,7 +170,7 @@ test "a public demo opens without an account, to look"
   clock data
   expect state server == "https://www.innkeep.club"
   expect state role == "demo"
-  expect text "arriving" == "2"
+  expect tree has "seg-3-stay"
 
 test "an address with nothing behind it says so"
   fail fetch "https://nowhere.test"
@@ -240,6 +265,10 @@ test "the calendar marks each night taken, by where it was booked"
   expect state stays.months.0 .cells.4 .marks == ["block"]
   expect state stays.months.0 .cells.5 .marks == ["airbnb"]
   expect state stays.months.0 .cells.9 .marks == []
+  expect state stays.months.0 .cells.3 .lanes.0 .tone == "booking"
+  expect state stays.months.0 .cells.3 .lanes.0 .end == true
+  expect state stays.months.0 .cells.4 .lanes.0 .tone == "block"
+  expect state stays.months.0 .cells.5 .lanes.0 .start == true
   reload
   expect tree has "month-2026-01"
 
@@ -340,6 +369,7 @@ test "a cleaning is ticked off on the Innkeep"
   tap "tab-cleaning"
   clock data
   expect tree has "cleaning-1-2026-01-02"
+  expect tree has "bar-1-2026-01-02"
   expect tree has "cleaning-2-2026-01-12"
   expect tree missing "cleaning-1-2025-12-30"
   expect tree has "cleaning-2-2026-01-20"
@@ -423,6 +453,10 @@ test "revenue shows each month after costs, and a cost is added and removed"
   clock data
   expect text "net-2025-12" == "€700"
   expect text "net-2026-01" == "-€150"
+  expect text "figure-net" == "-€150"
+  expect text "figure-income" == "€150"
+  expect text "figure-costs" == "€300"
+  expect text "figure-share" == "Costs take 100% of what came in"
   expect tree has "cost-4"
   expect tree has "cost-5"
   tap "add-cost"
@@ -616,4 +650,4 @@ test "the app can be locked to the phone's owner, and opens once they are recogn
   tap "unlock"
   clock data
   expect tree missing "locked"
-  expect text "arriving" == "1"
+  expect tree has "turn-1"

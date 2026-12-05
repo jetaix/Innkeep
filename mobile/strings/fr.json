@@ -229,5 +229,22 @@
   "setup.check": "Vérifier à nouveau",
   "setup.checking": "Vérification…",
   "setup.send": "Envoyer le lien à mon ordinateur",
-  "setup.note": "Chaque étape est cochée ici dès qu’Innkeep la voit faite. Rien n’est synchronisé depuis le téléphone."
+  "setup.note": "Chaque étape est cochée ici dès qu’Innkeep la voit faite. Rien n’est synchronisé depuis le téléphone.",
+  "today.turns": "Aujourd’hui dans chaque logement",
+  "today.occupancy.nights": "des 30 prochaines nuits réservées",
+  "turn.cleanBy": "Ménage avant {time}",
+  "turn.toClean": "À nettoyer",
+  "turn.cleaned": "Nettoyé",
+  "turn.none": "Pas de rotation",
+  "turn.free": "Libre ce soir",
+  "turn.arrivesAt": "Arrivée à {time}",
+  "turn.leavesAt": "Départ à {time}",
+  "turn.leaves": "{guest} part à {time}",
+  "turn.arrives": "{guest} arrive à {time}",
+  "turn.stays": "{guest} reste jusqu’au {date}",
+  "turn.clean": "Ménage",
+  "turn.cleans": "Ménage : {cleaner}",
+  "turn.arrivesOn": "{guest} arrive le {date}",
+  "revenue.income": "Revenus",
+  "revenue.share": "Les charges prennent {share} % des revenus"
 }

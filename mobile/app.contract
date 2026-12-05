@@ -8,6 +8,9 @@ use ShaderState from "@exact/shader"
 use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 
+// The brand's display face, for the one figure a screen is about.
+font "Funnel Display" = "assets/FunnelDisplay.ttf"
+
 // What the welcome's words and buttons do as the screen opens.
 keyframes rise
   from opacity=0 translate="0px 16px"
@@ -78,8 +81,36 @@ shape Arrival
   checkIn: string
   checkOut: string
 
+// A stretch of a place's day along the bar, in percent of it: a guest's glass, the window to
+// clean in, or a night the host closed.
+shape Seg
+  key: string
+  tone: string
+  from: number
+  to: number
+  label: string
+  stay: string
+
+// A place's day: who leaves, who arrives, who stays through, and what it asks of the host.
+shape Turn
+  id: string
+  place: string
+  state: string
+  pill: string
+  segs: Seg[]
+  outTime: string
+  inTime: string
+  inMinutes: number
+  outGuest: string
+  inGuest: string
+  guest: string
+  until: string
+  cleaner: string
+  cleaningKey: string
+
 shape Overview
   server: string
+  turns: Turn[]
   properties: number
   arrivingToday: number
   occupancy: number
@@ -109,6 +140,13 @@ shape Stay
   now: bool
   clash: bool
 
+// A place's night in the calendar: whose glass it is, and whether the stay starts or ends there.
+shape Lane
+  key: string
+  tone: string
+  start: bool
+  end: bool
+
 // A day of the calendar: its number (0 for the blanks before the 1st) and a mark per place taken that night.
 shape Cell
   key: string
@@ -117,6 +155,7 @@ shape Cell
   today: bool
   past: bool
   marks: string[]
+  lanes: Lane[]
 
 shape MonthGrid
   key: string
@@ -151,6 +190,7 @@ shape Cleaning
   next: string
   nextOn: string
   notes: string
+  segs: Seg[]
 
 shape Cleanings
   server: string
@@ -165,6 +205,7 @@ shape Month
   net: string
   gross: string
   costs: string
+  costShare: number
   occupancy: number
   arrivals: number
   current: bool
@@ -291,6 +332,22 @@ fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
 // Colour is kept for where a night was booked, as on the web.
 fn markColor(mark: string): string = mark == "airbnb" ? "source.airbnb" : mark == "booking" ? "source.booking" : mark == "direct" ? "source.direct" : "-exact-tertiary-label"
+// A booking's glass, by where it was booked; violet where two share a night.
+fn glass(tone: string): string = tone == "airbnb" ? "glass.airbnb" : tone == "booking" ? "glass.booking" : tone == "direct" ? "glass.direct" : tone == "clash" ? "clash.fill" : "transparent"
+fn laneColor(tone: string): string = tone == "block" ? "hatch" : glass(tone)
+fn cleanText(c: Cleaning): string = `${c.guest == "" ? t("turn.clean") : t("turn.leaves", guest=c.guest, time=c.from)}${c.next == "" ? "" : ` · ${t("turn.arrivesOn", guest=c.next, date=formatDate(c.nextOn, 0, "month-day"))}`}`
+fn glassInk(tone: string): string = tone == "clash" ? "clash.ink" : "-exact-label"
+// Where a minute of the day falls along the bar (08:00 to 22:00), in percent: -1 outside its hours.
+fn barAt(minute: number): number = minute < 480 or minute > 1320 ? -1 : (minute - 480) / 840 * 100
+// A cleaning still to do once the next guest's hour has come is late.
+fn pillKind(turn: Turn, minute: number): string = turn.pill == "clean" and minute >= turn.inMinutes ? "late" : turn.pill
+fn pillFill(kind: string): string = kind == "clash" ? "clash.wash" : kind == "late" ? "critical.wash" : kind == "clean" ? "warn.wash" : kind == "cleaned" ? "good.wash" : "sunken"
+fn pillInk(kind: string): string = kind == "clash" ? "clash.text" : kind == "late" ? "critical.text" : kind == "clean" ? "warn.text" : kind == "cleaned" ? "good.text" : "-exact-secondary-label"
+fn pillText(turn: Turn, kind: string): string = kind == "clash" ? t("stay.clash") : kind == "late" ? t("cleaning.late") : kind == "clean" ? t("turn.cleanBy", time=turn.inTime) : kind == "toClean" ? t("turn.toClean") : kind == "cleaned" ? t("turn.cleaned") : turn.state == "stay" ? t("turn.none") : turn.state == "arrival" ? t("turn.arrivesAt", time=turn.inTime) : turn.state == "departure" ? t("turn.leavesAt", time=turn.outTime) : turn.state == "closed" ? t("stay.block") : t("turn.free")
+// A stretch of the bar in words, for a screen reader and for whoever cannot tell the colours apart.
+fn segText(turn: Turn, s: Seg): string = s.key == "out" ? t("turn.leaves", guest=guestName(s.label), time=turn.outTime) : s.key == "in" ? t("turn.arrives", guest=guestName(s.label), time=turn.inTime) : s.key == "stay" ? t("turn.stays", guest=guestName(s.label), date=formatDate(turn.until, 0, "month-day")) : s.key == "clean" ? (turn.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=turn.cleaner)) : t("stay.block")
+// A place's day in a sentence or two, under its bar.
+fn dayText(turn: Turn): string = turn.state == "turnover" ? `${t("turn.leaves", guest=guestName(turn.outGuest), time=turn.outTime)} · ${t("turn.arrives", guest=guestName(turn.inGuest), time=turn.inTime)}` : turn.state == "departure" ? t("turn.leaves", guest=guestName(turn.outGuest), time=turn.outTime) : turn.state == "arrival" ? t("turn.arrives", guest=guestName(turn.inGuest), time=turn.inTime) : turn.state == "stay" ? t("turn.stays", guest=guestName(turn.guest), date=formatDate(turn.until, 0, "month-day")) : ""
 fn roleName(role: string): string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
 fn frequencyName(f: string): string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
 fn categoryName(c: string): string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
@@ -381,6 +438,8 @@ component App
   state priceFor = ""
   // The screen the last write was sent from: its refusal is said there and nowhere else.
   state wroteOn = ""
+  // The minute of the day on the phone's own clock: where Today's bars put their marker.
+  derive minute = floor((time.epochAtZero + now) / 60000 + time.utcOffset) % 1440
   derive tomorrow = formatDate(time.epochAtZero + now + 86400000, time.utcOffset, "iso")
 
   resource overview = loadOverview(server, lang) when server != "" and not cleaner as shape Overview else empty()
@@ -794,71 +853,93 @@ component App
                       EmptyState(symbol="symbol:home", title=t("today.empty.title"), message=t("today.empty.message"))
                     else
                       scroll id=`content-${e.id}` refresh=pull refreshing=pending(overview) flex=1 min-height=0
-                        column padding=16 gap=16
+                        background-color="ground"
+                        column padding=16 gap=12
                           if overviewError != ""
                             Trouble(error=overviewError, retry=pull, name="today")
-                          SummaryCard(label=t("today.occupancy"), value=formatNumber(overview.occupancy, "percent"), detail=t("today.occupancy.detail"), progress=some(overview.occupancy), symbol=some("symbol:calendar"))
-                          column background-color="-exact-secondary-background" border-radius=12 padding="4px 16px"
-                            Figure(label=t("today.arriving"), value=`${overview.arrivingToday}`, name="arriving")
-                            hr
-                            Figure(label=t("today.net"), value=overview.net, name="net")
-                            if overview.urgent > 0
-                              hr
-                              row align-items="center" gap=12 padding="12px 0"
-                                text t("today.urgent") flex=1 min-width=0
-                                Badge(label=`${overview.urgent}`, tint=some("-exact-system-red"))
-                          column gap=8
-                            text t("today.upcoming") role="heading" aria-level=2 font="-exact-headline"
-                            if overview.upcoming.length == 0
-                              text t("today.none") color="-exact-secondary-label" testId="no-arrivals"
-                            column background-color="-exact-secondary-background" border-radius=12 padding="4px 16px"
-                              display=(overview.upcoming.length == 0 ? "none" : "flex")
-                              for u, i in overview.upcoming key=u.id
-                                if i > 0
-                                  hr
-                                column gap=2 padding="10px 0" testId=`arrival-${u.id}`
-                                  text guestName(u.guest)
+                          // The month so far and the nights ahead: the one figure of the screen, in the display face.
+                          link href=path("revenue") display="flex" flex-wrap="wrap" align-items="flex-end" gap="12px 24px"
+                            background-color="panel" border-radius=22 padding=16 box-shadow="panel.cast" testId="month"
+                            column flex="1 1 9rem" min-width=0 gap=2
+                              text overview.net font="-exact-large-title" font-size="min(-exact-large-title, 52px)" font-family="Funnel Display" font-weight=400
+                                font-variant-numeric="tabular-nums" color="-exact-label" testId="net"
+                              text t("today.net") font="-exact-footnote" color="-exact-secondary-label"
+                            column flex="1 1 7rem" min-width=0 gap=6
+                              text formatNumber(overview.occupancy, "percent") font="-exact-headline" color="-exact-label"
+                                font-variant-numeric="tabular-nums" testId="occupancy"
+                              view height=6 border-radius=3 background-color="sunken" overflow="hidden" aria-hidden=true
+                                view width=`${overview.occupancy * 100}%` height=6 border-radius=3 background-color="-exact-label"
+                              text t("today.occupancy.nights") font="-exact-footnote" color="-exact-secondary-label"
+                          // Each place's day, from 08:00 to 22:00.
+                          if overview.turns.length > 0
+                            text t("today.turns") role="heading" aria-level=2 font="-exact-footnote" font-weight=600
+                              color="-exact-secondary-label" padding="8px 16px 0"
+                          for turn in overview.turns key=turn.id
+                            TurnCard(turn=turn, minute=minute)
+                          if overview.urgent > 0
+                            link href=path("tips") display="flex" align-items="center" gap=12 min-height=44
+                              background-color="panel" border-radius=22 padding="8px 16px" testId="to-fix"
+                              text t("today.urgent") flex=1 min-width=0 color="-exact-label"
+                              text `${overview.urgent}` font="-exact-footnote" font-weight=600 font-variant-numeric="tabular-nums"
+                                padding="2px 9px" border-radius=999 background-color="clash.wash" color="clash.text" testId="urgent"
+                              image "symbol:forward-chevron" color="-exact-tertiary-label"
+                          text t("today.upcoming") role="heading" aria-level=2 font="-exact-footnote" font-weight=600
+                            color="-exact-secondary-label" padding="8px 16px 0"
+                          if overview.upcoming.length == 0
+                            text t("today.none") color="-exact-secondary-label" padding="0 16px" testId="no-arrivals"
+                          column background-color="panel" border-radius=22 padding="4px 16px"
+                            display=(overview.upcoming.length == 0 ? "none" : "flex")
+                            for u, i in overview.upcoming key=u.id
+                              if i > 0
+                                hr
+                              link href=path("stay", u.id) display="flex" align-items="center" gap=8 min-height=44 testId=`arrival-${u.id}`
+                                column flex=1 min-width=0 gap=2 padding="10px 0"
+                                  text guestName(u.guest) color="-exact-label"
                                   text `${u.property} · ${span(u.checkIn, u.checkOut)}`
                                     font="-exact-subheadline" color="-exact-secondary-label"
+                                image "symbol:forward-chevron" color="-exact-tertiary-label"
 
                   if e.name == "stays"
                     if stays.server != server
                       Waiting(busy=(pending(stays) or time.epochAtZero == 0), error=staysError, retry=pull, leave=leave, name="stays")
                     else if staysView == "month"
-                      scroll id=`content-${e.id}` refresh=pull refreshing=pending(stays) flex=1 min-height=0
-                        column padding=16 gap=20
+                      scroll id=`content-${e.id}` refresh=pull refreshing=pending(stays) flex=1 min-height=0 background-color="ground"
+                        column padding=16 gap=16
                           StaysView(view=staysView, pick=viewStays)
                           for m in stays.months key=m.key
-                            column gap=8 testId=`month-${m.key}`
-                              text m.label role="heading" aria-level=2 font="-exact-headline"
+                            column gap=10 testId=`month-${m.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
+                              text m.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
                               // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
-                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" gap=4 aria-hidden=true
+                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" aria-hidden=true
                                 for w, i in m.weekdays key=i
                                   text w text-align="center" font="-exact-caption1" font-size="min(-exact-caption1, 20px)"
                                     color="-exact-secondary-label"
-                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" gap=4
+                              // No gap between the days of a week: a stay's glass runs from night to night as one slab.
+                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" row-gap=6
                                 for c in m.cells key=c.key
                                   if c.day == 0
                                     view aria-hidden=true
                                   else
-                                    column align-items="center" gap=3 padding="6px 0" border-radius=8 min-height=44
-                                      background-color=(c.today ? "-exact-secondary-background" : "transparent")
+                                    column gap=3 padding="2px 0 4px" min-height=44
                                       aria-label=t("calendar.day", date=formatDate(c.date, 0, "month-day"), count=`${c.marks.length}`)
                                       testId=`day-${c.date}`
                                       text `${c.day}` font-variant-numeric="tabular-nums" font-weight=(c.today ? 700 : 400)
-                                        font-size="min(-exact-body, 22px)"
+                                        font-size="min(-exact-body, 22px)" text-align="center" align-self="center"
+                                        padding="1px 7px" border-radius=999 background-color=(c.today ? "sunken" : "transparent")
                                         color=(c.past ? "-exact-tertiary-label" : "-exact-label")
-                                      row gap=2 justify-content="center" flex-wrap="wrap"
-                                        for mark, i in c.marks key=i
-                                          view width=6 height=6 border-radius=3 background-color=markColor(mark)
+                                      for l in c.lanes key=l.key
+                                        view height=9 margin-left=(l.start ? 3 : 0) margin-right=(l.end ? 3 : 0)
+                                          border-top-left-radius=(l.start ? 4 : 0) border-bottom-left-radius=(l.start ? 4 : 0)
+                                          border-top-right-radius=(l.end ? 4 : 0) border-bottom-right-radius=(l.end ? 4 : 0)
+                                          background-color=laneColor(l.tone)
                           // What each colour says: the only colours in the app.
-                          row gap="6px 16px" flex-wrap="wrap" align-items="center"
-                            for mark in ["airbnb", "booking", "direct", "block"] key=mark
+                          row gap="6px 16px" flex-wrap="wrap" align-items="center" padding="0 4px"
+                            for mark in ["airbnb", "booking", "direct", "block", "clash"] key=mark
                               row gap=6 align-items="center"
-                                view width=8 height=8 border-radius=4 background-color=markColor(mark) aria-hidden=true
-                                text (mark == "block" ? t("stay.block") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
+                                view width=16 height=9 border-radius=4 background-color=laneColor(mark) aria-hidden=true
+                                text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(stays)
                         section
                           StaysView(view=staysView, pick=viewStays)
@@ -893,7 +974,7 @@ component App
                             image "symbol:forward-chevron"
 
                   if e.name == "stay"
-                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                       for s in stays.items.filter(x => x.id == e.params.id) key=s.id
                         StayDetail(stay=s)
                         if wroteOn == "delete-stay" and wroteError != ""
@@ -916,7 +997,7 @@ component App
                     else if cancelled.items.length == 0
                       EmptyState(symbol="symbol:calendar", title=t("cancelled.empty.title"), message=t("cancelled.empty.message"))
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(cancelled)
                         section
                           for s in cancelled.items key=s.id
@@ -934,32 +1015,40 @@ component App
                     else if cleaning.items.length == 0
                       EmptyState(symbol="symbol:sparkles", title=t("cleaning.empty.title"), message=t("cleaning.empty.message"))
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(cleaning)
                         if cleaningError != "" or (wroteOn == "cleaning" and wroteError != "")
                           section
                             Trouble(error=(cleaningError != "" ? cleaningError : wroteError), retry=pull, name="cleaning")
                         section
                           for c in cleaning.items key=c.key
-                            row align-items="center" gap=12 testId=`cleaning-${c.key}`
-                              link href=path("cleaningDay", c.key) flex=1 min-width=0 testId=`open-${c.key}`
-                                column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
-                                  text c.property
-                                  text `${formatDate(c.date, 0, "month-day")} · ${t("cleaning.from", time=c.from)}${c.cleaner == "" ? "" : ` · ${c.cleaner}`}`
-                                    font="-exact-subheadline" color="-exact-secondary-label"
-                              if c.status == "skipped"
-                                Badge(label=t("cleaning.status.skipped"), tint=none)
-                              else if c.late and not c.done
-                                Badge(label=t("cleaning.late"), tint=some("-exact-system-red"))
-                              else if c.sameDay and not c.done
-                                Badge(label=t("cleaning.sameDay"), tint=some("-exact-system-orange"))
-                              input type="checkbox" checked=c.done change=tick(c.propertyId, c.date)
-                                aria-label=t("cleaning.done", property=c.property, date=formatDate(c.date, 0, "month-day"))
-                                testId=`done-${c.key}`
+                            row testId=`cleaning-${c.key}`
+                              // The bar runs the row's whole width, under who and when and the box to tick.
+                              column flex=1 min-width=0 gap=8 padding-top=4 padding-bottom=8
+                                row align-items="center" gap=12
+                                  link href=path("cleaningDay", c.key) flex=1 min-width=0 testId=`open-${c.key}`
+                                    column flex=1 min-width=0 gap=2
+                                      text c.property color="-exact-label"
+                                      text `${formatDate(c.date, 0, "month-day")} · ${t("cleaning.from", time=c.from)}${c.cleaner == "" ? "" : ` · ${c.cleaner}`}`
+                                        font="-exact-subheadline" color="-exact-secondary-label"
+                                  if c.status == "skipped"
+                                    Badge(label=t("cleaning.status.skipped"), tint=none)
+                                  else if c.late and not c.done
+                                    Badge(label=t("cleaning.late"), tint=some("-exact-system-red"))
+                                  else if c.sameDay and not c.done
+                                    Badge(label=t("cleaning.sameDay"), tint=some("-exact-system-orange"))
+                                  input type="checkbox" checked=c.done change=tick(c.propertyId, c.date)
+                                    aria-label=t("cleaning.done", property=c.property, date=formatDate(c.date, 0, "month-day"))
+                                    testId=`done-${c.key}`
+                                CleanBar(c=c, now=(c.date == cleaning.today ? barAt(minute) : -1), tall=false)
 
                   if e.name == "cleaningDay"
-                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                       for c in cleaning.items.filter(x => x.key == e.params.key) key=c.key
+                        section
+                          row padding-top=12 padding-bottom=12
+                            view flex=1 min-width=0
+                              CleanBar(c=c, now=(c.date == cleaning.today ? barAt(minute) : -1), tall=true)
                         section
                           row
                             text t("cleaning.when")
@@ -1003,7 +1092,7 @@ component App
                             text t("cleaning.gone") color="-exact-secondary-label" flex=1 min-width=0 testId="day-gone"
 
                   if e.name == "more"
-                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                       section
                         MoreRow(name="places", href=path("places"), label=t("more.places"), symbol="symbol:home", count=0)
                         if not cleaner
@@ -1042,7 +1131,7 @@ component App
                     else if places.items.length == 0
                       EmptyState(symbol="symbol:home", title=t("today.empty.title"), message=t("today.empty.message"))
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(places)
                         section
                           for p in places.items key=p.id
@@ -1062,7 +1151,7 @@ component App
                               text (wroteOn == "places" and wroteError != "" ? wroteError : t("place.sync.note")) testId="sync-note"
 
                   if e.name == "place"
-                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                       for p in places.items.filter(x => x.id == e.params.id) key=p.id
                         if p.address != ""
                           section
@@ -1114,7 +1203,7 @@ component App
                     else if reviews.items.length == 0
                       EmptyState(symbol="symbol:star", title=t("reviews.empty.title"), message=t("reviews.empty.message"))
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(reviews)
                         for r in reviews.items key=r.id
                           section
@@ -1136,11 +1225,34 @@ component App
                     if revenue.server != server
                       Waiting(busy=pending(revenue), error="", retry=pull, leave=leave, name="revenue")
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(revenue)
                         if wroteOn == "revenue" and wroteError != ""
                           section
                             Trouble(error=wroteError, retry=pull, name="revenue")
+                        // The month we are in, first: what is left, then what came in beside what it cost.
+                        for m in revenue.months.filter(x => x.current) key=m.key
+                          section
+                            row
+                              column flex=1 min-width=0 gap=14 padding="10px 0" testId="figure"
+                                column gap=2
+                                  text m.label font="-exact-subheadline" color="-exact-secondary-label"
+                                  text m.net font="-exact-large-title" font-size="min(-exact-large-title, 52px)" font-family="Funnel Display" font-weight=400
+                                    font-variant-numeric="tabular-nums" color=(m.loss ? "critical.text" : "-exact-label") testId="figure-net"
+                                row gap="10px 20px" flex-wrap="wrap"
+                                  column flex="1 1 7rem" min-width=0 gap=2
+                                    text t("revenue.income") font="-exact-footnote" color="-exact-secondary-label"
+                                    text m.gross font="-exact-headline" font-variant-numeric="tabular-nums" testId="figure-income"
+                                  column flex="1 1 7rem" min-width=0 gap=2
+                                    text t("revenue.costs") font="-exact-footnote" color="-exact-secondary-label"
+                                    text m.costs font="-exact-headline" font-variant-numeric="tabular-nums" testId="figure-costs"
+                                if m.costShare >= 0
+                                  column gap=6
+                                    // What came in, as one bar: the hatched end is what the costs took.
+                                    view position="relative" height=8 border-radius=4 overflow="hidden" background-color="-exact-label" aria-hidden=true
+                                      view position="absolute" top=0 bottom=0 right=0 width=`${m.costShare}%` background-color="sunken"
+                                        background-image="repeating-linear-gradient(135deg, transparent 0px 4px, hatch 4px 5px)"
+                                    text t("revenue.share", share=`${m.costShare}`) font="-exact-footnote" color="-exact-secondary-label" testId="figure-share"
                         section
                           header
                             text t("revenue.months")
@@ -1189,7 +1301,7 @@ component App
                     else if pricing.places.length == 0
                       EmptyState(symbol="symbol:home", title=t("today.empty.title"), message=t("today.empty.message"))
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(pricing)
                         section
                           row
@@ -1227,7 +1339,7 @@ component App
                     if tips.server != server
                       Waiting(busy=pending(tips), error="", retry=pull, leave=leave, name="tips")
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(tips)
                         if wroteOn == "tips" and wroteError != ""
                           section
@@ -1244,7 +1356,7 @@ component App
                                   text tip.title font-weight=600
                                   text tip.body font="-exact-subheadline" color="-exact-secondary-label"
                                 if tip.urgent
-                                  Badge(label=t("tips.urgent"), tint=some("-exact-system-red"))
+                                  Badge(label=t("tips.urgent"), tint=some("clash.text"))
                             footer
                               text t("tips.note")
                         if tips.dismissed > 0
@@ -1256,7 +1368,7 @@ component App
                     if people.server != server
                       Waiting(busy=pending(people), error="", retry=pull, leave=leave, name="people")
                     else
-                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+                      list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(people)
                         if wroteOn == "people" and wroteError != ""
                           section
@@ -1621,6 +1733,95 @@ component MonthWidget
             progress value=occupancy max=1 aria-label=occupancyLabel
           text occupancyLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
 
+// What a place's day asks of the host, in a word or two; the colour only repeats it.
+component Pill
+  props
+    kind: string
+    label: string
+    name: string
+  view
+    text label font="-exact-caption1" font-weight=600 padding="4px 10px" border-radius=999
+      background-color=pillFill(kind) color=pillInk(kind) testId=name
+
+// A place's day as one bar: the glass of the guest who leaves, the window to clean in, the
+// glass of the guest who arrives, and a marker where the day has got to. A day with nobody
+// moving is one sheet from end to end; a free one is the empty track.
+component TurnCard
+  props
+    turn: Turn
+    minute: number
+  derive now = barAt(minute)
+  derive kind = pillKind(turn, minute)
+  view
+    column background-color="panel" border-radius=22 padding=16 gap=14 box-shadow="panel.cast" testId=`turn-${turn.id}`
+      row align-items="center" flex-wrap="wrap" gap="6px 12px"
+        text turn.place font="-exact-headline" flex="1 1 8rem" min-width=0
+        if turn.cleaningKey != ""
+          link href=path("cleaningDay", turn.cleaningKey) testId=`turn-cleaning-${turn.id}`
+            Pill(kind=kind, label=pillText(turn, kind), name=`pill-${turn.id}`)
+        else
+          Pill(kind=kind, label=pillText(turn, kind), name=`pill-${turn.id}`)
+      column gap=6
+        view position="relative" height=44 border-radius=12 background-color="sunken"
+          for s in turn.segs key=s.key
+            if s.stay != ""
+              link href=path("stay", s.stay) aria-label=segText(turn, s) testId=`seg-${turn.id}-${s.key}`
+                position="absolute" top=0 bottom=0 left=`${s.from}%` width=`${s.to - s.from}%`
+                display="flex" align-items="center" padding="0 10px" border-radius=12 overflow="hidden" box-sizing="border-box"
+                background-color=glass(s.tone) box-shadow="glass.rim"
+                text (s.key == "out" ? guestName(s.label) : `${guestName(s.label)} · ${sourceName(s.tone)}`)
+                  font="-exact-footnote" font-size="min(-exact-footnote, 17px)" font-weight=600 color=glassInk(s.tone) aria-hidden=true
+                  white-space="nowrap" overflow="hidden" text-overflow="ellipsis" min-width=0
+            else
+              view aria-label=segText(turn, s) role="img" testId=`seg-${turn.id}-${s.key}`
+                position="absolute" top=0 bottom=0 left=`${s.from}%` width=`${s.to - s.from}%`
+                display="flex" align-items="center" justify-content="center" padding="0 6px" overflow="hidden" box-sizing="border-box"
+                border-radius=(s.key == "closed" ? 12 : 0)
+                background-image="repeating-linear-gradient(135deg, transparent 0px 6px, hatch 6px 7px)"
+                text (s.key == "closed" ? t("stay.block") : turn.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=turn.cleaner))
+                  font="-exact-caption1" font-size="min(-exact-caption1, 16px)" color="-exact-secondary-label" aria-hidden=true
+                  white-space="nowrap" overflow="hidden" text-overflow="ellipsis" min-width=0
+          // Where the day has got to: a pin on the bar's top edge, clear of the names.
+          if now >= 0
+            view position="absolute" top=-11 left=`calc(${now}% - 4px)` width=8 height=8 border-radius=4
+              background-color="-exact-label" aria-hidden=true
+            view position="absolute" top=-4 left=`calc(${now}% - 1px)` width=2 height=6
+              background-color="-exact-label" aria-hidden=true
+        // The same day in words, with the names whole and the hours: it wraps at any text size.
+        if dayText(turn) != ""
+          text dayText(turn) font="-exact-footnote" color="-exact-secondary-label" testId=`day-${turn.id}`
+
+// A cleaning on the bar Today draws: the glass of who left, the window to clean in, the glass
+// of who arrives that day. Done, the window turns green; the line is where today has got to.
+component CleanBar
+  props
+    c: Cleaning
+    now: number
+    tall: bool
+  view
+    view position="relative" height=(tall ? 44 : 28) border-radius=(tall ? 12 : 9) background-color="sunken"
+      role="img" aria-label=cleanText(c) testId=`bar-${c.key}`
+      for s in c.segs key=s.key
+        if s.key == "clean"
+          view position="absolute" top=0 bottom=0 left=`${s.from}%` width=`${s.to - s.from}%` box-sizing="border-box"
+            display="flex" align-items="center" justify-content="center" padding="0 6px" overflow="hidden"
+            border-radius=(c.segs.length == 1 ? (tall ? 12 : 9) : 0)
+            background-color=(c.done ? "good.wash" : "transparent")
+            background-image=(c.done or c.status == "skipped" ? "none" : "repeating-linear-gradient(135deg, transparent 0px 6px, hatch 6px 7px)")
+            if tall
+              text (c.done ? t("turn.cleaned") : c.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=c.cleaner))
+                font="-exact-caption1" font-size="min(-exact-caption1, 16px)" color=(c.done ? "good.text" : "-exact-secondary-label")
+                white-space="nowrap" overflow="hidden" text-overflow="ellipsis" min-width=0
+        else
+          view position="absolute" top=0 bottom=0 left=`${s.from}%` width=`${s.to - s.from}%` box-sizing="border-box"
+            display="flex" align-items="center" padding=(tall ? "0 10px" : "0 8px") overflow="hidden"
+            border-radius=(tall ? 12 : 9) background-color=glass(s.tone) box-shadow="glass.rim"
+            text guestName(s.label) font="-exact-footnote" font-size=(tall ? "min(-exact-footnote, 17px)" : "min(-exact-caption1, 15px)")
+              font-weight=600 color=glassInk(s.tone) white-space="nowrap" overflow="hidden" text-overflow="ellipsis" min-width=0
+      if now >= 0
+        view position="absolute" top=-3 bottom=-3 left=`calc(${now}% - 1px)` width=2 border-radius=1
+          background-color="-exact-label"
+
 component Figure
   props
     label: string
@@ -1644,7 +1845,7 @@ component MoreRow
       image symbol
       text label flex=1 min-width=0
       if count > 0
-        Badge(label=`${count}`, tint=some("-exact-system-red"))
+        Badge(label=`${count}`, tint=some("clash.text"))
       image "symbol:forward-chevron"
 
 // The stays two ways: the list of who comes, or the months with their nights taken.
@@ -1671,7 +1872,7 @@ component StayRow
         text `${stay.property} · ${span(stay.checkIn, stay.checkOut)}`
           font="-exact-subheadline" color="-exact-secondary-label"
       if stay.clash
-        Badge(label=t("stay.clash"), tint=some("-exact-system-red"))
+        Badge(label=t("stay.clash"), tint=some("clash.text"))
       image "symbol:forward-chevron"
 
 component StayDetail
@@ -1681,7 +1882,7 @@ component StayDetail
     if stay.clash
       section
         row
-          text t("stay.clash") color="-exact-system-red" flex=1 min-width=0 testId="detail-clash"
+          text t("stay.clash") color="clash.text" font-weight=600 flex=1 min-width=0 testId="detail-clash"
     section
       row
         text t("stay.property")
@@ -2001,7 +2202,7 @@ component Account
       asked = true
       change(current, next)
   view
-    list id=scroll appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+    list id=scroll appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
       section
         row
           text t("account.name")

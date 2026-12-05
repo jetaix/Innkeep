@@ -102,6 +102,159 @@ export function origin(typed: string): string | null {
   }
 }
 
+/** The day bar on Today runs from 08:00 to 22:00. */
+const BAR_FROM = 8 * 60;
+const BAR_TO = 22 * 60;
+const SOURCES = ["airbnb", "booking", "direct"];
+
+/** "HH:MM" as minutes into the day, or -1. */
+const minutesOf = (time: string): number => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : -1;
+};
+
+/** Where a minute of the day falls along the bar, in percent: -1 outside its hours. */
+export function along(minutes: number): number {
+  if (minutes < BAR_FROM || minutes > BAR_TO) return -1;
+  return Math.round(((minutes - BAR_FROM) / (BAR_TO - BAR_FROM)) * 1000) / 10;
+}
+
+/**
+ * One place's day as the bar draws it: the glass of the guest who leaves, the window to clean
+ * in, the glass of the guest who arrives; or one sheet from end to end when nobody moves.
+ * A check-out or check-in near the bar's ends still gets room for a name: the hours are
+ * written under the bar, so the bar may give a little.
+ */
+export function turnOf(place: Json, today: string) {
+  const id = String(count(place.propertyId));
+  const guest = (value: unknown) => {
+    const stay = record(value);
+    const source = text(stay.source);
+    return day(stay.checkIn) === ""
+      ? null
+      : {
+          id: String(count(stay.id)),
+          name: text(stay.guest),
+          tone: SOURCES.includes(source) ? source : "direct",
+          checkOut: day(stay.checkOut),
+        };
+  };
+  const leaving = guest(place.leaving);
+  const arriving = guest(place.arriving);
+  const staying = guest(place.staying);
+  const clash = place.clash === true;
+  const closed = place.closed === true;
+  const cleaning = record(place.cleaning);
+  const planned = place.cleaning != null && leaving !== null;
+  const outTime = text(place.checkOutTime);
+  const inTime = text(place.checkInTime);
+  const outAt = Math.min(40, Math.max(18, along(minutesOf(outTime))));
+  const inAt = Math.max(60, Math.min(82, along(minutesOf(inTime)) < 0 ? 100 : along(minutesOf(inTime))));
+  const tonight = (tone: string) => (clash ? "clash" : tone);
+
+  const segs: { key: string; tone: string; from: number; to: number; label: string; stay: string }[] = [];
+  if (staying) {
+    segs.push({
+      key: "stay",
+      tone: tonight(staying.tone),
+      from: 0,
+      to: 100,
+      label: staying.name,
+      stay: staying.id,
+    });
+  } else {
+    if (leaving)
+      segs.push({
+        key: "out",
+        tone: leaving.tone,
+        from: 0,
+        to: outAt,
+        label: leaving.name,
+        stay: leaving.id,
+      });
+    if (planned && !closed)
+      segs.push({ key: "clean", tone: "clean", from: outAt, to: arriving ? inAt : 100, label: "", stay: "" });
+    if (arriving) {
+      segs.push({
+        key: "in",
+        tone: tonight(arriving.tone),
+        from: inAt,
+        to: 100,
+        label: arriving.name,
+        stay: arriving.id,
+      });
+    } else if (closed) {
+      segs.push({ key: "closed", tone: "block", from: leaving ? outAt : 0, to: 100, label: "", stay: "" });
+    }
+  }
+
+  const done = cleaning.status === "done";
+  const waiting = planned && cleaning.status === "pending";
+  return {
+    id,
+    place: text(place.name),
+    state: staying
+      ? "stay"
+      : leaving && arriving
+        ? "turnover"
+        : leaving
+          ? "departure"
+          : arriving
+            ? "arrival"
+            : closed
+              ? "closed"
+              : "free",
+    // What the day asks of the host, the most pressing first.
+    pill: clash
+      ? "clash"
+      : waiting && arriving
+        ? "clean"
+        : waiting
+          ? "toClean"
+          : planned && done
+            ? "cleaned"
+            : "calm",
+    segs,
+    outTime,
+    inTime,
+    // The view has the clock: past this minute, a cleaning still to do is late.
+    inMinutes: minutesOf(inTime),
+    outGuest: leaving && !staying ? leaving.name : "",
+    inGuest: arriving && !staying ? arriving.name : "",
+    guest: staying ? staying.name : "",
+    until: staying ? staying.checkOut : "",
+    cleaner: planned ? text(cleaning.cleaner) : "",
+    cleaningKey: planned ? `${id}-${today}` : "",
+  };
+}
+
+/**
+ * A cleaning as the same bar: the glass of the guest who left, the window to clean in, and
+ * the glass of the next guest when they arrive that very day. With nobody due, the window
+ * runs to the end of the day.
+ */
+export function cleaningSegs(item: Json, checkInTime: string) {
+  const tone = (stay: Json) => (SOURCES.includes(text(stay.source)) ? text(stay.source) : "direct");
+  const after = item.after == null ? null : record(item.after);
+  const next = item.sameDay === true && item.next != null ? record(item.next) : null;
+  const left = along(minutesOf(text(item.from)));
+  const outAt = after ? Math.min(40, Math.max(18, left)) : 0;
+  const due = along(minutesOf(checkInTime));
+  const inAt = next ? Math.max(60, Math.min(82, due < 0 ? 100 : due)) : 100;
+  const segs: { key: string; tone: string; from: number; to: number; label: string; stay: string }[] = [];
+  if (after)
+    segs.push({ key: "out", tone: tone(after), from: 0, to: outAt, label: text(after.guestName), stay: "" });
+  segs.push({ key: "clean", tone: "clean", from: outAt, to: inAt, label: "", stay: "" });
+  if (next)
+    segs.push({ key: "in", tone: tone(next), from: inAt, to: 100, label: text(next.guestName), stay: "" });
+  return segs;
+}
+
+/** The share of a month's income its costs take, in percent; -1 when nothing came in. */
+export function costShare(costs: number, income: number): number {
+  return income > 0 ? Math.round(Math.min(1, Math.max(0, costs / income)) * 100) : -1;
+}
+
 /** Nights between two day keys. */
 export function nights(checkIn: string, checkOut: string): number {
   const span = Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`);
@@ -284,6 +437,8 @@ const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
 /**
  * The calendar: this month and the two after, a cell per day and a mark per
  * place taken that night, named by where it was booked. Weeks start on Monday.
+ * Each place also keeps a lane of its own down the months, so a stay reads as one
+ * slab across its nights: where it starts, where it ends, and violet where two overlap.
  */
 export function monthGrids(stays: Shown[], today: string, locale: string) {
   if (!DAY.test(today)) return [];
@@ -292,6 +447,32 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
   const narrow = new Intl.DateTimeFormat(tag, { weekday: "narrow", timeZone: "UTC" });
   // 2024-01-01 was a Monday.
   const weekdays = Array.from({ length: 7 }, (_, i) => narrow.format(new Date(Date.UTC(2024, 0, 1 + i))));
+  const places = [...new Set(stays.map((stay) => String(stay.propertyId ?? "")))]
+    .sort((a, b) => Number(a) - Number(b))
+    .slice(0, 4);
+  // Who holds a place on a night: nobody, one stay, or two that should not both be there.
+  const held = (place: string, date: string) => {
+    const there = stays.filter(
+      (stay) => String(stay.propertyId ?? "") === place && stay.checkIn <= date && date < stay.checkOut,
+    );
+    const [only] = there;
+    return {
+      who: there.map((stay) => stay.id).join("+"),
+      tone:
+        there.length === 0 ? "" : there.length > 1 ? "clash" : only.kind === "block" ? "block" : only.source,
+    };
+  };
+  const lanesOn = (at: number) =>
+    places.map((place) => {
+      const night = held(place, dayKey(at));
+      return {
+        key: place,
+        tone: night.tone,
+        start: night.tone !== "" && held(place, dayKey(at - DAY_MS)).who !== night.who,
+        end: night.tone !== "" && held(place, dayKey(at + DAY_MS)).who !== night.who,
+      };
+    });
+  type Lane = ReturnType<typeof lanesOn>[number];
   return [0, 1, 2].map((ahead) => {
     const first = Date.UTC(year, month - 1 + ahead, 1);
     const key = dayKey(first).slice(0, 7);
@@ -304,6 +485,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
       today: false,
       past: false,
       marks: [] as string[],
+      lanes: [] as Lane[],
     }));
     const cells = Array.from({ length: days }, (_, i) => {
       const date = dayKey(first + i * DAY_MS);
@@ -317,6 +499,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
           .filter((stay) => stay.checkIn <= date && date < stay.checkOut)
           .map((stay) => (stay.kind === "block" ? "block" : stay.source))
           .slice(0, 4),
+        lanes: lanesOn(first + i * DAY_MS),
       };
     });
     return { key, label: monthLabel(key, locale), weekdays, cells: [...blanks, ...cells] };
@@ -401,6 +584,7 @@ const sources: Sources = {
     const month = list(body.months)[0];
     return {
       server,
+      turns: list(body.places).map((place) => turnOf(place, day(body.today))),
       properties: count(body.properties),
       arrivingToday: count(body.arrivingToday),
       occupancy: Math.min(1, Math.max(0, count(body.occupancy))),
@@ -502,6 +686,9 @@ const sources: Sources = {
     const body = await read(server, store, "/cleaning");
     const today = day(body.today);
     const names = new Map(list(body.properties).map((place) => [count(place.id), text(place.name)]));
+    const arrivals = new Map(
+      list(body.properties).map((place) => [count(place.id), text(place.checkInTime)]),
+    );
     return {
       server,
       today,
@@ -538,6 +725,7 @@ const sources: Sources = {
             next: text(record(item.next).guestName),
             nextOn: day(record(item.next).checkIn),
             notes: text(item.notes),
+            segs: cleaningSegs(item, arrivals.get(propertyId) ?? ""),
           };
         }),
     };
@@ -558,6 +746,8 @@ const sources: Sources = {
         net: euros(month.net),
         gross: euros(count(month.gross) + count(month.estimated)),
         costs: euros(month.charges),
+        // What the costs take out of what came in, for the bar under the two figures.
+        costShare: costShare(count(month.charges), count(month.gross) + count(month.estimated)),
         occupancy: share(month.occupancy),
         arrivals: count(month.arrivals),
         current: text(month.month) === current,
