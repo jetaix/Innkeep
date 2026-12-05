@@ -21,6 +21,7 @@ import { LanguageSwitch, ThemeSwitch } from "../../shell/preferences";
 import { site } from "../../site";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
+import { HandOff } from "../../ui/hand-off";
 import { buttonStyle } from "../../ui/button";
 import { Badge, Kbd, PageHeader } from "../../ui/primitives";
 
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/_app/settings")({
   },
   // Started while this route's code downloads; the components read the same queries.
   loader: async ({ context: { queryClient } }) => {
-    void loadMessages("settings", "data", "extension", "cleaning", "mobile");
+    void loadMessages("settings", "data", "extension", "cleaning", "mobile", "handoff");
     const session = await queryClient.ensureQueryData(sessionQuery);
     return Promise.all([
       queryClient.ensureQueryData(freshnessQuery),
@@ -173,6 +174,7 @@ const styles = stylex.create({
     textUnderlineOffset: 4,
   },
   mono: { fontFamily: font.mono },
+  handOff: { display: "block", marginTop: "0.875rem" },
   steps: { display: "block", marginTop: "0.75rem", color: color.ink, fontSize: text.sm, fontWeight: 500 },
   ordered: {
     display: "flex",
@@ -438,7 +440,8 @@ function Connections() {
 
 /** How to let an AI assistant read this Innkeep over MCP. */
 function Assistant() {
-  const t = useI18n("settings").m.settings;
+  const { m } = useI18n("settings", "handoff");
+  const t = m.settings;
   const i = t.integrations;
   const { mcpTokenSet: mcpOn, mcpToken, hostSpace, sync, appUrl } = useSuspenseQuery(settingsQuery).data;
   // A space other than the host's has a token of its own, ready in the commands below.
@@ -484,6 +487,27 @@ function Assistant() {
           variable={hostSpace ? "MCP_TOKEN" : undefined}
         >
           {i.mcp.body}
+          <span {...stylex.props(styles.handOff)}>
+            <HandOff
+              variant="primary"
+              label={m.handoff.mcp.label}
+              intro={m.handoff.mcp.intro}
+              request={m.handoff.mcp.request({
+                url: mcpUrl,
+                command: mcpSnippets[0].code,
+                config: mcpSnippets[2].code,
+                before: mcpToken
+                  ? "ready"
+                  : mcpOn || !hostSpace
+                    ? "ask"
+                    : sync.hosted
+                      ? "createHosted"
+                      : "createSelf",
+              })}
+              assistants={["claudeCode", "codex"]}
+              secret={mcpToken != null}
+            />
+          </span>
           <span {...stylex.props(styles.steps)}>{i.mcp.steps}</span>
           <ol {...stylex.props(styles.ordered)}>
             <li {...stylex.props(styles.step)}>

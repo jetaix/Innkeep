@@ -5,8 +5,8 @@ import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
 import { site, takesAccessRequests } from "../../site";
 import { color, font } from "../../tokens.stylex";
+import { HandOffActions } from "../../ui/hand-off";
 import { AccessForm } from "./access-form";
-import { CopyRequest } from "./copy-request";
 import { kit } from "./landing-kit";
 import { useSettle } from "./settle";
 
@@ -131,6 +131,11 @@ const styles = stylex.create({
     gap: "1rem",
     padding: { default: "1.5rem", [SM]: "2rem" },
   },
+  askActions: {
+    paddingBottom: { default: "1.5rem", [SM]: "2rem" },
+    paddingInline: { default: "1.5rem", [SM]: "2rem" },
+  },
+  askNote: { margin: "0.75rem 0 0", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.5 },
   askTitle: {
     margin: 0,
     fontFamily: font.display,
@@ -377,7 +382,10 @@ export function LandingInstall() {
               </h3>
               <p {...stylex.props(styles.askBody)}>{t.ai.body}</p>
             </div>
-            <CopyRequest value={t.ai.prompt} label={t.ai.copy} />
+          </div>
+          <div {...stylex.props(styles.askActions)}>
+            <HandOffActions request={t.ai.prompt} assistants={["claude", "chatgpt"]} look="pill" />
+            <p {...stylex.props(styles.askNote)}>{m.common.handOff.note}</p>
           </div>
           <pre tabIndex={0} aria-label={t.ai.label} {...stylex.props(styles.prompt)}>
             {t.ai.prompt}

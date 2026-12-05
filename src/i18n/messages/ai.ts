@@ -171,7 +171,7 @@ const en = {
       },
       {
         title: "Tell your assistant where Innkeep is",
-        body: "For Claude Code, run this in a terminal, with your address and your token:",
+        body: "Let the assistant do it from a ready-made request, or, for Claude Code, run this in a terminal with your address and your token:",
       },
       {
         title: "Ask it something",
@@ -394,7 +394,7 @@ const fr: typeof en = {
       },
       {
         title: "Indiquez à votre assistant où se trouve Innkeep",
-        body: "Pour Claude Code, lancez ceci dans un terminal, avec votre adresse et votre jeton :",
+        body: "Laissez l’assistant le faire à partir d’une demande toute prête ou, pour Claude Code, lancez ceci dans un terminal avec votre adresse et votre jeton :",
       },
       {
         title: "Posez-lui une question",

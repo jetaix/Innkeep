@@ -200,8 +200,7 @@ const en = {
     /** A prompt a non-technical host pastes into an AI assistant, which then installs Innkeep or guides them. */
     ai: {
       title: "Not technical? Let an AI assistant install it with you.",
-      body: "Copy this request and paste it into Claude, ChatGPT, Gemini or any other assistant. One that can act on your computer (Claude Code, Claude in its desktop app, Codex and similar) does the installation itself. A chat-only assistant guides you one step at a time.",
-      copy: "Copy the request",
+      body: "Open this request in Claude or ChatGPT, or copy it and paste it into Gemini or any other assistant. One that can act on your computer (Claude Code, Claude in its desktop app, Codex and similar) does the installation itself. A chat-only assistant guides you one step at a time.",
       label: "Request to paste into an AI assistant",
       guide: "Prefer to follow written steps? Read the install guide",
       caution:
@@ -434,8 +433,7 @@ const fr: typeof en = {
     ready: "Innkeep s’ouvre ensuite sur http://localhost:3000",
     ai: {
       title: "Pas technicien ? Laissez un assistant IA l’installer avec vous.",
-      body: "Copiez cette demande et collez-la dans Claude, ChatGPT, Gemini ou un autre assistant. Un assistant capable d’agir sur votre ordinateur (Claude Code, Claude dans son application de bureau, Codex et équivalents) fait l’installation lui-même. Un assistant limité à la conversation vous guide une étape à la fois.",
-      copy: "Copier la demande",
+      body: "Ouvrez cette demande dans Claude ou ChatGPT, ou copiez-la et collez-la dans Gemini ou un autre assistant. Un assistant capable d’agir sur votre ordinateur (Claude Code, Claude dans son application de bureau, Codex et équivalents) fait l’installation lui-même. Un assistant limité à la conversation vous guide une étape à la fois.",
       label: "Demande à coller dans un assistant IA",
       guide: "Vous préférez suivre des étapes écrites ? Lisez le guide d’installation",
       caution:

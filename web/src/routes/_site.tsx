@@ -15,7 +15,7 @@ import { color, text } from "../tokens.stylex";
  */
 export const Route = createFileRoute("/_site")({
   // Waited for, so a page's head tags and its static HTML have their words.
-  loader: () => loadMessages("marketing", "alternatives", "guides", "ai", "design", "mobile"),
+  loader: () => loadMessages("marketing", "alternatives", "guides", "ai", "design", "mobile", "handoff"),
   component: SiteFrame,
 });
 
