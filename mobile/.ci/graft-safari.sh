@@ -112,6 +112,9 @@ cat > "$work/safari.entitlements" <<ENTITLEMENTS
 </dict>
 </plist>
 ENTITLEMENTS
+# Why the extension reads and writes user defaults: the App Group it shares with the app,
+# where it says it is on. The same declaration as the app's own (PrivacyInfo.xcprivacy).
+cp "$here/PrivacyInfo.xcprivacy" "$appex/PrivacyInfo.xcprivacy"
 cp "$CI_IOS_SAFARI_PROFILE" "$appex/embedded.mobileprovision"
 codesign --force --sign "$EXACT_IDENTITY" --timestamp=none --entitlements "$work/safari.entitlements" "$appex"
 
