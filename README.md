@@ -176,6 +176,7 @@ The Settings page shows what is switched on.
 | `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications    |
 | `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to             |
 | `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`             |
+| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push           |
 | `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages   |
 
 ### Browser extension

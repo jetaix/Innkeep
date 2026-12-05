@@ -1,6 +1,6 @@
 # Privacy policy: Innkeep for iPhone and Android
 
-Last updated: 4 December 2026
+Last updated: 5 December 2026
 
 Innkeep for iPhone and Android ("the app") is the phone app of Innkeep, a
 channel manager you can run yourself or use hosted at innkeep.club. This page
@@ -39,8 +39,20 @@ Everything else is read: figures, stays, cleanings, properties, reviews,
 prices and members. What that server keeps is up to whoever runs it. If you
 run it yourself, that is you; the data stays in the database you own.
 
-The app sends nothing to Expo, to Apple or Google beyond what the operating
-system itself does for any app, or to anyone else.
+Apart from notifications, which you turn on yourself (below), the app sends
+nothing to Expo, to Apple or Google beyond what the operating system itself
+does for any app, or to anyone else.
+
+## Notifications
+
+They are off until an admin turns them on, on their own phone (More, New and
+Cancelled Bookings). The phone then gets an address from Apple's or Google's
+push service; the app exchanges it with Expo's push service for a token and
+hands that token to your Innkeep. When a booking arrives or is cancelled on
+Airbnb or Booking.com, your Innkeep sends the notification (the platform, the
+guest's name, the dates and the property) through Expo, which passes it to
+Apple or Google to show on your phone. Turning notifications off, or signing
+out, takes the token back from your Innkeep.
 
 ## The Safari extension
 
@@ -91,7 +103,7 @@ Open an issue at <https://github.com/jetaix/Innkeep/issues>.
 
 # Français
 
-Dernière mise à jour : 4 décembre 2026
+Dernière mise à jour : 5 décembre 2026
 
 Innkeep pour iPhone et Android (« l’application ») est l’application mobile
 d’Innkeep, un channel manager que l’on peut héberger soi-même ou utiliser
@@ -134,8 +146,21 @@ Tout le reste est lu : chiffres, séjours, ménages, logements, avis, tarifs et
 membres. Ce que ce serveur conserve dépend de la personne qui l’exploite. Si
 c’est vous, les données restent dans la base qui vous appartient.
 
-L’application n’envoie rien à Expo, à Apple ou Google au-delà de ce que le
+En dehors des notifications, que vous activez vous-même (ci-dessous),
+l’application n’envoie rien à Expo, à Apple ou Google au-delà de ce que le
 système fait de lui-même pour toute application, ni à qui que ce soit d’autre.
+
+## Notifications
+
+Elles sont désactivées jusqu’à ce qu’un administrateur les active, sur son
+propre téléphone (Plus, Réservations nouvelles et annulées). Le téléphone
+reçoit alors une adresse du service de notifications d’Apple ou de Google ;
+l’application l’échange contre un jeton auprès du service de notifications
+d’Expo et remet ce jeton à votre Innkeep. Quand une réservation arrive ou est
+annulée sur Airbnb ou Booking.com, votre Innkeep envoie la notification (la
+plateforme, le nom du voyageur, les dates et le logement) par Expo, qui la
+transmet à Apple ou Google pour l’afficher sur votre téléphone. Désactiver les
+notifications, ou se déconnecter, reprend le jeton à votre Innkeep.
 
 ## L’extension Safari
 

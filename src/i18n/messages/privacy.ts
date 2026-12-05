@@ -125,7 +125,13 @@ const en: Shape = {
           heading: "What the app sends, and where",
           paragraphs: [
             "The app sends requests to your Innkeep only: to sign in, to read your figures, stays and cleanings, and to mark a cleaning done. What that server keeps is up to whoever runs it. If you run it yourself, that is you, and the data stays in the database you own.",
-            "The app sends nothing to the Innkeep project, to Expo, or to Apple or Google beyond what the operating system itself does for any app, or to anyone else.",
+            "Apart from notifications, which you turn on yourself (below), the app sends nothing to the Innkeep project, to Expo, or to Apple or Google beyond what the operating system itself does for any app, or to anyone else.",
+          ],
+        },
+        {
+          heading: "Notifications",
+          paragraphs: [
+            "They are off until an admin turns them on, on their own phone (More, New and Cancelled Bookings). The phone then gets an address from Apple's or Google's push service; the app exchanges it with Expo's push service for a token and hands that token to your Innkeep. When a booking arrives or is cancelled on Airbnb or Booking.com, your Innkeep sends the notification (the platform, the guest's name, the dates and the property) through Expo, which passes it to Apple or Google to show on your phone. Turning notifications off, or signing out, takes the token back from your Innkeep.",
           ],
         },
         {
@@ -338,7 +344,13 @@ const fr: Shape = {
           heading: "Ce que l’application envoie, et où",
           paragraphs: [
             "L’application n’envoie de requêtes qu’à votre Innkeep : pour se connecter, pour lire vos chiffres, séjours et ménages, et pour marquer un ménage comme fait. Ce que ce serveur conserve dépend de la personne qui l’exploite. Si c’est vous, les données restent dans la base qui vous appartient.",
-            "L’application n’envoie rien au projet Innkeep, à Expo, à Apple ou Google au-delà de ce que le système fait de lui-même pour toute application, ni à qui que ce soit d’autre.",
+            "En dehors des notifications, que vous activez vous-même (ci-dessous), l’application n’envoie rien au projet Innkeep, à Expo, à Apple ou Google au-delà de ce que le système fait de lui-même pour toute application, ni à qui que ce soit d’autre.",
+          ],
+        },
+        {
+          heading: "Notifications",
+          paragraphs: [
+            "Elles sont désactivées jusqu’à ce qu’un administrateur les active, sur son propre téléphone (Plus, Réservations nouvelles et annulées). Le téléphone reçoit alors une adresse du service de notifications d’Apple ou de Google ; l’application l’échange contre un jeton auprès du service de notifications d’Expo et remet ce jeton à votre Innkeep. Quand une réservation arrive ou est annulée sur Airbnb ou Booking.com, votre Innkeep envoie la notification (la plateforme, le nom du voyageur, les dates et le logement) par Expo, qui la transmet à Apple ou Google pour l’afficher sur votre téléphone. Désactiver les notifications, ou se déconnecter, reprend le jeton à votre Innkeep.",
           ],
         },
         {

@@ -1,6 +1,7 @@
 /**
  * Background calendar sync, then the Telegram message about cleanings to
- * arrange. Runs inside the server's own process, so a self-hosted Innkeep
+ * arrange and the phones' push notifications about new and cancelled
+ * bookings. Runs inside the server's own process, so a self-hosted Innkeep
  * needs no separate worker or cron job. SYNC_INTERVAL_MINUTES=0 turns the
  * sync off. On a serverless host nothing stays awake: a scheduler calls
  * `/api/cron` instead, and this is never started.
@@ -12,11 +13,13 @@ export async function startBackground() {
   const minutes = Number(process.env.SYNC_INTERVAL_MINUTES ?? 15);
   const syncing = Number.isFinite(minutes) && minutes > 0;
   const { telegramBot } = await import("../../src/lib/telegram");
-  // Telegram notifications still go out when the sync is switched off.
+  // Telegram notifications still go out when the sync is switched off. Bookings the extension
+  // sends are pushed to the phones as they arrive, so a push needs no timer of its own.
   if (!syncing && !telegramBot()) return;
 
   const { syncAll } = await import("../../src/channels/sync");
   const { notifyCleanings } = await import("../../src/features/cleaning/notify");
+  const { sendReservationPushes } = await import("../../src/features/notifications/push");
   const { withData, withSpace } = await import("../../src/db");
   const { everySpace } = await import("../../src/features/members/queries");
   // The timer works on every space's data in turn, like the scheduler's request does.
@@ -33,6 +36,9 @@ export async function startBackground() {
           // After the sync, so a booking that just arrived is announced in the same run.
           await notifyCleanings().catch((error) =>
             console.error("[innkeep] Telegram notification failed", error),
+          );
+          await sendReservationPushes().catch((error) =>
+            console.error("[innkeep] push notifications failed", error),
           );
         }),
       );

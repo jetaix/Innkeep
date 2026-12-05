@@ -114,6 +114,22 @@ export const reservationEvents = sqliteTable("reservation_events", {
 });
 
 /**
+ * A phone that asked to be told about new and cancelled bookings: its Expo
+ * push token, who signed in on it, and the language to word them in.
+ */
+export const pushDevices = sqliteTable(
+  "push_devices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    token: text("token").notNull(),
+    userId: integer("user_id").notNull(),
+    locale: text("locale").notNull().default("en"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("push_devices_token").on(t.token)],
+);
+
+/**
  * Guest conversations and their messages. Innkeep no longer reads or shows
  * guest messages; the two tables stay so that what an earlier version stored
  * is not lost.

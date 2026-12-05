@@ -7,6 +7,7 @@ import * as assistant from "../../src/features/assistant/mutations";
 import * as cleaning from "../../src/features/cleaning/mutations";
 import * as insights from "../../src/features/insights/mutations";
 import * as members from "../../src/features/members/mutations";
+import * as notifications from "../../src/features/notifications/mutations";
 import * as place from "../../src/features/properties/mutations";
 import * as stay from "../../src/features/reservations/mutations";
 import * as revenue from "../../src/features/revenue/mutations";
@@ -129,6 +130,20 @@ export const write = new Hono<Env>()
     if (!member) throw hostOnly();
     const changed = await members.changePassword(member.id, c.req.valid("json"));
     return c.json({ ok: true as const, token: await sessionOf(changed) });
+  })
+
+  // The phone app's push notifications about new and cancelled bookings: its Expo token, kept or forgotten.
+  .put("/push-device", json, async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    await notifications.registerPushDevice(c.req.valid("json"), member.id);
+    return c.json(done);
+  })
+  .delete("/push-device", json, async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    await notifications.forgetPushDevice(c.req.valid("json"), member.id);
+    return c.json(done);
   })
 
   // Suggestions and advice

@@ -8,6 +8,16 @@
 # For Android, APK_ABIS names the processors to build for (arm64-v8a alone
 # when unset): a phone is arm64-v8a, an emulator on an Intel computer x86_64.
 set -eu
+# A build's worker comes with the Bun eas.json pins. A submission's comes with its image's
+# own, which can be years older and cannot run Exact: it gets the pinned one here, kept
+# for the job's later steps.
+bun_pin=$(bun -e 'console.log(require("./eas.json").build.base.bun)')
+if [ "$(bun --version)" != "$bun_pin" ]; then
+  curl --proto '=https' --tlsv1.2 -fsSL https://bun.sh/install -o /tmp/bun-install.sh
+  BUN_INSTALL="$HOME/.bun-$bun_pin" bash /tmp/bun-install.sh "bun-v$bun_pin"
+  export PATH="$HOME/.bun-$bun_pin/bin:$PATH"
+  test "$(bun --version)" = "$bun_pin"
+fi
 # A build reads EXACT_REF from its profile in eas.json; a submission is given none.
 EXACT_REF="${EXACT_REF:-$(bun -e 'console.log(require("./eas.json").build.base.env.EXACT_REF)')}"
 export EXACT="$PWD/../exact"
@@ -18,6 +28,7 @@ bun install --frozen-lockfile --cwd "$EXACT"
 bun exact.mjs --help >/dev/null
 if [ "$1" = packages ]; then
   set-env EXACT "$EXACT"
+  set-env PATH "$PATH"
   exit 0
 fi
 if ! command -v rustup >/dev/null; then

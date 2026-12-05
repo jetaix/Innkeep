@@ -35,3 +35,48 @@ export function reservationEvent(
   }
   return null;
 }
+
+/** What Expo's push service takes for one phone: https://docs.expo.dev/push-notifications/sending-notifications/ */
+export type ExpoMessage = {
+  to: string;
+  title: string;
+  body: string;
+  sound: "default";
+  /** Read by the app: a tap opens this screen. */
+  data: { navigate: string };
+};
+
+/** Expo's answer for one message, in the order they were sent. */
+export type ExpoTicket = { status: "ok" | "error"; details?: { error?: string } };
+
+/**
+ * One message per notification for each phone. A tap opens the stay it is
+ * about, or the list of stays for the line that stands in for many.
+ */
+export function expoMessages(
+  notifications: { title: string; body: string; stayId: number }[],
+  tokens: string[],
+): ExpoMessage[] {
+  return tokens.flatMap((to) =>
+    notifications.map(({ title, body, stayId }) => ({
+      to,
+      title,
+      body,
+      sound: "default" as const,
+      data: { navigate: stayId > 0 ? `/stays/${stayId}` : "/stays" },
+    })),
+  );
+}
+
+/** The phones Expo says will never take a push again: the app was removed, or its token replaced. */
+export function goneTokens(messages: { to: string }[], tickets: ExpoTicket[]): string[] {
+  const gone = new Set<string>();
+  tickets.forEach((ticket, index) => {
+    const to = messages[index]?.to;
+    if (to && ticket?.status === "error" && ticket.details?.error === "DeviceNotRegistered") gone.add(to);
+  });
+  return [...gone];
+}
+
+/** An Expo push token, as the app gets it from Expo. */
+export const EXPO_TOKEN = /^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{8,200}\]$/;

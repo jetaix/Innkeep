@@ -18,6 +18,15 @@ minor version may change how things work.
   assistant connect itself" gives the assistant what it needs to add
   Innkeep's MCP server and check it. A request that holds your token is never
   put in a link to a website.
+- Push notifications in the iPhone app when a booking arrives or is cancelled
+  on Airbnb or Booking.com. An admin turns them on under More; a tap opens the
+  stay. The Innkeep sends them through Expo's push service after each calendar
+  sync and each upload from the extension, at the new `/api/app/push-device`.
+  `EXPO_ACCESS_TOKEN` is only needed if the Expo project requires it. Expo
+  needs the project's APNs key, and the iPhone App ID the Push Notifications
+  capability: see `mobile/docs/APP-STORE.md`.
+- The phone app is built for iPhone only for now: Android is left out of its
+  builds and releases.
 - On an iPhone, the setup checklist says whether Innkeep's Safari extension is
   turned on, with where to turn it on. iOS does not tell an app this, so the
   extension tells the app itself, each time Safari starts it; the moment stays

@@ -1,4 +1,6 @@
+import { getExpoPushTokenAsync } from "@exact/push/expo";
 import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
+import manifest from "./app.json";
 
 /*
  * The data module: every request the screens make to the host's own Innkeep
@@ -11,11 +13,22 @@ import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
 const SESSION = "session";
 /** The Innkeep's address, kept beside the session so that the widget, which has no screen state, can ask it. */
 const SERVER = "server";
+/** The phone's Expo push token, as the Innkeep was given it: kept so that turning alerts off, or signing out, can take it back. */
+const PUSH = "push";
+/**
+ * Whether this build registers with Apple's push sandbox: a simulator or a development profile sets
+ * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
+ */
+const APNS_SANDBOX = import.meta.env.APNS_SANDBOX ?? "";
 export const grants = [
   "net.fetch https:",
   "net.fetch http:",
   `secret.keep ${SESSION}`,
   `secret.keep ${SERVER}`,
+  `secret.keep ${PUSH}`,
+  // Told when a booking arrives or is cancelled: the Innkeep sends it through Expo's push service.
+  "device.notifications purpose.notifications",
+  "device.push",
   // The welcome's light follows how the phone is held.
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
@@ -86,6 +99,14 @@ async function write(server: string, store: Store, path: string, method: string,
     if ((e as { code?: string }).code === "bake") throw e;
     return { ok: false, error: "unreachable" };
   }
+}
+
+/** Takes the phone's push token back from the Innkeep. Best effort: a phone gone quiet is forgotten by the Innkeep anyway. */
+async function forgetPushToken(server: string, store: Store) {
+  const token = store.get(PUSH);
+  if (!token) return;
+  const done = await write(server, store, "/push-device", "DELETE", { token });
+  if (done.ok || done.error !== "unreachable") store.forget(PUSH);
 }
 
 /**
@@ -590,9 +611,33 @@ const sources: Sources = {
     }
   },
 
-  signOut: (_args, store): Result<"signOut"> => {
+  // The phone stops being told about bookings first, while the session still opens the Innkeep.
+  signOut: async (_args, store): Promise<Result<"signOut">> => {
+    const server = store.get(SERVER);
+    if (server && store.get(PUSH)) await forgetPushToken(server, store);
+    store.forget(PUSH);
     store.forget(SESSION);
     store.forget(SERVER);
+    return { ok: true, error: "" };
+  },
+
+  // Alerts on: the phone's push address, exchanged for Expo's token, handed to the Innkeep.
+  registerPush: async ([server, subscription, locale], store): Promise<Result<"registerPush">> => {
+    // Not allowed yet, or not a phone: nothing to hand over, and nothing wrong.
+    if (!subscription?.apple && !subscription?.android) return { ok: false, error: "" };
+    const { data: token } = await getExpoPushTokenAsync(subscription, manifest, {
+      development: APNS_SANDBOX === "1",
+    });
+    const sent = await write(server, store, "/push-device", "PUT", {
+      token,
+      locale: locale === "fr" ? "fr" : "en",
+    });
+    if (sent.ok) store.set(PUSH, token);
+    return sent;
+  },
+
+  forgetPush: async ([server], store): Promise<Result<"forgetPush">> => {
+    await forgetPushToken(server, store);
     return { ok: true, error: "" };
   },
 

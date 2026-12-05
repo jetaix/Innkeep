@@ -63,17 +63,16 @@ It compiles, runs the tests, and checks each screen in light and dark, at
 two widths and at the largest text size. The last lines about a relaunch
 failing to fetch are expected: the tests' Innkeep, `inn.test`, does not exist.
 
-On a phone: `bun exact.mjs android --run` needs the Android SDK platform
-37.2 and NDK 27.1; `bun exact.mjs ios --run` needs Xcode 27.1 or later.
-`bun ../../exact/scripts/exact.mjs setup --check --platform android` (or
-`ios`) names what is missing.
+On a phone: `bun exact.mjs ios --run` needs Xcode 27.1 or later;
+`bun ../../exact/scripts/exact.mjs setup --check --platform ios` names what is
+missing. The app is for iPhone only for now: Android is left out, and nothing
+builds it (see "Android, for later" below).
 
 ## Builds, on Expo
 
 [.eas/workflows/mobile.yml](.eas/workflows/mobile.yml) runs on every pull
 request and push to `main` that touches this folder: it compiles and tests,
-then builds an Android APK and an unsigned iPhone archive. It needs no Apple
-or Google account. Link the repository to the Expo project (expo.dev, Project
+then builds an unsigned iPhone archive. It needs no Apple account. Link the repository to the Expo project (expo.dev, Project
 settings, GitHub) with `mobile` as the base directory, and set
 `EAS_PROJECT_ID` in [app.config.js](app.config.js).
 
@@ -82,22 +81,18 @@ the version [package.json](package.json) names and runs it, and
 [eas.json](eas.json) refuses an older one. The script also tells it not to
 warn about Expo Go, which this app does not use.
 
-To try the app before a release, four scripts ask Expo for a build each:
+To try the app before a release, two scripts ask Expo for a build each:
 
-| Script                         | What it builds                                     |
-| ------------------------------ | -------------------------------------------------- |
-| `bun run build:dev:ios`        | A development build for the iOS Simulator          |
-| `bun run build:dev:android`    | A development APK for an emulator, on any computer |
-| `bun run build:device:ios`     | The app for your own iPhones, signed for them      |
-| `bun run build:device:android` | A development APK for a phone                      |
+| Script                     | What it builds                                |
+| -------------------------- | --------------------------------------------- |
+| `bun run build:dev:ios`    | A development build for the iOS Simulator     |
+| `bun run build:device:ios` | The app for your own iPhones, signed for them |
 
-The two device builds also run from the repository's root, under the same
-names: `bun run build:device:ios` and `bun run build:device:android`.
+The device build also runs from the repository's root, under the same name.
 
-The first two and the last need no Apple or Google account. For the
-Simulator, unpack the archive and drag `Innkeep.app` onto a running simulator
-(it runs on Xcode 26's simulators too). An APK installs by dragging it onto
-an emulator, or from the build's page on a phone.
+The first needs no Apple account. For the Simulator, unpack the archive and
+drag `Innkeep.app` onto a running simulator (it runs on Xcode 26's simulators
+too).
 
 The iPhone build is signed like the store's, with an ad hoc profile that
 lists your phones in place of the App Store's. Expo makes and keeps that
@@ -175,13 +170,13 @@ it:
 
 ```bash
 bun run release patch --no-build   # names the version; write its notes, commit and push
-bun run release                    # builds it and sends it to the stores
+bun run release                    # builds it and sends it to App Store Connect
 ```
 
 `patch` takes 0.1.0 to 0.1.1; `minor`, `major` or a version such as `1.0.0`
 work the same. With no word the version stays and only the build number goes
-up, which Expo counts. Add `ios` or `android` for one platform, `--no-submit`
-to build without sending anything to the stores, `--no-build` to name the
+up, which Expo counts. Add `--no-submit` to build without sending anything to
+the store, `--no-build` to name the
 version and stop there, `--no-github` to send the iPhone app without a GitHub
 Release. The version is written in `eas.json`
 (`EXACT_VERSION`) and in `store.config.json`: write what is new in that
@@ -220,23 +215,33 @@ Without credentials kept by Expo, the builds read these from the project's
 production environment on expo.dev (the iPhone build above reads the first
 five from the development environment):
 
-| Name                                                               | Kind        | What                                                           |
-| ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------- |
-| `CI_IOS_P12`                                                       | secret file | Apple distribution certificate with its key                    |
-| `CI_IOS_P12_PASSWORD`                                              | secret      | That file's password                                           |
-| `EXACT_PROFILE`                                                    | secret file | App Store provisioning profile for `club.innkeep.main`         |
-| `CI_IOS_WIDGETS_PROFILE`                                           | secret file | App Store provisioning profile for `club.innkeep.main.widgets` |
-| `CI_IOS_SAFARI_PROFILE`                                            | secret file | App Store provisioning profile for `club.innkeep.main.safari`  |
-| `EXACT_KEYSTORE`                                                   | secret file | Android upload keystore                                        |
-| `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD` | secrets     | That keystore's                                                |
+| Name                     | Kind        | What                                                           |
+| ------------------------ | ----------- | -------------------------------------------------------------- |
+| `CI_IOS_P12`             | secret file | Apple distribution certificate with its key                    |
+| `CI_IOS_P12_PASSWORD`    | secret      | That file's password                                           |
+| `EXACT_PROFILE`          | secret file | App Store provisioning profile for `club.innkeep.main`         |
+| `CI_IOS_WIDGETS_PROFILE` | secret file | App Store provisioning profile for `club.innkeep.main.widgets` |
+| `CI_IOS_SAFARI_PROFILE`  | secret file | App Store provisioning profile for `club.innkeep.main.safari`  |
 
-Once built, each app is sent to its store: the iPhone archive to App Store
-Connect, where it waits in TestFlight, and the Android bundle to Google
-Play's internal track. Nothing reaches the public until you say so in the
-store. Expo needs a key for each, kept in the project's credentials
-(`bun run eas credentials`): an App Store Connect API key, and a Google service
-account key. Google also wants the very first bundle of an app uploaded by
-hand in the Play Console; until then, release with `ios` or `--no-submit`.
+Once built, the iPhone archive is sent to App Store Connect, where it waits in
+TestFlight. Nothing reaches the public until you say so in the store. Expo
+needs an App Store Connect API key for it, kept in the project's credentials
+(`bun run eas credentials`).
+
+### Android, for later
+
+Android is left out for now: no workflow builds it and `app.json` does not
+name it. Its build profiles (`eas.json`, `.eas/build/android-*.yml`) are kept
+for when it comes back. Then it needs, besides the platform in `app.json` and
+its jobs in the workflows: a Firebase project with an Android app
+`club.innkeep.main`, its `google-services.json` beside `app.json` and its FCM
+v1 key on Expo (Exact links Firebase's messaging into any app that uses
+`@exact/push`); the Gradle lock files that
+`bun exact.mjs build android --write-locks` writes on a computer with the
+Android SDK; an upload keystore (`EXACT_KEYSTORE`, `EXACT_KEYSTORE_PASSWORD`,
+`EXACT_KEY_ALIAS`, `EXACT_KEY_PASSWORD`) and a Google service account key for
+Play; and a `push` handler in the app that shows the notification, as Exact's
+"Android Expo push example" does.
 
 ## Updates without the store
 
@@ -325,6 +330,13 @@ simulator, not in the browser.
 
 ## What the phone itself does
 
+An admin can be told when a booking arrives or is cancelled (More, New and
+Cancelled Bookings, `@exact/push`): the app exchanges the phone's push address
+with Expo's push service and hands the token to the Innkeep, which sends
+through Expo after each sync (`src/features/notifications/push.ts`). On
+iPhone, Expo needs the project's APNs key (`bun run eas credentials`), and
+APNS_SANDBOX=1, which the development profile sets, marks a simulator build.
+
 Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
 the session is in the keychain; an invitation goes out through the share
 sheet; lists pull to refresh and their rows swipe to delete; dates are the
@@ -335,5 +347,5 @@ system's pickers.
 What needs a computer or a long form: adding a property and linking its
 calendars, editing a listing and its preview, loans, cleaners and who cleans
 where, Claude's advice and key, Telegram, the browser extension, sample data
-and creating an account. No push notifications yet. A release build has been
+and creating an account. A release build has been
 configured from Exact's guide but not yet run; the first one will tell.
