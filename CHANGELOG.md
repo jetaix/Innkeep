@@ -10,7 +10,7 @@ minor version may change how things work.
 ### Added
 
 - The home page offers the browser extension from its first screen: an "Add
-  to Chrome, free" button with Chrome's mark, which opens the Chrome Web
+  to Chrome, free" button with Chrome's mark in its own colours, which opens the Chrome Web
   Store. It shows where `EXTENSION_STORE_URL` is set, as the link lower down
   did.
 - Four more screenshots for the extension's Chrome Web Store listing, in
