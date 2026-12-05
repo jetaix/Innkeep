@@ -13,17 +13,18 @@ draws each platform's own controls from one source. Exact is pre-1.0 and has
 no packaged release: the app builds against a checkout of it, pinned to one
 commit (`EXACT_REF` in [eas.json](eas.json)).
 
-| File                                                 | What it is                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                    |
-| [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                                     |
-| [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and the ground, panels and glass every screen shares |
-| [PrivacyInfo.xcprivacy](PrivacyInfo.xcprivacy)       | Why the app's own native code reads user defaults: the App Group shared with its Safari extension            |
-| [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                                             |
-| [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                              |
-| [strings/](strings)                                  | Every word, in English and French                                                                            |
-| [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                                        |
-| [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                                               |
+| File                                                 | What it is                                                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                             |
+| [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                                              |
+| [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and the ground, panels and glass every screen shares          |
+| [PrivacyInfo.xcprivacy](PrivacyInfo.xcprivacy)       | Why the app's own native code reads user defaults: the App Group shared with its Safari extension                     |
+| [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                                                      |
+| [assets/guide-en.mp4](assets/guide-en.mp4)           | The film of the Safari extension's steps, and its French twin; made by [tools/guide-video.mjs](tools/guide-video.mjs) |
+| [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                                       |
+| [strings/](strings)                                  | Every word, in English and French                                                                                     |
+| [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                                                 |
+| [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                                                        |
 
 ## Work on it
 
@@ -150,6 +151,27 @@ its copy of the manifest (Chrome's copy does without it). The extension's
 profile must grant the group: after this change, run each build from a
 computer once more, so that Expo makes the profile again. Until then the
 graft warns, and the row stays unticked.
+
+Where the app carries the extension, the checklist also offers "Add the
+Extension". The same Swift module then plays a short film of the steps
+(`assets/guide-en.mp4`, `assets/guide-fr.mp4`) in picture in picture and opens
+Safari itself (`x-safari-https:`) on the Innkeep's extension page, so the
+film floats over Safari while the host follows it; it loops without sound
+until they close it. Exact has no picture in picture for a video on iOS, hence
+AVKit in the module. iOS gives picture in picture only to an app with the
+`audio` background mode (`host.ios.backgroundModes` in `app.json`) and a
+playing audio session, which the module holds only while the film floats.
+Where the phone has no picture in picture, or the film does not start within
+two seconds, Safari opens without it; off the iPhone the guide opens as a
+link. The Simulator has no picture in picture: try it on a phone.
+
+The film is made from screenshots of Safari, kept in
+[docs/guide/raw](docs/guide/raw): build `../safari`'s "Innkeep (iOS)" scheme
+for the Simulator, install it, take the seven screens in each language, then
+
+```bash
+bun tools/guide-video.mjs   # needs ffmpeg; writes assets/guide-en.mp4 and guide-fr.mp4
+```
 
 The app's "This month" widget is an extension with an App ID of its own,
 `club.innkeep.main.widgets`: Expo makes it a profile beside the app's, and

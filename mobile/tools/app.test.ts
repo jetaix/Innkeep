@@ -3,6 +3,7 @@ import {
   along,
   cleaningSegs,
   costShare,
+  guideShown,
   money,
   monthGrids,
   monthLabel,
@@ -344,5 +345,42 @@ describe("the Safari extension the iPhone app carries", () => {
     });
     expect(safariOn(refuses())).toEqual({ carried: false, safari: false });
     expect(() => safariOn(refuses("bake"))).toThrow();
+  });
+});
+
+describe("the film of the Safari steps", () => {
+  it("is asked of the phone, with the guide's address and one of the two languages", async () => {
+    const asked: unknown[] = [];
+    const phone = {
+      available: true,
+      later: async (request: unknown) => {
+        asked.push(request);
+        return { ok: true, error: "" };
+      },
+    };
+    expect(await guideShown(phone, "https://inn.test/extension", "fr")).toBe(true);
+    expect(await guideShown(phone, "https://inn.test/extension", "de")).toBe(true);
+    expect(asked).toEqual([
+      { ask: "guide", url: "https://inn.test/extension", locale: "fr" },
+      { ask: "guide", url: "https://inn.test/extension", locale: "en" },
+    ]);
+  });
+
+  it("opens nothing off the iPhone, or when the phone refuses, so the view opens the link itself", async () => {
+    expect(await guideShown(null, "https://inn.test/extension", "en")).toBe(false);
+    expect(
+      await guideShown({ available: false, later: async () => ({ ok: true }) }, "https://inn.test", "en"),
+    ).toBe(false);
+    expect(
+      await guideShown({ available: true, later: async () => ({ ok: false }) }, "https://inn.test", "en"),
+    ).toBe(false);
+    const refuses = (code?: string) => ({
+      available: true,
+      later: async () => {
+        throw Object.assign(new Error("no"), { code });
+      },
+    });
+    expect(await guideShown(refuses(), "https://inn.test", "en")).toBe(false);
+    await expect(guideShown(refuses("bake"), "https://inn.test", "en")).rejects.toThrow();
   });
 });

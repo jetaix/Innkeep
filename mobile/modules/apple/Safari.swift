@@ -1,4 +1,7 @@
+import AVFoundation
+import AVKit
 import Foundation
+import UIKit
 
 /// What the app knows of the Safari extension it carries, for the setup
 /// checklist: whether this build carries it at all (the signed builds do,
@@ -6,6 +9,10 @@ import Foundation
 /// extension's native half writes that moment in the App Group the two share
 /// (safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift); iOS
 /// itself does not say whether an extension is turned on.
+///
+/// It also shows the way: `{ask: "guide"}` floats the short film of the steps
+/// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
+/// picture, then opens Safari under it.
 final class Safari: ExactModule {
     /// The key the extension writes: seconds since 1970, as a number.
     private static let seenKey = "safari.seenAt"
@@ -23,7 +30,143 @@ final class Safari: ExactModule {
         return ["carried": true, "seenAt": shared.double(forKey: Self.seenKey)]
     }
 
-    override func later(_ request: [String: Any], reply: ExactReply) { reply.send(call(request)) }
+    override func later(_ request: [String: Any], reply: ExactReply) {
+        guard request["ask"] as? String == "guide" else { return reply.send(call(request)) }
+        // A scripted drive opens nothing: the view falls back on its own link.
+        guard !context.agent, let page = (request["url"] as? String).flatMap(URL.init(string:)) else {
+            return reply.send(["ok": false, "error": ""])
+        }
+        let language = request["locale"] as? String == "fr" ? "fr" : "en"
+        let film = Bundle.main.url(forResource: "guide-\(language)", withExtension: "mp4", subdirectory: "assets")
+        Guide.show(film: film, over: page) { opened in
+            reply.send(["ok": opened, "error": ""])
+        }
+    }
+}
+
+/// The film of the steps, floating over Safari. One at a time: asking again
+/// starts it over. It plays without sound, in a loop, until the host closes
+/// its window or comes back to the app through it.
+private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
+    private static var current: Guide?
+
+    private let player: AVQueuePlayer
+    private let looper: AVPlayerLooper
+    private let stage = UIView(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+    private let layer: AVPlayerLayer
+    private var window: AVPictureInPictureController?
+    private var ready: NSKeyValueObservation?
+    private var page: URL?
+    private var done: ((Bool) -> Void)?
+
+    /// Floats `film` and opens `page` in Safari, in that order, so that the
+    /// film is already there when Safari comes forward. Without the film, or
+    /// where the phone has no picture in picture, Safari opens all the same.
+    static func show(film: URL?, over page: URL, done: @escaping (Bool) -> Void) {
+        current?.close()
+        guard let film, AVPictureInPictureController.isPictureInPictureSupported(),
+              let scene = UIApplication.shared.connectedScenes
+                  .compactMap({ $0 as? UIWindowScene })
+                  .first(where: { $0.activationState == .foregroundActive }),
+              let front = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first else {
+            return openSafari(page, done)
+        }
+        let guide = Guide(film: film, page: page, done: done)
+        current = guide
+        guide.start(in: front)
+    }
+
+    private init(film: URL, page: URL, done: @escaping (Bool) -> Void) {
+        let item = AVPlayerItem(url: film)
+        player = AVQueuePlayer()
+        looper = AVPlayerLooper(player: player, templateItem: item)
+        layer = AVPlayerLayer(player: player)
+        self.page = page
+        self.done = done
+        super.init()
+    }
+
+    private func start(in front: UIWindow) {
+        // Picture in picture is given only to an app whose audio session plays, even a silent film.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .moviePlayback)
+        try? session.setActive(true)
+        player.isMuted = true
+        // The player's picture must be on screen for the system to lift it: two points, behind everything.
+        stage.isUserInteractionEnabled = false
+        stage.isAccessibilityElement = false
+        layer.frame = stage.bounds
+        stage.layer.addSublayer(layer)
+        front.insertSubview(stage, at: 0)
+        guard let window = AVPictureInPictureController(playerLayer: layer) else { return leave() }
+        window.delegate = self
+        window.canStartPictureInPictureAutomaticallyFromInline = true
+        self.window = window
+        player.play()
+        ready = window.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] window, _ in
+            guard window.isPictureInPicturePossible else { return }
+            self?.ready = nil
+            window.startPictureInPicture()
+        }
+        // The film that would not float in two seconds does not hold Safari back.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.page != nil else { return }
+            self.ready = nil
+            self.leave()
+        }
+    }
+
+    /// Safari, once: with the film floating, or without it.
+    private func leave() {
+        guard let page, let done else { return }
+        self.page = nil
+        self.done = nil
+        Self.openSafari(page, done)
+        if window?.isPictureInPictureActive != true { close() }
+    }
+
+    private func close() {
+        ready = nil
+        window?.delegate = nil
+        if window?.isPictureInPictureActive == true { window?.stopPictureInPicture() }
+        window = nil
+        player.pause()
+        looper.disableLooping()
+        stage.removeFromSuperview()
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if Self.current === self { Self.current = nil }
+    }
+
+    /// Safari itself, whatever the phone's default browser: the extension lives there. A phone
+    /// that does not know Safari's own scheme opens the address the ordinary way.
+    private static func openSafari(_ page: URL, _ done: @escaping (Bool) -> Void) {
+        let app = UIApplication.shared
+        guard let own = URL(string: "x-safari-\(page.absoluteString)") else { return app.open(page, completionHandler: done) }
+        app.open(own) { opened in
+            if opened { done(true) } else { app.open(page, completionHandler: done) }
+        }
+    }
+
+    func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
+        leave()
+    }
+
+    func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+        leave()
+        close()
+    }
+
+    func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
+        close()
+    }
+
+    func pictureInPictureController(
+        _ controller: AVPictureInPictureController,
+        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(true)
+    }
 }
 
 let exactModule: ExactModule.Type = Safari.self

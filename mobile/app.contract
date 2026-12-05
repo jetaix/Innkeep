@@ -464,7 +464,10 @@ component App
   mutation wrote as shape Reply refreshes overview, stays, cancelled, cleaning, revenue, tips, places, people then afterWrite
   mutation invited as shape Linked refreshes people then afterInvite
   mutation rekeyed as shape Reply then afterRekey
+  // The film of the Safari steps, floated over Safari by the phone's own module.
+  mutation guided as shape Reply then afterGuide
 
+  derive guidedOpen = match guided { case some(r) => r.ok, case none => false }
   derive connectError = pending(connected) ? "" : match connected { case some(r) => r.error, case none => "" }
   derive connectedTo = match connected { case some(r) => r.server, case none => "" }
   derive connectedAs = match connected { case some(r) => r.role, case none => "" }
@@ -633,6 +636,15 @@ component App
     refresh setup
   action sendGuide
     share(url=setup.guide)
+  // Safari opens on the Innkeep's own guide, the film of the steps floating over it.
+  action addExtension
+    if not pending(guided)
+      haptic("impact-light")
+      send guided = showGuide(setup.guide, lang)
+  // Where the phone's module opened nothing, the guide still opens, as a link.
+  action afterGuide
+    if not guidedOpen
+      openURL(setup.guide)
   // The lock. It is asked for as the app opens, and again from the button if that was turned down.
   task knock when shut
     after(250, prove)
@@ -1504,7 +1516,12 @@ component App
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
                 column gap=12
-                  button press=checkSetup buttonStyle="filled" disabled=pending(setup) testId="setup-check"
+                  // The film and Safari are the iPhone's: only the app that carries the extension offers them.
+                  if setup.carried and not setup.extension
+                    button press=addExtension buttonStyle="filled" disabled=pending(guided) testId="setup-add"
+                      text t("setup.add")
+                    text t("setup.add.note") font="-exact-footnote" color="-exact-secondary-label"
+                  button press=checkSetup buttonStyle=(setup.carried and not setup.extension ? "bordered" : "filled") disabled=pending(setup) testId="setup-check"
                     text (pending(setup) ? t("setup.checking") : t("setup.check"))
                   button press=sendGuide buttonStyle="bordered" testId="setup-send"
                     text t("setup.send")
