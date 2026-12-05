@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.6",
+    "version": "0.1.7",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "• A new look: a calm ground, white panels, and colour only where there is a booking.\n• Today shows each place's day as one bar: who leaves, the window to clean in, who arrives.\n• Stays, by month: each stay is one band across its nights; a double booking stands out in violet.\n• Each cleaning carries the same bar, and Revenue opens on the month, income beside costs.\n• New: the Innkeep extension for Safari comes with the app. Turn it on under Settings, Apps, Safari, Extensions, then send your reservations to Innkeep from your iPhone.\n• Getting started: a checklist walks new hosts through setting up Innkeep on a computer first (your places, the Chrome extension, a first sync of your bookings). The app opens as soon as your bookings arrive.\n• Send the setup link to your computer straight from the phone.",
+        "releaseNotes": "• New: today on the Lock Screen. On a day when a guest leaves or arrives, your Innkeep puts the day on the Lock Screen and in the Dynamic Island: how many departures and arrivals, and at what time, for whom and where.\n• It starts by itself in the morning, without opening the app, and follows the day as bookings change.\n• For admins: turn it on under More, “Today on the Lock Screen”.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
@@ -45,7 +45,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "• Un nouveau visage : un fond calme, des panneaux blancs, et de la couleur seulement là où il y a une réservation.\n• Aujourd’hui montre la journée de chaque logement en une barre : qui part, le créneau du ménage, qui arrive.\n• Séjours, par mois : chaque séjour est une bande sur toutes ses nuits ; une double réservation ressort en violet.\n• Chaque ménage porte la même barre, et Revenus s’ouvre sur le mois, revenus et charges côte à côte.\n• Nouveau : l’extension Innkeep pour Safari est fournie avec l’app. Activez-la dans Réglages, Apps, Safari, Extensions, puis envoyez vos réservations à Innkeep depuis votre iPhone.\n• Premiers pas : une liste guide les nouveaux hôtes pour configurer Innkeep d’abord sur un ordinateur (vos logements, l’extension Chrome, une première synchronisation de vos réservations). L’app s’ouvre dès que vos réservations arrivent.\n• Envoyez le lien de configuration à votre ordinateur, directement depuis le téléphone.",
+        "releaseNotes": "• Nouveau : la journée sur l’écran verrouillé. Les jours où un voyageur part ou arrive, votre Innkeep affiche la journée sur l’écran verrouillé et dans la Dynamic Island : le nombre de départs et d’arrivées, à quelle heure, pour qui et où.\n• Elle démarre toute seule le matin, sans ouvrir l’app, et suit la journée quand les réservations changent.\n• Pour les administrateurs : activez-la dans Plus, « Aujourd’hui sur l’écran verrouillé ».",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "marketingUrl": "https://github.com/jetaix/Innkeep",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
