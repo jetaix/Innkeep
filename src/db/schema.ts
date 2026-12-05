@@ -130,6 +130,32 @@ export const pushDevices = sqliteTable(
 );
 
 /**
+ * A phone that asked for the day's Live Activity: the token Apple starts one
+ * with, what the app said it can draw (`generation`, `shape`, `layout`), and
+ * for the activity of `day` what was last sent and the token that updates it,
+ * known once the app has been opened on it.
+ */
+export const liveActivityDevices = sqliteTable(
+  "live_activity_devices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    startToken: text("start_token").notNull(),
+    updateToken: text("update_token"),
+    userId: integer("user_id").notNull(),
+    locale: text("locale").notNull().default("en"),
+    /** Signed for development: Apple's sandbox takes its pushes. */
+    sandbox: integer("sandbox", { mode: "boolean" }).notNull().default(false),
+    generation: text("generation").notNull(),
+    shape: text("shape").notNull(),
+    layout: integer("layout").notNull(),
+    day: text("day").notNull().default(""),
+    sent: text("sent").notNull().default(""),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("live_activity_devices_start_token").on(t.startToken)],
+);
+
+/**
  * Guest conversations and their messages. Innkeep no longer reads or shows
  * guest messages; the two tables stay so that what an earlier version stored
  * is not lost.

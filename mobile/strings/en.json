@@ -256,5 +256,9 @@
   "alerts.note": "A notification when a booking arrives or is cancelled on Airbnb or Booking.com.",
   "alerts.denied": "Notifications are off for Innkeep. Turn them on in Settings, then come back.",
   "alerts.failed": "This phone could not be registered for notifications. Try again later.",
+  "live.title": "Today on the Lock Screen",
+  "live.note": "On a day when a guest leaves or arrives, the day's departures and arrivals appear on the Lock Screen in the morning.",
+  "live.unavailable": "This Innkeep cannot start it yet: its host has to add Apple's push key.",
+  "live.failed": "This phone could not be registered. Try again later.",
   "purpose.notifications": "Tells you when a booking arrives or is cancelled."
 }

@@ -177,6 +177,9 @@ The Settings page shows what is switched on.
 | `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to             |
 | `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`             |
 | `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push           |
+| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity  |
+| `APNS_KEY_ID`           | unset               | That key's ID                                           |
+| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                       |
 | `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages   |
 
 ### Browser extension

@@ -28,6 +28,17 @@ const en = {
     title: "Notifications are on",
     body: "Innkeep will tell you here about new, changed and cancelled reservations.",
   },
+  /** The phone's Live Activity for the day: who leaves and who arrives. Every word of it is written here. */
+  live: {
+    heading: "Today",
+    departures: (count: number) =>
+      count === 0 ? "No departure" : count === 1 ? "1 departure" : `${count} departures`,
+    arrivals: (count: number) =>
+      count === 0 ? "No arrival" : count === 1 ? "1 arrival" : `${count} arrivals`,
+    out: "Check-out",
+    in: "Check-in",
+    more: (count: number) => `and ${count} more`,
+  },
 };
 
 const fr: typeof en = {
@@ -55,6 +66,14 @@ const fr: typeof en = {
   test: {
     title: "Les notifications sont activées",
     body: "Innkeep vous préviendra ici des réservations nouvelles, modifiées et annulées.",
+  },
+  live: {
+    heading: "Aujourd’hui",
+    departures: (count) => (count === 0 ? "Aucun départ" : count === 1 ? "1 départ" : `${count} départs`),
+    arrivals: (count) => (count === 0 ? "Aucune arrivée" : count === 1 ? "1 arrivée" : `${count} arrivées`),
+    out: "Départ",
+    in: "Arrivée",
+    more: (count) => `et ${count} de plus`,
   },
 };
 

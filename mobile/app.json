@@ -70,5 +70,28 @@
         "ready": true
       }
     }
+  ],
+  "data": ["privacy"],
+  "live_activities": [
+    {
+      "kind": "today",
+      "title": "Today",
+      "description": "Who leaves and who arrives at your places today.",
+      "component": "TodayActivity",
+      "state": "TodayState",
+      "push": true,
+      "preview": {
+        "heading": "Today",
+        "date": "Sat 6 Dec",
+        "outs": "1",
+        "ins": "1",
+        "total": "2",
+        "outsLabel": "1 departure",
+        "insLabel": "1 arrival",
+        "first": "11:00 Check-out · Inès · Maison Colibri",
+        "second": "16:00 Check-in · Camille · Maison Colibri",
+        "third": ""
+      }
+    }
   ]
 }

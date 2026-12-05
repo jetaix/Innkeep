@@ -15,6 +15,11 @@ const SESSION = "session";
 const SERVER = "server";
 /** The phone's Expo push token, as the Innkeep was given it: kept so that turning alerts off, or signing out, can take it back. */
 const PUSH = "push";
+/** Apple's token to start the day's Live Activity, as the Innkeep was given it: kept to take it back the same way. */
+const LIVE = "live";
+/** The Live Activity's `kind` in app.json, and the layout of its state the Innkeep must write (`TodayState`). */
+const LIVE_KIND = "today";
+const LIVE_LAYOUT = 1;
 /**
  * Whether this build registers with Apple's push sandbox: a simulator or a development profile sets
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
@@ -26,6 +31,7 @@ export const grants = [
   `secret.keep ${SESSION}`,
   `secret.keep ${SERVER}`,
   `secret.keep ${PUSH}`,
+  `secret.keep ${LIVE}`,
   // Told when a booking arrives or is cancelled: the Innkeep sends it through Expo's push service.
   "device.notifications purpose.notifications",
   "device.push",
@@ -126,6 +132,42 @@ async function forgetPushToken(server: string, store: Store) {
   if (!token) return;
   const done = await write(server, store, "/push-device", "DELETE", { token });
   if (done.ok || done.error !== "unreachable") store.forget(PUSH);
+}
+
+/** Takes the day's Live Activity back from the Innkeep, which ends the one on screen. Best effort, like the push token. */
+async function forgetLiveToken(server: string, store: Store) {
+  const startToken = store.get(LIVE);
+  if (!startToken) return;
+  const done = await write(server, store, "/live-activity", "DELETE", { startToken });
+  if (done.ok || done.error !== "unreachable") store.forget(LIVE);
+}
+
+/**
+ * What the Innkeep needs to start and update the day's Live Activity on this phone, from what
+ * the phone says of its activities: Apple's token to start one, what this version of the app
+ * draws, and the token of the one on screen when there is one. Null until Apple has given the
+ * first token and the app has published what it draws, just after it starts.
+ */
+export function liveRegistration(activities: unknown, locale: string, sandbox: boolean) {
+  const facts = record(activities);
+  const startToken = text(facts.pushToStartToken);
+  const entry = list(facts.pushToStartActivities).find((item) => item.kind === LIVE_KIND);
+  if (!startToken || !entry || !text(entry.generation) || !text(entry.shape)) return null;
+  const shown = list(facts.activities).find(
+    (item) =>
+      item.kind === LIVE_KIND &&
+      (item.activityState === "active" || item.activityState === "stale") &&
+      text(item.token) !== "",
+  );
+  return {
+    startToken,
+    updateToken: shown ? text(shown.token) : null,
+    generation: text(entry.generation),
+    shape: text(entry.shape),
+    layout: LIVE_LAYOUT,
+    locale: locale === "fr" ? "fr" : "en",
+    sandbox,
+  };
 }
 
 /**
@@ -640,7 +682,9 @@ const sources: Sources = {
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
     if (server && store.get(PUSH)) await forgetPushToken(server, store);
+    if (server && store.get(LIVE)) await forgetLiveToken(server, store);
     store.forget(PUSH);
+    store.forget(LIVE);
     store.forget(SESSION);
     store.forget(SERVER);
     return { ok: true, error: "" };
@@ -663,6 +707,38 @@ const sources: Sources = {
 
   forgetPush: async ([server], store): Promise<Result<"forgetPush">> => {
     await forgetPushToken(server, store);
+    return { ok: true, error: "" };
+  },
+
+  // The day on the Lock Screen: the Innkeep is told how to start it here, and again whenever
+  // Apple's tokens or the activity on screen change.
+  registerLive: async ([server, activities, locale], store): Promise<Result<"registerLive">> => {
+    const body = liveRegistration(activities, locale, APNS_SANDBOX === "1");
+    // Apple has given no token yet: nothing to hand over, and nothing wrong.
+    if (!body) return { ok: false, error: "" };
+    // A token Apple replaced: the Innkeep drops the one it had.
+    const before = store.get(LIVE);
+    if (before && before !== body.startToken) await forgetLiveToken(server, store);
+    try {
+      const response = await ask(server, store, "/live-activity", {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        store.set(LIVE, body.startToken);
+        return { ok: true, error: "" };
+      }
+      // This Innkeep has no key for Apple's push service; an older one does not know the address.
+      if (response.status === 501 || response.status === 404) return { ok: false, error: "unavailable" };
+      return { ok: false, error: reason(response.status) };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ok: false, error: "unreachable" };
+    }
+  },
+
+  forgetLive: async ([server], store): Promise<Result<"forgetLive">> => {
+    await forgetLiveToken(server, store);
     return { ok: true, error: "" };
   },
 

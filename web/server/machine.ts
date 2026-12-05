@@ -10,6 +10,7 @@ import { consumeRunKey, createRunKey } from "../../src/features/extension/run";
 import { recordExtension, recordFullRun, recordUpdate } from "../../src/features/extension/status";
 import { tourSteps } from "../../src/features/extension/tour";
 import { createMcpServer } from "../../src/features/mcp/server";
+import { sendTodayActivities } from "../../src/features/notifications/live-activity";
 import { sendReservationPushes } from "../../src/features/notifications/push";
 import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { ingestPrices, ingestQuote, pricesSchema, quoteSchema } from "../../src/features/pricing/ingest";
@@ -92,8 +93,9 @@ const sent = (request: Request): Promise<unknown> => request.json().catch(() => 
 
 /**
  * One round of background work, for hosts with no process that stays awake:
- * imports every calendar of every space, then sends the Telegram messages that are due
- * and the phones' push notifications about new and cancelled bookings.
+ * imports every calendar of every space, then sends the Telegram messages that are due,
+ * the phones' push notifications about new and cancelled bookings, and the day's
+ * Live Activity where a guest leaves or arrives.
  *
  *   GET /api/cron
  *   Authorization: Bearer $CRON_SECRET
@@ -108,7 +110,8 @@ async function cron(request: Request) {
     const failed = (cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) });
     const notified = await notifyCleanings().catch(failed);
     const pushed = await sendReservationPushes().catch(failed);
-    return { sync, notified, pushed };
+    const live = await sendTodayActivities().catch(failed);
+    return { sync, notified, pushed, live };
   };
   // Every space in turn, the host's first: its result is the one reported, as before.
   const [host, ...others] = await everySpace();
@@ -248,6 +251,8 @@ async function reservations(request: Request) {
   await recordUpdate(parsed.data.source, result.updated + result.unchanged + result.added);
   // A booking the extension just found reaches the phones now, not at the next sync.
   await sendReservationPushes().catch((error) => console.error("[innkeep] push notifications failed", error));
+  // And the day's Live Activity follows a booking that changes today.
+  await sendTodayActivities().catch((error) => console.error("[innkeep] Live Activity failed", error));
   return Response.json({ ok: true, ...result });
 }
 

@@ -21,6 +21,15 @@ minor version may change how things work.
   assistant connect itself" gives the assistant what it needs to add
   Innkeep's MCP server and check it. A request that holds your token is never
   put in a link to a website.
+- The day on the iPhone's Lock Screen and in the Dynamic Island: a Live
+  Activity listing who leaves and who arrives today, with the hours and the
+  place. An admin turns it on under More, "Today on the Lock Screen". On a day
+  when a guest leaves or arrives the Innkeep starts it in the morning, with the
+  app closed, and keeps it to what the day becomes once the app has been
+  opened. The Innkeep asks Apple's push service itself, at the new
+  `/api/app/live-activity`, and needs the team's APNs key for it: `APNS_KEY`,
+  `APNS_KEY_ID` and `APNS_TEAM_ID`. Without them the app says it cannot be
+  started yet. It comes with the next version of the iPhone app.
 - Push notifications in the iPhone app when a booking arrives or is cancelled
   on Airbnb or Booking.com. An admin turns them on under More; a tap opens the
   stay. The Innkeep sends them through Expo's push service after each calendar
