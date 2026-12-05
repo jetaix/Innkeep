@@ -28,6 +28,9 @@ minor version may change how things work.
   `EXPO_ACCESS_TOKEN` is only needed if the Expo project requires it. Expo
   needs the project's APNs key, and the iPhone App ID the Push Notifications
   capability: see `mobile/docs/APP-STORE.md`.
+- Each iPhone build sent to TestFlight now tells testers what to test: the
+  version's English App Store notes. The release waits for Apple to process
+  the build before it sets them.
 - The phone app is built for iPhone only for now: Android is left out of its
   builds and releases.
 - On an iPhone, the setup checklist says whether Innkeep's Safari extension is
@@ -143,6 +146,9 @@ minor version may change how things work.
 - Reservations ends with a Cancelled section: the guest stays a platform
   cancelled, for the past year and ahead, kept for the record. They free their
   dates and count in no total; one opens like any other reservation.
+- For contributors: how to upgrade Expo's command line for the phone app,
+  which is pinned in `mobile/package.json` and not installed globally. See
+  mobile/README.md, “Upgrading Expo's command line”.
 
 ### Changed
 

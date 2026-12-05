@@ -16,7 +16,8 @@
  * Release (ios-v<version>), at the commit this folder is. So a run that sends
  * the iPhone app starts only from a commit that is pushed, with nothing left
  * to commit in this folder: name a new version with `--no-build`, write its
- * notes, commit, push, then run `bun run release`.
+ * notes, commit, push, then run `bun run release`. TestFlight testers are
+ * told the version's English releaseNotes as what to test.
  *
  * The version is written in two places that must agree: `EXACT_VERSION` in
  * eas.json, which the build bakes into the app, and `version` in
@@ -68,6 +69,16 @@ export function releasedCommit(here) {
   if (!git(["-C", here, "branch", "--remotes", "--contains", sha]))
     return { why: `${sha.slice(0, 7)} is not pushed` };
   return { sha };
+}
+
+/** TestFlight's "What to Test" takes 4000 characters at most. */
+export const TESTFLIGHT_NOTES_LIMIT = 4000;
+
+/** What TestFlight testers are told for this version: its English App Store notes, cut to TestFlight's limit. */
+export function testflightNotes(store) {
+  const notes = (store.apple?.info?.["en-US"]?.releaseNotes ?? "").trim();
+  if (notes.length <= TESTFLIGHT_NOTES_LIMIT) return notes;
+  return `${notes.slice(0, TESTFLIGHT_NOTES_LIMIT - 1).trimEnd()}…`;
 }
 
 function rewrite(file, field, version) {
@@ -151,6 +162,9 @@ function main(args) {
       `submit=${submit ? "yes" : "no"}`,
       "-F",
       `commit=${commit}`,
+      "-F",
+      // Read again: this run may have just written the new version's notes.
+      `notes=${testflightNotes(JSON.parse(readFileSync(storeFile, "utf8")))}`,
     ],
     // eas reads its inputs from standard input when that is not a keyboard, and waits there
     // for good when the script is started by another program: it is given none to read.
