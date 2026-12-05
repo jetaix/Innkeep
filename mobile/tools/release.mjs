@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 /**
  * A new version for the stores: names it, then asks Expo to build the signed
- * apps and send each to its store (App Store Connect, where it waits in
- * TestFlight, and Google Play's internal track). Putting a version in front
- * of the public stays a decision made in each store. Run from this folder:
+ * iPhone app and send it to App Store Connect, where it waits in TestFlight
+ * (Android is left out for now). Putting a version in front of the public
+ * stays a decision made in the store. Run from this folder:
  *
  *   bun run release patch            0.1.0 becomes 0.1.1 (or `minor`, `major`, or a version such as 1.0.0)
  *   bun run release                  the same version again: only the build number goes up
- *   bun run release minor ios        one platform (`ios` or `android`; both when left out)
+ *   bun run release minor ios        the same: `ios` is the only platform for now
  *   bun run release --no-submit      build, and send nothing to the stores
  *   bun run release patch --no-build name the version and stop there
  *   bun run release --no-github      send to App Store Connect without a GitHub Release
@@ -32,7 +32,7 @@ import path from "node:path";
 import { sheetPath, writeStoreSheet } from "./store-sheet.mjs";
 
 const BUMPS = ["patch", "minor", "major"];
-const PLATFORMS = ["ios", "android"];
+const PLATFORMS = ["ios"];
 
 /** The version after `current`: one step up, or `asked` itself when it is a version. Null when it is neither. */
 export function nextVersion(current, asked) {
@@ -92,7 +92,7 @@ function main(args) {
   const asked = words.find((word) => !PLATFORMS.includes(word));
   if (words.length > (platform ? 1 : 0) + (asked ? 1 : 0)) {
     fail(
-      "Usage: bun run release [patch|minor|major|<version>] [ios|android] [--no-submit] [--no-build] [--no-github]",
+      "Usage: bun run release [patch|minor|major|<version>] [ios] [--no-submit] [--no-build] [--no-github]",
     );
   }
 
@@ -120,7 +120,7 @@ function main(args) {
 
   // The iPhone app's GitHub Release names the commit it was built from: it has to be that commit.
   let commit = "";
-  if (submit && platform !== "android" && github) {
+  if (submit && github) {
     const named = releasedCommit(here);
     if (named.why) {
       fail(

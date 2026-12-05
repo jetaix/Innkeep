@@ -6,9 +6,7 @@
     "start": "bun exact.mjs serve dist",
     "eas": "EAS_BUILD_NO_EXPO_GO_WARNING=true bunx eas-cli@27.11.0",
     "build:dev:ios": "bun run eas build --profile development --platform ios",
-    "build:dev:android": "bun run eas build --profile development --platform android",
     "build:device:ios": "bun run eas build --profile development-device --platform ios",
-    "build:device:android": "bun run eas build --profile development-device --platform android",
     "release": "bun tools/release.mjs",
     "update": "bun exact.mjs deploy --dirty --platform ios",
     "update:publish": "bun exact.mjs deploy --dirty --platform ios --yes"

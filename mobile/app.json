@@ -5,8 +5,7 @@
       "minimumOS": "17.0",
       "deviceFamily": ["iphone"],
       "localNetworking": true
-    },
-    "android": {}
+    }
   },
   "deploy": {
     "store": {
