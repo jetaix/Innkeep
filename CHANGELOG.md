@@ -9,6 +9,9 @@ minor version may change how things work.
 
 ### Added
 
+- For contributors: end-to-end tests. `bun run test:e2e` starts Innkeep on an
+  empty database and drives it in a browser; every pull request runs them and
+  gets the result as a comment. See CONTRIBUTING.md, “End-to-end tests”.
 - Handing a task to your AI assistant, in one click. Where Innkeep gives a
   request written for an assistant, buttons now open Claude, ChatGPT, Claude
   Code or Codex with the request already in the box, beside "Copy the
