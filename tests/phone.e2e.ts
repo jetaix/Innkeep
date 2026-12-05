@@ -6,6 +6,7 @@ const pages = [
   ["/overview", "Overview"],
   ["/calendar", "Calendar"],
   ["/reservations", "Reservations"],
+  ["/properties", "Properties"],
   ["/cleaning", "Cleaning"],
   ["/revenue", "Revenue"],
   ["/pricing", "Pricing"],

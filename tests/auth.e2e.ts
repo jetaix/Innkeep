@@ -1,0 +1,40 @@
+import { describe, test } from "@e2e-dev/web";
+import { credentials, expect } from "e2e";
+
+// The session only tells the runner to create the account first: each test starts signed out.
+describe("signing in", { session: "host" }, () => {
+  test.beforeEach(async ({ app, browser }) => {
+    await browser.clearCookies();
+    await app.open("/login");
+  });
+
+  test("the host signs in with their email and password", async ({ screen, browser }) => {
+    const host = credentials.user("host");
+    await screen.getByLabel("Email").fill(host.username);
+    await screen.getByLabel("Password").fill(host.password);
+    await screen.getByRole("button", "Sign in").tap();
+
+    await expect(browser).toHaveURL("/overview");
+    await expect(screen.getByRole("button", "Sign out")).toBeVisible();
+  });
+
+  test("a wrong password is refused", async ({ screen, browser }) => {
+    await screen.getByLabel("Email").fill(credentials.user("host").username);
+    await screen.getByLabel("Password").fill("not-the-password");
+    await screen.getByRole("button", "Sign in").tap();
+
+    await expect(screen.getByRole("alert")).toContainText("do not match");
+    await expect(browser).toHaveURL("/login");
+  });
+});
+
+describe("signing out", { session: "host" }, () => {
+  test("signing out closes the app", async ({ app, screen }) => {
+    await app.open("/overview");
+    await screen.getByRole("button", "Sign out").tap();
+    await screen.getByRole("button", "Sign in").waitFor();
+    await app.open("/reservations");
+
+    await expect(screen.getByRole("button", "Sign in")).toBeVisible();
+  });
+});

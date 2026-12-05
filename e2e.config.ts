@@ -46,11 +46,16 @@ export default {
       },
     },
   ],
-  // An account that exists only in the database the runner creates and deletes.
+  // Accounts that exist only in the database the runner creates and deletes.
   credentials: {
     host: {
       username: "host@innkeep.test",
       password: process.env.E2E_USER_HOST_PASSWORD ?? "innkeep-e2e-local",
+    },
+    // Joins the host's Innkeep by invitation, as a visitor.
+    cleaner: {
+      username: "cleaner@innkeep.test",
+      password: process.env.E2E_USER_CLEANER_PASSWORD ?? "innkeep-e2e-cleaner",
     },
   },
   ...(key
