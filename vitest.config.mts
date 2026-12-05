@@ -6,6 +6,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
       "server-only": path.resolve(import.meta.dirname, "web/server/server-only.ts"),
+      // The phone app's data module imports Exact's push package, which only an Exact checkout has.
+      "@exact/push/expo": path.resolve(import.meta.dirname, "mobile/tools/push-expo.stub.ts"),
     },
   },
   test: {

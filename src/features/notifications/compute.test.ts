@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reservationEvent, type Snapshot } from "./compute";
+import { EXPO_TOKEN, expoMessages, goneTokens, reservationEvent, type Snapshot } from "./compute";
 
 const stay = (over: Partial<Snapshot> = {}): Snapshot => ({
   kind: "reservation",
@@ -47,5 +47,46 @@ describe("reservationEvent", () => {
 
   it("never announces what the host entered themselves", () => {
     expect(reservationEvent("direct", null, stay(), TODAY)).toBeNull();
+  });
+});
+
+describe("expoMessages", () => {
+  it("sends each notification to each phone, and a tap opens its stay", () => {
+    const messages = expoMessages(
+      [
+        { title: "New reservation on Airbnb", body: "Ana", stayId: 7 },
+        { title: "2 more reservation changes", body: "Open Innkeep to see them.", stayId: 0 },
+      ],
+      ["ExpoPushToken[a]", "ExpoPushToken[b]"],
+    );
+    expect(messages.map((m) => [m.to, m.data.navigate])).toEqual([
+      ["ExpoPushToken[a]", "/stays/7"],
+      ["ExpoPushToken[a]", "/stays"],
+      ["ExpoPushToken[b]", "/stays/7"],
+      ["ExpoPushToken[b]", "/stays"],
+    ]);
+    expect(messages[0]).toMatchObject({ title: "New reservation on Airbnb", body: "Ana", sound: "default" });
+  });
+});
+
+describe("goneTokens", () => {
+  it("names the phones Expo says no longer take pushes, once each", () => {
+    const sent = [{ to: "a" }, { to: "b" }, { to: "b" }, { to: "c" }];
+    const gone = goneTokens(sent, [
+      { status: "ok" },
+      { status: "error", details: { error: "DeviceNotRegistered" } },
+      { status: "error", details: { error: "DeviceNotRegistered" } },
+      { status: "error", details: { error: "MessageRateExceeded" } },
+    ]);
+    expect(gone).toEqual(["b"]);
+  });
+});
+
+describe("EXPO_TOKEN", () => {
+  it("takes Expo's tokens and nothing else", () => {
+    expect(EXPO_TOKEN.test("ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]")).toBe(true);
+    expect(EXPO_TOKEN.test("ExpoPushToken[xxxxxxxxxxxxxxxxxxxxxx]")).toBe(true);
+    expect(EXPO_TOKEN.test("ExponentPushToken[]")).toBe(false);
+    expect(EXPO_TOKEN.test("https://example.com")).toBe(false);
   });
 });

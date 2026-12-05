@@ -1,8 +1,7 @@
 # A release, started by hand: `bun run release` (tools/release.mjs). Builds the
-# signed apps for the stores, then sends each one to its store: App Store
-# Connect, where it waits in TestFlight, and Google Play's internal track.
-# Nothing is put in front of the public: that stays a decision made in each
-# store. Once the iPhone archive is in App Store Connect, GitHub is asked to
+# signed iPhone app, then sends it to App Store Connect, where it waits in
+# TestFlight. Nothing is put in front of the public: that stays a decision made
+# in the store. Android is left out for now. Once the iPhone archive is in App Store Connect, GitHub is asked to
 # name the version in a release (.github/workflows/ios-release.yml). It needs
 # the signing secrets in the project's production environment
 # on expo.dev, each store's key in the project's credentials, and for the
@@ -17,7 +16,6 @@ on:
         description: Which app to build
         options:
           - all
-          - android
           - ios
         default: all
       submit:
@@ -34,21 +32,8 @@ on:
         default: ""
 
 jobs:
-  android:
-    name: Android bundle for Google Play
-    if: ${{ inputs.platform != 'ios' }}
-    type: build
-    # What `bun run release` uploads is this folder without its git history, and
-    # Expo's build refuses a folder that is not a repository unless told so.
-    env:
-      EAS_NO_VCS: "1"
-    params:
-      platform: android
-      profile: production
-
   ios:
     name: iPhone archive for the App Store
-    if: ${{ inputs.platform != 'android' }}
     type: build
     # What `bun run release` uploads is this folder without its git history, and
     # Expo's build refuses a folder that is not a repository unless told so.
@@ -58,24 +43,10 @@ jobs:
       platform: ios
       profile: production
 
-  submit_android:
-    name: Send the bundle to Google Play
-    needs: [android]
-    if: ${{ inputs.platform != 'ios' && inputs.submit == 'yes' }}
-    type: submit
-    params:
-      build_id: ${{ needs.android.outputs.build_id }}
-      profile: production
-    # A submission installs this folder's dependencies, which name Exact's
-    # packages through .exact/checkout: the builds make it, and so must this job.
-    hooks:
-      after_checkout:
-        - run: sh .ci/prepare-native.sh packages
-
   submit_ios:
     name: Send the archive to App Store Connect
     needs: [ios]
-    if: ${{ inputs.platform != 'android' && inputs.submit == 'yes' }}
+    if: ${{ inputs.submit == 'yes' }}
     type: submit
     params:
       build_id: ${{ needs.ios.outputs.build_id }}

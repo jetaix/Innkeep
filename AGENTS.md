@@ -14,3 +14,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it describes the folder layout an
 - Tests run with Vitest: `bun run test`, not `bun test`.
 - Run `bun run check` before finishing.
 - Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): description`, with `!` before the colon and a `BREAKING CHANGE:` footer for a breaking change. The types and scopes are in CONTRIBUTING.md, “Commit messages”.
+- The phone app (`mobile/`) targets iPhone only for now: leave Android out. Don't build, test, fix or set up anything for Android (Firebase, Gradle locks, its EAS builds), and don't let an Android-only failure block a change.

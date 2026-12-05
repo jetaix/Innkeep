@@ -5,8 +5,7 @@
       "minimumOS": "17.0",
       "deviceFamily": ["iphone"],
       "localNetworking": true
-    },
-    "android": {}
+    }
   },
   "deploy": {
     "store": {
@@ -33,6 +32,12 @@
   "app": {
     "id": "club.innkeep.main",
     "name": "Innkeep"
+  },
+  "env": ["APNS_SANDBOX"],
+  "extra": {
+    "eas": {
+      "projectId": "28502d83-c21e-4aec-bd36-5cdbadf24249"
+    }
   },
   "strings": {
     "base": "en"

@@ -95,6 +95,14 @@ no crash reporting.
   in its settings. On innkeep.club that is data the project receives: count
   it with "User Content" above. The privacy policy has a section for it.
 
+- Notifications: off until an admin turns them on under More. The phone's
+  push token goes to Expo (to exchange it) and to the Innkeep; the Innkeep
+  sends the guest's name, dates and property through Expo's push service.
+  On innkeep.club that is a "Device ID", linked to the user, for App
+  Functionality. The App ID needs the Push Notifications capability, and the
+  provisioning profiles made after it (`eas credentials` also asks for an
+  APNs key, which Expo uses to send).
+
 - Tracking: none. No App Tracking Transparency prompt.
 - Privacy manifest: the app calls no "required reason" API of its own. Check
   the archive Exact produces contains a `PrivacyInfo.xcprivacy`
