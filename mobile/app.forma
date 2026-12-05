@@ -9,3 +9,24 @@ theme
   source.airbnb = #ff5d73  scheme=fixed
   source.booking = #3d6df2  scheme=fixed
   source.direct = #10a88f  scheme=fixed
+  // The dashboard's working register, on the phone: a mineral ground, white panels, and glass
+  // only where there is a booking. Violet is a double booking and nothing else.
+  ground = light-dark(#f3f4ef, #0d0f13)
+  panel = light-dark(#ffffff, #171a20)
+  sunken = light-dark(#e6e8df, #1f242c)
+  hatch = light-dark(#c9cdc0, #363c46)
+  panel.cast: box-shadow = 0 20px 36px -30px light-dark(rgba(21, 23, 28, 0.3), rgba(0, 0, 0, 0.75))
+  glass.airbnb = light-dark(#ffa3ae, #984754)
+  glass.booking = light-dark(#93adf8, #3d589e)
+  glass.direct = light-dark(#7ccdbe, #1b786a)
+  glass.rim: box-shadow = inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14))
+  clash.fill = light-dark(#4b2bbd, #b6a2ff)
+  clash.ink = light-dark(#ffffff, #15171c)
+  clash.text = light-dark(#4b2bbd, #b6a2ff)
+  clash.wash = light-dark(#ece6ff, #251d44)
+  warn.text = light-dark(#8a5d00, #f1c453)
+  warn.wash = light-dark(#fbefc4, #2b2410)
+  good.text = light-dark(#18794e, #4cc38a)
+  good.wash = light-dark(#dff3e8, #12281c)
+  critical.text = light-dark(#c62a2f, #ff8589)
+  critical.wash = light-dark(#ffe7e6, #2e1517)

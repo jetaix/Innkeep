@@ -102,6 +102,132 @@ export function origin(typed: string): string | null {
   }
 }
 
+/** The day bar on Today runs from 08:00 to 22:00. */
+const BAR_FROM = 8 * 60;
+const BAR_TO = 22 * 60;
+const SOURCES = ["airbnb", "booking", "direct"];
+
+/** "HH:MM" as minutes into the day, or -1. */
+const minutesOf = (time: string): number => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : -1;
+};
+
+/** Where a minute of the day falls along the bar, in percent: -1 outside its hours. */
+export function along(minutes: number): number {
+  if (minutes < BAR_FROM || minutes > BAR_TO) return -1;
+  return Math.round(((minutes - BAR_FROM) / (BAR_TO - BAR_FROM)) * 1000) / 10;
+}
+
+/**
+ * One place's day as the bar draws it: the glass of the guest who leaves, the window to clean
+ * in, the glass of the guest who arrives; or one sheet from end to end when nobody moves.
+ * A check-out or check-in near the bar's ends still gets room for a name: the hours are
+ * written under the bar, so the bar may give a little.
+ */
+export function turnOf(place: Json, today: string) {
+  const id = String(count(place.propertyId));
+  const guest = (value: unknown) => {
+    const stay = record(value);
+    const source = text(stay.source);
+    return day(stay.checkIn) === ""
+      ? null
+      : {
+          id: String(count(stay.id)),
+          name: text(stay.guest),
+          tone: SOURCES.includes(source) ? source : "direct",
+          checkOut: day(stay.checkOut),
+        };
+  };
+  const leaving = guest(place.leaving);
+  const arriving = guest(place.arriving);
+  const staying = guest(place.staying);
+  const clash = place.clash === true;
+  const closed = place.closed === true;
+  const cleaning = record(place.cleaning);
+  const planned = place.cleaning != null && leaving !== null;
+  const outTime = text(place.checkOutTime);
+  const inTime = text(place.checkInTime);
+  const outAt = Math.min(40, Math.max(18, along(minutesOf(outTime))));
+  const inAt = Math.max(60, Math.min(82, along(minutesOf(inTime)) < 0 ? 100 : along(minutesOf(inTime))));
+  const tonight = (tone: string) => (clash ? "clash" : tone);
+
+  const segs: { key: string; tone: string; from: number; to: number; label: string; stay: string }[] = [];
+  if (staying) {
+    segs.push({
+      key: "stay",
+      tone: tonight(staying.tone),
+      from: 0,
+      to: 100,
+      label: staying.name,
+      stay: staying.id,
+    });
+  } else {
+    if (leaving)
+      segs.push({
+        key: "out",
+        tone: leaving.tone,
+        from: 0,
+        to: outAt,
+        label: leaving.name,
+        stay: leaving.id,
+      });
+    if (planned && !closed)
+      segs.push({ key: "clean", tone: "clean", from: outAt, to: arriving ? inAt : 100, label: "", stay: "" });
+    if (arriving) {
+      segs.push({
+        key: "in",
+        tone: tonight(arriving.tone),
+        from: inAt,
+        to: 100,
+        label: arriving.name,
+        stay: arriving.id,
+      });
+    } else if (closed) {
+      segs.push({ key: "closed", tone: "block", from: leaving ? outAt : 0, to: 100, label: "", stay: "" });
+    }
+  }
+
+  const done = cleaning.status === "done";
+  const waiting = planned && cleaning.status === "pending";
+  return {
+    id,
+    place: text(place.name),
+    state: staying
+      ? "stay"
+      : leaving && arriving
+        ? "turnover"
+        : leaving
+          ? "departure"
+          : arriving
+            ? "arrival"
+            : closed
+              ? "closed"
+              : "free",
+    // What the day asks of the host, the most pressing first.
+    pill: clash
+      ? "clash"
+      : waiting && arriving
+        ? "clean"
+        : waiting
+          ? "toClean"
+          : planned && done
+            ? "cleaned"
+            : "calm",
+    segs,
+    outTime,
+    inTime,
+    // The view has the clock: past this minute, a cleaning still to do is late.
+    inMinutes: minutesOf(inTime),
+    outGuest: leaving && !staying ? leaving.name : "",
+    inGuest: arriving && !staying ? arriving.name : "",
+    guest: staying ? staying.name : "",
+    until: staying ? staying.checkOut : "",
+    cleaner: planned ? text(cleaning.cleaner) : "",
+    cleaningKey: planned ? `${id}-${today}` : "",
+  };
+}
+
 /** Nights between two day keys. */
 export function nights(checkIn: string, checkOut: string): number {
   const span = Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`);
@@ -401,6 +527,7 @@ const sources: Sources = {
     const month = list(body.months)[0];
     return {
       server,
+      turns: list(body.places).map((place) => turnOf(place, day(body.today))),
       properties: count(body.properties),
       arrivingToday: count(body.arrivingToday),
       occupancy: Math.min(1, Math.max(0, count(body.occupancy))),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, monthGrids, monthLabel, nights, origin, plain, settled } from "../app";
+import { along, money, monthGrids, monthLabel, nights, origin, plain, settled, turnOf } from "../app";
 
 describe("the address a host types", () => {
   it("is https unless it says otherwise, and keeps only the origin", () => {
@@ -121,5 +121,103 @@ describe("an address that sends its visitors on to another", () => {
       redirect === "manual" ? moved(`https://a${++hop}.test/`) : new Response(null, { status: 508 }),
     );
     expect(answer.status).toBe(508);
+  });
+});
+
+describe("a place's day, as Today's bar draws it", () => {
+  const guest = (id: number, source: string, checkIn: string, checkOut: string) => ({
+    id,
+    guest: `Guest ${id}`,
+    source,
+    checkIn,
+    checkOut,
+  });
+  const place = (extra: Record<string, unknown>) => ({
+    propertyId: 1,
+    name: "Loft",
+    checkInTime: "16:00",
+    checkOutTime: "11:00",
+    leaving: null,
+    arriving: null,
+    staying: null,
+    closed: false,
+    clash: false,
+    cleaning: null,
+    ...extra,
+  });
+  const today = "2026-01-01";
+
+  it("places a time along 08:00 to 22:00, and nowhere outside it", () => {
+    expect(along(8 * 60)).toBe(0);
+    expect(along(15 * 60)).toBe(50);
+    expect(along(22 * 60)).toBe(100);
+    expect(along(7 * 60 + 59)).toBe(-1);
+    expect(along(23 * 60)).toBe(-1);
+  });
+
+  it("draws a turnover as glass, a window to clean in, then glass", () => {
+    const turn = turnOf(
+      place({
+        leaving: guest(5, "booking", "2025-12-30", today),
+        arriving: guest(7, "airbnb", today, "2026-01-06"),
+        cleaning: { status: "pending", cleaner: "Marie" },
+      }),
+      today,
+    );
+    expect(turn.state).toBe("turnover");
+    expect(turn.pill).toBe("clean");
+    expect(turn.segs.map((seg) => [seg.key, seg.tone, seg.from, seg.to])).toEqual([
+      ["out", "booking", 0, 21.4],
+      ["clean", "clean", 21.4, 60],
+      ["in", "airbnb", 60, 100],
+    ]);
+    expect(turn).toMatchObject({ cleaner: "Marie", cleaningKey: "1-2026-01-01", inMinutes: 960 });
+  });
+
+  it("draws a guest who stays through as one sheet, and asks nothing", () => {
+    const turn = turnOf(place({ staying: guest(4, "direct", "2025-12-28", "2026-01-04") }), today);
+    expect(turn).toMatchObject({ state: "stay", pill: "calm", until: "2026-01-04", guest: "Guest 4" });
+    expect(turn.segs).toEqual([
+      { key: "stay", tone: "direct", from: 0, to: 100, label: "Guest 4", stay: "4" },
+    ]);
+  });
+
+  it("leaves a free day's bar empty and hatches a closed one", () => {
+    expect(turnOf(place({}), today)).toMatchObject({ state: "free", segs: [] });
+    expect(turnOf(place({ closed: true }), today).segs.map((seg) => seg.tone)).toEqual(["block"]);
+  });
+
+  it("says the cleaning is done, or still to do when nobody arrives", () => {
+    const leaving = guest(5, "airbnb", "2025-12-30", today);
+    expect(turnOf(place({ leaving, cleaning: { status: "done", cleaner: null } }), today).pill).toBe(
+      "cleaned",
+    );
+    const open = turnOf(place({ leaving, cleaning: { status: "pending", cleaner: null } }), today);
+    expect(open).toMatchObject({ state: "departure", pill: "toClean" });
+    expect(open.segs.at(-1)).toMatchObject({ key: "clean", to: 100 });
+  });
+
+  it("turns tonight's glass violet when two bookings share the night", () => {
+    const turn = turnOf(place({ arriving: guest(7, "airbnb", today, "2026-01-06"), clash: true }), today);
+    expect(turn.pill).toBe("clash");
+    expect(turn.segs.at(-1)?.tone).toBe("clash");
+  });
+
+  it("keeps room for a name when a time sits at the bar's end", () => {
+    const turn = turnOf(
+      place({
+        checkOutTime: "08:00",
+        checkInTime: "21:30",
+        leaving: guest(5, "airbnb", "2025-12-30", today),
+        arriving: guest(7, "airbnb", today, "2026-01-06"),
+        cleaning: { status: "pending", cleaner: null },
+      }),
+      today,
+    );
+    expect(turn.segs.map((seg) => [seg.from, seg.to])).toEqual([
+      [0, 18],
+      [18, 82],
+      [82, 100],
+    ]);
   });
 });

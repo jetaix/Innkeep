@@ -34,6 +34,7 @@ import {
   reservationLinks,
   reviewPageLinks,
 } from "../../src/features/reservations/platform-links";
+import { dayPlans } from "../../src/features/reservations/day";
 import {
   findConflicts,
   getCancelledStays,
@@ -128,13 +129,19 @@ export const read = new Hono<Env>()
   .get("/overview", async (c) => {
     const places = await getProperties();
     const now = today();
-    const stays = (await getStays(addDays(now, -1))).filter((stay) => stay.checkOut > now);
+    // A stay that ends today is over for the figures, and still the first half of today's turnover.
+    const ending = await getStays(addDays(now, -1));
+    const stays = ending.filter((stay) => stay.checkOut > now);
     const guests = stays.filter((stay) => stay.kind === "reservation");
+    const { schedule } = await getCleaning();
     const revenue = await getRevenue({ monthsBack: 0, monthsAhead: 1 });
     const { active } = await getSuggestions("en");
     const name = (propertyId: number) => places.find((place) => place.id === propertyId)?.name ?? "";
     return c.json({
       properties: places.length,
+      today: now,
+      // Each place's day: who leaves, who arrives, and the cleaning between.
+      places: dayPlans({ today: now, properties: places, stays: ending, schedule }),
       currency: revenue.currency,
       arrivingToday: guests.filter((stay) => stay.checkIn === now).length,
       occupancy:

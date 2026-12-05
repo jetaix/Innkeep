@@ -229,5 +229,19 @@
   "setup.check": "Check Again",
   "setup.checking": "Checking…",
   "setup.send": "Send the Link to My Computer",
-  "setup.note": "Each step is ticked here once Innkeep sees it done. Nothing is synced from the phone."
+  "setup.note": "Each step is ticked here once Innkeep sees it done. Nothing is synced from the phone.",
+  "today.turns": "Today at each place",
+  "today.occupancy.nights": "of the next 30 nights booked",
+  "turn.cleanBy": "Clean by {time}",
+  "turn.toClean": "To clean",
+  "turn.cleaned": "Cleaned",
+  "turn.none": "No turnover",
+  "turn.free": "Free tonight",
+  "turn.arrivesAt": "Arrives {time}",
+  "turn.leavesAt": "Leaves {time}",
+  "turn.leaves": "{guest} leaves at {time}",
+  "turn.arrives": "{guest} arrives at {time}",
+  "turn.stays": "{guest} stays until {date}",
+  "turn.clean": "Cleaning",
+  "turn.cleans": "{cleaner} cleans"
 }
