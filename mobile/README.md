@@ -392,6 +392,10 @@ with Expo's push service and hands the token to the Innkeep, which sends
 through Expo after each sync (`src/features/notifications/push.ts`). On
 iPhone, Expo needs the project's APNs key (`bun run eas credentials`), and
 APNS_SANDBOX=1, which the development profile sets, marks a simulator build.
+The app's profiles must grant Push Notifications: `app.config.js` names the
+entitlement so that Expo turns the capability on for `club.innkeep.main`. After
+that change, set the credentials up once more from a computer
+(`bun run eas credentials`), so that Expo makes the app's profiles again.
 
 Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
 the session is in the keychain; an invitation goes out through the share
