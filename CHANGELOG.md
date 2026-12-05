@@ -169,6 +169,8 @@ minor version may change how things work.
 - The Pricing page is simpler and shows a year by default.
 - Properties are shown as photo cards.
 - The project uses bun for installs and scripts, and Biome for formatting and linting.
+- For contributors: the phone app's builds run Expo's command line 28.1.1
+  (27.11.0 before).
 
 ### Removed
 
