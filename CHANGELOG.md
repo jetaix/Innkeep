@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Added
 
+- On an iPhone, the setup checklist says whether Innkeep's Safari extension is
+  turned on, with where to turn it on. iOS does not tell an app this, so the
+  extension tells the app itself, each time Safari starts it; the moment stays
+  on the phone. The extension's App ID now needs the App Groups capability:
+  see `mobile/docs/APP-STORE.md`.
+
 - A "This month" widget for the iPhone app, on the Home Screen and the Lock
   Screen: what the month has brought in after costs so far, and the share of
   its nights booked, in English or French. It asks the Innkeep the phone is

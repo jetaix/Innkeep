@@ -33,7 +33,8 @@ can supply is marked **You**.
     capabilities **App Groups** (that group) and **Keychain Sharing**. The
     widget reads the address and the session the app keeps, through them;
   - a third App ID, `club.innkeep.main.safari` (the Safari extension), with
-    no capability of its own;
+    the capability **App Groups** (that group): it leaves there the moment it
+    was last on, which the app's setup checklist reads;
   - an Apple Distribution certificate, and an App Store provisioning profile
     for each App ID, made after the capabilities are on. Expo makes them all
     for you at the first store build started from a computer (see the README).

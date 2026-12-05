@@ -263,13 +263,17 @@ shape Places
   server: string
   items: Place[]
 
-// What the host has done on a computer: the phone opens once all three are.
+// What the host has done on a computer: the phone opens once all three are. On an iPhone whose
+// app carries the Safari extension, also whether that one has said it is on: the phone's own
+// knowledge, which opens nothing by itself.
 shape Setup
   server: string
   places: bool
   extension: bool
   synced: bool
   guide: string
+  carried: bool
+  safari: bool
 
 shape Review
   id: string
@@ -1465,6 +1469,10 @@ component App
                   hr
                   SetupStep(done=setup.extension, title=t("setup.extension"), detail=t("setup.extension.detail"), name="extension")
                   hr
+                  // The other way to the same step, for a host with no computer at hand: not one of the four.
+                  if setup.carried
+                    SetupStep(done=setup.safari, title=t("setup.safari"), detail=(setup.safari ? t("setup.safari.on") : t("setup.safari.detail")), name="safari")
+                    hr
                   SetupStep(done=setup.synced, title=t("setup.sync"), detail=t("setup.sync.detail"), name="sync")
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")

@@ -88,6 +88,26 @@ async function write(server: string, store: Store, path: string, method: string,
   }
 }
 
+/**
+ * The Safari extension the iPhone app carries: whether this build has it, and whether it has
+ * said it is on. The phone's own module answers (modules/apple/Safari.swift), from the moment
+ * the extension leaves in the group it shares with the app. Elsewhere there is none to ask.
+ */
+export function safariOn(native: { available: boolean; call(request: Json): unknown } | null | undefined): {
+  carried: boolean;
+  safari: boolean;
+} {
+  if (!native?.available) return { carried: false, safari: false };
+  try {
+    const seen = record(native.call({ ask: "safari" }));
+    return { carried: seen.carried === true, safari: seen.carried === true && count(seen.seenAt) > 0 };
+  } catch (e) {
+    // The build compiles no answer for this: the phone is asked when the app runs.
+    if ((e as { code?: string }).code === "bake") throw e;
+    return { carried: false, safari: false };
+  }
+}
+
 /** What was typed, as an origin: `innkeep.example.com` is https, an address with a scheme keeps it. */
 export function origin(typed: string): string | null {
   const value = typed.trim();
@@ -602,14 +622,16 @@ const sources: Sources = {
 
   // What a host must do on a computer before the phone has anything to show: their places, the
   // Chrome extension, and a first read of their bookings. The app waits for all three.
-  loadSetup: async ([server], store): Promise<Result<"loadSetup">> => {
+  loadSetup: async ([server], store, _storage, native): Promise<Result<"loadSetup">> => {
     const [places, extension, freshness] = await Promise.all([
       read(server, store, "/properties"),
       read(server, store, "/extension"),
       read(server, store, "/freshness"),
     ]);
     const state = text(record(extension.status).state);
+    const safari = safariOn(native);
     return {
+      ...safari,
       server,
       places: list(places.properties).length > 0,
       extension: state === "ready" || state === "outdated",
