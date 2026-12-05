@@ -1,0 +1,83 @@
+name: e2e
+
+# Proof on every pull request: Innkeep is started on an empty database, the
+# end-to-end tests (tests/*.e2e.ts) drive it in a browser, and the result is
+# posted as one comment on the pull request, kept current by later pushes.
+#
+# With the repository secret E2E_ANTHROPIC_API_KEY, an agent then explores what
+# the pull request changed and adds its findings as a second comment. Findings
+# inform the review; only the tests decide pass or fail. Without the secret the
+# exploration is skipped and the tests, which need no model, still run.
+#
+# A pull request from a fork gets a read-only token and no secrets: its tests
+# run, nothing is posted and nothing is explored.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Tests in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_TELEMETRY_DISABLED: "1"
+      GITHUB_TOKEN: ${{ github.token }}
+      E2E_ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+      HAS_MODEL: ${{ secrets.E2E_ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The exploration reads the diff since the base branch.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: bun install --frozen-lockfile && cd web && bun install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+
+      - name: Install browsers
+        run: bunx e2e-web install chromium --with-deps
+
+      - name: Run the tests
+        run: bunx e2e run
+
+      - name: Explore what the pull request changed
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && env.HAS_MODEL == 'true' }}
+        # A finding exits 1. It is a help for the review, not a gate.
+        continue-on-error: true
+        run: bunx e2e explore --changed-since "origin/$BASE" --max-steps 4 --output .e2e-explore
+        env:
+          BASE: ${{ github.base_ref }}
+
+      - name: Upload the evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-web
+          path: |
+            .e2e/report.json
+            .e2e/summary.md
+            .e2e/results
+            .e2e/logs
+            .e2e-explore
+          # .e2e is a hidden directory, which upload-artifact skips when it expands a folder.
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

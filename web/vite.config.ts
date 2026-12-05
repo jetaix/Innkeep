@@ -12,6 +12,9 @@ import { siteEnv } from "./site-env.ts";
  */
 const renderer = process.env.RENDERER === "react-dom" ? "react-dom" : "redact";
 
+/** Where `server/dev.ts` listens; the end-to-end tests start one on a port of their own. */
+const api = `http://localhost:${process.env.API_PORT ?? 3001}`;
+
 export default defineConfig({
   // The order matters: routes are split first, styles extracted before React compiles.
   plugins: [
@@ -33,6 +36,6 @@ export default defineConfig({
   // The address the docs and the browser extension expect. The server answers the API and the one page-level redirect.
   server: {
     port: Number(process.env.PORT ?? 3000),
-    proxy: { "/api": "http://localhost:3001", "/extension/start": "http://localhost:3001" },
+    proxy: { "/api": api, "/extension/start": api },
   },
 });

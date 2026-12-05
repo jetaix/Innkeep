@@ -20,12 +20,52 @@ bun run check
 ```
 
 That runs formatting, lint, types, tests and a production build, the same
-steps as CI.
+steps as CI. A change to a page also needs `bun run test:e2e`, below.
 
 `bun install` points git at the hooks in `.githooks`: format, lint, types and
 tests run before every `git push`, and a failure stops the push. GitHub Actions
 runs the same checks plus the build on every push to `main` and every pull
 request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## End-to-end tests
+
+`bun run check` proves the logic. That a page still works for someone using it
+is proved by the end-to-end tests in `tests/*.e2e.ts`, run with
+[e2e](https://e2e.com):
+
+```bash
+bun run test:e2e
+```
+
+The runner starts Innkeep itself, on a free port and on an empty database that
+it deletes afterwards (`scripts/e2e-app.mjs`), so nothing you have under
+`bun run dev` is touched. `tests/auth.setup.e2e.ts` creates the first account
+and loads the sample data; a test that names `session: "host"` starts signed in
+with them. The first run needs a browser: `bunx e2e-web install chromium`.
+
+The loop for a change someone can see, whether a person or a coding agent
+makes it:
+
+1. **Walk it.** Open the page and do what the change is for. An agent does it
+   through the `e2e` MCP server (`.mcp.json`), which hands back the line of
+   test code for each action.
+2. **Keep the walk as a test**, in `tests/<feature>.e2e.ts`: one behaviour per
+   test, the checks at the end. `tests/phone.e2e.ts` lists the pages that must
+   fit 390 px; a new page goes in that list.
+3. **Run it** until it passes: `bunx e2e run tests/<feature>.e2e.ts`. A failure
+   prints the path of a `trace.md` with the failing line, the screen and the
+   console at that moment. `--headed` shows the browser, `--video` records it.
+4. **Open the pull request.** [.github/workflows/e2e.yml](.github/workflows/e2e.yml)
+   runs the tests again and posts the result as a comment, with the screenshot
+   and the video of anything that failed among the run's artifacts.
+
+Tests written with locators need no AI model. A step in plain English
+(`agent.act("add a direct booking for two nights")`) and `e2e explore` need
+one: set `E2E_ANTHROPIC_API_KEY`, locally in your shell and on GitHub as a
+repository secret. With the secret, the workflow also lets an agent explore
+what the pull request changed and comment on what it finds; that never fails
+the check. The name is not `ANTHROPIC_API_KEY` on purpose, which turns on
+Innkeep's own AI advice. The phone app is not covered yet.
 
 ## Commit messages
 
