@@ -256,5 +256,9 @@
   "alerts.note": "Une notification quand une réservation arrive ou est annulée sur Airbnb ou Booking.com.",
   "alerts.denied": "Les notifications d’Innkeep sont désactivées. Activez-les dans Réglages, puis revenez.",
   "alerts.failed": "Ce téléphone n’a pas pu être inscrit aux notifications. Réessayez plus tard.",
+  "live.title": "Aujourd’hui sur l’écran verrouillé",
+  "live.note": "Les jours où un voyageur part ou arrive, les départs et arrivées du jour s’affichent le matin sur l’écran verrouillé.",
+  "live.unavailable": "Cet Innkeep ne peut pas encore le lancer : son hôte doit ajouter la clé push d’Apple.",
+  "live.failed": "Ce téléphone n’a pas pu être inscrit. Réessayez plus tard.",
   "purpose.notifications": "Vous prévient quand une réservation arrive ou est annulée."
 }

@@ -1,7 +1,7 @@
 /**
  * Background calendar sync, then the Telegram message about cleanings to
- * arrange and the phones' push notifications about new and cancelled
- * bookings. Runs inside the server's own process, so a self-hosted Innkeep
+ * arrange, the phones' push notifications about new and cancelled
+ * bookings, and the day's Live Activity. Runs inside the server's own process, so a self-hosted Innkeep
  * needs no separate worker or cron job. SYNC_INTERVAL_MINUTES=0 turns the
  * sync off. On a serverless host nothing stays awake: a scheduler calls
  * `/api/cron` instead, and this is never started.
@@ -20,6 +20,7 @@ export async function startBackground() {
   const { syncAll } = await import("../../src/channels/sync");
   const { notifyCleanings } = await import("../../src/features/cleaning/notify");
   const { sendReservationPushes } = await import("../../src/features/notifications/push");
+  const { sendTodayActivities } = await import("../../src/features/notifications/live-activity");
   const { withData, withSpace } = await import("../../src/db");
   const { everySpace } = await import("../../src/features/members/queries");
   // The timer works on every space's data in turn, like the scheduler's request does.
@@ -39,6 +40,10 @@ export async function startBackground() {
           );
           await sendReservationPushes().catch((error) =>
             console.error("[innkeep] push notifications failed", error),
+          );
+          // The day's Live Activity: started in the morning, then kept to what the day has become.
+          await sendTodayActivities().catch((error) =>
+            console.error("[innkeep] Live Activity failed", error),
           );
         }),
       );

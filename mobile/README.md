@@ -397,6 +397,21 @@ entitlement so that Expo turns the capability on for `club.innkeep.main`. After
 that change, set the credentials up once more from a computer
 (`bun run eas credentials`), so that Expo makes the app's profiles again.
 
+An admin can also put the day on the Lock Screen and in the Dynamic Island
+(More, Today on the Lock Screen): a Live Activity, `TodayActivity` in
+`app.contract` and `live_activities` in `app.json`, listing who leaves and who
+arrives. The Innkeep starts it from a push in the morning of a day when a guest
+moves, with the app closed, and writes every word of it
+(`src/features/notifications/live.ts`); its `TodayState` there and in
+`app.contract` must list the same fields in the same order, and a change to
+them is a new `LIVE_LAYOUT` in both. Expo's push service does not carry these
+pushes: the Innkeep asks Apple's itself, with the team's APNs key in
+`APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID` (the key Expo holds is one; a key
+is downloaded once, from the Apple Developer portal, under Keys). Apple gives
+the token that updates a started activity only to the app, so the Innkeep can
+change or end one only after the app has been opened that day. Try it on a
+phone: the Simulator takes no push from Apple.
+
 Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);
 the session is in the keychain; an invitation goes out through the share
 sheet; lists pull to refresh and their rows swipe to delete; dates are the

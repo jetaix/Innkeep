@@ -702,3 +702,33 @@ test "notifications turned off in the phone's settings are said, and the switch 
   tap "tab-more"
   expect disabled "alerts"
   expect text "alerts-note" == "Notifications are off for Innkeep. Turn them on in Settings, then come back."
+
+test "an admin puts the day on the Lock Screen, and the Innkeep is told how to start it there"
+  answer source exactActivities with {"linked": true, "pushToStartToken": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", "pushToStartActivities": [{"kind": "today", "generation": "g3n", "shape": "sh4pe"}], "activities": []}
+  answer fetch "https://inn.test/api/app/live-activity" method PUT with 501 {"error": "unavailable"}
+  answer fetch "https://inn.test/api/app/live-activity" method DELETE with 200 {"ok": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's departures and arrivals appear on the Lock Screen in the morning."
+  tap "live"
+  clock data
+  expect state live == true
+  expect text "live-note" == "This Innkeep cannot start it yet: its host has to add Apple's push key."
+  answer fetch "https://inn.test/api/app/live-activity" method PUT with 200 {"ok": true}
+  reload
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's departures and arrivals appear on the Lock Screen in the morning."
+  tap "live"
+  clock data
+  expect state live == false

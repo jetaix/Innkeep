@@ -7,6 +7,11 @@ import * as assistant from "../../src/features/assistant/mutations";
 import * as cleaning from "../../src/features/cleaning/mutations";
 import * as insights from "../../src/features/insights/mutations";
 import * as members from "../../src/features/members/mutations";
+import {
+  forgetLiveActivity,
+  LiveActivityUnavailable,
+  registerLiveActivity,
+} from "../../src/features/notifications/live-activity";
 import * as notifications from "../../src/features/notifications/mutations";
 import * as place from "../../src/features/properties/mutations";
 import * as stay from "../../src/features/reservations/mutations";
@@ -143,6 +148,26 @@ export const write = new Hono<Env>()
     const member = c.get("member");
     if (!member) throw hostOnly();
     await notifications.forgetPushDevice(c.req.valid("json"), member.id);
+    return c.json(done);
+  })
+
+  // The phone app's Live Activity for the day: Apple's tokens for it, kept or forgotten.
+  .put("/live-activity", json, async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    try {
+      await registerLiveActivity(c.req.valid("json"), member.id);
+    } catch (error) {
+      // This Innkeep has no key for Apple's push service: the app says so beside its switch.
+      if (error instanceof LiveActivityUnavailable) return c.json({ error: "unavailable" }, 501);
+      throw error;
+    }
+    return c.json(done);
+  })
+  .delete("/live-activity", json, async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    await forgetLiveActivity(c.req.valid("json"), member.id);
     return c.json(done);
   })
 

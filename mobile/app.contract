@@ -51,6 +51,23 @@ shape Reply
   ok: bool
   error: string
 
+// What the phone says of its Live Activities: Apple's token to start one from the Innkeep, what
+// this version draws, and the ones on screen, each with the token that updates it.
+shape LiveStart
+  kind: string
+  generation: string
+  shape: string
+shape LiveFact
+  id: string
+  kind: string
+  activityState: string
+  token: option<string>
+shape LiveFacts
+  linked: bool
+  pushToStartToken: option<string>
+  pushToStartActivities: LiveStart[]
+  activities: LiveFact[]
+
 shape SignIn
   ok: bool
   error: string
@@ -485,6 +502,13 @@ component App
   mutation subscribed as shape PushSubscription
   mutation alertsOff as shape Reply
   derive alertsDenied = alertsAllowed.state == "denied"
+  // The day's departures and arrivals on the Lock Screen: an admin's choice, kept on this phone.
+  // The Innkeep starts it in the morning, so it is told Apple's tokens each time they change.
+  state live = false persist
+  resource liveFacts = exactActivities() when server != "" and admin as shape LiveFacts else empty()
+  resource liveOn = registerLive(server, liveFacts, lang) when server != "" and admin and live as shape Reply else empty()
+  mutation liveOff as shape Reply
+  derive liveError = pending(liveOn) ? "" : liveOn.error == "unavailable" ? t("live.unavailable") : failed(liveOn) or liveOn.error != "" ? t("live.failed") : ""
   derive alertsError = alertsDenied ? t("alerts.denied") : pending(alertsOn) ? "" : failed(alertsOn) or alertsOn.error != "" ? t("alerts.failed") : ""
   derive shut = server != "" and lock and not opened
   derive overviewError = pending(overview) ? "" : match failure(overview) { case some(f) => loadText(f.code), case none => "" }
@@ -665,6 +689,11 @@ component App
       send subscribed = subscribePush()
     if not on
       send alertsOff = forgetPush(server)
+  action setLive(on: bool)
+    haptic("selection")
+    live = on
+    if not on
+      send liveOff = forgetLive(server)
   action leave
     send left = signOut()
   action afterLeave
@@ -673,6 +702,7 @@ component App
     setupFor = ""
     lock = false
     alerts = false
+    live = false
     opened = false
     intro = 0
     join = 0
@@ -1164,6 +1194,14 @@ component App
                               aria-label=t("alerts.title") testId="alerts"
                           footer
                             text (alertsError == "" ? t("alerts.note") : alertsError) testId="alerts-note"
+                      if admin and me.signedIn and liveFacts.linked
+                        section
+                          row
+                            text t("live.title")
+                            input type="checkbox" switch checked=live change=setLive
+                              aria-label=t("live.title") testId="live"
+                          footer
+                            text (liveError == "" ? t("live.note") : liveError) testId="live-note"
                       section
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out"
                           text t("settings.signOut")
@@ -1784,6 +1822,74 @@ component MonthWidget
           if ready
             progress value=occupancy max=1 aria-label=occupancyLabel
           text occupancyLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+
+// The day on the Lock Screen and in the Dynamic Island: who leaves and who arrives. The Innkeep
+// starts it from a push in the morning and writes every word, in the phone's language
+// (src/features/notifications/live.ts): the fields here are its `TodayState`, in the same order.
+// It shows on a locked phone, as the notifications about bookings do.
+shape TodayState
+  heading: string
+  date: string
+  outs: string
+  ins: string
+  total: string
+  outsLabel: string
+  insLabel: string
+  first: string
+  second: string
+  third: string
+
+// A tap opens Today, where each place's day is drawn in full.
+component TodayActivity
+  props
+    heading: string
+    date: string
+    outs: string
+    ins: string
+    total: string
+    outsLabel: string
+    insLabel: string
+    first: string
+    second: string
+    third: string
+  view
+    view slot="lockScreen" data-privacy="public"
+      link href="/"
+        column gap=4
+          row gap=8 align-items="baseline"
+            text heading font="-exact-headline" line-clamp=1
+            text date font="-exact-subheadline" color="-exact-secondary-label" line-clamp=1
+          text `${outsLabel} · ${insLabel}` font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
+          text first font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+          if second != ""
+            text second font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+          if third != ""
+            text third font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+    view slot="compactLeading" data-privacy="public"
+      row gap=2 align-items="center"
+        image "symbol:sf/arrow.up.right" aria-label=outsLabel
+        text outs font-variant-numeric="tabular-nums"
+    view slot="compactTrailing" data-privacy="public"
+      row gap=2 align-items="center"
+        image "symbol:sf/arrow.down.left" aria-label=insLabel
+        text ins font-variant-numeric="tabular-nums"
+    view slot="minimal" data-privacy="public"
+      text total font-variant-numeric="tabular-nums" aria-label=`${outsLabel} · ${insLabel}`
+    view slot="expanded"
+      view slot="leading" data-privacy="public"
+        text outsLabel font="-exact-footnote" line-clamp=1
+      view slot="trailing" data-privacy="public"
+        text insLabel font="-exact-footnote" line-clamp=1
+      view slot="center" data-privacy="public"
+        text heading font-weight=600 line-clamp=1
+      view slot="bottom" data-privacy="public"
+        link href="/"
+          column gap=4
+            text first font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+            if second != ""
+              text second font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+            if third != ""
+              text third font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
 
 // What a place's day asks of the host, in a word or two; the colour only repeats it.
 component Pill

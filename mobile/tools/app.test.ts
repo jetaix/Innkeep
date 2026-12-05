@@ -4,6 +4,7 @@ import {
   cleaningSegs,
   costShare,
   guideShown,
+  liveRegistration,
   money,
   monthGrids,
   monthLabel,
@@ -382,5 +383,56 @@ describe("the film of the Safari steps", () => {
     });
     expect(await guideShown(refuses(), "https://inn.test", "en")).toBe(false);
     await expect(guideShown(refuses("bake"), "https://inn.test", "en")).rejects.toThrow();
+  });
+});
+
+describe("what the Innkeep is told to start the day's Live Activity", () => {
+  const START = "5a".repeat(32);
+  const entry = { kind: "today", generation: "g3n", shape: "sh4pe" };
+
+  it("waits for Apple's token and for the app to publish what it draws", () => {
+    expect(liveRegistration(null, "en", false)).toBeNull();
+    expect(
+      liveRegistration({ pushToStartToken: null, pushToStartActivities: [entry] }, "en", false),
+    ).toBeNull();
+    expect(liveRegistration({ pushToStartToken: START, pushToStartActivities: [] }, "en", false)).toBeNull();
+    expect(
+      liveRegistration(
+        { pushToStartToken: START, pushToStartActivities: [{ ...entry, kind: "other" }] },
+        "en",
+        false,
+      ),
+    ).toBeNull();
+  });
+
+  it("is Apple's token and what this version draws, in the phone's language", () => {
+    expect(
+      liveRegistration(
+        { pushToStartToken: START, pushToStartActivities: [entry], activities: [] },
+        "fr",
+        true,
+      ),
+    ).toEqual({
+      startToken: START,
+      updateToken: null,
+      generation: "g3n",
+      shape: "sh4pe",
+      layout: 1,
+      locale: "fr",
+      sandbox: true,
+    });
+  });
+
+  it("carries the token of the activity on screen, and of no other", () => {
+    const facts = (activities: unknown[]) => ({
+      pushToStartToken: START,
+      pushToStartActivities: [entry],
+      activities,
+    });
+    const on = { id: "a", kind: "today", activityState: "active", token: "7b7b" };
+    expect(liveRegistration(facts([on]), "de", false)).toMatchObject({ updateToken: "7b7b", locale: "en" });
+    expect(liveRegistration(facts([{ ...on, activityState: "ended" }]), "en", false)?.updateToken).toBeNull();
+    expect(liveRegistration(facts([{ ...on, token: null }]), "en", false)?.updateToken).toBeNull();
+    expect(liveRegistration(facts([{ ...on, kind: "other" }]), "en", false)?.updateToken).toBeNull();
   });
 });

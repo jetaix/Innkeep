@@ -163,6 +163,7 @@ describe("GET /api/cron", () => {
       sync: { synced: 1, failed: 0 },
       notified: { needed: 0, cancelled: 0 },
       pushed: { sent: 0 },
+      live: { sent: 0 },
       spaces: 1,
     });
     expect(fetched).toHaveBeenCalledTimes(1);

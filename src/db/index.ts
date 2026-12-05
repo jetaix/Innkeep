@@ -392,6 +392,24 @@ CREATE TABLE IF NOT EXISTS push_devices (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS push_devices_token ON push_devices (token);
 `,
+  // 27: the phones that asked for the day's Live Activity, started and updated through Apple's push service
+  `
+CREATE TABLE IF NOT EXISTS live_activity_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  start_token TEXT NOT NULL,
+  update_token TEXT,
+  user_id INTEGER NOT NULL,
+  locale TEXT NOT NULL DEFAULT 'en',
+  sandbox INTEGER NOT NULL DEFAULT 0,
+  generation TEXT NOT NULL,
+  shape TEXT NOT NULL,
+  layout INTEGER NOT NULL,
+  day TEXT NOT NULL DEFAULT '',
+  sent TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS live_activity_devices_start_token ON live_activity_devices (start_token);
+`,
 ];
 
 /** One statement per entry: a hosted database takes them as a batch, not as a script. */
