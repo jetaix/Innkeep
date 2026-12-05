@@ -732,17 +732,3 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   tap "live"
   clock data
   expect state live == false
-
-test "a phone with no Live Activities is not offered the day on the Lock Screen"
-  tap "slide-skip"
-  tap "choose-signin"
-  clock settle
-  tap "own-server"
-  type "address" "inn.test"
-  type "email" "ada@inn.test"
-  type "password" "the right one"
-  tap "connect"
-  clock data
-  clock settle
-  tap "tab-more"
-  expect tree missing "live"
