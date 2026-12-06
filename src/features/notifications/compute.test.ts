@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { EXPO_TOKEN, expoMessages, goneTokens, reservationEvent, type Snapshot } from "./compute";
+import { MESSAGES } from "@/i18n/messages";
+import {
+  EXPO_TOKEN,
+  expoMessages,
+  goneTokens,
+  notificationBody,
+  reservationEvent,
+  type Snapshot,
+} from "./compute";
 
 const stay = (over: Partial<Snapshot> = {}): Snapshot => ({
   kind: "reservation",
@@ -88,5 +96,49 @@ describe("EXPO_TOKEN", () => {
     expect(EXPO_TOKEN.test("ExpoPushToken[xxxxxxxxxxxxxxxxxxxxxx]")).toBe(true);
     expect(EXPO_TOKEN.test("ExponentPushToken[]")).toBe(false);
     expect(EXPO_TOKEN.test("https://example.com")).toBe(false);
+  });
+});
+
+describe("notificationBody", () => {
+  const wordsIn = (locale: "en" | "fr") => ({
+    dates: MESSAGES[locale].notifications.dates,
+    was: MESSAGES[locale].notifications.was,
+    nights: MESSAGES[locale].common.count.nights,
+  });
+  const date = (iso: string) => iso.slice(5);
+  const row = {
+    guestName: "Léa Martin",
+    checkIn: "2026-12-12",
+    checkOut: "2026-12-15",
+    property: "Canal Loft",
+    detail: "",
+  };
+
+  it("says how many nights the stay is", () => {
+    expect(notificationBody(row, wordsIn("en"), date)).toBe(
+      "Léa Martin · 12-12 to 12-15 · 3 nights · Canal Loft",
+    );
+    expect(notificationBody(row, wordsIn("fr"), date)).toBe(
+      "Léa Martin · du 12-12 au 12-15 · 3 nuits · Canal Loft",
+    );
+  });
+
+  it("counts one night in the singular", () => {
+    expect(notificationBody({ ...row, checkOut: "2026-12-13" }, wordsIn("en"), date)).toContain(
+      "· 1 night ·",
+    );
+    expect(notificationBody({ ...row, checkOut: "2026-12-13" }, wordsIn("fr"), date)).toContain("· 1 nuit ·");
+  });
+
+  it("counts the nights of the new dates when a stay moves", () => {
+    expect(notificationBody({ ...row, detail: "2026-12-10/2026-12-12" }, wordsIn("en"), date)).toBe(
+      "Léa Martin · 12-12 to 12-15 (was 12-10 to 12-12) · 3 nights · Canal Loft",
+    );
+  });
+
+  it("leaves out a missing guest and adds the hint last", () => {
+    expect(notificationBody({ ...row, guestName: null }, wordsIn("en"), date, "A hint.")).toBe(
+      "12-12 to 12-15 · 3 nights · Canal Loft · A hint.",
+    );
   });
 });

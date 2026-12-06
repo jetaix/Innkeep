@@ -171,6 +171,9 @@ minor version may change how things work.
 
 ### Changed
 
+- A notification about a reservation, on the iPhone and from the browser
+  extension, says how many nights the stay is: "Léa Martin · 12 Dec to 15 Dec
+  · 3 nights · Canal Loft".
 - On Revenue, the table of months starts with the newest month, and a click
   on any column heading sorts it by that column (again to turn the order
   round). "Revenue per platform" covers the last 12 months rather than the
