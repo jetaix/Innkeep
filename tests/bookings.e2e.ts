@@ -1,25 +1,6 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { fresh } from "./support";
-
-type Screen = Pick<import("e2e").Screen, "getByRole" | "getByLabel">;
-
-/** Adds a stay to Canal Loft from the calendar's side panel and waits until the panel has closed. */
-async function addStay(
-  screen: Screen,
-  stay: { checkIn: string; checkOut: string; guest?: string; payout?: string; block?: boolean },
-) {
-  await screen.getByRole("link", /Add booking or block/).tap();
-  const add = screen.getByRole("button", "Add to calendar");
-  await add.waitFor();
-  if (stay.block) await screen.getByRole("radio", "Block dates").check();
-  await screen.getByLabel("Check-in").fill(stay.checkIn);
-  await screen.getByLabel("Check-out").fill(stay.checkOut);
-  if (stay.guest) await screen.getByLabel("Guest name").fill(stay.guest);
-  if (stay.payout) await screen.getByLabel("Payout").fill(stay.payout);
-  await add.tap();
-  await add.waitFor({ state: "hidden" });
-}
+import { addStay, fresh } from "./support";
 
 // Each test books dates of its own, far from the sample data and from the other tests.
 describe("bookings", { session: "host" }, () => {
