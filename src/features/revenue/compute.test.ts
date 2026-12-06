@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMoney } from "@/lib/money";
-import { addMonths, summariseMonth, summariseYear } from "./compute";
+import { addMonths, summariseMonth, summariseYear, combineMonths } from "./compute";
 
 const rates = [{ id: 1, basePrice: 100 }];
 const stay = (checkIn: string, checkOut: string, extra = {}) => ({
@@ -175,5 +175,22 @@ describe("revenue per platform", () => {
       nights: 5,
       arrivals: 2,
     });
+  });
+});
+
+describe("combineMonths", () => {
+  it("adds up each platform over the months, so one missing from a month still shows", () => {
+    const stays = [
+      stay("2027-03-10", "2027-03-12", { source: "booking", amount: 20_000 }),
+      stay("2027-04-10", "2027-04-13", { source: "airbnb", amount: 30_000 }),
+    ];
+    const months = ["2027-03", "2027-04"].map((month) => summariseMonth(month, stays, [], rates));
+    const period = combineMonths("last", months);
+    expect(period.month).toBe("last");
+    expect(period.gross).toBe(50_000);
+    expect(period.bySource.map((line) => [line.source, line.gross, line.nights])).toEqual([
+      ["airbnb", 30_000, 3],
+      ["booking", 20_000, 2],
+    ]);
   });
 });

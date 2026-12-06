@@ -55,4 +55,32 @@ describe("revenue", { session: "host" }, () => {
       /Average of the last \d+ months|This month so far/,
     );
   });
+
+  test("the months table lists the newest month first", async ({ app, screen }) => {
+    await app.open("/revenue");
+
+    const table = screen.getByRole("table", "Net revenue by month");
+    await expect(table.getByRole("columnheader", "Month")).toHaveAttribute("aria-sort", "descending");
+  });
+
+  test("a column heading sorts the table by it, then the other way round", async ({ app, screen }) => {
+    await app.open("/revenue");
+    const table = screen.getByRole("table", "Net revenue by month");
+    await table.getByRole("button", "Revenue", { exact: true }).tap();
+    await table.getByRole("button", "Revenue", { exact: true }).tap();
+
+    await expect(table.getByRole("columnheader", "Revenue")).toHaveAttribute("aria-sort", "ascending");
+    await expect(table.getByRole("columnheader", "Month")).not.toHaveAttribute("aria-sort");
+  });
+
+  test("revenue per platform covers the last 12 months, with every platform booked in them", async ({
+    app,
+    screen,
+  }) => {
+    await app.open("/revenue");
+
+    const platforms = screen.getByRole("region", "Revenue per platform over the last 12 months");
+    await expect(platforms.getByRole("rowheader", /Booking\.com/)).toBeVisible();
+    await expect(platforms.getByRole("rowheader", /Airbnb/)).toBeVisible();
+  });
 });

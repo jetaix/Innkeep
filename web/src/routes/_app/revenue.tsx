@@ -1,8 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState } from "react";
 import type { Charge, Property, Reservation } from "@/db/schema";
-import { formatMonth, type MonthSummary } from "@/features/revenue/compute";
+import { combineMonths, formatMonth, type MonthSummary } from "@/features/revenue/compute";
 import { loanCosts } from "@/features/revenue/loans";
 import { INTL_LOCALE } from "@/i18n/config";
 import { revenueQuery, revenueYearsQuery } from "../../api/queries";
@@ -120,7 +122,24 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   columns: { color: color.muted, fontSize: text.sm },
-  column: { padding: "0.75rem 0.75rem 0.625rem", fontWeight: 500, textAlign: "end", whiteSpace: "nowrap" },
+  column: { padding: "0.5rem 0.5rem 0.375rem", fontWeight: 500, textAlign: "end", whiteSpace: "nowrap" },
+  // The whole heading is the button: the arrow shows on the sorted column only.
+  sort: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    padding: "0.25rem",
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: "transparent", ":hover": color.sunken },
+    color: "inherit",
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+  },
+  sortStart: { marginInlineStart: "-0.25rem" },
+  sorted: { color: color.ink },
+  hiddenArrow: { visibility: "hidden" },
   line: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
   cell: { padding: "0.5625rem 0.75rem", textAlign: "end", whiteSpace: "nowrap" },
   name: { fontWeight: 500, textAlign: "start" },
@@ -175,6 +194,35 @@ function ByYear() {
 
 const REVENUE_VIEWS = ["months", "years"] as const;
 
+type SortKey = "month" | "stays" | "revenue" | "charges" | "net" | "nights" | "occupancy";
+type Sort = { key: SortKey; dir: "asc" | "desc" };
+
+const SORT_VALUE: Record<SortKey, (summary: MonthSummary) => number | string> = {
+  month: (summary) => summary.month,
+  stays: (summary) => summary.arrivals,
+  revenue: (summary) => summary.gross,
+  charges: (summary) => summary.charges,
+  net: (summary) => summary.net,
+  nights: (summary) => summary.bookedNights,
+  occupancy: (summary) => summary.occupancy,
+};
+
+/** A new column starts with its largest first; the same column again turns the order round. */
+const toggle = (sort: Sort, key: SortKey): Sort =>
+  sort.key === key ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" };
+
+/** Ties keep the newest month first. */
+function sortSummaries(summaries: MonthSummary[], sort: Sort): MonthSummary[] {
+  const value = SORT_VALUE[sort.key];
+  const sign = sort.dir === "asc" ? 1 : -1;
+  return [...summaries].sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    if (x !== y) return (x < y ? -1 : 1) * sign;
+    return a.month < b.month ? 1 : -1;
+  });
+}
+
 function Revenue({
   currency,
   current,
@@ -197,6 +245,8 @@ function Revenue({
   const { locale, m, fmt } = useI18n("revenue");
   const t = m.revenue;
   const view = byYear ? "years" : "months";
+  // Newest first; any column can sort the table, a second click turns the order round.
+  const [sort, setSort] = useState<Sort>({ key: "month", dir: "desc" });
   if (properties.length === 0) {
     return <EmptyState title={t.empty.title}>{t.empty.body}</EmptyState>;
   }
@@ -207,6 +257,22 @@ function Revenue({
 
   // A month with no stay and no revenue is listed, quietly.
   const empty = (summary: MonthSummary) => summary.gross === 0 && summary.bookedNights === 0;
+
+  const columns = [
+    { key: "month", label: byYear ? t.years.year : t.months.month },
+    ...(byYear ? [{ key: "stays", label: t.years.stays } as const] : []),
+    { key: "revenue", label: t.months.revenue },
+    { key: "charges", label: t.months.costs },
+    { key: "net", label: t.months.net },
+    { key: "nights", label: t.months.nights },
+    { key: "occupancy", label: t.months.occupancy },
+  ] as const satisfies readonly { key: SortKey; label: string }[];
+  const rows = sortSummaries(summaries, sort);
+
+  // The platforms over the months the table looks back on, so a platform with no stay this month still shows.
+  const lookedBack = summaries.filter((summary) => summary.month <= current).slice(-12);
+  const platforms = byYear ? thisMonth : combineMonths(current, lookedBack);
+  const platformPeriod = byYear ? t.platforms.inPeriod(current) : t.platforms.lastMonths(lookedBack.length);
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -260,33 +326,39 @@ function Revenue({
               <caption {...stylex.props(styles.caption)}>{byYear ? t.years.title : t.months.title}</caption>
               <thead {...stylex.props(styles.columns)}>
                 <tr>
-                  <th scope="col" {...stylex.props(styles.column, styles.start)}>
-                    {byYear ? t.years.year : t.months.month}
-                  </th>
-                  {byYear && (
-                    <th scope="col" {...stylex.props(styles.column)}>
-                      {t.years.stays}
-                    </th>
-                  )}
-                  <th scope="col" {...stylex.props(styles.column)}>
-                    {t.months.revenue}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.column)}>
-                    {t.months.costs}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.column)}>
-                    {t.months.net}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.column)}>
-                    {t.months.nights}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.column, styles.end)}>
-                    {t.months.occupancy}
-                  </th>
+                  {columns.map((column, index) => {
+                    const sorted = sort.key === column.key;
+                    const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
+                    return (
+                      <th
+                        key={column.key}
+                        scope="col"
+                        aria-sort={sorted ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        {...stylex.props(
+                          styles.column,
+                          index === 0 && styles.start,
+                          index === columns.length - 1 && styles.end,
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSort(toggle(sort, column.key))}
+                          {...stylex.props(
+                            styles.sort,
+                            index === 0 && styles.sortStart,
+                            sorted && styles.sorted,
+                          )}
+                        >
+                          {column.label}
+                          <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
-                {summaries.map((summary) => {
+                {rows.map((summary) => {
                   const isNow = summary.month === current;
                   const quiet = empty(summary) && !isNow;
                   return (
@@ -341,7 +413,7 @@ function Revenue({
           </div>
         </Card>
 
-        <ByPlatform summary={thisMonth} period={monthName(current)} currency={currency} />
+        <ByPlatform summary={platforms} period={platformPeriod} currency={currency} />
 
         {thisMonth.chargeLines.length > 0 && (
           <Card>
