@@ -64,11 +64,6 @@ const en = {
       asked: "Request sent",
       confirmed: "Request confirmed",
     },
-    /** Beside "Mark done": moves the request on by one step. */
-    next: {
-      asked: "Mark request sent",
-      confirmed: "Mark request confirmed",
-    },
     greeting: (name: string | null) => (name ? `Hello ${name},` : "Hello,"),
     /** The next guests arrive the same day: the cleaning has a start and an end. */
     /** `place` is named only when there are several places to tell apart. */
@@ -216,10 +211,6 @@ const fr: typeof en = {
       none: "Pas demandé",
       asked: "Demande envoyée",
       confirmed: "Demande validée",
-    },
-    next: {
-      asked: "Marquer demande envoyée",
-      confirmed: "Marquer demande validée",
     },
     greeting: (name) => (name ? `Bonjour ${name},` : "Bonjour,"),
     between: (date, from, until, place) =>

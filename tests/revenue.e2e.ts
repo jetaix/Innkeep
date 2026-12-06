@@ -1,4 +1,4 @@
-import { describe, test } from "@e2e-dev/web";
+import { describe, test, type WebRoute } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { fresh } from "./support";
 
@@ -82,5 +82,30 @@ describe("revenue", { session: "host" }, () => {
     const platforms = screen.getByRole("region", "Revenue per platform over the last 12 months");
     await expect(platforms.getByRole("rowheader", /Booking\.com/)).toBeVisible();
     await expect(platforms.getByRole("rowheader", /Airbnb/)).toBeVisible();
+  });
+
+  test("the months ahead with nothing booked are left out of the table", async ({ app, screen, browser }) => {
+    let answered: (past: number) => void = () => {};
+    const counted = new Promise<number>((resolve) => {
+      answered = resolve;
+    });
+    // Every month after this one emptied, so only this one and the ones before it are listed.
+    await browser.route("**/api/app/revenue?*", async (route: WebRoute) => {
+      const answer = (await (await route.fetch()).json()) as {
+        current: string;
+        summaries: { month: string; gross: number; bookedNights: number }[];
+      };
+      const summaries = answer.summaries.map((summary) =>
+        summary.month > answer.current ? { ...summary, gross: 0, bookedNights: 0 } : summary,
+      );
+      await route.fulfill({ json: { ...answer, summaries } });
+      answered(summaries.filter((summary) => summary.month <= answer.current).length);
+    });
+    await app.open("/revenue");
+    const past = await counted;
+
+    const table = screen.getByRole("table", "Net revenue by month");
+    // One row a month up to this one, and the row of headings.
+    await expect(table.getByRole("row")).toHaveCount(past + 1);
   });
 });

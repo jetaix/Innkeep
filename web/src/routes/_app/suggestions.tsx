@@ -1,14 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { restoreSuggestions } from "../../api/mutations";
 import { adviceQuery, suggestionsQuery } from "../../api/queries";
 import { AdvicePanel } from "../../features/insights/advice-panel";
 import { ClaudeSection } from "../../features/insights/claude-section";
 import { SuggestionList } from "../../features/insights/suggestion-list";
 import { currentLocale, loadMessages, useI18n } from "../../i18n";
-import { color, text } from "../../tokens.stylex";
+import { color, radius, text } from "../../tokens.stylex";
 import { SubmitButton } from "../../ui/actions";
 import { Card, Loading, Notice, PageHeader, SectionTitle } from "../../ui/primitives";
 
@@ -40,15 +41,32 @@ const styles = stylex.create({
   failed: { margin: "1rem" },
   clear: { margin: 0, padding: "1.5rem 1rem", color: color.muted },
   claude: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1rem",
     paddingTop: "1.5rem",
     borderTopWidth: 1,
     borderTopStyle: "solid",
     borderTopColor: color.lineStrong,
     scrollMarginTop: "1.5rem",
   },
+  claudeSummary: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "0.5rem",
+    width: "fit-content",
+    borderRadius: radius.sm,
+    cursor: "pointer",
+    listStyle: "none",
+    "::-webkit-details-marker": { display: "none" },
+  },
+  chevron: {
+    flexShrink: 0,
+    marginTop: "0.25rem",
+    color: color.muted,
+    transitionProperty: "transform",
+    transitionDuration: "150ms",
+    transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+  },
+  chevronOpen: { transform: "rotate(90deg)" },
+  claudeBody: { marginTop: "1rem" },
   claudeTitle: { margin: 0, fontSize: text.lg, fontWeight: 600, letterSpacing: "-0.015em" },
   claudeAbout: {
     margin: "0.25rem 0 0",
@@ -115,16 +133,40 @@ function Suggestions() {
         generatedLabel={stored ? t.advice.generated(fmt.dateTime(stored.generatedAt), stored.model) : null}
       />
 
-      {/* The advice above is Claude's, set up here. */}
-      <section id="claude" aria-labelledby="claude-heading" {...stylex.props(styles.claude)}>
-        <div>
-          <h2 id="claude-heading" {...stylex.props(styles.claudeTitle)}>
-            {m.assistant.title}
-          </h2>
-          <p {...stylex.props(styles.claudeAbout)}>{m.assistant.description}</p>
-        </div>
-        <ClaudeSection />
-      </section>
+      {/* The advice above is Claude's, set up here: folded away until it is asked for. */}
+      <ClaudeSetup title={m.assistant.title} description={m.assistant.description} />
     </div>
+  );
+}
+
+/**
+ * Connecting Claude, folded under one line: it is done once, and the list above
+ * is what the page is for. A link to `#claude` opens it.
+ */
+function ClaudeSetup({ title, description }: { title: string; description: string }) {
+  const hash = useLocation({ select: (location) => location.hash });
+  const [open, setOpen] = useState(hash === "claude");
+  useEffect(() => {
+    if (hash === "claude") setOpen(true);
+  }, [hash]);
+
+  return (
+    <details
+      id="claude"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      {...stylex.props(styles.claude)}
+    >
+      <summary {...stylex.props(styles.claudeSummary)}>
+        <ChevronRight aria-hidden size={18} {...stylex.props(styles.chevron, open && styles.chevronOpen)} />
+        <div>
+          <h2 {...stylex.props(styles.claudeTitle)}>{title}</h2>
+          <p {...stylex.props(styles.claudeAbout)}>{description}</p>
+        </div>
+      </summary>
+      <div {...stylex.props(styles.claudeBody)}>
+        <ClaudeSection />
+      </div>
+    </details>
   );
 }

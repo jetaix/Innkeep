@@ -170,8 +170,6 @@ const styles = stylex.create({
 
 const REQUESTS = ["none", "asked", "confirmed"] as const satisfies readonly CleaningRequest[];
 const REQUEST_TONE = { none: "neutral", asked: "warn", confirmed: "good" } as const;
-/** The step after each one: not asked, then sent, then confirmed by the cleaner. */
-const NEXT_REQUEST = { none: "asked", asked: "confirmed", confirmed: null } as const;
 
 /** One cleaning day: when, where, who, the message for the cleaner and what the host can do about it. */
 export function Row({
@@ -189,7 +187,7 @@ export function Row({
   named: boolean;
   cleaners: Cleaner[];
   overdue: boolean;
-  /** Whether the message for the cleaner starts open: for the cleanings that are close. */
+  /** Whether the message for the cleaner starts open: for the cleanings that are close, until it is sent. */
   open?: boolean;
   /** For someone who may only say a cleaning is done: the message, the note and the removal are left out. */
   statusOnly?: boolean;
@@ -210,7 +208,6 @@ export function Row({
   const asked = useMutation(updateCleaning);
   const edit = useMutation(updateCleaning);
   const remove = useMutation(removeManualCleaning);
-  const nextRequest = NEXT_REQUEST[entry.request];
   const failed = status.error ?? asked.error ?? edit.error ?? remove.error;
 
   const statusButton = (to: CleaningStatus, label: string, variant?: "primary") => (
@@ -252,16 +249,6 @@ export function Row({
         <div {...stylex.props(styles.actions)}>
           {pending ? (
             <>
-              {!statusOnly && nextRequest && (
-                <Button
-                  size="sm"
-                  disabled={asked.isPending}
-                  aria-busy={asked.isPending}
-                  onClick={() => asked.mutate({ ...day, fields: { request: nextRequest } })}
-                >
-                  {r.next[nextRequest]}
-                </Button>
-              )}
               {statusButton("done", t.markDone, "primary")}
               {statusButton("skipped", t.skip)}
             </>
@@ -348,7 +335,7 @@ export function Row({
       </div>
 
       {pending && !statusOnly && (
-        <details open={open} {...stylex.props(styles.request)}>
+        <details open={open && entry.request === "none"} {...stylex.props(styles.request)}>
           <summary {...stylex.props(styles.summary)}>{r.title}</summary>
           <div {...stylex.props(styles.requestHead, styles.requestBody)}>
             <p {...stylex.props(styles.hint)}>{r.hint}</p>

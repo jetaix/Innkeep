@@ -257,6 +257,10 @@ function Revenue({
 
   // A month with no stay and no revenue is listed, quietly.
   const empty = (summary: MonthSummary) => summary.gross === 0 && summary.bookedNights === 0;
+  // The months ahead are listed only once something is booked in them: a row of zeros says nothing yet.
+  const listed = byYear
+    ? summaries
+    : summaries.filter((summary) => summary.month <= current || !empty(summary));
 
   const columns = [
     { key: "month", label: byYear ? t.years.year : t.months.month },
@@ -267,7 +271,7 @@ function Revenue({
     { key: "nights", label: t.months.nights },
     { key: "occupancy", label: t.months.occupancy },
   ] as const satisfies readonly { key: SortKey; label: string }[];
-  const rows = sortSummaries(summaries, sort);
+  const rows = sortSummaries(listed, sort);
 
   // The platforms over the months the table looks back on, so a platform with no stay this month still shows.
   const lookedBack = summaries.filter((summary) => summary.month <= current).slice(-12);

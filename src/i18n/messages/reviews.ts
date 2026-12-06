@@ -11,7 +11,7 @@ const en = {
   },
   empty: {
     title: "No reviews yet",
-    body: "Press a button above: your public listing opens on its reviews, the extension reads them and they appear here.",
+    body: "Press a button below: your public listing opens on its reviews, the extension reads them and they appear here.",
     noProperty: "Add a property first.",
     noLinks:
       "Innkeep does not know your public pages yet. Update your reservations, and paste your Booking.com page address on the property.",
@@ -68,7 +68,7 @@ const fr: typeof en = {
   },
   empty: {
     title: "Aucun avis pour l’instant",
-    body: "Appuyez sur un bouton ci-dessus : votre annonce publique s’ouvre sur ses avis, l’extension les lit et ils apparaissent ici.",
+    body: "Appuyez sur un bouton ci-dessous : votre annonce publique s’ouvre sur ses avis, l’extension les lit et ils apparaissent ici.",
     noProperty: "Ajoutez d’abord un logement.",
     noLinks:
       "Innkeep ne connaît pas encore vos pages publiques. Mettez à jour vos réservations, et collez l’adresse de votre page Booking.com sur le logement.",
