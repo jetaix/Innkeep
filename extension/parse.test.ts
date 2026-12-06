@@ -146,6 +146,18 @@ describe("parseBookingRow", () => {
     });
   });
 
+  it("leaves the badges Booking.com prints beside the guest's name out of it", () => {
+    for (const cell of [
+      "Camille Durand   Identité vérifiée\n2 adultes",
+      "Camille Durand\nGenius\nIdentité vérifiée\n2 adultes",
+    ]) {
+      expect(parseBookingRow(row.with(0, cell), "fr")).toMatchObject({
+        guestName: "Camille Durand",
+        guests: 2,
+      });
+    }
+  });
+
   it("marks cancelled bookings, which show a price of zero, and gives them no payout", () => {
     const cancelled = row.with(5, "Annulée").with(6, "€ 0\nVirement bancaire").with(7, "€ 0");
     expect(parseBookingRow(cancelled, "fr")).toMatchObject({

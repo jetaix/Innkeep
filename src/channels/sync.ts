@@ -1,6 +1,7 @@
 import { and, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
 import { getDb, listings, properties, reservations, type OtaChannel } from "@/db";
 import { recordReservationEvent } from "@/features/notifications/record";
+import { fitClosedDates, keepsOwnDates } from "@/features/reservations/closed";
 import { addDays, today } from "@/lib/dates";
 import { parseICal, type CalendarEvent } from "@/lib/ical";
 import { CHANNELS, sourceLabel } from "./index";
@@ -44,6 +45,8 @@ async function loadFeedPatiently(url: string): Promise<string> {
  * Imports one listing's iCal feed.
  *
  * - Events are matched to reservations by UID, so changed dates update in place.
+ * - A Booking.com stay keeps the dates its reservations page gave when the
+ *   feed closes more nights around it; those stay closed beside it.
  * - Upcoming reservations that disappeared from the feed are marked cancelled.
  * - Guest names and notes typed in Innkeep are never overwritten.
  */
@@ -86,6 +89,13 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
 
     for (const event of relevant) {
       const { kind, channelInfo } = adapter.classifyEvent(event);
+      // A stay whose dates the reservations page gave keeps them inside the nights this event closes.
+      const was = before.get(event.uid);
+      const closed = { start: event.start, end: event.end };
+      const dates =
+        was && keepsOwnDates(was, closed)
+          ? { checkIn: was.checkIn, checkOut: was.checkOut }
+          : { checkIn: event.start, checkOut: event.end };
       const saved = await tx
         .insert(reservations)
         .values({
@@ -103,14 +113,14 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
           set: {
             // A stay the extension confirmed as a reservation stays one.
             kind: sql`CASE WHEN ${reservations.externalCode} IS NOT NULL THEN ${reservations.kind} ELSE ${kind} END`,
-            checkIn: event.start,
-            checkOut: event.end,
+            ...dates,
             channelInfo,
             status: "confirmed",
           },
         })
         .returning()
         .get();
+      for (const uid of await fitClosedDates(tx, saved, closed)) seen.add(uid);
       await recordReservationEvent(tx, saved, before.get(event.uid) ?? null, saved, now);
     }
 

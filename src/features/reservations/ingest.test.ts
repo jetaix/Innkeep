@@ -247,4 +247,80 @@ describe("ingestReservations", () => {
     });
     expect(await byUid("bk")).toMatchObject({ amount: 21_909, grossAmount: 26_861, channelFees: 4_952 });
   });
+
+  it("takes the page's dates when Booking.com's feed closes more nights than the guest booked", async () => {
+    const db = getDb();
+    const closed = (externalUid: string, checkIn: string, checkOut: string, extra = {}) => ({
+      propertyId: loft,
+      source: "booking" as const,
+      kind: "block" as const,
+      externalUid,
+      checkIn,
+      checkOut,
+      channelInfo: "Closed on Booking.com",
+      createdAt: 0,
+      ...extra,
+    });
+    await db
+      .insert(reservations)
+      .values([
+        // Matched by its code on an earlier read; the feed has since joined five closed nights to it.
+        closed("merged", "2099-07-02", "2099-07-13", {
+          kind: "reservation",
+          externalCode: "5000000002",
+          guestName: "Nora Martin   Identité vérifiée",
+        }),
+        // Never matched: a booking in the middle of a longer run of closed nights.
+        closed("run", "2099-08-01", "2099-08-20"),
+      ])
+      .run();
+    const dates = async (uid: string) => {
+      const stay = await db.select().from(reservations).where(eq(reservations.externalUid, uid)).get();
+      return stay && [stay.kind, stay.checkIn, stay.checkOut];
+    };
+
+    const rows = [
+      row("5000000002", "2099-07-02", "2099-07-08", { guestName: "Nora Martin" }),
+      row("5000000003", "2099-08-05", "2099-08-09"),
+    ];
+    const result = await ingestReservations({ source: "booking", listingId: "14170000", reservations: rows });
+    expect(result).toMatchObject({ updated: 2, unmatched: [] });
+
+    expect(await byUid("merged")).toMatchObject({ guestName: "Nora Martin" });
+    expect(await dates("merged")).toEqual(["reservation", "2099-07-02", "2099-07-08"]);
+    // The nights the guest did not book stay closed.
+    expect(await dates("merged#before")).toBeUndefined();
+    expect(await dates("merged#after")).toEqual(["block", "2099-07-08", "2099-07-13"]);
+    expect(await dates("run#before")).toEqual(["block", "2099-08-01", "2099-08-05"]);
+    expect(await dates("run")).toEqual(["reservation", "2099-08-05", "2099-08-09"]);
+    expect(await dates("run#after")).toEqual(["block", "2099-08-09", "2099-08-20"]);
+
+    expect(
+      await ingestReservations({ source: "booking", listingId: "14170000", reservations: rows }),
+    ).toMatchObject({ updated: 0, unchanged: 2 });
+
+    // A second booking in the nights left closed, then the first one extended into them.
+    await ingestReservations({
+      source: "booking",
+      listingId: "14170000",
+      reservations: [
+        row("5000000004", "2099-08-09", "2099-08-12"),
+        row("5000000002", "2099-07-02", "2099-07-10", { guestName: "Nora Martin" }),
+      ],
+    });
+    expect(await dates("run#after")).toEqual(["reservation", "2099-08-09", "2099-08-12"]);
+    expect(await dates("run#after#after")).toEqual(["block", "2099-08-12", "2099-08-20"]);
+    expect(await dates("merged")).toEqual(["reservation", "2099-07-02", "2099-07-10"]);
+    expect(await dates("merged#after")).toEqual(["block", "2099-07-10", "2099-07-13"]);
+  });
+
+  it("never lets a Booking.com row close nights the feed leaves open", async () => {
+    const result = await ingestReservations({
+      source: "booking",
+      listingId: "14170000",
+      reservations: [row("5000000002", "2099-07-02", "2099-07-15")],
+    });
+    expect(result).toMatchObject({ unchanged: 1 });
+    expect(await byUid("merged")).toMatchObject({ checkIn: "2099-07-02", checkOut: "2099-07-10" });
+  });
 });
