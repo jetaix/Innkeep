@@ -4,13 +4,16 @@ import { INTL_LOCALE } from "@/i18n/config";
 import { useI18n } from "../../i18n";
 import { color, radius, text } from "../../tokens.stylex";
 
-const HEIGHT = 120; // px of plot area
+const HEIGHT = 96; // px of each plot area
 
 const styles = stylex.create({
   // Wider than a phone when there are many months: it scrolls inside its card.
   scroll: { position: "relative", overflowX: "auto" },
-  chart: { padding: "2rem 1rem 0.75rem" },
+  chart: { padding: "1rem 1rem 0.75rem" },
   width: (months: number) => ({ minWidth: `${months * 2.25}rem` }),
+  series: { marginBottom: "1.25rem" },
+  // Room under the heading for the number above the highest point.
+  seriesTitle: { margin: "0 0 2rem", color: color.muted, fontSize: text.sm, fontWeight: 600 },
   plot: { position: "relative", height: HEIGHT },
   zero: {
     position: "absolute",
@@ -78,80 +81,39 @@ const styles = stylex.create({
   swatch: { flexShrink: 0 },
 });
 
+type Row = { month: Month; count: number; nights: number };
+
 /**
- * Reservations per month as a line.
+ * Reservations and booked nights per month, as two lines one above the other.
  *
- * One series, so no legend for it: the heading names it. Every point carries
- * its number, so nothing depends on hovering. The line is solid up to the
+ * Each line has its own scale and its own heading, and they share the months
+ * below: nights run several times higher than arrivals, so on one scale the
+ * reservations would lie flat along the bottom. Every point carries its
+ * number, so nothing depends on hovering. The lines are solid up to the
  * current month and dotted from there on, where bookings are still coming in.
  */
-export function CountChart({
-  counts,
-  current,
-}: {
-  counts: { month: Month; count: number }[];
-  current: Month;
-}) {
+export function CountChart({ counts, current }: { counts: Row[]; current: Month }) {
   const { locale, m } = useI18n("reservations");
   const t = m.reservations.chart;
-  const highest = Math.max(1, ...counts.map((entry) => entry.count));
-  // Top of the plot is the highest month; the bottom line is zero.
-  const y = (count: number) => 100 - (count / highest) * 100;
+  const month = (entry: Row) => formatMonth(entry.month, "long", INTL_LOCALE[locale]);
   const now = counts.findIndex((entry) => entry.month === current);
-  const point = (entry: { count: number }, index: number) => `${index + 0.5},${y(entry.count)}`;
-  const past = counts
-    .slice(0, now + 1)
-    .map(point)
-    .join(" ");
-  const ahead = counts
-    .slice(now)
-    .map((entry, index) => point(entry, index + now))
-    .join(" ");
   const hasAhead = now < counts.length - 1;
 
   return (
     <div {...stylex.props(styles.scroll)}>
       <div role="group" aria-label={t.title} {...stylex.props(styles.chart, styles.width(counts.length))}>
-        <div {...stylex.props(styles.plot)}>
-          <div {...stylex.props(styles.zero)} />
-          <svg
-            aria-hidden
-            viewBox={`0 0 ${counts.length} 100`}
-            preserveAspectRatio="none"
-            {...stylex.props(styles.lines)}
-          >
-            <polyline points={past} {...stylex.props(styles.line)} />
-            {hasAhead && <polyline points={ahead} {...stylex.props(styles.line, styles.ahead)} />}
-          </svg>
-          <div {...stylex.props(styles.points)}>
-            {counts.map((entry, index) => (
-              <div
-                key={entry.month}
-                role="img"
-                aria-label={t.point(formatMonth(entry.month, "long", INTL_LOCALE[locale]), entry.count)}
-                {...stylex.props(styles.column)}
-              >
-                <span
-                  {...stylex.props(
-                    styles.dot,
-                    index > now && styles.dotAhead,
-                    entry.month === current && styles.dotNow,
-                    styles.at(`${y(entry.count)}%`),
-                  )}
-                />
-                <span
-                  {...stylex.props(
-                    styles.count,
-                    entry.month === current && styles.now,
-                    styles.at(`calc(${y(entry.count)}% - 1.5rem)`),
-                  )}
-                >
-                  {entry.count}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Line
+          title={t.reservations}
+          values={counts.map((entry) => entry.count)}
+          labels={counts.map((entry) => t.point(month(entry), entry.count))}
+          now={now}
+        />
+        <Line
+          title={t.nights}
+          values={counts.map((entry) => entry.nights)}
+          labels={counts.map((entry) => t.nightsPoint(month(entry), entry.nights))}
+          now={now}
+        />
         <div aria-hidden {...stylex.props(styles.labels)}>
           {counts.map((entry) => (
             <span key={entry.month} {...stylex.props(styles.label, entry.month === current && styles.now)}>
@@ -170,6 +132,76 @@ export function CountChart({
             {t.upcoming}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** One series: its heading, then the line with a numbered point per month. */
+function Line({
+  title,
+  values,
+  labels,
+  now,
+}: {
+  title: string;
+  values: number[];
+  labels: string[];
+  now: number;
+}) {
+  const highest = Math.max(1, ...values);
+  // Top of the plot is the highest month; the bottom line is zero.
+  const y = (value: number) => 100 - (value / highest) * 100;
+  const point = (value: number, index: number) => `${index + 0.5},${y(value)}`;
+  const past = values
+    .slice(0, now + 1)
+    .map(point)
+    .join(" ");
+  const ahead = values
+    .slice(now)
+    .map((value, index) => point(value, index + now))
+    .join(" ");
+  const hasAhead = now < values.length - 1;
+
+  return (
+    <div role="group" aria-label={title} {...stylex.props(styles.series)}>
+      <p aria-hidden {...stylex.props(styles.seriesTitle)}>
+        {title}
+      </p>
+      <div {...stylex.props(styles.plot)}>
+        <div {...stylex.props(styles.zero)} />
+        <svg
+          aria-hidden
+          viewBox={`0 0 ${values.length} 100`}
+          preserveAspectRatio="none"
+          {...stylex.props(styles.lines)}
+        >
+          <polyline points={past} {...stylex.props(styles.line)} />
+          {hasAhead && <polyline points={ahead} {...stylex.props(styles.line, styles.ahead)} />}
+        </svg>
+        <div {...stylex.props(styles.points)}>
+          {values.map((value, index) => (
+            <div key={index} role="img" aria-label={labels[index]} {...stylex.props(styles.column)}>
+              <span
+                {...stylex.props(
+                  styles.dot,
+                  index > now && styles.dotAhead,
+                  index === now && styles.dotNow,
+                  styles.at(`${y(value)}%`),
+                )}
+              />
+              <span
+                {...stylex.props(
+                  styles.count,
+                  index === now && styles.now,
+                  styles.at(`calc(${y(value)}% - 1.5rem)`),
+                )}
+              >
+                {value}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

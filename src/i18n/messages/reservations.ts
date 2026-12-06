@@ -43,11 +43,16 @@ const en = {
     none: "No reservation this month.",
   },
   chart: {
-    title: "Reservations per month",
-    hint: "Each reservation is counted in the month the guest arrives.",
+    title: "Reservations and nights per month",
+    hint: "A reservation counts in the month the guest arrives; its nights in the months they fall in.",
+    reservations: "Reservations",
+    nights: "Nights booked",
     /** Read aloud for one point: "November 2026: 5 reservations". */
     point: (month: string, count: number): string =>
       `${month}: ${count} reservation${count === 1 ? "" : "s"}`,
+    /** Read aloud for one point: "November 2026: 12 nights booked". */
+    nightsPoint: (month: string, nights: number): string =>
+      `${month}: ${nights} night${nights === 1 ? "" : "s"} booked`,
     /** Legend of the dashed part of the line. */
     upcoming: "This month and ahead: bookings still coming in",
   },
@@ -129,9 +134,13 @@ const fr: typeof en = {
     none: "Aucune réservation ce mois-ci.",
   },
   chart: {
-    title: "Réservations par mois",
-    hint: "Chaque réservation est comptée dans le mois d’arrivée du voyageur.",
+    title: "Réservations et nuits par mois",
+    hint: "Une réservation compte dans le mois d’arrivée du voyageur ; ses nuits dans les mois où elles tombent.",
+    reservations: "Réservations",
+    nights: "Nuits réservées",
     point: (month, count) => `${month} : ${count} réservation${count > 1 ? "s" : ""}`,
+    nightsPoint: (month, nights) =>
+      `${month} : ${nights} nuit${nights > 1 ? "s" : ""} réservée${nights > 1 ? "s" : ""}`,
     upcoming: "Ce mois-ci et après : des réservations arrivent encore",
   },
   details: {

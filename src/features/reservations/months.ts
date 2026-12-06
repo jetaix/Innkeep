@@ -1,6 +1,6 @@
 import type { Property, Reservation } from "@/db/schema";
 import { addMonths, type Month, monthOf, monthStart, summariseMonth } from "@/features/revenue/compute";
-import type { ISODate } from "@/lib/dates";
+import { diffDays, type ISODate } from "@/lib/dates";
 import type { Minor } from "@/lib/money";
 
 /**
@@ -78,23 +78,33 @@ export function reservationMonths<S extends Stay>(input: {
 }
 
 /**
- * How many reservations arrive in each month, from eleven months back to the
- * last month with an arrival. A stay is counted once, in the month it starts.
+ * How many reservations arrive in each month, and how many nights are booked
+ * in it, from eleven months back to the last month with an arrival or a night.
+ * A stay is counted once, in the month it starts; its nights are split across
+ * the months they fall in, as on the month view.
  */
 export function reservationCounts(input: {
   today: ISODate;
-  stays: Pick<Stay, "checkIn" | "kind" | "status">[];
-}): { month: Month; count: number }[] {
+  stays: Pick<Stay, "checkIn" | "checkOut" | "kind" | "status">[];
+}): { month: Month; count: number; nights: number }[] {
   const current = monthOf(input.today);
   const first = addMonths(current, -11);
-  const arrivals = input.stays
-    .filter((stay) => stay.kind === "reservation" && stay.status === "confirmed")
-    .map((stay) => monthOf(stay.checkIn))
-    .filter((month) => month >= first);
-  const last = arrivals.reduce((latest, month) => (month > latest ? month : latest), current);
-  const counts: { month: Month; count: number }[] = [];
+  const guests = input.stays.filter((stay) => stay.kind === "reservation" && stay.status === "confirmed");
+  const arrivals = guests.map((stay) => monthOf(stay.checkIn)).filter((month) => month >= first);
+  const last = guests.reduce((latest, stay) => {
+    const end = stay.checkOut > stay.checkIn ? monthOf(previousDay(stay.checkOut)) : monthOf(stay.checkIn);
+    return end > latest ? end : latest;
+  }, current);
+  const counts: { month: Month; count: number; nights: number }[] = [];
   for (let month = first; month <= last; month = addMonths(month, 1)) {
-    counts.push({ month, count: arrivals.filter((arrival) => arrival === month).length });
+    const from = monthStart(month);
+    const to = monthStart(addMonths(month, 1));
+    const nights = guests.reduce((total, stay) => {
+      const start = stay.checkIn > from ? stay.checkIn : from;
+      const end = stay.checkOut < to ? stay.checkOut : to;
+      return end > start ? total + diffDays(start, end) : total;
+    }, 0);
+    counts.push({ month, count: arrivals.filter((arrival) => arrival === month).length, nights });
   }
   return counts;
 }
