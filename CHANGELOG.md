@@ -168,6 +168,9 @@ minor version may change how things work.
 
 ### Changed
 
+- On Cleaning, a request to the cleaner reads "Request sent", then "Request
+  confirmed", and a button beside "Mark done" moves it on by one step, so the
+  message no longer has to be opened to say so.
 - On the Overview, a reservation under "Next reservations" opens in a panel
   beside the page, as on Reservations, instead of leaving for the calendar.
 - The Reservations chart shows two lines over the same months: the

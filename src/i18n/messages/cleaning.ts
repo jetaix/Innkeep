@@ -61,8 +61,13 @@ const en = {
     status: {
       label: "Request to the cleaner",
       none: "Not requested",
-      asked: "Waiting for an answer",
-      confirmed: "Confirmed",
+      asked: "Request sent",
+      confirmed: "Request confirmed",
+    },
+    /** Beside "Mark done": moves the request on by one step. */
+    next: {
+      asked: "Mark request sent",
+      confirmed: "Mark request confirmed",
     },
     greeting: (name: string | null) => (name ? `Hello ${name},` : "Hello,"),
     /** The next guests arrive the same day: the cleaning has a start and an end. */
@@ -209,8 +214,12 @@ const fr: typeof en = {
     status: {
       label: "Demande à la personne de ménage",
       none: "Pas demandé",
-      asked: "En attente de réponse",
-      confirmed: "Confirmé",
+      asked: "Demande envoyée",
+      confirmed: "Demande validée",
+    },
+    next: {
+      asked: "Marquer demande envoyée",
+      confirmed: "Marquer demande validée",
     },
     greeting: (name) => (name ? `Bonjour ${name},` : "Bonjour,"),
     between: (date, from, until, place) =>

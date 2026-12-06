@@ -49,4 +49,24 @@ describe("cleaning", { session: "host" }, () => {
       .filter({ hasText: "Usual cleaner" });
     await expect(pine.getByRole("combobox", "Usual cleaner")).toContainText(name);
   });
+
+  test("a request to the cleaner goes from sent to confirmed and stays so after a reload", async ({
+    app,
+    screen,
+  }) => {
+    const note = fresh("Linen change");
+    await screen.getByRole("button", "Add a cleaning").tap();
+    const dialog = screen.getByRole("dialog", "Add a cleaning by hand");
+    await dialog.getByLabel("Date").fill("2027-03-01");
+    await dialog.getByLabel("Note (optional)").fill(note);
+    await dialog.getByRole("button", "Add cleaning").tap();
+    await dialog.waitFor({ state: "hidden" });
+    const row = screen.getByRole("listitem").filter({ hasText: note });
+    await row.getByRole("button", "Mark request sent").tap();
+    await row.getByRole("button", "Mark request confirmed").tap();
+    await row.getByRole("button", "Mark request confirmed").waitFor({ state: "hidden" });
+    await app.open("/cleaning");
+
+    await expect(screen.getByRole("listitem").filter({ hasText: note })).toContainText("Request confirmed");
+  });
 });
