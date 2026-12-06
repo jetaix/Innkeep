@@ -37,7 +37,6 @@ const EDITOR_SECTIONS: ["details" | "arrival", string][] = [
  * the list, so the extension never has to guess an address: every one is a
  * page of the host's own listings. "reservations" is the quick run; "all"
  * adds calendars, the listing editor, the extranet and the public pages.
- * On Booking.com the extranet's own menu adds its property pages during the run.
  */
 export async function tourSteps(scope: "reservations" | "all"): Promise<TourStep[]> {
   const steps: TourStep[] = (await reservationLinks()).map((link) => ({
@@ -71,7 +70,8 @@ export async function tourSteps(scope: "reservations" | "all"): Promise<TourStep
       (listing) => listing.propertyId === property.id && listing.channel === "booking" && listing.externalId,
     );
     if (booking) {
-      // A first extranet page; its menu tells the run which other property pages exist.
+      // The one extranet page of a run. Its other pages are read when the host opens
+      // them: going through them by address signed the host out of Booking.com.
       steps.push({
         url: `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/photos.html?hotel_id=${booking.externalId}`,
         label: "Booking.com: photos",

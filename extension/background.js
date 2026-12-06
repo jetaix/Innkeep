@@ -67,8 +67,6 @@ const ALLOWED_PATHS = [
 const STEP_LIMIT_MS = 14_000;
 /** After a page's last send, wait this long for another before moving on. */
 const SETTLE_MS = 3_000;
-/** Pages found in a site's own menu may be added to a run, up to this many. */
-const MAX_FOUND = 15;
 
 let tour = null;
 
@@ -104,7 +102,6 @@ async function startTour(query, tabId) {
     tabId: tab.id,
     steps,
     index: 0,
-    found: 0,
     turnedAway: new Set(),
     doneUrl: plan.doneUrl,
     timer: null,
@@ -230,22 +227,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       finishTour(false);
       respond({ ok: true });
       return false;
-
-    case "innkeep:tour-found": {
-      // A site's own menu, seen during a run: add its pages once, same site only.
-      if (!tour || tabId !== tour.tabId || !Array.isArray(message.pages)) return false;
-      const origin = new URL(sender.url ?? sender.tab.url).origin;
-      for (const page of message.pages) {
-        if (typeof page?.url !== "string" || !page.url.startsWith(`${origin}/`)) continue;
-        if (tour.turnedAway.has(hostOf(page.url))) continue;
-        if (tour.found >= MAX_FOUND) break;
-        const path = new URL(page.url).pathname;
-        if (tour.steps.some((step) => new URL(step.url).pathname === path)) continue;
-        tour.steps.push({ url: page.url, label: String(page.label ?? path).slice(0, 80) });
-        tour.found++;
-      }
-      return false;
-    }
 
     case "innkeep:notify-setup":
       // Only the extension's own settings page may switch notifications.

@@ -207,6 +207,11 @@ minor version may change how things work.
 
 ### Fixed
 
+- "Read everything" in the extension no longer signs you out of Booking.com at
+  the end of the run. It went last through the extranet pages listed in
+  Booking's own menu, at addresses that sent the tab to sign-in; a run now
+  reads the extranet's photos page only, and the other property pages are read
+  when you open them yourself.
 - Adding or editing a stay whose check-out is not after its check-in now says
   so in your language, instead of `Check "checkOut".`.
 - Pointing at the first or last reservation of a list no longer paints a
