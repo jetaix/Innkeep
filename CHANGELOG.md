@@ -168,6 +168,8 @@ minor version may change how things work.
 
 ### Changed
 
+- On Revenue, "Add a charge" and "Add a loan" are buttons that open their
+  form in a dialog, instead of two long forms under the lists.
 - The foot of the menu is an avatar with your name. It opens Settings and
   Sign out; the theme and the language are chosen in Settings. Someone with
   visitor access, who has no Settings, finds them in that menu.
