@@ -10,7 +10,7 @@ describe("bookings", { session: "host" }, () => {
 
   test("a direct booking added from the calendar is listed in the reservations", async ({ app, screen }) => {
     const guest = fresh("Odile Marchand");
-    await addStay(screen, { checkIn: "2027-03-10", checkOut: "2027-03-13", guest, payout: "450" });
+    await addStay(app, screen, { checkIn: "2027-03-10", checkOut: "2027-03-13", guest, payout: "450" });
     await app.open("/reservations");
 
     const row = screen.getByRole("listitem").filter({ hasText: guest });
@@ -21,7 +21,7 @@ describe("bookings", { session: "host" }, () => {
 
   test("a payout entered on a reservation is kept", async ({ app, screen }) => {
     const guest = fresh("Basile Renaud");
-    await addStay(screen, { checkIn: "2027-04-06", checkOut: "2027-04-08", guest, payout: "200" });
+    await addStay(app, screen, { checkIn: "2027-04-06", checkOut: "2027-04-08", guest, payout: "200" });
     await app.open("/reservations");
     await screen.getByRole("link", new RegExp(guest)).tap();
     await screen.getByLabel("Payout (EUR)").fill("275");
@@ -39,9 +39,9 @@ describe("bookings", { session: "host" }, () => {
   }) => {
     const kept = fresh("Ginette Kept");
     const removed = fresh("Lucien Removed");
-    await addStay(screen, { checkIn: "2027-05-04", checkOut: "2027-05-06", guest: kept });
+    await addStay(app, screen, { checkIn: "2027-05-04", checkOut: "2027-05-06", guest: kept });
     await app.open("/calendar");
-    await addStay(screen, { checkIn: "2027-05-11", checkOut: "2027-05-13", guest: removed });
+    await addStay(app, screen, { checkIn: "2027-05-11", checkOut: "2027-05-13", guest: removed });
     await app.open("/reservations");
     await browser.onDialog("accept");
     await screen.getByRole("link", new RegExp(removed)).tap();
@@ -53,7 +53,7 @@ describe("bookings", { session: "host" }, () => {
   });
 
   test("blocked dates show in the calendar", async ({ app, screen }) => {
-    await addStay(screen, { checkIn: "2027-06-08", checkOut: "2027-06-11", block: true });
+    await addStay(app, screen, { checkIn: "2027-06-08", checkOut: "2027-06-11", block: true });
     await app.open("/calendar?start=2027-06-01");
 
     await expect(screen.getByRole("link", /Canal Loft, Blocked, .*8 Jun to 11 Jun/).first()).toBeVisible();

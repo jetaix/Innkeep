@@ -110,11 +110,6 @@ const styles = stylex.create({
   },
   chosen: { backgroundColor: color.panel, boxShadow: shadow.card, color: color.ink },
   arrow: { paddingInline: "0.5rem" },
-  key: {
-    borderColor: `color-mix(in oklab, ${color.inverse} 30%, transparent)`,
-    backgroundColor: "transparent",
-    color: `color-mix(in oklab, ${color.inverse} 80%, transparent)`,
-  },
   notice: { marginBottom: "1rem" },
   strong: { fontWeight: 600 },
   body: {
@@ -266,14 +261,6 @@ function Calendar() {
             {t.header.syncNow}
           </SubmitButton>
         </form>
-        <Link
-          to="/calendar"
-          search={search({ new: `${properties[0].id}:${now}` })}
-          data-shortcut="n"
-          {...stylex.props(buttonStyle({ variant: "primary" }))}
-        >
-          {t.header.add} <Kbd xstyle={styles.key}>N</Kbd>
-        </Link>
       </PageHeader>
 
       {syncAll.error && (
@@ -352,8 +339,7 @@ function Calendar() {
           {conflicts.size > 0 ? <Badge tone="clash">{t.legend.clash}</Badge> : t.legend.clash}
         </li>
         <li {...stylex.props(styles.keys, styles.keysEnd)}>
-          <Kbd>←</Kbd> <Kbd>→</Kbd> {t.legend.move}, <Kbd>T</Kbd> {t.legend.today}, <Kbd>N</Kbd>{" "}
-          {t.legend.new}
+          <Kbd>←</Kbd> <Kbd>→</Kbd> {t.legend.move}, <Kbd>T</Kbd> {t.legend.today}
         </li>
       </ul>
     </>

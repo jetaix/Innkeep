@@ -15,7 +15,7 @@ describe("signing in", { session: "host" }, () => {
     await screen.getByRole("button", "Sign in").tap();
 
     await expect(browser).toHaveURL("/overview");
-    await expect(screen.getByRole("button", "Sign out")).toBeVisible();
+    await expect(screen.getByRole("button", /^Account/)).toBeVisible();
   });
 
   test("a wrong password is refused", async ({ screen, browser }) => {
@@ -31,10 +31,27 @@ describe("signing in", { session: "host" }, () => {
 describe("signing out", { session: "host" }, () => {
   test("signing out closes the app", async ({ app, screen }) => {
     await app.open("/overview");
-    await screen.getByRole("button", "Sign out").tap();
+    await screen.getByRole("button", /^Account/).tap();
+    await screen.getByRole("menuitem", "Sign out").tap();
     await screen.getByRole("button", "Sign in").waitFor();
     await app.open("/reservations");
 
     await expect(screen.getByRole("button", "Sign in")).toBeVisible();
+  });
+});
+
+describe("account menu", { session: "host" }, () => {
+  test("the avatar leads to Settings, where the theme and the language are", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    await app.open("/overview");
+    await screen.getByRole("button", /^Account/).tap();
+    await screen.getByRole("menuitem", "Settings").tap();
+
+    await expect(browser).toHaveURL("/settings");
+    await expect(screen.getByRole("radiogroup", "Theme")).toBeVisible();
+    await expect(screen.getByRole("radiogroup", "Language")).toBeVisible();
   });
 });
