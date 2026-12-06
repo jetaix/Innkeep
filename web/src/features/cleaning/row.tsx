@@ -170,6 +170,8 @@ const styles = stylex.create({
 
 const REQUESTS = ["none", "asked", "confirmed"] as const satisfies readonly CleaningRequest[];
 const REQUEST_TONE = { none: "neutral", asked: "warn", confirmed: "good" } as const;
+/** The step after each one: not asked, then sent, then confirmed by the cleaner. */
+const NEXT_REQUEST = { none: "asked", asked: "confirmed", confirmed: null } as const;
 
 /** One cleaning day: when, where, who, the message for the cleaner and what the host can do about it. */
 export function Row({
@@ -208,6 +210,7 @@ export function Row({
   const asked = useMutation(updateCleaning);
   const edit = useMutation(updateCleaning);
   const remove = useMutation(removeManualCleaning);
+  const nextRequest = NEXT_REQUEST[entry.request];
   const failed = status.error ?? asked.error ?? edit.error ?? remove.error;
 
   const statusButton = (to: CleaningStatus, label: string, variant?: "primary") => (
@@ -249,6 +252,16 @@ export function Row({
         <div {...stylex.props(styles.actions)}>
           {pending ? (
             <>
+              {!statusOnly && nextRequest && (
+                <Button
+                  size="sm"
+                  disabled={asked.isPending}
+                  aria-busy={asked.isPending}
+                  onClick={() => asked.mutate({ ...day, fields: { request: nextRequest } })}
+                >
+                  {r.next[nextRequest]}
+                </Button>
+              )}
               {statusButton("done", t.markDone, "primary")}
               {statusButton("skipped", t.skip)}
             </>
