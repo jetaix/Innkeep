@@ -168,6 +168,10 @@ minor version may change how things work.
 
 ### Changed
 
+- On Revenue, the table of months starts with the newest month, and a click
+  on any column heading sorts it by that column (again to turn the order
+  round). "Revenue per platform" covers the last 12 months rather than the
+  current one, so every platform booked in that time is listed.
 - On Revenue, each "Is it profitable?" card says above its income, charges
   and loan that they are the average of the last 12 months (or of the months
   since the first stay).

@@ -203,6 +203,14 @@ export function summariseYear(year: string, stays: Stay[], charges: Cost[], rate
   const months = Array.from({ length: 12 }, (_, i) =>
     summariseMonth(`${year}-${String(i + 1).padStart(2, "0")}`, stays, charges, rates),
   );
+  return combineMonths(year, months);
+}
+
+/**
+ * Several months' summaries as one, under `label`: totals added up, each
+ * charge and each platform once with its amounts summed.
+ */
+export function combineMonths(label: string, months: MonthSummary[]): MonthSummary {
   const sum = (pick: (summary: MonthSummary) => number) =>
     months.reduce((total, summary) => total + pick(summary), 0);
   const bookedNights = sum((summary) => summary.bookedNights);
@@ -231,7 +239,7 @@ export function summariseYear(year: string, stays: Stay[], charges: Cost[], rate
     );
   }
   return {
-    month: year,
+    month: label,
     gross: sum((summary) => summary.gross),
     estimated: sum((summary) => summary.estimated),
     charges: sum((summary) => summary.charges),

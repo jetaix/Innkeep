@@ -73,10 +73,14 @@ const en = {
     inProgress: "so far and booked",
   },
   platforms: {
-    /** "Revenue per platform in November 2026" */
-    title: (period: string) => `Revenue per platform in ${period}`,
+    /** "Revenue per platform over the last 12 months"; `period` is one of the two below. */
+    title: (period: string) => `Revenue per platform ${period}`,
+    /** "in 2026" */
+    inPeriod: (name: string) => `in ${name}`,
+    /** "over the last 12 months" */
+    lastMonths: (months: number) => (months === 1 ? "this month" : `over the last ${months} months`),
     hint: "Where the revenue came from, and what each platform's stays cost: its commission, and the cleanings and fees its stays brought. Costs that fall whatever is booked, such as a loan, belong to no platform and are left out.",
-    none: (period: string) => `No stay in ${period}.`,
+    none: (period: string) => `No stay ${period}.`,
     platform: "Platform",
     revenue: "Revenue",
     share: "Share",
@@ -284,9 +288,11 @@ const fr: typeof en = {
     inProgress: "réalisé et réservé à ce jour",
   },
   platforms: {
-    title: (period) => `Revenus par plateforme en ${period}`,
+    title: (period) => `Revenus par plateforme ${period}`,
+    inPeriod: (name) => `en ${name}`,
+    lastMonths: (months) => (months === 1 ? "ce mois-ci" : `sur les ${months} derniers mois`),
     hint: "D’où viennent les revenus, et ce qu’ont coûté les séjours de chaque plateforme : sa commission, ainsi que les ménages et frais liés à ses séjours. Les charges dues quoi qu’il soit réservé, comme un prêt, n’appartiennent à aucune plateforme et sont laissées de côté.",
-    none: (period) => `Aucun séjour en ${period}.`,
+    none: (period) => `Aucun séjour ${period}.`,
     platform: "Plateforme",
     revenue: "Revenus",
     share: "Part",
