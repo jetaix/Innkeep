@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, gt } from "drizzle-orm";
-import { getDb, listings, OTA_CHANNELS, properties, reservations } from "@/db";
+import { getDb, listings, OTA_CHANNELS, type OtaChannel, properties, reservations } from "@/db";
 import { getExtensionStatus, getLastUpdate } from "@/features/extension/status";
 import { today } from "@/lib/dates";
 
@@ -29,11 +29,18 @@ export async function getSetupSummary(id: number) {
   return { stays: stays.length, named: stays.filter((stay) => stay.guestName).length };
 }
 
-/** Asked every few seconds by a waiting step: has the extension connected, and when did it last read reservations? */
+/**
+ * Asked every few seconds by a waiting step: has the extension connected, and
+ * when did it last read each platform's reservations? A platform whose pages
+ * are not read while the extension runs is one the host is not signed in to.
+ */
 export async function getSetupProgress() {
-  const [{ state }, ...read] = await Promise.all([
+  const [{ state }, ...last] = await Promise.all([
     getExtensionStatus(),
     ...OTA_CHANNELS.map((channel) => getLastUpdate(channel)),
   ]);
-  return { extension: state === "ready", readAt: Math.max(0, ...read.map((last) => last?.at ?? 0)) };
+  const read = Object.fromEntries(
+    OTA_CHANNELS.map((channel, index) => [channel, last[index]?.at ?? 0]),
+  ) as Record<OtaChannel, number>;
+  return { extension: state === "ready", readAt: Math.max(0, ...Object.values(read)), read };
 }

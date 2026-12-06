@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import type { OtaChannel } from "@/db/schema";
 import { X } from "lucide-react";
-import { type FormEvent, type ReactNode, Suspense, useEffect, useRef } from "react";
+import { type FormEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { connectCalendars, createProperty } from "../../api/mutations";
 import { extensionQuery, sessionQuery, setupProgressQuery, setupQuery } from "../../api/queries";
@@ -16,7 +17,7 @@ import { buttonStyle } from "../../ui/button";
 import { Field, Input } from "../../ui/form";
 import { Badge, Hidden, Loading, Notice } from "../../ui/primitives";
 
-const STEPS = ["how", "name", "calendars", "extension", "read", "done"] as const;
+const STEPS = ["how", "name", "calendars", "extension", "accounts", "read", "done"] as const;
 type StepName = (typeof STEPS)[number];
 type Search = { step?: StepName; id?: number; problem?: 1; check?: "outdated" | "waiting" };
 
@@ -199,6 +200,19 @@ const styles = stylex.create({
     borderTopColor: color.lineStrong,
   },
   other: { margin: "1rem 0 0", color: color.muted, fontSize: text.base },
+  // A platform to sign in to: its name, the button that opens it, and the box the host ticks.
+  account: { flexDirection: "column", alignItems: "flex-start", gap: "0.75rem" },
+  open: { gap: "0.375rem" },
+  check: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "0.625rem",
+    fontSize: text.md,
+    lineHeight: 1.5,
+    cursor: "pointer",
+  },
+  box: { flexShrink: 0, width: "1.25rem", height: "1.25rem", margin: "0.125rem 0 0", accentColor: color.ink },
+  readList: { margin: "0.25rem 0 0", paddingInlineStart: "1.25rem" },
   inkLink: {
     color: color.ink,
     fontWeight: 500,
@@ -323,6 +337,7 @@ function Guide() {
   if (step === "name" || !id) return <Name />;
   if (step === "calendars") return <Calendars id={id} />;
   if (step === "extension") return <Extension id={id} />;
+  if (step === "accounts") return <Accounts id={id} />;
   if (step === "read") return <Read id={id} />;
   return <Done id={id} />;
 }
@@ -489,43 +504,71 @@ function Calendars({ id }: { id: number }) {
 
 /**
  * Lets a step of the guide go on by itself: asks Innkeep every few seconds
- * whether the extension has connected, or has read a reservations page since
- * this step was opened, and opens the next step when it has. What it shows is announced once.
+ * whether the extension has connected, or has read the reservations of every
+ * platform it waits for since this step was opened, and opens the next step
+ * when it has. What it shows is announced once.
  */
 function ContinueWhen({
   want,
   to,
+  platforms = [],
   children,
 }: {
   want: "extension" | "read";
   to: Search;
-  children: ReactNode;
+  /** The platforms whose reservations must be read; with none, any read will do. */
+  platforms?: readonly OtaChannel[];
+  /** What it shows, told which platforms have been read since the step opened. */
+  children: ReactNode | ((read: ReadonlySet<OtaChannel>) => ReactNode);
 }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   // Asked only while the page is in view.
   const { data, dataUpdatedAt } = useQuery({ ...setupProgressQuery, refetchInterval: 3000 });
-  // The last read as Innkeep's own clock had it when this step opened.
-  const readBefore = useRef<number | null>(null);
+  // The last reads as Innkeep's own clock had them when this step opened.
+  const before = useRef<{ any: number; each: Record<OtaChannel, number> } | null>(null);
+  const [read, setRead] = useState<ReadonlySet<OtaChannel>>(new Set());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dataUpdatedAt` marks each answer, even an unchanged one
   useEffect(() => {
     if (!data) return;
-    const first = readBefore.current === null;
-    readBefore.current ??= data.readAt;
-    if (want === "extension" ? data.extension : !first && data.readAt > readBefore.current) {
-      // What the next step shows was read before the extension called.
-      void Promise.all(
-        [["extension"], ["freshness"], ["setup"]].map((queryKey) => client.invalidateQueries({ queryKey })),
-      ).then(() => navigate({ to: "/properties/new", search: to, replace: true }));
+    if (!before.current) {
+      before.current = { any: data.readAt, each: data.read };
+      return void (want === "extension" && data.extension && go());
     }
+    const since = before.current;
+    const now = new Set(PLATFORMS.filter((platform) => data.read[platform] > since.each[platform]));
+    if (now.size !== read.size) setRead(now);
+    const done =
+      want === "extension"
+        ? data.extension
+        : platforms.length
+          ? platforms.every((platform) => now.has(platform))
+          : data.readAt > since.any;
+    if (done) go();
   }, [data, dataUpdatedAt]);
+
+  function go() {
+    // What the next step shows was read before the extension called.
+    void Promise.all(
+      [["extension"], ["freshness"], ["setup"]].map((queryKey) => client.invalidateQueries({ queryKey })),
+    ).then(() => navigate({ to: "/properties/new", search: to, replace: true }));
+  }
 
   return (
     <div role="status" {...stylex.props(styles.waiting)}>
-      {children}
+      {typeof children === "function" ? children(read) : children}
     </div>
   );
+}
+
+/** The platforms this property is on, by its saved calendar links; both when it has none yet. */
+function usePlatforms(id: number): { platforms: readonly OtaChannel[]; known: boolean } {
+  const { listings } = useSuspenseQuery(setupQuery(id)).data;
+  const used = PLATFORMS.filter((platform) =>
+    listings.some((listing) => listing.channel === platform && listing.icalUrl),
+  );
+  return used.length ? { platforms: used, known: true } : { platforms: PLATFORMS, known: false };
 }
 
 /** Step 4: "I've added the extension" only goes on once the extension has really called. */
@@ -544,7 +587,7 @@ function Extension({ id }: { id: number }) {
         to: "/properties/new",
         search:
           now.state === "ready"
-            ? { step: "read", id }
+            ? { step: "accounts", id }
             : { step: "extension", id, check: now.state === "outdated" ? "outdated" : "waiting" },
       }),
   });
@@ -564,7 +607,7 @@ function Extension({ id }: { id: number }) {
       back={{ step: "calendars", id }}
       next={
         ready ? (
-          <Link to="/properties/new" search={{ step: "read", id }} {...stylex.props(primary)}>
+          <Link to="/properties/new" search={{ step: "accounts", id }} {...stylex.props(primary)}>
             {t.continue}
           </Link>
         ) : (
@@ -591,7 +634,7 @@ function Extension({ id }: { id: number }) {
       )}
       {!ready && (
         <div {...stylex.props(styles.above)}>
-          <ContinueWhen want="extension" to={{ step: "read", id }}>
+          <ContinueWhen want="extension" to={{ step: "accounts", id }}>
             {t.extension.watching}
           </ContinueWhen>
         </div>
@@ -612,18 +655,108 @@ function Extension({ id }: { id: number }) {
   );
 }
 
-/** Step 5: one run of the extension, started here and watched until the reservations are in. */
+/** Where a host signs in to each platform, in the same browser the extension runs in. */
+const SIGN_IN: Record<OtaChannel, string> = {
+  airbnb: "https://www.airbnb.com/hosting",
+  booking: "https://admin.booking.com/",
+};
+
+/**
+ * Step 5: the extension reads the host's pages as the host sees them, so it
+ * only works while the host is signed in to each platform in that browser.
+ * Every platform the property is on must be ticked before the guide goes on.
+ */
+function Accounts({ id }: { id: number }) {
+  const { m, locale } = useI18n("setup");
+  const t = m.setup;
+  const navigate = useNavigate();
+  const { platforms, known } = usePlatforms(id);
+  const [missing, setMissing] = useState<OtaChannel[] | null>(null);
+  const names = (list: readonly OtaChannel[]) =>
+    new Intl.ListFormat(locale, { type: "conjunction" }).format(list.map((p) => m.common.sources[p]));
+  return (
+    <Screen
+      step="accounts"
+      title={t.accounts.title}
+      intro={t.accounts.intro}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const ticked = platforms.filter((platform) => form.get(platform) === "on");
+        // A property with no calendar link yet may be on one platform only: one will do.
+        const left = known
+          ? platforms.filter((platform) => !ticked.includes(platform))
+          : ticked.length
+            ? []
+            : [...platforms];
+        if (left.length) return setMissing(left);
+        void navigate({ to: "/properties/new", search: { step: "read", id } });
+      }}
+      back={{ step: "extension", id }}
+      next={
+        <button type="submit" {...stylex.props(primary)}>
+          {t.continue}
+        </button>
+      }
+    >
+      <ul {...stylex.props(styles.items)}>
+        {platforms.map((platform) => {
+          const name = m.common.sources[platform];
+          const wrong = missing?.includes(platform);
+          return (
+            <li key={platform} {...stylex.props(styles.item, styles.account)}>
+              <div>
+                <h2 {...stylex.props(styles.itemTitle)}>{name}</h2>
+                <p {...stylex.props(styles.itemBody)}>{t.accounts.where[platform]}</p>
+              </div>
+              <a
+                href={SIGN_IN[platform]}
+                target="_blank"
+                rel="noopener noreferrer"
+                {...stylex.props(buttonStyle({ size: "sm" }), styles.open)}
+              >
+                {t.accounts.open(name)}
+                <Hidden> {m.common.actions.newTab}</Hidden>
+              </a>
+              <label htmlFor={`signed-in-${platform}`} {...stylex.props(styles.check)}>
+                <input
+                  id={`signed-in-${platform}`}
+                  name={platform}
+                  type="checkbox"
+                  aria-invalid={wrong || undefined}
+                  aria-describedby={missing ? "accounts-error" : undefined}
+                  onChange={() => setMissing(null)}
+                  {...stylex.props(styles.box)}
+                />
+                {t.accounts.signedIn(name)}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {missing && (
+        <Notice tone="critical" role="alert" id="accounts-error" xstyle={styles.below}>
+          {known ? t.accounts.missing(names(missing)) : t.accounts.anyOne}
+        </Notice>
+      )}
+      <p {...stylex.props(styles.other)}>{t.accounts.keep}</p>
+    </Screen>
+  );
+}
+
+/** Step 6: one run of the extension, started here and watched until every platform's reservations are in. */
 function Read({ id }: { id: number }) {
   const { m } = useI18n("setup", "extension");
   const t = m.setup;
   const { status } = useSuspenseQuery(extensionQuery).data;
   const ready = status.state === "ready";
+  const { platforms, known } = usePlatforms(id);
   return (
     <Screen
       step="read"
       title={t.read.title}
       intro={ready ? t.read.intro : t.read.noExtension}
-      back={{ step: "extension", id }}
+      back={{ step: ready ? "accounts" : "extension", id }}
       next={
         // Once the buttons that start a run are on the screen, they are the step's one ink pill.
         <Link
@@ -645,9 +778,23 @@ function Read({ id }: { id: number }) {
           </p>
           <p {...stylex.props(styles.phone)}>{m.extension.cta.computer}</p>
           <div {...stylex.props(styles.desktopBlock)}>
-            <ContinueWhen want="read" to={{ step: "done", id }}>
-              <strong {...stylex.props(styles.strong)}>{t.read.keepOpen}</strong>
-              <span {...stylex.props(styles.quiet)}>{t.read.keepOpenBody}</span>
+            <ContinueWhen want="read" to={{ step: "done", id }} platforms={known ? platforms : []}>
+              {(read) => (
+                <>
+                  <strong {...stylex.props(styles.strong)}>{t.read.keepOpen}</strong>
+                  <span {...stylex.props(styles.quiet)}>{t.read.keepOpenBody}</span>
+                  <span {...stylex.props(styles.quiet)}>{t.read.status}</span>
+                  <ul {...stylex.props(styles.readList)}>
+                    {platforms.map((platform) => (
+                      <li key={platform}>
+                        {read.has(platform)
+                          ? t.read.readOk(m.common.sources[platform])
+                          : t.read.readNot(m.common.sources[platform])}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </ContinueWhen>
           </div>
         </>
