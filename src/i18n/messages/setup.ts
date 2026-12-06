@@ -21,6 +21,10 @@ const en = {
         body: "Calendar links only carry dates. The extension reads guest names, payouts and prices from your own pages, in your own browser.",
       },
       {
+        title: "Sign in to Airbnb and Booking.com",
+        body: "The extension only reads what you see. In that browser, you must be signed in to your host account on each platform you use.",
+      },
+      {
         title: "Read your pages",
         body: "One button takes a tab through your own Airbnb and Booking.com pages and fills Innkeep.",
       },
@@ -56,11 +60,22 @@ const en = {
       "The extension answered, but it is an older version. Download it again, reload it, then press the button again.",
     watching: "Innkeep is watching for the extension. This page continues by itself as soon as it connects.",
   },
+  accounts: {
+    title: "Sign in to Airbnb and Booking.com",
+    intro:
+      "The extension reads your pages as you see them: if you are signed out, it finds a sign-in page and reads nothing. Open each platform in this browser, sign in to your host account, then tick it.",
+    open: (platform: string) => `Open ${platform}`,
+    where: { airbnb: "airbnb.com, your hosting dashboard", booking: "admin.booking.com, the extranet" },
+    signedIn: (platform: string) => `I’m signed in to ${platform} in this browser`,
+    missing: (platforms: string) => `Sign in to ${platforms} first, then tick it.`,
+    anyOne: "Sign in to at least one platform first, then tick it.",
+    keep: "Stay signed in: when a platform signs you out, the extension stops reading it until you sign in again.",
+  },
   read: {
     title: "Read your pages",
     connected: "The extension is connected.",
     intro:
-      "Sign in to Airbnb and to Booking.com in this same browser, then press the button. One tab goes through your own pages by itself, shows a Stop button on each, and comes back to Innkeep.",
+      "Press the button. One tab goes through your own pages by itself, shows a Stop button on each, and comes back to Innkeep.",
     noExtension:
       "Without the extension Innkeep only knows your booked dates. You can add it later with the button in the corner of every page.",
     finish: "Open my property",
@@ -68,6 +83,10 @@ const en = {
     keepOpenBody:
       "Sign in to Airbnb or Booking.com if they ask. This page continues by itself once your reservations are read.",
     next: "See the result",
+    status: "What the extension has read",
+    readOk: (platform: string) => `${platform}: reservations read.`,
+    readNot: (platform: string) =>
+      `${platform}: nothing read yet. If the run is over, you are not signed in there: sign in, then press the button again.`,
   },
   done: {
     title: (name: string) => `${name} is ready`,
@@ -101,6 +120,10 @@ const fr: typeof en = {
       {
         title: "Ajoutez l’extension de navigateur",
         body: "Les liens de calendrier ne contiennent que des dates. L’extension lit les noms des voyageurs, les versements et les prix sur vos propres pages, dans votre navigateur.",
+      },
+      {
+        title: "Connectez-vous à Airbnb et à Booking.com",
+        body: "L’extension ne lit que ce que vous voyez. Dans ce navigateur, vous devez être connecté à votre compte d’hôte sur chaque plateforme que vous utilisez.",
       },
       {
         title: "Lisez vos pages",
@@ -140,11 +163,22 @@ const fr: typeof en = {
       "L’extension a répondu, mais c’est une ancienne version. Téléchargez-la de nouveau, rechargez-la, puis appuyez de nouveau sur le bouton.",
     watching: "Innkeep guette l’extension. Cette page continue toute seule dès qu’elle se connecte.",
   },
+  accounts: {
+    title: "Connectez-vous à Airbnb et à Booking.com",
+    intro:
+      "L’extension lit vos pages telles que vous les voyez : si vous êtes déconnecté, elle tombe sur une page de connexion et ne lit rien. Ouvrez chaque plateforme dans ce navigateur, connectez-vous à votre compte d’hôte, puis cochez-la.",
+    open: (platform) => `Ouvrir ${platform}`,
+    where: { airbnb: "airbnb.com, votre tableau de bord d’hôte", booking: "admin.booking.com, l’extranet" },
+    signedIn: (platform) => `Je suis connecté à ${platform} dans ce navigateur`,
+    missing: (platforms) => `Connectez-vous d’abord à ${platforms}, puis cochez la case.`,
+    anyOne: "Connectez-vous d’abord à au moins une plateforme, puis cochez la case.",
+    keep: "Restez connecté : quand une plateforme vous déconnecte, l’extension cesse de la lire jusqu’à ce que vous vous reconnectiez.",
+  },
   read: {
     title: "Lisez vos pages",
     connected: "L’extension est connectée.",
     intro:
-      "Connectez-vous à Airbnb et à Booking.com dans ce même navigateur, puis appuyez sur le bouton. Un onglet parcourt vos propres pages tout seul, affiche un bouton Stop sur chacune, puis revient dans Innkeep.",
+      "Appuyez sur le bouton. Un onglet parcourt vos propres pages tout seul, affiche un bouton Stop sur chacune, puis revient dans Innkeep.",
     noExtension:
       "Sans l’extension, Innkeep ne connaît que vos dates réservées. Vous pourrez l’ajouter plus tard avec le bouton présent dans le coin de chaque page.",
     finish: "Ouvrir mon logement",
@@ -152,6 +186,10 @@ const fr: typeof en = {
     keepOpenBody:
       "Connectez-vous à Airbnb ou à Booking.com s’ils le demandent. Cette page continue toute seule une fois vos réservations lues.",
     next: "Voir le résultat",
+    status: "Ce que l’extension a lu",
+    readOk: (platform) => `${platform} : réservations lues.`,
+    readNot: (platform) =>
+      `${platform} : rien de lu pour l’instant. Si le parcours est terminé, vous n’y êtes pas connecté : connectez-vous, puis appuyez de nouveau sur le bouton.`,
   },
   done: {
     title: (name) => `${name} est prêt`,

@@ -77,7 +77,11 @@ describe("the read API", () => {
       listings: [],
       summary: { stays: 0, named: 0 },
     });
-    expect(await (await get("/setup/progress", session)).json()).toEqual({ extension: false, readAt: 0 });
+    expect(await (await get("/setup/progress", session)).json()).toEqual({
+      extension: false,
+      readAt: 0,
+      read: { airbnb: 0, booking: 0 },
+    });
     expect(await (await get("/freshness", session)).json()).toMatchObject({ old: [] });
   });
 
