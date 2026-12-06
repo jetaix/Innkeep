@@ -218,8 +218,9 @@ InnkeepUI.reservations({
 })();
 
 // Extranet pages that describe the property (photos, facilities, policies…):
-// kept as shown. No control of their own. During a run, the extranet's own
-// menu also tells the run which of these pages exist.
+// kept as shown when the host opens them. No control of their own. A run
+// does not go through them: their addresses, taken from the extranet's menu,
+// sent the tab to Booking.com's sign-in and could end the host's session.
 (() => {
   const isExtranet = () => location.hostname === "admin.booking.com";
   const hotelId = () => new URLSearchParams(location.search).get("hotel_id");
@@ -251,23 +252,4 @@ InnkeepUI.reservations({
       payload: { source: "booking", listingId: hotelId(), page: read() },
     }),
   });
-
-  // Tell a run which property pages this extranet has, from its own menu.
-  // Only addresses of the same property, and only pages `extranetPage` accepts.
-  const reportMenu = () => {
-    if (!isExtranet() || !hotelId()) return;
-    const pages = new Map();
-    for (const link of document.querySelectorAll('a[href*="/extranet_ng/manage/"]')) {
-      const url = new URL(link.href);
-      const key = InnkeepParse.extranetPage(url.pathname);
-      if (!key || url.searchParams.get("hotel_id") !== hotelId() || pages.has(key)) continue;
-      // The session part of the address is left out; the browser's own sign-in carries the visit.
-      pages.set(key, {
-        url: `${url.origin}${url.pathname}?hotel_id=${hotelId()}`,
-        label: `Booking.com: ${link.innerText.trim().slice(0, 40) || key}`,
-      });
-    }
-    if (pages.size) void InnkeepUI.ask({ type: "innkeep:tour-found", pages: [...pages.values()] });
-  };
-  setTimeout(reportMenu, 2500);
 })();

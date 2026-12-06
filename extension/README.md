@@ -156,9 +156,10 @@ offers on its Data page and when you open it with data more than a day old:
   pages in one tab, one after the other, reads them and ends on Innkeep's
   Reservations page. Under a minute.
 - **Read everything** also goes through your calendars, each section of
-  Airbnb's listing editor, the Booking.com extranet's property pages (photos,
-  facilities, policies and the like, found from the extranet's own menu), your
-  public listings and their reviews. A few minutes; keep the tab open.
+  Airbnb's listing editor, the Booking.com extranet's photos page, your
+  public listings and their reviews. A few minutes; keep the tab open. The
+  extranet's other property pages (facilities, policies and the like) are
+  read when you open them yourself.
 
 Sign in to both platforms first: a page that asks you to sign in gives
 nothing and is passed. The popup says afterwards how many pages gave data and
