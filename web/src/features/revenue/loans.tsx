@@ -12,6 +12,7 @@ import { color, font, radius, text } from "../../tokens.stylex";
 import { ConfirmButton, SubmitButton } from "../../ui/actions";
 import { Button } from "../../ui/button";
 import { Field, Input, Select, Textarea } from "../../ui/form";
+import { Modal } from "../../ui/modal";
 import { Badge, Notice } from "../../ui/primitives";
 
 const styles = stylex.create({
@@ -73,6 +74,10 @@ const styles = stylex.create({
     borderTopColor: color.lineStrong,
   },
   formTitle: { margin: 0, fontSize: text.md, fontWeight: 600, letterSpacing: "-0.01em" },
+  // In the dialog, which draws its own frame and title.
+  bare: { paddingTop: 0, borderTopWidth: 0 },
+  // The button that opens the form, under the list.
+  open: { alignSelf: "flex-start" },
   fields: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -341,6 +346,16 @@ const typed = (amount: number) => String(amount / 100);
  * Adds a loan, or changes the one given. The monthly payment is the
  * borrower's to type: `payment` is only what an older loan shows to start from.
  */
+/** The form that adds a loan, in a dialog opened from a button: the page keeps only the list. */
+export function AddLoan({ properties }: { properties: Property[] }) {
+  const form = useI18n("revenue").m.revenue.loans.form;
+  return (
+    <Modal label={form.title} title={form.title} size="sm" wide xstyle={styles.open}>
+      <LoanForm properties={properties} />
+    </Modal>
+  );
+}
+
 export function LoanForm({
   properties,
   loan,
@@ -370,9 +385,10 @@ export function LoanForm({
         if (loan) update.mutate({ loan: loan.id, json }, { onSuccess: onDone });
         else add.mutate(json, { onSuccess: () => sent.reset() });
       }}
-      {...stylex.props(styles.form)}
+      {...stylex.props(styles.form, !loan && styles.bare)}
     >
-      <h3 {...stylex.props(styles.formTitle)}>{loan ? form.editTitle(loan.label) : form.title}</h3>
+      {/* A new loan is added in a dialog, which carries the title. */}
+      {loan && <h3 {...stylex.props(styles.formTitle)}>{form.editTitle(loan.label)}</h3>}
       <div {...stylex.props(styles.fields)}>
         <Field label={form.name} htmlFor={id("label")} xstyle={styles.both}>
           <Input

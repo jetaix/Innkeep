@@ -8,6 +8,7 @@ import { useI18n } from "../../i18n";
 import { color, text } from "../../tokens.stylex";
 import { ConfirmButton, SubmitButton } from "../../ui/actions";
 import { Field, Input, Select } from "../../ui/form";
+import { Modal } from "../../ui/modal";
 import { Notice } from "../../ui/primitives";
 
 const styles = stylex.create({
@@ -41,12 +42,9 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: "0.75rem",
-    paddingTop: "1.25rem",
-    borderTopWidth: 1,
-    borderTopStyle: "solid",
-    borderTopColor: color.lineStrong,
   },
-  formTitle: { margin: 0, fontSize: text.md, fontWeight: 600, letterSpacing: "-0.01em" },
+  // The button that opens the form, under the list.
+  open: { alignSelf: "flex-start" },
   fields: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -108,7 +106,17 @@ export function ChargeRow({
   );
 }
 
-export function ChargeForm({ properties }: { properties: Property[] }) {
+/** The form that adds a charge, in a dialog opened from a button: the page keeps only the list. */
+export function AddCharge({ properties }: { properties: Property[] }) {
+  const form = useI18n("revenue").m.revenue.form;
+  return (
+    <Modal label={form.title} title={form.title} size="sm" wide xstyle={styles.open}>
+      <ChargeForm properties={properties} />
+    </Modal>
+  );
+}
+
+function ChargeForm({ properties }: { properties: Property[] }) {
   const { m } = useI18n("revenue");
   const t = m.revenue;
   const form = t.form;
@@ -124,7 +132,6 @@ export function ChargeForm({ properties }: { properties: Property[] }) {
       }}
       {...stylex.props(styles.form)}
     >
-      <h3 {...stylex.props(styles.formTitle)}>{form.title}</h3>
       <div {...stylex.props(styles.fields)}>
         <Field label={form.name} htmlFor="label" xstyle={styles.both}>
           <Input id="label" name="label" required placeholder={form.namePlaceholder} />

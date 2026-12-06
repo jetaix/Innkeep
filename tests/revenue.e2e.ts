@@ -3,15 +3,44 @@ import { expect } from "e2e";
 import { fresh } from "./support";
 
 describe("revenue", { session: "host" }, () => {
-  test("a charge added is listed with its amount", async ({ app, screen }) => {
-    const name = fresh("Linen rental");
+  test.beforeEach(async ({ app }) => {
     await app.open("/revenue");
-    await screen.getByLabel("Name").first().fill(name);
-    await screen.getByLabel("Amount").fill("18");
-    await screen.getByRole("button", "Add charge").tap();
+  });
+
+  test("a charge added from its dialog is listed with its amount", async ({ screen }) => {
+    const name = fresh("Linen rental");
+    await screen.getByRole("button", "Add a charge").tap();
+    const dialog = screen.getByRole("dialog", "Add a charge");
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByLabel("Amount").fill("18");
+    await dialog.getByRole("button", "Add charge").tap();
+    await dialog.waitFor({ state: "hidden" });
 
     const charge = screen.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Per stay" });
     await expect(charge).toContainText("Per stay, All properties");
     await expect(charge).toContainText("€18");
+  });
+
+  test("a loan added from its dialog is listed with its terms", async ({ screen }) => {
+    const name = fresh("Works loan");
+    await screen.getByRole("button", "Add a loan").tap();
+    const dialog = screen.getByRole("dialog", "Add a loan");
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByLabel("Amount borrowed").fill("20000");
+    await dialog.getByLabel("Monthly payment, insurance included").fill("380");
+    await dialog.getByLabel("Rate (% a year)").fill("3.5");
+    await dialog.getByLabel("Duration (years)").fill("5");
+    await dialog.getByLabel("First payment").fill("2026-01-05");
+    await dialog.getByRole("button", "Add loan").tap();
+    await dialog.waitFor({ state: "hidden" });
+
+    // The loan's name is also in this month's costs: its row is the one with the terms.
+    const loan = screen.getByRole("listitem").filter({ hasText: name }).filter({ hasText: " at " });
+    await expect(loan).toContainText("€20,000 at 3.5%");
+  });
+
+  test("the forms stay closed until asked for", async ({ screen }) => {
+    await expect(screen.getByRole("button", "Add charge")).toBeHidden();
+    await expect(screen.getByRole("button", "Add loan")).toBeHidden();
   });
 });

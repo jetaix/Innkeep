@@ -6,8 +6,8 @@ import { formatMonth, type MonthSummary } from "@/features/revenue/compute";
 import { loanCosts } from "@/features/revenue/loans";
 import { INTL_LOCALE } from "@/i18n/config";
 import { revenueQuery, revenueYearsQuery } from "../../api/queries";
-import { ChargeForm, ChargeRow } from "../../features/revenue/charges";
-import { LoanForm, LoanRow, type LoanWithTable } from "../../features/revenue/loans";
+import { AddCharge, ChargeRow } from "../../features/revenue/charges";
+import { AddLoan, LoanRow, type LoanWithTable } from "../../features/revenue/loans";
 import { MonthChart } from "../../features/revenue/month-chart";
 import { ByPlatform } from "../../features/revenue/by-platform";
 import { ProfitCards } from "../../features/revenue/profit";
@@ -378,7 +378,7 @@ function Revenue({
         ) : (
           <p {...stylex.props(styles.none, styles.ruled)}>{t.charges.empty}</p>
         )}
-        <ChargeForm properties={properties} />
+        <AddCharge properties={properties} />
 
         <div {...stylex.props(styles.asideHead, styles.next)}>
           <SectionTitle>{t.loans.title}</SectionTitle>
@@ -393,7 +393,7 @@ function Revenue({
         ) : (
           <p {...stylex.props(styles.none, styles.ruled)}>{t.loans.empty}</p>
         )}
-        <LoanForm properties={properties} />
+        <AddLoan properties={properties} />
       </section>
     </div>
   );
