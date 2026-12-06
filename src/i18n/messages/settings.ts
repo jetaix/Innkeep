@@ -14,6 +14,8 @@ const en = {
   /** The Apps part: what goes with Innkeep, on a phone, in a browser, in an assistant. */
   apps: {
     assistant: "AI assistant (MCP)",
+    /** Names the row of marks under a part: what it runs on or with. */
+    worksWith: "Works with",
   },
   appearance: {
     title: "Appearance",
@@ -183,6 +185,7 @@ const fr: typeof en = {
   },
   apps: {
     assistant: "Assistant IA (MCP)",
+    worksWith: "Fonctionne avec",
   },
   appearance: {
     title: "Apparence",

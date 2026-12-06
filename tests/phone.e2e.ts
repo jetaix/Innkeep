@@ -13,6 +13,7 @@ const pages = [
   ["/reviews", "Reviews"],
   ["/suggestions", "Suggestions"],
   ["/settings", "Settings"],
+  ["/settings?tab=apps", "Settings"],
 ] as const;
 
 /**

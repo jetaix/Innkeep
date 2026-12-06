@@ -15,6 +15,7 @@ import {
 } from "../../api/queries";
 import { TelegramFind } from "../../features/cleaning/telegram-find";
 import { TelegramTest } from "../../features/cleaning/telegram-test";
+import { SourceLogo, type SourceLogoName } from "../../features/marketing/source-logos";
 import { DataSection } from "../../features/settings/data-section";
 import { Webhook } from "../../features/settings/webhook";
 import { loadMessages, useI18n } from "../../i18n";
@@ -137,6 +138,30 @@ const styles = stylex.create({
     lineHeight: 1.6,
   },
   sectionBody: { minWidth: 0 },
+  // What a part runs on or with, by its mark: there to reassure, so quiet and in the text colour.
+  marks: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "0.5rem",
+    margin: "0.875rem 0 0",
+    padding: 0,
+    listStyle: "none",
+  },
+  mark: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.375rem",
+    paddingBlock: "0.25rem",
+    paddingInline: "0.5rem 0.625rem",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: color.line,
+    color: color.ink,
+    fontSize: text.sm,
+    lineHeight: 1.4,
+  },
+  markLogo: { width: "1rem", height: "1rem" },
   list: { margin: 0, padding: 0, listStyle: "none" },
   divided: {
     borderTopWidth: { default: 1, ":first-child": 0 },
@@ -338,7 +363,7 @@ function OwnApps() {
   return (
     <>
       <PhoneApp address={appUrl ?? window.location.origin} />
-      <Section id="extension-heading" title={i.extension.name}>
+      <Section id="extension-heading" title={i.extension.name} marks={BROWSERS}>
         <div {...stylex.props(styles.integrationHead)}>
           <Badge tone={extensionTokenSet ? "good" : "neutral"}>{extensionTokenSet ? i.on : i.off}</Badge>
           {hostSpace && <code {...stylex.props(styles.variable)}>EXTENSION_TOKEN</code>}
@@ -356,11 +381,22 @@ function OwnApps() {
 }
 
 /** The iPhone app: where to get it, and the address it asks for. */
+/** Product names, the same in every language, as the landing page shows them. */
+const PHONES: { name: SourceLogoName; label: string }[] = [{ name: "apple", label: "iPhone" }];
+const BROWSERS: { name: SourceLogoName; label: string }[] = [
+  { name: "chrome", label: "Google Chrome" },
+  { name: "safari", label: "Safari" },
+];
+const ASSISTANTS: { name: SourceLogoName; label: string }[] = [
+  { name: "claude", label: "Claude" },
+  { name: "chatgpt", label: "ChatGPT" },
+];
+
 function PhoneApp({ address }: { address: string }) {
   const { m } = useI18n("settings", "mobile");
   const t = m.mobile;
   return (
-    <Section id="phone-heading" title={t.settings.title} tag={t.fresh} note={t.settings.note}>
+    <Section id="phone-heading" title={t.settings.title} tag={t.fresh} note={t.settings.note} marks={PHONES}>
       <h3 {...stylex.props(styles.name)}>{t.settings.address}</h3>
       <Snippet code={address} />
       <p {...stylex.props(styles.help)}>{t.settings.addressHelp}</p>
@@ -483,7 +519,12 @@ function Assistant() {
   ];
 
   return (
-    <Section id="assistant-heading" title={t.apps.assistant} note={hostSpace ? <Footer /> : undefined}>
+    <Section
+      id="assistant-heading"
+      title={t.apps.assistant}
+      note={hostSpace ? <Footer /> : undefined}
+      marks={ASSISTANTS}
+    >
       <ul {...stylex.props(styles.list)}>
         <Integration
           name={i.mcp.name}
@@ -565,10 +606,13 @@ function Section({
   tag,
   note,
   stacked,
+  marks,
   children,
 }: {
   id: string;
   title: string;
+  /** What the part runs on or with, shown by its mark under the note. */
+  marks?: { name: SourceLogoName; label: string }[];
   /** A word beside the name, for a part that is new. */
   tag?: string;
   note?: ReactNode;
@@ -584,9 +628,24 @@ function Section({
           {tag && <Badge xstyle={styles.tag}>{tag}</Badge>}
         </h2>
         {note && <p {...stylex.props(styles.sectionNote)}>{note}</p>}
+        {marks && <Marks marks={marks} />}
       </div>
       <div {...stylex.props(styles.sectionBody)}>{children}</div>
     </section>
+  );
+}
+
+function Marks({ marks }: { marks: { name: SourceLogoName; label: string }[] }) {
+  const { m } = useI18n("settings");
+  return (
+    <ul aria-label={m.settings.apps.worksWith} {...stylex.props(styles.marks)}>
+      {marks.map(({ name, label }) => (
+        <li key={name} {...stylex.props(styles.mark)}>
+          <SourceLogo name={name} xstyle={styles.markLogo} />
+          {label}
+        </li>
+      ))}
+    </ul>
   );
 }
 

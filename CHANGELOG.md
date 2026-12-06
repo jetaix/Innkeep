@@ -9,6 +9,9 @@ minor version may change how things work.
 
 ### Added
 
+- On Settings, Apps, each part shows what it works with, by name and mark:
+  iPhone for the app, Google Chrome and Safari for the extension, Claude and
+  ChatGPT for the AI assistant.
 - A webhook for new reservations. Under Settings, Connections, give Innkeep an
   address and it posts a sentence there each time a reservation arrives, such
   as "New reservation on Airbnb: Inès, 10 nights at Maison Colibri, 12 March to
