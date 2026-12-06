@@ -183,6 +183,8 @@ minor version may change how things work.
   since the first stay).
 - On Revenue, "Add a charge" and "Add a loan" are buttons that open their
   form in a dialog, instead of two long forms under the lists.
+- On Pricing, "No prices yet" and its steps come first on the page, before
+  the period and the buttons that read the calendars.
 - The foot of the menu is an avatar with your name. It opens Settings and
   Sign out; the theme and the language are chosen in Settings. Someone with
   visitor access, who has no Settings, finds them in that menu.

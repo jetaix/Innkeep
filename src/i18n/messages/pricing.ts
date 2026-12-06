@@ -21,7 +21,7 @@ const en = {
     body: "Innkeep reads nightly prices from your own calendars on Airbnb and Booking.com, through the browser extension.",
     steps: [
       "Reload the extension at chrome://extensions so it is version 0.6 or later.",
-      "Open each calendar with the buttons above.",
+      "Open each calendar with the buttons below.",
       "On Airbnb, scroll down through the months you want. On Booking.com, move the calendar forward.",
     ],
     noLinks:
@@ -159,7 +159,7 @@ const fr: typeof en = {
     body: "Innkeep lit les prix par nuit dans vos propres calendriers Airbnb et Booking.com, grâce à l’extension de navigateur.",
     steps: [
       "Rechargez l’extension dans chrome://extensions pour passer en version 0.6 ou plus.",
-      "Ouvrez chaque calendrier avec les boutons ci-dessus.",
+      "Ouvrez chaque calendrier avec les boutons ci-dessous.",
       "Sur Airbnb, faites défiler les mois voulus. Sur Booking.com, avancez dans le calendrier.",
     ],
     noLinks:

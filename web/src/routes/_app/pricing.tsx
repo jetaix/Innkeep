@@ -197,6 +197,20 @@ function PropertyPricing({ properties, property }: { properties: Property[]; pro
 
   return (
     <div {...stylex.props(styles.page)}>
+      {/* Until a price is read, how to get one comes first: the buttons that read them are below. */}
+      {!hasPrices && (
+        <EmptyState title={t.empty.title}>
+          <p {...stylex.props(styles.plain)}>{t.empty.body}</p>
+          <ol {...stylex.props(styles.steps)}>
+            {t.empty.steps.map((step) => (
+              <li key={step} {...stylex.props(styles.step)}>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </EmptyState>
+      )}
+
       <div {...stylex.props(styles.choices)}>
         <Choice
           label={t.period}
@@ -242,7 +256,7 @@ function PropertyPricing({ properties, property }: { properties: Property[]; pro
         extension={data.extension}
       />
 
-      {hasPrices ? (
+      {hasPrices && (
         <>
           <section {...stylex.props(styles.gap)}>
             <Gap nights={pricing.nights} currency={property.currency} />
@@ -278,17 +292,6 @@ function PropertyPricing({ properties, property }: { properties: Property[]; pro
             </div>
           </details>
         </>
-      ) : (
-        <EmptyState title={t.empty.title}>
-          <p {...stylex.props(styles.plain)}>{t.empty.body}</p>
-          <ol {...stylex.props(styles.steps)}>
-            {t.empty.steps.map((step) => (
-              <li key={step} {...stylex.props(styles.step)}>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </EmptyState>
       )}
     </div>
   );
