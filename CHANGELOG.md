@@ -185,6 +185,12 @@ minor version may change how things work.
   token is (Vercel's environment variables, or the .env file) and, if it is
   lost, gives the command that makes a new one and where to put it, instead of
   only "a token is set".
+- Settings, Connections, Calendar sync explains how it works: opening Innkeep
+  imports calendars more than 10 minutes old, and for the owner, what calls
+  Innkeep in the background. On Vercel, a scheduler asks /api/cron with
+  CRON_SECRET as its password: Vercel once a day, the repository's Sync
+  workflow every 15 minutes once INNKEEP_URL and CRON_SECRET are added on
+  GitHub. On your own server, SYNC_INTERVAL_MINUTES.
 - On Revenue, "Add a charge" and "Add a loan" are buttons that open their
   form in a dialog, instead of two long forms under the lists.
 - On Pricing, "No prices yet" and its steps come first on the page, before

@@ -448,6 +448,21 @@ function Connections() {
           variable={named(sync.hosted ? "CRON_SECRET" : "SYNC_INTERVAL_MINUTES")}
         >
           {i.sync.body}
+          <span {...stylex.props(styles.where)}>{i.sync.onOpen}</span>
+          {/* How it runs depends on the server's variables, which only the host can change. */}
+          {hostSpace &&
+            (sync.hosted ? (
+              <>
+                <span {...stylex.props(styles.where)}>{i.sync.howHosted}</span>
+                <span {...stylex.props(styles.where)}>
+                  {sync.scheduled ? i.sync.whoHosted : i.sync.offHosted}
+                </span>
+              </>
+            ) : (
+              <span {...stylex.props(styles.where)}>
+                {sync.interval > 0 ? i.sync.howSelf(sync.interval) : i.sync.offSelf}
+              </span>
+            ))}
         </Integration>
         <Integration
           name={i.telegram.name}
