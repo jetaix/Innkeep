@@ -62,9 +62,12 @@ describe("cleaning", { session: "host" }, () => {
     await dialog.getByRole("button", "Add cleaning").tap();
     await dialog.waitFor({ state: "hidden" });
     const row = screen.getByRole("listitem").filter({ hasText: note });
-    await row.getByRole("button", "Mark request sent").tap();
-    await row.getByRole("button", "Mark request confirmed").tap();
-    await row.getByRole("button", "Mark request confirmed").waitFor({ state: "hidden" });
+    // The status is chosen in one place, under the message for the cleaner.
+    await row.getByText("Message for the cleaner").tap();
+    await row.getByRole("button", "Request sent").tap();
+    await expect(row.getByRole("button", "Request sent")).toHaveAttribute("aria-pressed", "true");
+    await row.getByRole("button", "Request confirmed").tap();
+    await expect(row.getByRole("button", "Request confirmed")).toHaveAttribute("aria-pressed", "true");
     await app.open("/cleaning");
 
     await expect(screen.getByRole("listitem").filter({ hasText: note })).toContainText("Request confirmed");

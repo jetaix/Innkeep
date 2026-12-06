@@ -189,123 +189,132 @@ function Reviews() {
   );
   const overall = rated.length ? rated.reduce((sum, rating) => sum + rating, 0) / rated.length : null;
 
-  return (
-    <div {...stylex.props(styles.page)}>
-      <Card>
-        <div {...stylex.props(styles.score)}>
-          <div>
-            {overall == null ? (
-              <p {...stylex.props(figureStyle, styles.noFigure)}>{t.stats.overallNone}</p>
+  // Where the reviews are read from: the public pages of each place, or setting up the extension first.
+  const sources = !canRead ? (
+    <Link to="/extension" {...stylex.props(styles.setUp)}>
+      {t.empty.noExtension}
+    </Link>
+  ) : (
+    <div {...stylex.props(styles.places)}>
+      {properties.map((property) => {
+        const links = pageLinks[property.id] ?? {};
+        const channels = OTA_CHANNELS.filter((channel) => links[channel]);
+        return (
+          <div
+            key={property.id}
+            role="group"
+            aria-label={`${t.read.label}: ${property.name}`}
+            {...stylex.props(styles.read)}
+          >
+            <span {...stylex.props(styles.small)}>
+              {t.read.from}
+              {properties.length > 1 ? ` (${property.name})` : ""}
+            </span>
+            {channels.length === 0 ? (
+              <span {...stylex.props(styles.small)}>{t.empty.noLinks}</span>
             ) : (
-              <>
-                <p {...stylex.props(styles.overall)}>
-                  <span {...stylex.props(figureStyle, styles.figure)}>{number(overall)}</span>
-                  <span {...stylex.props(styles.outOf)}>{t.stats.outOf(5)}</span>
-                </p>
-                <p {...stylex.props(styles.overallNote)}>{t.stats.overall(rated.length)}</p>
-              </>
+              channels.map((channel) => (
+                // Not `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer.
+                <a
+                  key={channel}
+                  href={links[channel]}
+                  target="_blank"
+                  rel="noopener"
+                  title={t.read.hint}
+                  {...stylex.props(buttonStyle({ size: "sm" }))}
+                >
+                  {m.common.sources[channel]}
+                  <ExternalLink aria-hidden size={14} />
+                  <Hidden>{m.common.actions.newTab}</Hidden>
+                </a>
+              ))
             )}
           </div>
-          <dl {...stylex.props(styles.stats)}>
-            {OTA_CHANNELS.map((channel) => {
-              const stats = reviewStats(all, channel);
-              const lastSeen = Math.max(
-                0,
-                ...all.filter((review) => review.source === channel).map((review) => review.seenAt),
-              );
-              return (
-                <div key={channel} {...stylex.props(styles.stat)}>
-                  <dt {...stylex.props(styles.platform)}>
-                    <SourceDot source={channel} />
-                    {m.common.sources[channel]}
-                  </dt>
-                  <dd {...stylex.props(styles.average)}>
-                    {stats.average == null ? "–" : t.stats.average(number(stats.average), stats.scale)}
-                  </dd>
-                  <dd aria-hidden {...stylex.props(styles.bar)}>
-                    {stats.average != null && (
-                      <span
-                        {...stylex.props(
-                          slabStyle(channel),
-                          styles.fill,
-                          styles.width(Math.min(1, stats.average / stats.scale)),
-                        )}
-                      />
-                    )}
-                  </dd>
-                  <dd {...stylex.props(styles.detail)}>
-                    {stats.count === 0
-                      ? t.stats.none
-                      : [
-                          t.stats.reviews(stats.count),
-                          stats.unanswered ? t.stats.unanswered(stats.unanswered) : null,
-                          stats.low ? t.stats.low(stats.low) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                    {". "}
-                    {lastSeen
-                      ? t.read.readAt(m.common.sources[channel], fmt.timeAgo(lastSeen))
-                      : t.read.never(m.common.sources[channel])}
-                  </dd>
-                  {!lastSeen && (
-                    <dd {...stylex.props(styles.cta)}>
-                      <SyncCta state={extension} variant="secondary" />
-                    </dd>
-                  )}
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-        <div {...stylex.props(styles.places)}>
-          {properties.map((property) => {
-            const links = pageLinks[property.id] ?? {};
-            const channels = OTA_CHANNELS.filter((channel) => links[channel]);
-            return (
-              <div
-                key={property.id}
-                role="group"
-                aria-label={`${t.read.label}: ${property.name}`}
-                {...stylex.props(styles.read)}
-              >
-                <span {...stylex.props(styles.small)}>
-                  {t.read.from}
-                  {properties.length > 1 ? ` (${property.name})` : ""}
-                </span>
-                {!canRead ? (
-                  <Link to="/extension" {...stylex.props(styles.setUp)}>
-                    {t.empty.noExtension}
-                  </Link>
-                ) : channels.length === 0 ? (
-                  <span {...stylex.props(styles.small)}>{t.empty.noLinks}</span>
-                ) : (
-                  channels.map((channel) => (
-                    // Not `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer.
-                    <a
-                      key={channel}
-                      href={links[channel]}
-                      target="_blank"
-                      rel="noopener"
-                      title={t.read.hint}
-                      {...stylex.props(buttonStyle({ size: "sm" }))}
-                    >
-                      {m.common.sources[channel]}
-                      <ExternalLink aria-hidden size={14} />
-                      <Hidden>{m.common.actions.newTab}</Hidden>
-                    </a>
-                  ))
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+        );
+      })}
+    </div>
+  );
 
+  return (
+    <div {...stylex.props(styles.page)}>
       {all.length === 0 ? (
-        <EmptyState title={t.empty.title}>{t.empty.body}</EmptyState>
+        // Nothing read yet: one card that says how to read them, without a score of empty bars.
+        <EmptyState title={t.empty.title}>
+          {canRead && <p>{t.empty.body}</p>}
+          {sources}
+        </EmptyState>
       ) : (
         <>
+          <Card>
+            <div {...stylex.props(styles.score)}>
+              <div>
+                {overall == null ? (
+                  <p {...stylex.props(figureStyle, styles.noFigure)}>{t.stats.overallNone}</p>
+                ) : (
+                  <>
+                    <p {...stylex.props(styles.overall)}>
+                      <span {...stylex.props(figureStyle, styles.figure)}>{number(overall)}</span>
+                      <span {...stylex.props(styles.outOf)}>{t.stats.outOf(5)}</span>
+                    </p>
+                    <p {...stylex.props(styles.overallNote)}>{t.stats.overall(rated.length)}</p>
+                  </>
+                )}
+              </div>
+              <dl {...stylex.props(styles.stats)}>
+                {OTA_CHANNELS.map((channel) => {
+                  const stats = reviewStats(all, channel);
+                  const lastSeen = Math.max(
+                    0,
+                    ...all.filter((review) => review.source === channel).map((review) => review.seenAt),
+                  );
+                  return (
+                    <div key={channel} {...stylex.props(styles.stat)}>
+                      <dt {...stylex.props(styles.platform)}>
+                        <SourceDot source={channel} />
+                        {m.common.sources[channel]}
+                      </dt>
+                      <dd {...stylex.props(styles.average)}>
+                        {stats.average == null ? "–" : t.stats.average(number(stats.average), stats.scale)}
+                      </dd>
+                      <dd aria-hidden {...stylex.props(styles.bar)}>
+                        {stats.average != null && (
+                          <span
+                            {...stylex.props(
+                              slabStyle(channel),
+                              styles.fill,
+                              styles.width(Math.min(1, stats.average / stats.scale)),
+                            )}
+                          />
+                        )}
+                      </dd>
+                      <dd {...stylex.props(styles.detail)}>
+                        {stats.count === 0
+                          ? t.stats.none
+                          : [
+                              t.stats.reviews(stats.count),
+                              stats.unanswered ? t.stats.unanswered(stats.unanswered) : null,
+                              stats.low ? t.stats.low(stats.low) : null,
+                            ]
+                              .filter(Boolean)
+                              .join(", ")}
+                        {". "}
+                        {lastSeen
+                          ? t.read.readAt(m.common.sources[channel], fmt.timeAgo(lastSeen))
+                          : t.read.never(m.common.sources[channel])}
+                      </dd>
+                      {!lastSeen && (
+                        <dd {...stylex.props(styles.cta)}>
+                          <SyncCta state={extension} variant="secondary" />
+                        </dd>
+                      )}
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+            {sources}
+          </Card>
+
           <div {...stylex.props(styles.filters)}>
             <Choice
               label={t.filters.label}

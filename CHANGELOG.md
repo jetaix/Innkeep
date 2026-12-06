@@ -174,6 +174,12 @@ minor version may change how things work.
 - A notification about a reservation, on the iPhone and from the browser
   extension, says how many nights the stay is: "Léa Martin · 12 Dec to 15 Dec
   · 3 nights · Canal Loft".
+- Four pages ask less of the eye. Cleaning: the request to the cleaner is set
+  in one place, under its message, which opens only while it has not been
+  sent. Reviews: with nothing read yet, one card says what to do, without a
+  score of empty bars or the same link once per property. Suggestions:
+  connecting Claude is folded under one line, and a link to it opens it.
+  Revenue: the months ahead are listed once something is booked in them.
 - On Revenue, the table of months starts with the newest month, and a click
   on any column heading sorts it by that column (again to turn the order
   round). "Revenue per platform" covers the last 12 months rather than the
