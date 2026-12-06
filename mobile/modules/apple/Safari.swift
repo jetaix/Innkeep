@@ -17,6 +17,13 @@ final class Safari: ExactModule {
     /// The key the extension writes: seconds since 1970, as a number.
     private static let seenKey = "safari.seenAt"
 
+    /// The app's one module, made as each session starts: it also keeps the
+    /// app awake long enough to finish its writes when it leaves (Suspension.swift).
+    required init(context: ExactModuleContext) {
+        super.init(context: context)
+        if !context.agent { Suspension.install() }
+    }
+
     override func call(_ request: [String: Any]) -> [String: Any] {
         // A scripted drive has no Safari beside it.
         if context.agent { return ["carried": false, "seenAt": 0] }
