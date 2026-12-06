@@ -168,6 +168,9 @@ minor version may change how things work.
 
 ### Changed
 
+- The foot of the menu is an avatar with your name. It opens Settings and
+  Sign out; the theme and the language are chosen in Settings. Someone with
+  visitor access, who has no Settings, finds them in that menu.
 - On Cleaning, a request to the cleaner reads "Request sent", then "Request
   confirmed", and a button beside "Mark done" moves it on by one step, so the
   message no longer has to be opened to say so.
@@ -201,6 +204,9 @@ minor version may change how things work.
 
 ### Removed
 
+- The Calendar's "Add booking or block" button, and its N shortcut. Click an
+  empty night to add a booking or block dates, or use "Add a booking" on
+  Reservations.
 - The Next.js app. Innkeep has run on the app in `web/` since the previous
   change; `bun run dev:next` and `bun run build:next` are gone.
 - Guest messaging. Messages are read and answered on each platform.

@@ -58,6 +58,8 @@ const en = {
   roles: { admin: "Admin", visitor: "Visitor" },
   account: {
     signOut: "Sign out",
+    /** The menu the avatar at the foot of the sidebar opens. */
+    menu: "Account",
     /** Said when someone with the visitor role tries to change something. */
     readOnly: "Your access does not allow this change: ask an admin.",
   },
@@ -140,6 +142,7 @@ const fr: typeof en = {
   roles: { admin: "Administrateur", visitor: "Visiteur" },
   account: {
     signOut: "Se déconnecter",
+    menu: "Compte",
     readOnly: "Votre accès ne permet pas ce changement : demandez à un administrateur.",
   },
   notFound: {

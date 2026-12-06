@@ -6,7 +6,11 @@ import { addStay, fresh } from "./support";
 describe("reservations", { session: "host" }, () => {
   test("the chart counts a stay once and splits its nights between the months", async ({ app, screen }) => {
     await app.open("/calendar");
-    await addStay(screen, { checkIn: "2027-08-30", checkOut: "2027-09-02", guest: fresh("Irène Vasseur") });
+    await addStay(app, screen, {
+      checkIn: "2027-08-30",
+      checkOut: "2027-09-02",
+      guest: fresh("Irène Vasseur"),
+    });
     await app.open("/reservations");
 
     const chart = screen.getByRole("group", "Reservations and nights per month");

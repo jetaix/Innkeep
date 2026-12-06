@@ -22,7 +22,6 @@ const en = {
     withKey: (label: string, key: string) => `${label} (${key})`,
     syncNow: "Sync now",
     syncing: "Syncing…",
-    add: "Add booking or block",
   },
   conflict: {
     title: "Double booking.",
@@ -45,7 +44,6 @@ const en = {
     clash: "Double booking",
     move: "move",
     today: "today",
-    new: "new",
   },
   panel: {
     reservation: "Reservation",
@@ -116,7 +114,6 @@ const fr: typeof en = {
     withKey: (label, key) => `${label} (${key})`,
     syncNow: "Synchroniser",
     syncing: "Synchronisation…",
-    add: "Ajouter une réservation ou un blocage",
   },
   conflict: {
     title: "Double réservation.",
@@ -137,7 +134,6 @@ const fr: typeof en = {
     clash: "Double réservation",
     move: "naviguer",
     today: "aujourd’hui",
-    new: "nouveau",
   },
   panel: {
     reservation: "Réservation",

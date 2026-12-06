@@ -1,23 +1,22 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { NAV, type NavId } from "@/config/navigation";
-import { clearSampleData, signOut } from "../api/mutations";
+import { clearSampleData } from "../api/mutations";
 import { navQuery, sessionQuery } from "../api/queries";
 import { Logo } from "../brand/logo";
 import { ExtensionSetupButton } from "../features/extension/setup-button";
 import { UpdatePrompt } from "../features/extension/update-prompt";
 import { currentLocale, useI18n } from "../i18n";
 import { mayOpen, VISITOR_HOME, VISITOR_PAGES } from "../roles";
+import { AccountMenu } from "../shell/account-menu";
 import { CommandMenu } from "../shell/command-menu";
 import { KeepFresh } from "../shell/keep-fresh";
-import { LanguageSwitch, ThemeSwitch } from "../shell/preferences";
 import { RefusedNotice } from "../shell/refused";
 import { SidebarNav } from "../shell/sidebar";
 import { color, radius, text } from "../tokens.stylex";
 import { ConfirmButton } from "../ui/actions";
-import { Button } from "../ui/button";
 import { Loading } from "../ui/primitives";
 
 /**
@@ -86,13 +85,6 @@ const styles = stylex.create({
     textDecoration: "none",
   },
   search: { flexGrow: 1, minWidth: 0 },
-  // On small screens the menu is a strip; the same switches are on the Settings page.
-  switches: {
-    display: { default: "none", [WIDE]: "flex" },
-    flexDirection: "column",
-    gap: "0.375rem",
-    marginTop: "auto",
-  },
   column: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
   main: {
     flexGrow: 1,
@@ -124,16 +116,9 @@ const styles = stylex.create({
   quietLink: { color: { default: color.muted, ":hover": color.ink }, textUnderlineOffset: 2 },
   strong: { fontWeight: 600 },
   // An admin on a phone signs out from Settings; a visitor has no Settings, so the way out stays.
-  shown: { display: "flex" },
-  account: {
-    display: { default: "none", [WIDE]: "flex" },
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "0.5rem",
-    paddingInline: "0.5rem",
-  },
-  who: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: color.muted, fontSize: text.sm },
+  shown: { display: "block" },
+  // At the foot of the menu. An admin on a phone reaches Settings from the menu strip.
+  account: { display: { default: "none", [WIDE]: "block" }, marginTop: "auto" },
 });
 
 function AppFrame() {
@@ -163,11 +148,11 @@ function AppFrame() {
           </div>
         </div>
         <Menu only={visitor ? VISITOR_PAGES : undefined} />
-        <div {...stylex.props(styles.switches)}>
-          <ThemeSwitch />
-          <LanguageSwitch />
-        </div>
-        {session.signedIn && <SignOut name={session.member?.name} always={visitor} />}
+        {session.signedIn && (
+          <div {...stylex.props(styles.account, visitor && styles.shown)}>
+            <AccountMenu name={session.member?.name} email={session.member?.email} hasSettings={!visitor} />
+          </div>
+        )}
       </aside>
       <div {...stylex.props(styles.column)}>
         {session.demo && <DemoBanner />}
@@ -201,26 +186,6 @@ function Menu({ only }: { only?: readonly NavId[] }) {
   const { data } = useQuery(navQuery(locale));
   return (
     <SidebarNav only={only} badges={data && { "/suggestions": data.urgent, "/settings": data.toRefresh }} />
-  );
-}
-
-/** Who is signed in, and the way out. */
-function SignOut({ name, always }: { name?: string; always?: boolean }) {
-  const { m } = useI18n();
-  const navigate = useNavigate();
-  const leave = useMutation(signOut);
-  return (
-    <div {...stylex.props(styles.account, always && styles.shown)}>
-      {name && <span {...stylex.props(styles.who)}>{name}</span>}
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={leave.isPending}
-        onClick={() => leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login" }) })}
-      >
-        {m.common.account.signOut}
-      </Button>
-    </div>
   );
 }
 

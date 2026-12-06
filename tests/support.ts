@@ -7,13 +7,16 @@
 export const fresh = (name: string): string => `${name} ${Math.random().toString(36).slice(2, 7)}`;
 
 type Screen = Pick<import("e2e").Screen, "getByRole" | "getByLabel">;
+type App = { open: (path: string) => Promise<unknown> };
 
 /** Adds a stay to Canal Loft from the calendar's side panel and waits until the panel has closed. */
 export async function addStay(
+  app: App,
   screen: Screen,
   stay: { checkIn: string; checkOut: string; guest?: string; payout?: string; block?: boolean },
 ) {
-  await screen.getByRole("link", /Add booking or block/).tap();
+  // The panel the Reservations page's "Add a booking" opens, and a click on an empty night.
+  await app.open("/calendar?new=1");
   const add = screen.getByRole("button", "Add to calendar");
   await add.waitFor();
   if (stay.block) await screen.getByRole("radio", "Block dates").check();
