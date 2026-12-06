@@ -188,6 +188,11 @@ minor version may change how things work.
 - The foot of the menu is an avatar with your name. It opens Settings and
   Sign out; the theme and the language are chosen in Settings. Someone with
   visitor access, who has no Settings, finds them in that menu.
+- The line at the top of every page asks to refresh only your reservations,
+  and only once they were last read seven days ago or more: "Your reservations
+  were last read 9 days ago", with Update reservations and Later. It used to
+  come back whenever anything was more than a day old. The rest stays under
+  Settings, Data.
 - On Cleaning, a request to the cleaner reads "Request sent", then "Request
   confirmed", and a button beside "Mark done" moves it on by one step, so the
   message no longer has to be opened to say so.

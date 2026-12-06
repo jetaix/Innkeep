@@ -58,10 +58,10 @@ const styles = stylex.create({
 });
 
 /**
- * One line across the top of every page when something the host can refresh
- * is more than a day old (or was never read): how many sources, the button
- * that lets the extension read them all in one tab, and "Later". What exactly
- * is old, and the way to refresh one source alone, are under Settings, Data.
+ * One line across the top of every page when the reservations were last read
+ * seven days ago or more: how long ago, the button that lets the extension
+ * read them again in one tab, and "Later". Everything else that is old, and
+ * the way to refresh one source alone, are under Settings, Data.
  *
  * It waits for a working extension: while one has to be added or updated,
  * the corner button is the only thing asked.
@@ -74,12 +74,14 @@ export function UpdatePrompt() {
   const t = m.extension.prompt.refresh;
   const hidden = useSyncExternalStore(subscribe, dismissed, () => false);
   const { data } = useQuery(freshnessQuery);
-  if (hidden || !data || data.extension !== "ready" || data.old.length === 0) return null;
+  const readAt = data?.reservationsReadAt;
+  if (hidden || !data || data.extension !== "ready" || readAt == null) return null;
+  const days = Math.floor((Date.now() - readAt) / 86_400_000);
 
   return (
     <section aria-label={t.title} {...stylex.props(styles.prompt)}>
       <p {...stylex.props(styles.what)}>
-        {t.body(data.old.length)}{" "}
+        {t.body(days)}{" "}
         <Link to="/settings" search={{ tab: "data" }} {...stylex.props(styles.link)}>
           {t.what}
         </Link>
@@ -90,12 +92,12 @@ export function UpdatePrompt() {
         </Button>
         {/* A plain link to Innkeep's own start page, which hands over to the extension. */}
         <a
-          href="/extension/start?scope=all"
+          href="/extension/start?scope=reservations"
           target="_blank"
           rel="noopener"
           {...stylex.props(buttonStyle({ size: "sm", variant: "primary" }))}
         >
-          {t.everything}
+          {t.update}
           <Hidden> {m.common.actions.newTab}</Hidden>
         </a>
       </div>

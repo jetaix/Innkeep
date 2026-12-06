@@ -82,7 +82,7 @@ describe("the read API", () => {
       readAt: 0,
       read: { airbnb: 0, booking: 0 },
     });
-    expect(await (await get("/freshness", session)).json()).toMatchObject({ old: [] });
+    expect(await (await get("/freshness", session)).json()).toMatchObject({ reservationsReadAt: null });
   });
 
   it("turns everyone without a session away when no demo is offered", async () => {
