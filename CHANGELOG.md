@@ -181,6 +181,10 @@ minor version may change how things work.
 - On Revenue, each "Is it profitable?" card says above its income, charges
   and loan that they are the average of the last 12 months (or of the months
   since the first stay).
+- Settings, AI assistant (MCP): when MCP_TOKEN is set, step 1 says where your
+  token is (Vercel's environment variables, or the .env file) and, if it is
+  lost, gives the command that makes a new one and where to put it, instead of
+  only "a token is set".
 - On Revenue, "Add a charge" and "Add a loan" are buttons that open their
   form in a dialog, instead of two long forms under the lists.
 - On Pricing, "No prices yet" and its steps come first on the page, before

@@ -560,7 +560,16 @@ function Assistant() {
               {mcpToken ? (
                 i.mcp.tokenOwn
               ) : mcpOn ? (
-                i.mcp.tokenSet
+                <>
+                  {i.mcp.tokenSet}
+                  <span {...stylex.props(styles.where)}>
+                    {sync.hosted ? i.mcp.findHosted : i.mcp.findSelf}
+                  </span>
+                  <span {...stylex.props(styles.where)}>
+                    {sync.hosted ? i.mcp.lostHosted : i.mcp.lostSelf}
+                  </span>
+                  <Snippet code="openssl rand -hex 32" />
+                </>
               ) : (
                 <>
                   {i.mcp.token}

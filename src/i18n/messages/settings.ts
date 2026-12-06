@@ -74,7 +74,15 @@ const en = {
       steps: "Or connect it yourself",
       /** Step 1, when the token is not set yet. */
       token: "Create a secret token: a long random text only you know. This command makes one:",
-      tokenSet: "A token is set. It is the value you gave MCP_TOKEN; Innkeep never shows it.",
+      /** Step 1, when MCP_TOKEN is set on the server: what the token is, where it is, and what to do without it. */
+      tokenSet:
+        "Your token is the value of MCP_TOKEN on your server. Innkeep never shows it: whoever has it can read your calendar and revenue.",
+      findHosted: "Find it in Vercel: your project, Settings, Environment Variables, MCP_TOKEN.",
+      findSelf: "Find it in the .env file of your Innkeep, on the MCP_TOKEN line.",
+      lostHosted:
+        "Lost it, or Vercel no longer shows it? Make a new one with this command, put it in MCP_TOKEN in place of the old one, then redeploy. Assistants connected with the old token must be connected again.",
+      lostSelf:
+        "Lost it? Make a new one with this command, put it in MCP_TOKEN in place of the old one, then restart the server. Assistants connected with the old token must be connected again.",
       /** Step 1, in a space that has a token of its own. */
       tokenOwn:
         "Your token is already in the commands below. Whoever has it can read your calendar and revenue: keep it to yourself.",
@@ -243,7 +251,14 @@ const fr: typeof en = {
       steps: "Ou connectez-le vous-même",
       token:
         "Créez un jeton secret : un long texte aléatoire que vous seul connaissez. Cette commande en fabrique un :",
-      tokenSet: "Un jeton est défini. C’est la valeur donnée à MCP_TOKEN ; Innkeep ne l’affiche jamais.",
+      tokenSet:
+        "Votre jeton est la valeur de MCP_TOKEN sur votre serveur. Innkeep ne l’affiche jamais : quiconque le possède peut lire votre calendrier et vos revenus.",
+      findHosted: "Retrouvez-le dans Vercel : votre projet, Settings, Environment Variables, MCP_TOKEN.",
+      findSelf: "Retrouvez-le dans le fichier .env de votre Innkeep, à la ligne MCP_TOKEN.",
+      lostHosted:
+        "Perdu, ou Vercel ne l’affiche plus ? Créez-en un nouveau avec cette commande, mettez-le dans MCP_TOKEN à la place de l’ancien, puis redéployez. Les assistants connectés avec l’ancien jeton doivent être reconnectés.",
+      lostSelf:
+        "Perdu ? Créez-en un nouveau avec cette commande, mettez-le dans MCP_TOKEN à la place de l’ancien, puis redémarrez le serveur. Les assistants connectés avec l’ancien jeton doivent être reconnectés.",
       tokenOwn:
         "Votre jeton est déjà dans les commandes ci-dessous. Quiconque le possède peut lire votre calendrier et vos revenus : gardez-le pour vous.",
       whereHosted:
