@@ -13,11 +13,11 @@ const en = {
     /** Follows the figure, written large: "+€312 a month is what it leaves you…". */
     leaves: "a month is what it leaves you",
     costs: "a month is what it costs you",
-    /** "On average over the last 8 months, loan and charges included." */
-    over: (months: number): string =>
-      months === 1
-        ? "This month so far, loan and charges included."
-        : `On average over the last ${months} months, loan and charges included.`,
+    /** Under the figure; the period is written above the amounts. */
+    over: "Loan and charges included.",
+    /** Above the income, charges and loan figures: what each of them is. */
+    average: (months: number): string =>
+      months === 1 ? "This month so far" : `Average of the last ${months} months`,
     income: "Income",
     charges: "Charges",
     loan: "Loan",
@@ -237,10 +237,8 @@ const fr: typeof en = {
     no: "À perte",
     leaves: "par mois, c’est ce qu’il vous laisse",
     costs: "par mois, c’est ce qu’il vous coûte",
-    over: (months) =>
-      months === 1
-        ? "Ce mois-ci à ce jour, crédit et charges compris."
-        : `En moyenne sur les ${months} derniers mois, crédit et charges compris.`,
+    over: "Crédit et charges compris.",
+    average: (months) => (months === 1 ? "Ce mois-ci à ce jour" : `Moyenne des ${months} derniers mois`),
     income: "Revenus",
     charges: "Charges",
     loan: "Crédit",
