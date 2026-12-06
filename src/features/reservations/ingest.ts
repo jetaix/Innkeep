@@ -1,9 +1,10 @@
 import "server-only";
-import { and, eq, like, or } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, like, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, listings, OTA_CHANNELS, properties, reservations, type Reservation } from "@/db";
 import { recordReservationEvent } from "@/features/notifications/record";
 import { today } from "@/lib/dates";
+import { closedAround, fitClosedDates } from "./closed";
 
 /**
  * Details sent by the Innkeep browser extension from the host's own
@@ -15,6 +16,11 @@ import { today } from "@/lib/dates";
  * feed already produced, and confirm that closed dates on Booking.com are a
  * real booking. An upcoming row that matches nothing is reported back, never
  * inserted, so a misread row cannot block dates.
+ *
+ * Booking.com's feed is the one case where a row sets dates: it gives a
+ * booking and the closed nights next to it as one range, so the row says
+ * which of those nights are the stay. It can only narrow what the feed
+ * closes, never close more.
  *
  * Finished stays are the exception: the feed no longer lists them, so a
  * finished, uncancelled row is added as history. It cannot affect
@@ -84,7 +90,7 @@ type Details = Pick<
 function withStored(details: Details, stay: Reservation, guestName = "") {
   return {
     ...details,
-    guestName: stay.guestName || guestName,
+    guestName: nameOnly(stay.guestName) || nameOnly(guestName),
     guests: details.guests ?? stay.guests,
     amount: details.amount ?? stay.amount,
     bookedOn: details.bookedOn ?? stay.bookedOn,
@@ -94,6 +100,13 @@ function withStored(details: Details, stay: Reservation, guestName = "") {
     unitName: details.unitName ?? stay.unitName,
   };
 }
+
+/**
+ * Booking.com prints badges ("Genius", "Identity verified") on the guest's
+ * line, set apart by wide gaps. Older extension versions sent them
+ * with the name.
+ */
+const nameOnly = (value: string) => value.split(/\s{2,}/)[0].trim();
 
 const normalise = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -179,7 +192,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
               propertyId,
               source,
               status: "cancelled",
-              guestName: row.guestName,
+              guestName: nameOnly(row.guestName),
               checkIn: row.checkIn,
               checkOut: row.checkOut,
               createdAt: Date.now(),
@@ -234,6 +247,25 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         }
       }
 
+      // 3. Otherwise the one run of closed dates on Booking.com that holds these nights.
+      if (matches.length === 0 && source === "booking") {
+        matches = await tx
+          .select()
+          .from(reservations)
+          .where(
+            and(
+              fromSource,
+              eq(reservations.status, "confirmed"),
+              isNull(reservations.externalCode),
+              isNotNull(reservations.externalUid),
+              lte(reservations.checkIn, row.checkIn),
+              gte(reservations.checkOut, row.checkOut),
+            ),
+          )
+          .all();
+        if (knownListing) matches = matches.filter((match) => match.propertyId === knownListing.propertyId);
+      }
+
       if (matches.length !== 1) {
         const propertyId = matches.length === 0 && row.checkOut <= now ? propertyFor(row.listingName) : null;
         if (propertyId == null) {
@@ -246,7 +278,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
             ...details,
             propertyId,
             source,
-            guestName: row.guestName,
+            guestName: nameOnly(row.guestName),
             checkIn: row.checkIn,
             checkOut: row.checkOut,
             createdAt: Date.now(),
@@ -260,7 +292,19 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
       const stay = matches[0];
       matchedProperties.add(stay.propertyId);
       // The platform lists it as a live booking, so a stay once stored as cancelled is one again.
-      const changes = { ...withStored(details, stay, row.guestName), status: "confirmed" as const };
+      // On Booking.com the page says which of the nights the feed closes are this stay.
+      const closed = await closedAround(tx, stay);
+      const narrows =
+        source === "booking" &&
+        stay.externalUid != null &&
+        row.checkIn >= closed.start &&
+        row.checkOut <= closed.end;
+      const changes = {
+        ...withStored(details, stay, row.guestName),
+        status: "confirmed" as const,
+        checkIn: narrows ? row.checkIn : stay.checkIn,
+        checkOut: narrows ? row.checkOut : stay.checkOut,
+      };
       const changed = (Object.keys(changes) as (keyof typeof changes)[]).some(
         (key) => changes[key] !== stay[key],
       );
@@ -269,6 +313,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         continue;
       }
       await tx.update(reservations).set(changes).where(eq(reservations.id, stay.id)).run();
+      if (narrows) await fitClosedDates(tx, { ...stay, ...changes }, closed);
       result.updated++;
     }
 

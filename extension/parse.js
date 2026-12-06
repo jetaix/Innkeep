@@ -121,10 +121,13 @@
     const checkOut = parseDate(cells[2], lang);
     if (!/^\d{7,12}$/.test(code) || !checkIn || !checkOut || checkOut <= checkIn) return null;
 
-    const [guestName = "", party = ""] = cells[0]
+    const lines = cells[0]
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
+    // Badges ("Genius", "Identité vérifiée") share the guest's line, set apart by wide gaps, or have lines of their own.
+    const guestName = (lines[0] ?? "").split(/\s{2,}/)[0];
+    const party = lines.slice(1).find((line) => /\d/.test(line)) ?? "";
     const guests = Number(/\d+/.exec(party)?.[0]);
     const price = parseMoney(firstLine(cells[6]));
     const fees = parseMoney(firstLine(cells[7]));

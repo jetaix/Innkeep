@@ -137,6 +137,37 @@ describe("Booking.com feeds", () => {
       .run();
     await syncListing(listingId);
     expect((await stays()).map((stay) => stay.kind)).toEqual(["reservation", "block"]);
+
+    // The reservations page said the guest leaves on the 6th: the feed's two other nights stay closed.
+    const { fitClosedDates } = await import("@/features/reservations/closed");
+    const x = (await stays())[0];
+    await fitClosedDates(db, { ...x, checkOut: "2099-06-06" }, { start: "2099-06-01", end: "2099-06-08" });
+    await db.update(reservations).set({ checkOut: "2099-06-06" }).where(eq(reservations.id, x.id)).run();
+    const shape = async () =>
+      (await stays())
+        .filter((stay) => stay.status === "confirmed" && stay.checkIn < "2099-11-01")
+        .map((stay) => [stay.externalUid, stay.kind, stay.checkIn, stay.checkOut]);
+    const split = [
+      ["x", "reservation", "2099-06-01", "2099-06-06"],
+      ["x#after", "block", "2099-06-06", "2099-06-08"],
+    ];
+    expect(await syncListing(listingId)).toEqual({ ok: true, imported: 2, cancelled: 0 });
+    expect(await shape()).toEqual(split);
+
+    // The host closes more nights after it: they join the closed ones, not the stay.
+    serve(feed([closed("x", "20990601", "20990612"), closed("y", "20991119", "21000519")]));
+    await syncListing(listingId);
+    expect(await shape()).toEqual([split[0], ["x#after", "block", "2099-06-06", "2099-06-12"]]);
+
+    // The feed closes only the stay's nights again.
+    serve(feed([closed("x", "20990601", "20990606"), closed("y", "20991119", "21000519")]));
+    expect(await syncListing(listingId)).toEqual({ ok: true, imported: 2, cancelled: 0 });
+    expect(await shape()).toEqual([split[0]]);
+
+    // The feed moves the closed nights off the stay's dates: the feed wins until the page is read again.
+    serve(feed([closed("x", "20990603", "20990605"), closed("y", "20991119", "21000519")]));
+    await syncListing(listingId);
+    expect(await shape()).toEqual([["x", "reservation", "2099-06-03", "2099-06-05"]]);
   });
 });
 
