@@ -10,3 +10,14 @@ describe("overview", { session: "host" }, () => {
     await expect(screen.getByRole("heading", "Reservations", { level: 1 })).toBeVisible();
   });
 });
+
+describe("overview reservations", { session: "host" }, () => {
+  test("a reservation opens in a panel over the overview", async ({ app, screen, browser }) => {
+    await app.open("/overview");
+    const stays = screen.getByRole("region", "Next reservations");
+    await stays.getByRole("listitem").first().getByRole("link").tap();
+
+    await expect(screen.getByRole("complementary", "Reservation")).toBeVisible();
+    await expect(browser).toHaveURL(/\/overview\?r=\d+$/);
+  });
+});

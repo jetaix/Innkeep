@@ -11,6 +11,7 @@ import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { SuggestionList } from "../../features/insights/suggestion-list";
 import { Fortnight } from "../../features/overview/fortnight";
+import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
 import { currentLocale, loadMessages, useI18n } from "../../i18n";
 import { color, font, shadow, text } from "../../tokens.stylex";
@@ -24,9 +25,15 @@ const recentStays = () => staysQuery({ from: addDays(today(), -1) });
 const twoMonths = revenueQuery({ back: 0, ahead: 1 });
 
 export const Route = createFileRoute("/_app/overview")({
+  validateSearch: (search: Record<string, unknown>): { r?: number } => ({
+    // The reservation open in the panel.
+    r: Number.isInteger(Number(search.r)) && Number(search.r) > 0 ? Number(search.r) : undefined,
+  }),
   // Started while this route's code downloads; the components read the same queries.
   loader: ({ context: { queryClient } }) => {
     void loadMessages("overview", "reservations", "insights");
+    // The words of the panel a reservation opens in.
+    void loadMessages("calendar");
     return Promise.all([
       queryClient.ensureQueryData(propertiesQuery),
       queryClient.ensureQueryData(recentStays()),
@@ -181,6 +188,7 @@ function Overview() {
   const { stays: recent } = useSuspenseQuery(recentStays()).data;
   const revenue = useSuspenseQuery(twoMonths).data;
   const { active: suggestions } = useSuspenseQuery(suggestionsQuery(locale)).data;
+  const { r } = Route.useSearch();
   if (properties.length === 0) return <Welcome />;
 
   const now = today();
@@ -190,6 +198,9 @@ function Overview() {
   const arriving = guests.filter((stay) => stay.checkIn === now);
   const departures = recent.filter((stay) => stay.kind === "reservation" && stay.checkOut === now);
   const inHouse = guests.filter((stay) => stay.checkIn < now);
+  const selected = r ? guests.find((stay) => stay.id === r) : undefined;
+  const selectedProperty = selected && properties.find((place) => place.id === selected.propertyId);
+  const close = { to: "/overview", search: {} } as const;
 
   const [thisMonth, nextMonth] = revenue.summaries;
   const occupancy =
@@ -248,9 +259,9 @@ function Overview() {
       </div>
 
       <div {...stylex.props(styles.columns)}>
-        <Card>
+        <Card role="region" aria-labelledby="next-reservations">
           <div {...stylex.props(styles.head)}>
-            <SectionTitle>{t.reservations.title}</SectionTitle>
+            <SectionTitle id="next-reservations">{t.reservations.title}</SectionTitle>
             <Link to="/reservations" {...stylex.props(styles.all)}>
               {t.reservations.all}
             </Link>
@@ -262,6 +273,8 @@ function Overview() {
                 properties={properties}
                 conflicts={conflicts}
                 today={now}
+                open={close}
+                selectedId={selected?.id}
               />
             </div>
           ) : (
@@ -283,6 +296,14 @@ function Overview() {
           )}
         </Card>
       </div>
+      {selected && selectedProperty && (
+        <StayDrawer
+          stay={selected}
+          property={selectedProperty}
+          conflict={conflicts.has(selected.id)}
+          close={close}
+        />
+      )}
     </>
   );
 }

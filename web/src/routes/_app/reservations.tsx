@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { lazy, Suspense } from "react";
 import {
   isListView,
   LISTS,
@@ -16,6 +15,7 @@ import { INTL_LOCALE } from "@/i18n/config";
 import { addDays, diffDays, today } from "@/lib/dates";
 import { cancelledStaysQuery, chargesQuery, propertiesQuery, staysQuery } from "../../api/queries";
 import { CountChart } from "../../features/reservations/count-chart";
+import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
 import { loadMessages, useI18n } from "../../i18n";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
@@ -24,9 +24,6 @@ import { Badge, Card, EmptyState, Hidden, Kbd, PageHeader, SectionTitle } from "
 import { figureStyle } from "../../ui/slab";
 
 // The panel of an open reservation is the calendar's own; its code is fetched on the first click.
-const StayPanel = lazy(() =>
-  import("../../features/calendar/panels").then((file) => ({ default: file.StayPanel })),
-);
 
 /** A year back and everything ahead: the lists, the totals and the months are all cut from it. */
 const stays = () => staysQuery({ from: addDays(today(), -365) });
@@ -187,25 +184,6 @@ const styles = stylex.create({
   netValue: { fontSize: "1.625rem" },
   loss: { color: color.critical },
   // An open reservation: a sheet on the right edge, over a dimmed page.
-  dim: {
-    position: "fixed",
-    inset: 0,
-    zIndex: 40,
-    backgroundColor: "rgb(13 15 19 / 0.45)",
-  },
-  drawer: {
-    position: "fixed",
-    insetBlock: 0,
-    right: 0,
-    zIndex: 50,
-    width: "100%",
-    maxWidth: "24rem",
-    padding: { default: "0.5rem", [WIDE]: "0.75rem" },
-    overflowY: "auto",
-    overscrollBehavior: "contain",
-  },
-  sheet: { width: "100%", minHeight: "100%", boxShadow: shadow.panel },
-  onward: { marginTop: "1rem" },
 });
 
 function ReservationsPage() {
@@ -393,7 +371,7 @@ function Reservations() {
                         properties={properties}
                         conflicts={conflicts}
                         today={now}
-                        panel={{ view }}
+                        open={close}
                         selectedId={selected?.id}
                       />
                     </div>
@@ -426,7 +404,7 @@ function Reservations() {
                   properties={properties}
                   conflicts={conflicts}
                   today={now}
-                  panel={{ view }}
+                  open={close}
                   selectedId={selected?.id}
                 />
               </Card>
@@ -453,7 +431,7 @@ function Reservations() {
               properties={properties}
               conflicts={conflicts}
               today={now}
-              panel={{ view }}
+              open={close}
               selectedId={selected?.id}
             />
           </Card>
@@ -461,39 +439,12 @@ function Reservations() {
         </section>
       )}
       {selected && selectedProperty && (
-        <>
-          {/* A click beside the panel closes it. Escape and the panel's own button do too. */}
-          <Link
-            {...close}
-            resetScroll={false}
-            aria-label={t.details.close}
-            tabIndex={-1}
-            {...stylex.props(styles.dim)}
-          />
-          <div {...stylex.props(styles.drawer)}>
-            <Suspense fallback={null}>
-              <StayPanel
-                stay={selected}
-                property={selectedProperty}
-                conflict={conflicts.has(selected.id)}
-                close={close}
-                xstyle={styles.sheet}
-                more={
-                  // The calendar shows no cancelled stay: nothing to see there.
-                  selected.status === "confirmed" && (
-                    <Link
-                      to="/calendar"
-                      search={{ view: "weeks", start: addDays(selected.checkIn, -3), r: selected.id }}
-                      {...stylex.props(buttonStyle({ size: "sm" }), styles.onward)}
-                    >
-                      {t.details.calendar}
-                    </Link>
-                  )
-                }
-              />
-            </Suspense>
-          </div>
-        </>
+        <StayDrawer
+          stay={selected}
+          property={selectedProperty}
+          conflict={conflicts.has(selected.id)}
+          close={close}
+        />
       )}
     </div>
   );

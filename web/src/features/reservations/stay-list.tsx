@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { Property, Reservation } from "@/db/schema";
-import type { ListView } from "@/features/reservations/months";
 import { stayValue } from "@/features/revenue/compute";
 import type { Messages } from "@/i18n/messages";
 import { addDays, diffDays, type ISODate } from "@/lib/dates";
 import { useI18n } from "../../i18n";
+import type { Back } from "../calendar/panels";
 import { color, radius, text } from "../../tokens.stylex";
 import { Badge, SourceDot } from "../../ui/primitives";
 import { figureStyle, washStyle } from "../../ui/slab";
@@ -117,22 +117,23 @@ function when(stay: Stay, today: ISODate, row: Messages["reservations"]["row"]):
 
 /**
  * Rows of guest stays. A row opens the reservation in the calendar, or, with
- * `panel`, in the panel the Reservations page shows beside its list.
+ * `open`, in the panel the page shows over itself: `open` is the page as it is
+ * with no panel, and the row adds the stay to it.
  */
 export function StayList({
   stays,
   properties,
   conflicts,
   today,
-  panel,
+  open,
   selectedId,
 }: {
   stays: Stay[];
   properties: Property[];
   conflicts: Set<number>;
   today: ISODate;
-  /** Set on the Reservations page, with the list it is showing. */
-  panel?: { view: ListView };
+  /** The page the panel opens on, as it is with the panel closed. */
+  open?: Back;
   /** The stay whose panel is open. */
   selectedId?: number;
 }) {
@@ -191,10 +192,11 @@ export function StayList({
         );
         return (
           <li key={stay.id} {...stylex.props(styles.item)}>
-            {panel ? (
+            {open && open.to !== "/calendar" ? (
               <Link
-                to="/reservations"
-                search={{ view: panel.view === "list" ? undefined : panel.view, r: stay.id }}
+                {...(open.to === "/reservations"
+                  ? { to: open.to, search: { ...open.search, r: stay.id } }
+                  : { to: open.to, search: { r: stay.id } })}
                 // The list stays where it was scrolled to.
                 resetScroll={false}
                 aria-current={stay.id === selectedId ? "true" : undefined}
