@@ -32,6 +32,8 @@ const styles = stylex.create({
   loss: { color: color.critical },
   sentence: { display: "block", marginTop: "0.125rem", fontSize: text.md },
   over: { display: "block", marginTop: "0.25rem", color: color.muted, fontSize: text.sm },
+  // Over the amounts column: the figures below are a month's average, not a total.
+  average: { margin: "0 0 0.5rem", color: color.muted, fontSize: text.sm, textAlign: "end" },
   lines: { display: "flex", flexDirection: "column", gap: "0.5rem", margin: 0 },
   line: {
     display: "grid",
@@ -119,8 +121,9 @@ export function ProfitCards({
                       {money(profit.profitable ? monthly.net : Math.abs(monthly.net))}
                     </span>
                     <span {...stylex.props(styles.sentence)}>{profit.profitable ? t.leaves : t.costs}</span>
-                    <span {...stylex.props(styles.over)}>{t.over(profit.months)}</span>
+                    <span {...stylex.props(styles.over)}>{t.over}</span>
                   </p>
+                  <p {...stylex.props(styles.average)}>{t.average(profit.months)}</p>
                   <dl
                     aria-label={t.bars(money(monthly.income), money(monthly.charges), money(monthly.loan))}
                     {...stylex.props(styles.lines)}

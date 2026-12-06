@@ -168,6 +168,9 @@ minor version may change how things work.
 
 ### Changed
 
+- On Revenue, each "Is it profitable?" card says above its income, charges
+  and loan that they are the average of the last 12 months (or of the months
+  since the first stay).
 - On Revenue, "Add a charge" and "Add a loan" are buttons that open their
   form in a dialog, instead of two long forms under the lists.
 - The foot of the menu is an avatar with your name. It opens Settings and

@@ -43,4 +43,16 @@ describe("revenue", { session: "host" }, () => {
     await expect(screen.getByRole("button", "Add charge")).toBeHidden();
     await expect(screen.getByRole("button", "Add loan")).toBeHidden();
   });
+
+  test("each property's figures say they are a monthly average", async ({ app, screen }) => {
+    await app.open("/revenue");
+
+    const card = screen
+      .getByRole("region", "Is it profitable?")
+      .getByRole("heading", "Canal Loft", { level: 3 });
+    await expect(card).toBeVisible();
+    await expect(screen.getByRole("region", "Is it profitable?")).toContainText(
+      /Average of the last \d+ months|This month so far/,
+    );
+  });
 });
