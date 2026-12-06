@@ -1,4 +1,5 @@
 import type { Source } from "@/db";
+import { diffDays } from "@/lib/dates";
 
 export type EventKind = "new" | "cancelled" | "changed";
 
@@ -34,6 +35,38 @@ export function reservationEvent(
     return { kind: "changed", detail: `${before.checkIn}/${before.checkOut}` };
   }
   return null;
+}
+
+/** The words a notification's line is made of, already in the host's language. */
+export type BodyWords = {
+  dates: (from: string, to: string) => string;
+  was: (dates: string) => string;
+  nights: (count: number) => string;
+};
+
+/**
+ * The line under a notification's title: who, when (and when it was, for a
+ * change), how many nights, where, and a hint when the channel cannot tell a
+ * booking from closed dates. `date` words one ISO date.
+ */
+export function notificationBody(
+  stay: { guestName: string | null; checkIn: string; checkOut: string; property: string; detail: string },
+  words: BodyWords,
+  date: (iso: string) => string,
+  hint = "",
+): string {
+  const range = (from: string, to: string) => words.dates(date(from), date(to));
+  const [wasIn, wasOut] = stay.detail.split("/");
+  const nights = diffDays(stay.checkIn, stay.checkOut);
+  return [
+    stay.guestName?.trim(),
+    range(stay.checkIn, stay.checkOut) + (wasIn && wasOut ? ` (${words.was(range(wasIn, wasOut))})` : ""),
+    nights > 0 ? words.nights(nights) : "",
+    stay.property,
+    hint,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** What Expo's push service takes for one phone: https://docs.expo.dev/push-notifications/sending-notifications/ */

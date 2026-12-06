@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { CHANNELS } from "@/channels";
 import { getDb, properties, reservationEvents, reservations } from "@/db";
-import type { EventKind } from "./compute";
+import { type EventKind, notificationBody } from "./compute";
 import type { Locale } from "@/i18n/config";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
@@ -53,25 +53,17 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
     .all();
 
   const t = MESSAGES[locale].notifications;
+  const words = { dates: t.dates, was: t.was, nights: MESSAGES[locale].common.count.nights };
   const fmt = createFormat(locale);
-  const range = (from: string, to: string) => t.dates(fmt.date(from), fmt.date(to));
 
   const shown: BrowserNotification[] = rows.slice(0, MAX_SHOWN).map((row) => {
     const channel = row.source === "direct" ? "" : CHANNELS[row.source].label;
     const unsure = row.stayKind === "block";
-    const [wasIn, wasOut] = row.detail.split("/");
     return {
       id: row.id,
       stayId: row.stayId,
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
-      body: [
-        row.guestName,
-        range(row.checkIn, row.checkOut) + (wasIn && wasOut ? ` (${t.was(range(wasIn, wasOut))})` : ""),
-        row.property,
-        unsure ? t.unsure.hint[row.kind] : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
+      body: notificationBody(row, words, fmt.date, unsure ? t.unsure.hint[row.kind] : ""),
     };
   });
   const more = rows.length - shown.length;
