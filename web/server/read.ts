@@ -18,6 +18,7 @@ import { hasSampleData } from "../../src/db/seed";
 import { getKeyStatus } from "../../src/features/assistant/key";
 import { getCleaning } from "../../src/features/cleaning/queries";
 import { getTelegramChat } from "../../src/features/cleaning/telegram-chat";
+import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
 import { countToRefresh, getDataSources, olderThanADay } from "../../src/features/freshness/sources";
@@ -460,6 +461,8 @@ export const read = new Hono<Env>()
       mcpToken: inHostSpace() ? null : await machineTokenOf(c, "mcp"),
       extensionTokenSet: Boolean(await extensionToken(c)),
       telegram: { bot: telegramBot(), chat: await getTelegramChat() },
+      // The address new bookings are posted to, when the host gave one.
+      webhook: (await getWebhook())?.url ?? null,
       claude: { configured: await aiConfigured(), key: await getKeyStatus(), model: AI_MODEL },
       // On a serverless host a scheduler calls /api/cron; there is no timer to show.
       sync: {

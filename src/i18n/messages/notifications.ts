@@ -39,6 +39,14 @@ const en = {
     in: "Check-in",
     more: (count: number) => `and ${count} more`,
   },
+  /** The sentence posted to the host's webhook, written to be read out loud. */
+  webhook: {
+    nights: (count: number) => (count === 1 ? "1 night" : `${count} nights`),
+    /** "New reservation on Airbnb: Inès, 10 nights at Maison Colibri, 12 March to 22 March." */
+    sentence: (said: { title: string; guest: string; nights: string; place: string; dates: string }) =>
+      `${said.title}: ${said.guest ? `${said.guest}, ` : ""}${said.nights} at ${said.place}, ${said.dates}.`,
+    test: "This is a test from Innkeep. New reservations will be announced here.",
+  },
 };
 
 const fr: typeof en = {
@@ -74,6 +82,12 @@ const fr: typeof en = {
     out: "Départ",
     in: "Arrivée",
     more: (count) => `et ${count} de plus`,
+  },
+  webhook: {
+    nights: (count) => (count === 1 ? "1 nuit" : `${count} nuits`),
+    sentence: (said) =>
+      `${said.title} : ${said.guest ? `${said.guest}, ` : ""}${said.nights} à ${said.place}, ${said.dates}.`,
+    test: "Ceci est un test d’Innkeep. Les nouvelles réservations seront annoncées ici.",
   },
 };
 

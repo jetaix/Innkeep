@@ -210,6 +210,63 @@ Claude has no data on other listings or your local market, so its pricing
 advice comes from your own history and the prices your platforms show. Each
 request is billed to your key; nothing runs in the background.
 
+### Webhook for new reservations
+
+Under Settings, Connections, give Innkeep an address and it posts there each
+time a reservation arrives from a platform's calendar or the browser
+extension:
+
+```json
+{
+  "event": "reservation.new",
+  "text": "New reservation on Airbnb: Inès, 10 nights at Maison Colibri, 12 March to 22 March.",
+  "reservation": {
+    "id": 42,
+    "source": "airbnb",
+    "channel": "Airbnb",
+    "certain": true,
+    "guest": "Inès",
+    "property": "Maison Colibri",
+    "checkIn": "2027-03-12",
+    "checkOut": "2027-03-22",
+    "nights": 10
+  },
+  "sentAt": "2027-01-04T09:12:00.000Z"
+}
+```
+
+`text` is written to be read out loud, in the language the Settings page was
+in when the address was saved. `certain` is false for dates that close on
+Booking.com, whose calendar cannot tell a booking from dates you closed.
+"Send a test" posts the same shape with `"event": "test"` and no reservation.
+An address that answers anything but a 2xx is tried again on the next run, for
+a day; a redirect is not followed.
+
+To hear it on a speaker with [Home Assistant](https://www.home-assistant.io),
+create an automation with a webhook trigger, give Innkeep its address, and
+let it speak what arrives:
+
+```yaml
+triggers:
+  - trigger: webhook
+    webhook_id: innkeep-a-long-random-text
+    allowed_methods: [POST]
+    local_only: false
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.google_translate_en_com
+    data:
+      media_player_entity_id: media_player.living_room_speaker
+      message: "{{ trigger.json.text }}"
+```
+
+The address is then `https://<your Home Assistant>/api/webhook/innkeep-a-long-random-text`:
+whoever knows it can make the speaker talk, so keep it to yourself. A hosted
+Innkeep only posts to addresses on the internet. One that runs on a machine of
+your own also posts to your own network (`http://homeassistant.local:8123/…`),
+for the space of whoever runs it.
+
 ### MCP server
 
 Set `MCP_TOKEN`, then add Innkeep to your assistant (Settings shows the exact

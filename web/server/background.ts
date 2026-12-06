@@ -21,6 +21,7 @@ export async function startBackground() {
   const { notifyCleanings } = await import("../../src/features/cleaning/notify");
   const { sendReservationPushes } = await import("../../src/features/notifications/push");
   const { sendTodayActivities } = await import("../../src/features/notifications/live-activity");
+  const { sendReservationWebhooks } = await import("../../src/features/notifications/webhook");
   const { withData, withSpace } = await import("../../src/db");
   const { everySpace } = await import("../../src/features/members/queries");
   // The timer works on every space's data in turn, like the scheduler's request does.
@@ -40,6 +41,9 @@ export async function startBackground() {
           );
           await sendReservationPushes().catch((error) =>
             console.error("[innkeep] push notifications failed", error),
+          );
+          await sendReservationWebhooks().catch((error) =>
+            console.error("[innkeep] the webhook failed", error),
           );
           // The day's Live Activity: started in the morning, then kept to what the day has become.
           await sendTodayActivities().catch((error) =>

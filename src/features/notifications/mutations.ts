@@ -5,6 +5,7 @@ import { getDb, pushDevices } from "@/db";
 import { LOCALES } from "@/i18n/config";
 import { parse } from "@/lib/form";
 import { EXPO_TOKEN } from "./compute";
+import { refusal, removeWebhook, saveWebhook, type WebhookFailure } from "./webhook";
 
 const device = z.object({
   token: z.string().trim().regex(EXPO_TOKEN),
@@ -33,3 +34,24 @@ export async function forgetPushDevice(input: unknown, userId: number) {
     .where(and(eq(pushDevices.token, token), eq(pushDevices.userId, userId)))
     .run();
 }
+
+const webhook = z.object({
+  url: z.string().trim().min(1).max(2000),
+  locale: z.enum(LOCALES).default("en"),
+});
+
+/**
+ * Keeps the address new bookings are posted to, in the language its sentences
+ * are to be written in. Answers what is wrong with the address when it is not
+ * kept.
+ */
+export async function setWebhook(input: unknown): Promise<{ kept: boolean; failure: WebhookFailure | null }> {
+  const { url, locale } = parse(webhook, input);
+  const failure = await refusal(url);
+  // A name that does not answer yet may be a machine not started: only an address that can never do is refused.
+  if (failure && failure.kind !== "unreachable") return { kept: false, failure };
+  await saveWebhook({ url, locale });
+  return { kept: true, failure: null };
+}
+
+export { removeWebhook };

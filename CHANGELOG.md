@@ -9,6 +9,13 @@ minor version may change how things work.
 
 ### Added
 
+- A webhook for new reservations. Under Settings, Connections, give Innkeep an
+  address and it posts a sentence there each time a reservation arrives, such
+  as "New reservation on Airbnb: Inès, 10 nights at Maison Colibri, 12 March to
+  22 March", with the stay's facts beside it. A home automation such as Home
+  Assistant can say it on a speaker. "Send a test" tries the address; a
+  reservation it did not take is posted again on the next run. See the README,
+  "Webhook for new reservations".
 - For contributors: end-to-end tests. `bun run test:e2e` starts Innkeep on an
   empty database and drives it in a browser; every pull request runs them and
   gets the result as a comment. See CONTRIBUTING.md, “End-to-end tests”.
