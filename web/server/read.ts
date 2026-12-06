@@ -21,7 +21,7 @@ import { getTelegramChat } from "../../src/features/cleaning/telegram-chat";
 import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
-import { countToRefresh, getDataSources, olderThanADay } from "../../src/features/freshness/sources";
+import { countToRefresh, getDataSources, oldReservations } from "../../src/features/freshness/sources";
 import { AI_MODEL, aiConfigured } from "../../src/features/insights/ai";
 import { getAdvice, getSuggestions } from "../../src/features/insights/queries";
 import { getPricing, PRICING_WINDOWS } from "../../src/features/pricing/queries";
@@ -407,8 +407,12 @@ export const read = new Hono<Env>()
     return c.json({
       sources,
       toRefresh: countToRefresh(sources),
-      // What the host is asked to refresh on opening Innkeep: the lines not read for over a day.
-      old: olderThanADay(sources).map((source) => source.id),
+      // When the oldest reservations page was read, if that was seven days ago or more:
+      // the one thing Innkeep asks to refresh at the top of every page.
+      reservationsReadAt: oldReservations(sources).reduce<number | null>(
+        (oldest, { at }) => (at != null && (oldest == null || at < oldest) ? at : oldest),
+        null,
+      ),
       // Whether the extension can be asked to read: decides what the "refresh" buttons offer.
       extension: (await getExtensionStatus()).state,
     });

@@ -181,7 +181,7 @@ const en = {
       },
       {
         title: "Do it again when Innkeep asks",
-        body: "After a day, Innkeep shows “Your data is more than a day old” with the same button. You can also open a single Airbnb or Booking.com page yourself: the Innkeep box at the bottom of that page sends what it shows.",
+        body: "When your reservations have not been read for seven days, Innkeep says so at the top of every page, with a button that reads them again. You can also open a single Airbnb or Booking.com page yourself: the Innkeep box at the bottom of that page sends what it shows.",
       },
       {
         title: "Turn on notifications",
@@ -219,14 +219,16 @@ const en = {
     /** Shown on a phone in place of the button that starts a run. */
     computer: "To read it, open Innkeep on a computer.",
   },
-  /** The line across the top of a page when something is more than a day old, and the two buttons that start a run. */
+  /** The line across the top of a page when reservations are a week old or more, and the buttons that start a run. */
   prompt: {
     refresh: {
-      title: "Your data is more than a day old",
-      body: (n: number) => `${n} source${n === 1 ? " has" : "s have"} not been read for over a day.`,
-      what: "See what is old",
+      title: "Your reservations are out of date",
+      body: (days: number) =>
+        `Your reservations were last read ${days} days ago: new bookings and changes may be missing.`,
+      what: "See all your data",
       everything: "Refresh everything",
       reservations: "Reservations only",
+      update: "Update reservations",
     },
   },
   run: {
@@ -423,7 +425,7 @@ const fr: typeof en = {
       },
       {
         title: "Recommencez quand Innkeep le demande",
-        body: "Au bout d’un jour, Innkeep affiche « Vos données ont plus d’un jour » avec le même bouton. Vous pouvez aussi ouvrir vous-même une seule page Airbnb ou Booking.com : le cadre Innkeep en bas de cette page envoie ce qu’elle affiche.",
+        body: "Quand vos réservations n’ont pas été lues depuis sept jours, Innkeep l’indique en haut de chaque page, avec un bouton pour les relire. Vous pouvez aussi ouvrir vous-même une seule page Airbnb ou Booking.com : le cadre Innkeep en bas de cette page envoie ce qu’elle affiche.",
       },
       {
         title: "Activez les notifications",
@@ -462,12 +464,13 @@ const fr: typeof en = {
   },
   prompt: {
     refresh: {
-      title: "Vos données ont plus d’un jour",
-      body: (n) =>
-        `${n} source${n > 1 ? "s n’ont" : " n’a"} pas été lue${n > 1 ? "s" : ""} depuis plus d’un jour.`,
-      what: "Voir lesquelles",
+      title: "Vos réservations ne sont plus à jour",
+      body: (days) =>
+        `Vos réservations ont été lues il y a ${days} jours : il peut manquer des réservations ou des changements.`,
+      what: "Voir toutes vos données",
       everything: "Tout mettre à jour",
       reservations: "Réservations seulement",
+      update: "Mettre à jour les réservations",
     },
   },
   run: {

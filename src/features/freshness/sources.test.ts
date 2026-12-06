@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 process.env.DATABASE_PATH = ":memory:";
 vi.mock("server-only", () => ({}));
 
-import { type DataSource, olderThanADay } from "./sources";
+import { type DataSource, oldReservations } from "./sources";
 
 const source = (extra: Partial<DataSource>): DataSource => ({
   id: "x",
@@ -16,23 +16,36 @@ const source = (extra: Partial<DataSource>): DataSource => ({
   action: { type: "popup" },
   ...extra,
 });
-
-describe("olderThanADay", () => {
+describe("oldReservations", () => {
   const now = Date.parse("2027-03-10T12:00:00Z");
+  const days = (n: number) => now - n * 86_400_000;
 
-  it("asks for what was never read or is more than a day old", () => {
-    const old = olderThanADay(
+  it("keeps reservation pages read seven days ago or more", () => {
+    const old = oldReservations(
       [
-        source({ id: "never" }),
-        source({ id: "old", at: now - 30 * 3_600_000 }),
-        source({ id: "fresh", at: now - 3_600_000 }),
+        source({ id: "week", kind: "reservations", at: days(7) }),
+        source({ id: "month", kind: "reservations", at: days(30) }),
+        source({ id: "six days", kind: "reservations", at: days(6.9) }),
       ],
       now,
     );
-    expect(old.map((entry) => entry.id)).toEqual(["never", "old"]);
+    expect(old.map((entry) => entry.id)).toEqual(["week", "month"]);
   });
 
-  it("does not ask again for what a full run already failed to read", () => {
-    expect(olderThanADay([source({ tried: true })], now)).toEqual([]);
+  it("leaves out other data, pages never read and pages that cannot be read yet", () => {
+    const old = oldReservations(
+      [
+        source({ id: "admin", at: days(30) }),
+        source({ id: "never", kind: "reservations" }),
+        source({
+          id: "blocked",
+          kind: "reservations",
+          at: days(30),
+          action: { type: "blocked", reason: "extension" },
+        }),
+      ],
+      now,
+    );
+    expect(old).toEqual([]);
   });
 });

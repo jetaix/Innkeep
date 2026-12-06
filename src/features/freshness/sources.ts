@@ -250,20 +250,24 @@ export function countToRefresh(sources: DataSource[]): number {
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/**
- * Sources the host can refresh that were never read or are more than a day
- * old, whatever their own limit: the question Innkeep asks when it is opened.
- */
 /** How long a full run can take: until then, a source it has not reached yet is not called unread. */
 const RUN_MS = 10 * 60_000;
 
-export function olderThanADay(sources: DataSource[], now = Date.now()): DataSource[] {
+/** How long reservations may go unread before Innkeep says so at the top of every page. */
+export const RESERVATIONS_OLD_MS = 7 * DAY_MS;
+
+/**
+ * Reservation pages last read seven days ago or more: the one thing Innkeep
+ * asks about on every page, because old reservations mean wrong guests,
+ * payouts and cleanings. Pages never read are left to setup and the Data
+ * section; so is everything else, which goes old far more often.
+ */
+export function oldReservations(sources: DataSource[], now = Date.now()): DataSource[] {
   return sources.filter(
-    (source) =>
-      !source.automatic &&
-      !source.tried &&
-      source.kind !== "advice" &&
+    (source): source is DataSource & { at: number } =>
+      source.kind === "reservations" &&
       source.action.type !== "blocked" &&
-      (source.at == null || now - source.at > DAY_MS),
+      source.at != null &&
+      now - source.at >= RESERVATIONS_OLD_MS,
   );
 }
