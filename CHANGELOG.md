@@ -168,6 +168,11 @@ minor version may change how things work.
 
 ### Changed
 
+- On the Overview, a reservation under "Next reservations" opens in a panel
+  beside the page, as on Reservations, instead of leaving for the calendar.
+- The Reservations chart shows two lines over the same months: the
+  reservations, counted in the month the guest arrives, and the nights
+  booked, counted in the month each night falls in.
 - `list_suggestions` of the MCP server answers an object (`suggestions`, each
   with its `key`, and `dismissed`) where it answered a list.
 - **Breaking:** `APP_PASSWORD` is gone, and an Innkeep with no password is no

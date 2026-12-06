@@ -16,7 +16,10 @@ import type { ListView } from "@/features/reservations/months";
 import type { Search } from "./period";
 
 /** Where closing a panel leads: the calendar as it was, or the list the stay was opened from. */
-export type Back = { to: "/calendar"; search: Search } | { to: "/reservations"; search: { view?: ListView } };
+export type Back =
+  | { to: "/calendar"; search: Search }
+  | { to: "/reservations"; search: { view?: ListView } }
+  | { to: "/overview"; search: Record<string, never> };
 
 const styles = stylex.create({
   panel: {
