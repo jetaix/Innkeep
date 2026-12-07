@@ -9,9 +9,11 @@ import UIKit
 /// the Innkeep's address, the push and Live Activity tokens) takes a file lock
 /// in that group for as long as the write lasts. iOS ends an app suspended
 /// while it holds a lock in a shared container, so that another process cannot
-/// wait on it forever (RunningBoard's `0xdead10cc`, the 0.1.7 TestFlight crash).
-/// Asking for background time when the app leaves lets a write in flight finish
-/// and let go of its lock first, as Apple advises for that termination.
+/// wait on it forever (RunningBoard's `0xdead10cc`). Asking for background time
+/// when the app leaves lets a write in flight finish and let go of its lock
+/// first, as Apple advises for that termination. The locks a launch holds for
+/// as long as it runs cannot be let go this way: .ci/exact-patches keeps those
+/// out of the group.
 enum Suspension {
     /// How long the app asks to stay awake once it has left: a write takes far
     /// less, and iOS grants up to about thirty seconds.

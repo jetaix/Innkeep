@@ -23,6 +23,11 @@ EXACT_REF="${EXACT_REF:-$(bun -e 'console.log(require("./eas.json").build.base.e
 export EXACT="$PWD/../exact"
 git clone https://github.com/expo/exact.git "$EXACT"
 git -C "$EXACT" checkout --detach "$EXACT_REF"
+# What this app changes in Exact until Exact changes it: .ci/exact-patches/README.md.
+for patch in .ci/exact-patches/*.patch; do
+  [ -e "$patch" ] || continue
+  git -C "$EXACT" apply --verbose "$PWD/$patch"
+done
 bun install --frozen-lockfile --cwd "$EXACT"
 # The app's packages are named through .exact/checkout: the launcher makes that link to this clone.
 bun exact.mjs --help >/dev/null

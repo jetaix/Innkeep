@@ -1,0 +1,18 @@
+diff --git a/host/apple/src/picker.rs b/host/apple/src/picker.rs
+index e97383967..c5e7609da 100644
+--- a/host/apple/src/picker.rs
++++ b/host/apple/src/picker.rs
+@@ -39,9 +39,10 @@ pub(crate) fn app_dirs(app_id: &str) -> Result<Option<([PathBuf; 3], Option<Path
+     {
+         return Err(DataError::Unavailable("unsafe app storage identity".into()));
+     }
+-    let home = crate::store::group_root(app_id)
+-        .map(|p| p.into_os_string())
+-        .or_else(|| std::env::var_os("HOME"))
++    // Innkeep: `app:/` stays in the app's own container, never the App Group.
++    // A launch holds a lock in each root for its life (ibex2's staging), and
++    // iOS kills an app suspended with a lock in a shared container (0xdead10cc).
++    let home = std::env::var_os("HOME")
+         .map(PathBuf::from)
+         .filter(|p| p.is_absolute())
+         .ok_or_else(|| DataError::Unavailable("app storage needs an absolute HOME".into()))?;
