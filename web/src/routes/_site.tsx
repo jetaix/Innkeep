@@ -19,6 +19,7 @@ export const Route = createFileRoute("/_site")({
   component: SiteFrame,
 });
 
+const TINY = "@media (min-width: 22rem)";
 const SMALL = "@media (min-width: 40rem)";
 const WIDE = "@media (min-width: 48rem)";
 const WIDEST = "@media (min-width: 64rem)";
@@ -31,16 +32,18 @@ const styles = stylex.create({
     zIndex: 40,
     paddingTop: "0.75rem",
     paddingInline: { default: "0.75rem", [SMALL]: "1.25rem" },
+    // The page scrolls under the bar: above it, the ground fades the text out instead of showing it.
+    backgroundImage: `linear-gradient(to bottom, ${color.bg} 0.75rem, color-mix(in oklab, ${color.bg} 0%, transparent))`,
   },
   bar: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: "1rem",
+    gap: { default: "0.5rem", [SMALL]: "1rem" },
     maxWidth: "72rem",
     height: "3.5rem",
     marginInline: "auto",
-    paddingInlineStart: "1.25rem",
+    paddingInlineStart: { default: "1rem", [SMALL]: "1.25rem" },
     paddingInlineEnd: "0.5rem",
     borderRadius: "999px",
     backgroundColor: `color-mix(in oklab, ${color.bg} 72%, transparent)`,
@@ -50,7 +53,9 @@ const styles = stylex.create({
   home: { borderRadius: "999px", color: color.ink, textDecoration: "none" },
   nav: { display: "flex", alignItems: "center", gap: "0.125rem", fontSize: text.base },
   link: {
-    padding: "0.375rem 0.75rem",
+    paddingBlock: "0.375rem",
+    paddingInline: { default: "0.5rem", [SMALL]: "0.75rem" },
+    whiteSpace: "nowrap",
     borderRadius: "999px",
     backgroundColor: {
       default: "transparent",
@@ -61,11 +66,13 @@ const styles = stylex.create({
     transitionProperty: "background-color, color",
     transitionDuration: "150ms",
   },
-  // The page's own sections fit on a wide screen only; a phone keeps GitHub and the one action.
+  // The page's own sections fit on a wide screen only; a phone keeps signing in and the one action.
   wideOnly: { display: { default: "none", [WIDE]: "block" } },
   // One link more than a tablet's bar holds: the footer has it at every width.
   widestOnly: { display: { default: "none", [WIDEST]: "block" } },
-  action: { marginInlineStart: "0.5rem" },
+  // The narrowest phones (320px) hold the logo and the one action only.
+  roomy: { display: { default: "none", [TINY]: "block" } },
+  action: { marginInlineStart: { default: "0.25rem", [SMALL]: "0.5rem" }, whiteSpace: "nowrap" },
   short: { display: { default: "inline", [SMALL]: "none" } },
   long: { display: { default: "none", [SMALL]: "inline" } },
   footer: {
@@ -133,11 +140,8 @@ function SiteHeader() {
           <Link to="/ai" {...stylex.props(styles.link, styles.wideOnly)}>
             {m.ai.nav}
           </Link>
-          <a href={site.repo} {...stylex.props(styles.link)}>
-            GitHub
-          </a>
           {!landingOnly && (
-            <Link to="/login" {...stylex.props(styles.link)}>
+            <Link to="/login" {...stylex.props(styles.link, styles.roomy)}>
               {t.nav.signIn}
             </Link>
           )}
@@ -165,9 +169,6 @@ function SiteFooter() {
       <Logo tone="color" xstyle={styles.ink} />
       <p {...stylex.props(styles.plain)}>{t.footer.disclaimer}</p>
       <nav aria-label={t.footer.label} {...stylex.props(styles.footNav)}>
-        <a href={site.repo} {...stylex.props(styles.footLink)}>
-          GitHub
-        </a>
         <Link to="/app" {...stylex.props(styles.footLink)}>
           {m.mobile.nav}
         </Link>

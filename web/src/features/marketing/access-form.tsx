@@ -25,12 +25,14 @@ const styles = stylex.create({
     fontWeight: 500,
   },
   form: { marginBlock: 0 },
+  // On a phone the address gets the full width and the button goes under it.
   row: {
     display: "flex",
-    alignItems: "center",
+    flexDirection: { default: "column", [SM]: "row" },
+    alignItems: { default: "stretch", [SM]: "center" },
     gap: "0.25rem",
     padding: "0.375rem",
-    borderRadius: "999px",
+    borderRadius: { default: "1.75rem", [SM]: "999px" },
     boxShadow: { default: shadow.panel, ":focus-within": `0 0 0 2px ${color.overlap}, ${shadow.panel}` },
   },
   // Present for a screen reader, absent from the picture.
@@ -48,7 +50,7 @@ const styles = stylex.create({
   input: {
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: "0%",
+    flexBasis: { default: "auto", [SM]: "0%" },
     minWidth: 0,
     height: "2.75rem",
     margin: 0,
@@ -66,8 +68,8 @@ const styles = stylex.create({
   trap: { display: "none" },
   submit: {
     height: "2.75rem",
-    paddingInline: { default: "0.875rem", [SM]: "1.25rem" },
-    fontSize: { default: "0.8125rem", [SM]: "0.9375rem" },
+    paddingInline: "1.25rem",
+    fontSize: "0.9375rem",
     opacity: { default: 1, ":disabled": 0.6 },
   },
   note: { margin: "0.75rem 0 0", color: color.muted, fontSize: "0.8125rem", textAlign: "center" },
