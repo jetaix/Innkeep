@@ -14,9 +14,13 @@ answer fetch "https://inn.test/api/app/stays/" method PUT with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/stays/" method DELETE with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/stays" method POST with 200 {"id": 9}
 answer fetch "https://inn.test/api/app/cleanings" method POST with 200 {"ok": true}
-answer fetch "https://inn.test/api/app/revenue" with 200 {"currency": "EUR", "current": "2026-01", "summaries": [{"month": "2025-12", "gross": 90000, "estimated": 0, "charges": 20000, "net": 70000, "occupancy": 0.5, "arrivals": 3}, {"month": "2026-01", "gross": 10000, "estimated": 5000, "charges": 30000, "net": -15000, "occupancy": 0.25, "arrivals": 1}], "charges": [{"id": 4, "propertyId": null, "label": "Internet", "category": "utilities", "frequency": "monthly", "amount": 3500}, {"id": 5, "propertyId": 1, "label": "Booking.com", "category": "commission", "frequency": "percent", "amount": 1500}], "loans": [{"id": 1, "label": "Mortgage", "principal": 12000000, "months": 240}], "properties": [{"id": 1, "name": "Loft"}, {"id": 2, "name": "Cabin"}]}
+answer fetch "https://inn.test/api/app/revenue" with 200 {"currency": "EUR", "current": "2026-01", "summaries": [{"month": "2025-12", "gross": 90000, "estimated": 0, "charges": 20000, "net": 70000, "occupancy": 0.5, "arrivals": 3}, {"month": "2026-01", "gross": 10000, "estimated": 5000, "charges": 30000, "net": -15000, "occupancy": 0.25, "arrivals": 1}], "charges": [{"id": 4, "propertyId": null, "label": "Internet", "category": "utilities", "frequency": "monthly", "amount": 3500, "appliesTo": "all", "startsOn": "2025-06-01", "endsOn": null}, {"id": 5, "propertyId": 1, "label": "Booking.com", "category": "commission", "frequency": "percent", "amount": 1500, "appliesTo": "booking", "startsOn": "2025-01-01", "endsOn": null}], "loans": [{"id": 1, "propertyId": 1, "label": "Mortgage", "principal": 12000000, "rate": 385, "months": 240, "insurance": 3000, "payment": null, "startsOn": "2025-03-05"}], "properties": [{"id": 1, "name": "Loft"}, {"id": 2, "name": "Cabin"}]}
 answer fetch "https://inn.test/api/app/charges" method POST with 200 {"id": 6}
 answer fetch "https://inn.test/api/app/charges/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/charges/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/loans" method POST with 200 {"id": 2}
+answer fetch "https://inn.test/api/app/loans/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/loans/" method DELETE with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/suggestions" with 200 {"active": [{"key": "conflict:7:8", "severity": "urgent", "area": "calendar", "title": "Double booking at Loft", "body": "Airbnb and Booking.com both sold Jan 3."}, {"key": "title:2", "severity": "info", "area": "listing", "title": "Cabin has a short title", "body": "Say what the place is and where."}], "dismissed": 1}
 answer fetch "https://inn.test/api/app/suggestions/dismiss" method POST with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/suggestions/restore" method POST with 200 {"ok": true}
@@ -473,6 +477,63 @@ test "revenue shows each month after costs, and a cost is added and removed"
   clock settle
   expect tree missing "form-save"
   tap "cost-4-delete"
+  clock data
+  expect tree missing "revenue-error"
+
+test "a cost and a loan open their forms filled, to be changed"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  tap "cost-5"
+  clock settle
+  expect text "form-label" == "Booking.com"
+  expect text "form-amount" == "15"
+  expect text "form-frequency" == "percent"
+  expect text "form-category" == "commission"
+  expect text "form-place" == "1"
+  type "form-amount" "17"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1"
+  clock settle
+  expect text "form-label" == "Mortgage"
+  expect text "form-principal" == "120000"
+  expect text "form-rate" == "3.85"
+  expect text "form-years" == "20"
+  expect text "form-payment" == ""
+  expect text "form-insurance" == "30"
+  expect text "form-starts" == "2025-03-05"
+  type "form-rate" ""
+  expect disabled "form-save"
+  type "form-rate" "3.2"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "add-loan"
+  clock settle
+  expect disabled "form-save"
+  type "form-label" "Works"
+  type "form-principal" "15000"
+  type "form-rate" "4"
+  type "form-years" "5"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1-delete"
   clock data
   expect tree missing "revenue-error"
 

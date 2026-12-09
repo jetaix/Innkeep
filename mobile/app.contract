@@ -37,6 +37,9 @@ routes nav
     reviews "/reviews"
     revenue "/revenue"
     newCost "/new-cost"
+    editCost "/costs/:id"
+    newLoan "/new-loan"
+    editLoan "/loans/:id"
     pricing "/pricing"
     tips "/suggestions"
     people "/members"
@@ -229,22 +232,38 @@ shape Month
   current: bool
   loss: bool
 
+// A cost as listed, and as its form fills to be changed: `typed` is its amount as typed.
 shape Cost
   id: string
   label: string
   frequency: string
   property: string
   amount: string
+  category: string
+  typed: string
+  propertyId: string
+  appliesTo: string
+  startsOn: string
+  endsOn: string
 
+// A loan as listed, and its terms as its form fills to be changed, each as typed.
 shape Loan
   id: string
   label: string
   borrowed: string
   months: number
+  principal: string
+  rate: string
+  years: string
+  payment: string
+  insurance: string
+  propertyId: string
+  startsOn: string
 
 shape Revenue
   server: string
   months: Month[]
+  places: Choice[]
   costs: Cost[]
   loans: Loan[]
 
@@ -381,7 +400,7 @@ fn dayTitle(items: Cleaning[], key: string): string = match first(items.filter(c
 fn firstId(items: Choice[]): string = match first(items) { case some(c) => c.id, case none => "" }
 // A screen that is a form over the page: it closes itself once its write is taken.
 fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
-fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "invite"
+fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "editCost" or name == "newLoan" or name == "editLoan" or name == "invite"
 fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
 fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : t("more.account")
 
@@ -468,7 +487,7 @@ component App
   resource stays = loadStays(server, lang, today) when server != "" and time.epochAtZero > 0 as shape Stays else empty()
   resource cancelled = loadCancelled(server, lang, today) when server != "" and open.includes("cancelled") as shape Stays else empty()
   resource cleaning = loadCleaning(server) when server != "" as shape Cleanings else empty()
-  resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost")) as shape Revenue else empty()
+  resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost") or open.includes("editCost") or open.includes("newLoan") or open.includes("editLoan")) as shape Revenue else empty()
   resource tips = loadTips(server, lang) when server != "" and open.includes("tips") as shape Tips else empty()
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
   resource reviews = loadReviews(server) when server != "" and open.includes("reviews") as shape Reviews else empty()
@@ -730,12 +749,19 @@ component App
   action deleteStay(id: string)
     wroteOn = "delete-stay"
     send wrote = deleteStay(server, id)
-  action addCost(label: string, category: string, frequency: string, amount: string)
-    wroteOn = "newCost"
-    send wrote = addCost(server, label, category, frequency, amount, today)
+  // A new cost counts from today, for every channel; a changed one keeps its dates and channels.
+  action saveCost(id: string, label: string, category: string, frequency: string, amount: string, propertyId: string, appliesTo: string, startsOn: string, endsOn: string)
+    wroteOn = (id == "" ? "newCost" : "editCost")
+    send wrote = saveCost(server, id, label, category, frequency, amount, propertyId, appliesTo, (startsOn == "" ? today : startsOn), endsOn)
   action deleteCost(id: string)
     wroteOn = "revenue"
     send wrote = deleteCost(server, id)
+  action saveLoan(id: string, label: string, principal: string, rate: string, years: string, payment: string, insurance: string, propertyId: string, startsOn: string)
+    wroteOn = (id == "" ? "newLoan" : "editLoan")
+    send wrote = saveLoan(server, id, label, principal, rate, years, payment, insurance, propertyId, startsOn)
+  action deleteLoan(id: string)
+    wroteOn = "revenue"
+    send wrote = deleteLoan(server, id)
   action dismissTip(key: string)
     wroteOn = "tips"
     send wrote = dismissTip(server, key)
@@ -886,7 +912,15 @@ component App
               else if e.name == "newCleaning"
                 CleaningForm(route=e.id, places=cleaning.places, propertyId=firstId(cleaning.places), date=today, save=addCleaning, cancel=back, busy=pending(wrote), error=(wroteOn == "newCleaning" ? wroteError : ""))
               else if e.name == "newCost"
-                CostForm(route=e.id, save=addCost, cancel=back, busy=pending(wrote), error=(wroteOn == "newCost" ? wroteError : ""))
+                CostForm(route=e.id, id="", places=revenue.places, label="", amount="", frequency="monthly", category="other", propertyId="", appliesTo="all", startsOn="", endsOn="", save=saveCost, cancel=back, busy=pending(wrote), error=(wroteOn == "newCost" ? wroteError : ""))
+              else if e.name == "editCost"
+                for c in revenue.costs.filter(x => x.id == e.params.id) key=c.id
+                  CostForm(route=e.id, id=c.id, places=revenue.places, label=c.label, amount=c.typed, frequency=c.frequency, category=c.category, propertyId=c.propertyId, appliesTo=c.appliesTo, startsOn=c.startsOn, endsOn=c.endsOn, save=saveCost, cancel=back, busy=pending(wrote), error=(wroteOn == "editCost" ? wroteError : ""))
+              else if e.name == "newLoan"
+                LoanForm(route=e.id, id="", places=revenue.places, label="", principal="", rate="", years="", payment="", insurance="", propertyId="", startsOn=today, save=saveLoan, cancel=back, busy=pending(wrote), error=(wroteOn == "newLoan" ? wroteError : ""))
+              else if e.name == "editLoan"
+                for l in revenue.loans.filter(x => x.id == e.params.id) key=l.id
+                  LoanForm(route=e.id, id=l.id, places=revenue.places, label=l.label, principal=l.principal, rate=l.rate, years=l.years, payment=l.payment, insurance=l.insurance, propertyId=l.propertyId, startsOn=l.startsOn, save=saveLoan, cancel=back, busy=pending(wrote), error=(wroteOn == "editLoan" ? wroteError : ""))
               else if e.name == "invite"
                 InviteForm(route=e.id, send=sendInvite, share=shareInvite, cancel=back, busy=pending(invited), error=inviteError, link=inviteLink)
               else
@@ -1352,29 +1386,34 @@ component App
                         section
                           header
                             text t("revenue.costs")
+                          // A cost opens its form to be changed; a swipe takes it away.
                           for c in revenue.costs key=c.id
-                            row delete=deleteCost(c.id) align-items="center" gap=12 testId=`cost-${c.id}`
+                            link href=path("editCost", c.id) delete=deleteCost(c.id) display="flex" align-items="center" gap=12 testId=`cost-${c.id}`
                               column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
                                 text c.label
                                 text `${frequencyName(c.frequency)}${c.property == "" ? "" : ` · ${c.property}`}`
                                   font="-exact-subheadline" color="-exact-secondary-label"
                               text c.amount font-variant-numeric="tabular-nums" color="-exact-secondary-label"
+                              image "symbol:forward-chevron"
                           if revenue.costs.length == 0
                             row
                               text t("revenue.costs.none") color="-exact-secondary-label" flex=1 min-width=0 testId="no-costs"
-                        if revenue.loans.length > 0
-                          section
-                            header
-                              text t("revenue.loans")
-                            for l in revenue.loans key=l.id
-                              row align-items="center" gap=12
-                                column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
-                                  text l.label
-                                  text t("revenue.loan.detail", months=`${l.months}`)
-                                    font="-exact-subheadline" color="-exact-secondary-label"
-                                text l.borrowed font-variant-numeric="tabular-nums" color="-exact-secondary-label"
-                            footer
-                              text t("revenue.loans.note")
+                        section
+                          header
+                            text t("revenue.loans")
+                          // A loan opens its terms to be changed, as on the web; a swipe takes it away.
+                          for l in revenue.loans key=l.id
+                            link href=path("editLoan", l.id) delete=deleteLoan(l.id) display="flex" align-items="center" gap=12 testId=`loan-${l.id}`
+                              column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
+                                text l.label
+                                text t("revenue.loan.detail", months=`${l.months}`)
+                                  font="-exact-subheadline" color="-exact-secondary-label"
+                              text l.borrowed font-variant-numeric="tabular-nums" color="-exact-secondary-label"
+                              image "symbol:forward-chevron"
+                          button press=show(path("newLoan")) testId="add-loan"
+                            text t("loan.add")
+                          footer
+                            text t("revenue.loans.note")
 
                   if e.name == "pricing"
                     if pricing.server != server
@@ -2224,58 +2263,170 @@ component CleaningForm
           footer
             text error color="-exact-system-red" role="alert" testId="form-error"
 
-// A cost counted against the revenue: what, how much, how often.
+// A cost counted against the revenue: what, how much, how often, and where. A new one when
+// `id` is empty; otherwise the cost to change, whose channels and dates stay as they were set.
 component CostForm
   props
     route: number
+    id: string
+    places: Choice[]
+    label: string
+    amount: string
+    frequency: string
+    category: string
+    propertyId: string
+    appliesTo: string
+    startsOn: string
+    endsOn: string
     save: action
     cancel: action
     busy: bool
     error: string
-  state label = ""
-  state amount = ""
-  state frequency = "monthly"
-  state category = "other"
-  action setLabel(v: string)
-    label = v
-  action setAmount(v: string)
-    amount = v
-  action setFrequency(v: string)
-    frequency = v
-  action setCategory(v: string)
-    category = v
+  state what = label
+  state much = amount
+  state often = frequency
+  state kind = category
+  state place = propertyId
+  derive isNew = id == ""
+  action setWhat(v: string)
+    what = v
+  action setMuch(v: string)
+    much = v
+  action setOften(v: string)
+    often = v
+  action setKind(v: string)
+    kind = v
+  action setPlace(v: string)
+    place = v
   view
     column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
       display="flex" flex-direction="column"
       header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
         button id="back" press=cancel aria-label=t("cancel") testId="form-cancel"
           image "symbol:close"
-        text t("cost.add") role="heading"
-        button press=save(label.trim(), category, frequency, amount.trim()) disabled=(label.trim() == "" or amount.trim() == "" or busy)
+        text (isNew ? t("cost.add") : t("cost.edit")) role="heading"
+        button press=save(id, what.trim(), kind, often, much.trim(), place, appliesTo, startsOn, endsOn) disabled=(what.trim() == "" or much.trim() == "" or busy)
           buttonStyle="bordered-prominent" aria-label=t("save") testId="form-save"
           image "symbol:checkmark"
       list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
         section
           row
-            input value=label input=setLabel placeholder=t("cost.label") aria-label=t("cost.label")
+            input value=what input=setWhat placeholder=t("cost.label") aria-label=t("cost.label")
               autocapitalize="sentences" testId="form-label" flex=1 min-width=0
           row
-            input value=amount input=setAmount placeholder=(frequency == "percent" ? t("cost.amount.percent") : t("cost.amount"))
-              aria-label=(frequency == "percent" ? t("cost.amount.percent") : t("cost.amount"))
+            input value=much input=setMuch placeholder=(often == "percent" ? t("cost.amount.percent") : t("cost.amount"))
+              aria-label=(often == "percent" ? t("cost.amount.percent") : t("cost.amount"))
               inputmode="decimal" autocomplete="off" testId="form-amount" flex=1 min-width=0
         section
           row
             text t("cost.frequency")
-            select value=frequency change=setFrequency aria-label=t("cost.frequency") testId="form-frequency"
+            select value=often change=setOften aria-label=t("cost.frequency") testId="form-frequency"
               for f in ["monthly", "yearly", "once", "per_stay", "per_night", "percent"] key=f
                 option frequencyName(f) value=f
           row
             text t("cost.category")
-            select value=category change=setCategory aria-label=t("cost.category") testId="form-category"
+            select value=kind change=setKind aria-label=t("cost.category") testId="form-category"
               for c in ["cleaning", "commission", "utilities", "subscription", "maintenance", "tax", "other"] key=c
                 option categoryName(c) value=c
+          row
+            text t("stay.property")
+            select value=place change=setPlace aria-label=t("stay.property") testId="form-place"
+              option t("cost.allPlaces") value=""
+              for p in places key=p.id
+                option p.name value=p.id
           footer
-            text (error != "" ? error : t("cost.note")) color=(error != "" ? "-exact-system-red" : "-exact-secondary-label") testId="form-error"
+            text (error != "" ? error : isNew ? t("cost.note") : t("cost.edit.note")) color=(error != "" ? "-exact-system-red" : "-exact-secondary-label") testId="form-error"
+
+// A loan: what was borrowed, at what rate, over how long, and what leaves the account each
+// month. A new one when `id` is empty; otherwise the loan whose terms are changed, as on the web.
+component LoanForm
+  props
+    route: number
+    id: string
+    places: Choice[]
+    label: string
+    principal: string
+    rate: string
+    years: string
+    payment: string
+    insurance: string
+    propertyId: string
+    startsOn: string
+    save: action
+    cancel: action
+    busy: bool
+    error: string
+  state what = label
+  state borrowed = principal
+  state at = rate
+  state over = years
+  state monthly = payment
+  state cover = insurance
+  state place = propertyId
+  state from = startsOn
+  derive isNew = id == ""
+  derive incomplete = what.trim() == "" or borrowed.trim() == "" or at.trim() == "" or over.trim() == "" or from == ""
+  action setWhat(v: string)
+    what = v
+  action setBorrowed(v: string)
+    borrowed = v
+  action setAt(v: string)
+    at = v
+  action setOver(v: string)
+    over = v
+  action setMonthly(v: string)
+    monthly = v
+  action setCover(v: string)
+    cover = v
+  action setPlace(v: string)
+    place = v
+  action setFrom(v: string)
+    from = v
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`form-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=cancel aria-label=t("cancel") testId="form-cancel"
+          image "symbol:close"
+        text (isNew ? t("loan.add") : t("loan.edit")) role="heading"
+        button press=save(id, what.trim(), borrowed.trim(), at.trim(), over.trim(), monthly.trim(), cover.trim(), place, from) disabled=(incomplete or busy)
+          buttonStyle="bordered-prominent" aria-label=t("save") testId="form-save"
+          image "symbol:checkmark"
+      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        section
+          row
+            input value=what input=setWhat placeholder=t("loan.label") aria-label=t("loan.label")
+              autocapitalize="sentences" testId="form-label" flex=1 min-width=0
+          row
+            input value=borrowed input=setBorrowed placeholder=t("loan.principal") aria-label=t("loan.principal")
+              inputmode="decimal" autocomplete="off" testId="form-principal" flex=1 min-width=0
+          row
+            input value=at input=setAt placeholder=t("loan.rate") aria-label=t("loan.rate")
+              inputmode="decimal" autocomplete="off" testId="form-rate" flex=1 min-width=0
+          row
+            input value=over input=setOver placeholder=t("loan.years") aria-label=t("loan.years")
+              inputmode="decimal" autocomplete="off" testId="form-years" flex=1 min-width=0
+        section
+          row
+            input value=monthly input=setMonthly placeholder=t("loan.payment") aria-label=t("loan.payment")
+              inputmode="decimal" autocomplete="off" testId="form-payment" flex=1 min-width=0
+          row
+            input value=cover input=setCover placeholder=t("loan.insurance") aria-label=t("loan.insurance")
+              inputmode="decimal" autocomplete="off" testId="form-insurance" flex=1 min-width=0
+          footer
+            text t("loan.payment.note")
+        section
+          row
+            text t("loan.startsOn")
+            input type="date" value=from change=setFrom aria-label=t("loan.startsOn") testId="form-starts"
+          row
+            text t("stay.property")
+            select value=place change=setPlace aria-label=t("stay.property") testId="form-place"
+              option t("cost.allPlaces") value=""
+              for p in places key=p.id
+                option p.name value=p.id
+          footer
+            text error color="-exact-system-red" role="alert" testId="form-error"
 
 // Inviting someone: a role, and a link the host sends them. Innkeep sends no email.
 component InviteForm

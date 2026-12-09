@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { cleaners, getDb, listings, properties, reservations, withData } from "../../src/db";
+import { charges, cleaners, getDb, listings, properties, reservations, withData } from "../../src/db";
 import { app } from "./app";
 import { signedUp } from "./testing";
 
@@ -156,6 +156,42 @@ describe("the write API", () => {
       400,
     );
     expect((await host("DELETE", `/loans/${id}`)).status).toBe(200);
+  });
+
+  it("changes a cost the host added, and refuses one that is not there", async () => {
+    const fields = {
+      label: "Cleaning",
+      category: "cleaning",
+      frequency: "per_stay",
+      amount: "55",
+      appliesTo: "airbnb",
+      propertyId: "",
+      startsOn: "2027-01-01",
+      endsOn: "",
+    };
+    const added = await host("POST", "/charges", fields);
+    expect(added.status).toBe(200);
+    const { id } = (await added.json()) as { id: number };
+
+    const edited = await host("PUT", `/charges/${id}`, {
+      ...fields,
+      label: "Linen",
+      amount: "62,50",
+      frequency: "monthly",
+    });
+    expect(edited.status).toBe(200);
+    expect(await getDb().select().from(charges).all()).toContainEqual(
+      expect.objectContaining({
+        id,
+        label: "Linen",
+        amount: 62_50,
+        frequency: "monthly",
+        appliesTo: "airbnb",
+      }),
+    );
+    expect((await host("PUT", `/charges/${id}`, { ...fields, amount: "0" })).status).toBe(400);
+    expect((await host("PUT", "/charges/99999", fields)).status).toBe(400);
+    expect((await host("DELETE", `/charges/${id}`)).status).toBe(200);
   });
 
   it("lets the host add a cost, a cleaner and a cleaning day", async () => {
