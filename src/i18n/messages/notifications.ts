@@ -39,6 +39,28 @@ const en = {
     in: "Check-in",
     more: (count: number) => `and ${count} more`,
   },
+  /** The phone's morning summary and Sunday summary of new and cancelled reservations. */
+  digest: {
+    title: { daily: "Since yesterday", weekly: "Your week" },
+    counts: (counts: { booked: number; nights: number; cancelled: number }, kind: "daily" | "weekly") => {
+      if (counts.booked === 0 && counts.cancelled === 0) {
+        return kind === "daily"
+          ? "No new reservation or cancellation."
+          : "No new reservation or cancellation this week.";
+      }
+      const booked =
+        counts.booked === 0
+          ? "No new reservation"
+          : `${counts.booked} new reservation${counts.booked === 1 ? "" : "s"} (${counts.nights} night${counts.nights === 1 ? "" : "s"})`;
+      const cancelled =
+        counts.cancelled === 0
+          ? "no cancellation"
+          : `${counts.cancelled} cancellation${counts.cancelled === 1 ? "" : "s"}`;
+      return `${kind === "weekly" ? "This week: " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.`;
+    },
+    booked: "New",
+    cancelled: "Cancelled",
+  },
   /** The sentence posted to the host's webhook, written to be read out loud. */
   webhook: {
     nights: (count: number) => (count === 1 ? "1 night" : `${count} nights`),
@@ -82,6 +104,27 @@ const fr: typeof en = {
     out: "Départ",
     in: "Arrivée",
     more: (count) => `et ${count} de plus`,
+  },
+  digest: {
+    title: { daily: "Depuis hier", weekly: "Votre semaine" },
+    counts: (counts, kind) => {
+      if (counts.booked === 0 && counts.cancelled === 0) {
+        return kind === "daily"
+          ? "Aucune nouvelle réservation ni annulation."
+          : "Aucune nouvelle réservation ni annulation cette semaine.";
+      }
+      const booked =
+        counts.booked === 0
+          ? "Aucune nouvelle réservation"
+          : `${counts.booked} nouvelle${counts.booked > 1 ? "s" : ""} réservation${counts.booked > 1 ? "s" : ""} (${counts.nights} nuit${counts.nights > 1 ? "s" : ""})`;
+      const cancelled =
+        counts.cancelled === 0
+          ? "aucune annulation"
+          : `${counts.cancelled} annulation${counts.cancelled > 1 ? "s" : ""}`;
+      return `${kind === "weekly" ? "Cette semaine : " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.`;
+    },
+    booked: "Nouvelle",
+    cancelled: "Annulée",
   },
   webhook: {
     nights: (count) => (count === 1 ? "1 nuit" : `${count} nuits`),
