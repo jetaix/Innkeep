@@ -66,6 +66,10 @@ const json = validator(
 export const write = new Hono<Env>()
   // Costs
   .post("/charges", json, async (c) => c.json({ id: await revenue.addCharge(c.req.valid("json")) }))
+  .put("/charges/:id", json, async (c) => {
+    await revenue.updateCharge(num(c.req.param("id")), c.req.valid("json"));
+    return c.json(done);
+  })
   .delete("/charges/:id", async (c) => {
     await revenue.deleteCharge(num(c.req.param("id")));
     return c.json(done);

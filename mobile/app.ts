@@ -63,6 +63,8 @@ const record = (value: unknown): Json => (value !== null && typeof value === "ob
 const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(record) : []);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+/** An amount as a field shows it to be typed again: 123456 minor units is "1234.56", 120000 is "1200". */
+const typed = (value: unknown): string => String(count(value) / 100);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (value: unknown): string => (typeof value === "string" && DAY.test(value) ? value : "");
 
@@ -921,6 +923,7 @@ const sources: Sources = {
         current: text(month.month) === current,
         loss: count(month.net) < 0,
       })),
+      places: list(body.properties).map((place) => ({ id: String(count(place.id)), name: text(place.name) })),
       costs: list(body.charges).map((charge) => ({
         id: String(count(charge.id)),
         label: text(charge.label),
@@ -928,12 +931,27 @@ const sources: Sources = {
         property: charge.propertyId == null ? "" : (names.get(count(charge.propertyId)) ?? ""),
         // A percentage is kept in basis points, an amount in cents.
         amount: charge.frequency === "percent" ? `${count(charge.amount) / 100}%` : euros(charge.amount),
+        // The cost as its form shows it to be changed: every figure as typed, the rest kept as set.
+        category: text(charge.category) || "other",
+        typed: typed(charge.amount),
+        propertyId: charge.propertyId == null ? "" : String(count(charge.propertyId)),
+        appliesTo: text(charge.appliesTo) || "all",
+        startsOn: text(charge.startsOn),
+        endsOn: text(charge.endsOn),
       })),
       loans: list(body.loans).map((loan) => ({
         id: String(count(loan.id)),
         label: text(loan.label),
         borrowed: euros(loan.principal),
         months: count(loan.months),
+        // The loan as its form shows it to be changed, as the web's does: amounts, the rate and the years as typed.
+        principal: typed(loan.principal),
+        rate: String(count(loan.rate) / 100),
+        years: String(Math.round((count(loan.months) / 12) * 1000) / 1000),
+        payment: loan.payment == null ? "" : typed(loan.payment),
+        insurance: count(loan.insurance) > 0 ? typed(loan.insurance) : "",
+        propertyId: loan.propertyId == null ? "" : String(count(loan.propertyId)),
+        startsOn: text(loan.startsOn),
       })),
     };
   },
@@ -1109,20 +1127,33 @@ const sources: Sources = {
   deleteStay: ([server, id], store): Promise<Result<"deleteStay">> =>
     write(server, store, `/stays/${encodeURIComponent(id)}`, "DELETE"),
 
-  addCost: ([server, label, category, frequency, amount, startsOn], store): Promise<Result<"addCost">> =>
-    write(server, store, "/charges", "POST", {
-      label,
-      category,
-      frequency,
-      amount,
-      appliesTo: "all",
-      propertyId: "",
-      startsOn,
-      endsOn: "",
-    }),
+  // A cost added, or changed: what the form does not show (the channels, the dates) goes back as it was.
+  saveCost: (
+    [server, id, label, category, frequency, amount, propertyId, appliesTo, startsOn, endsOn],
+    store,
+  ): Promise<Result<"saveCost">> => {
+    const fields = { label, category, frequency, amount, appliesTo, propertyId, startsOn, endsOn };
+    return id === ""
+      ? write(server, store, "/charges", "POST", fields)
+      : write(server, store, `/charges/${encodeURIComponent(id)}`, "PUT", fields);
+  },
 
   deleteCost: ([server, id], store): Promise<Result<"deleteCost">> =>
     write(server, store, `/charges/${encodeURIComponent(id)}`, "DELETE"),
+
+  // A loan added, or its terms changed. A bank's table imported on the web stays as it is.
+  saveLoan: (
+    [server, id, label, principal, rate, years, payment, insurance, propertyId, startsOn],
+    store,
+  ): Promise<Result<"saveLoan">> => {
+    const fields = { label, principal, rate, years, payment, insurance, propertyId, startsOn };
+    return id === ""
+      ? write(server, store, "/loans", "POST", fields)
+      : write(server, store, `/loans/${encodeURIComponent(id)}`, "PUT", fields);
+  },
+
+  deleteLoan: ([server, id], store): Promise<Result<"deleteLoan">> =>
+    write(server, store, `/loans/${encodeURIComponent(id)}`, "DELETE"),
 
   dismissTip: ([server, key], store): Promise<Result<"dismissTip">> =>
     write(server, store, "/suggestions/dismiss", "POST", { key }),

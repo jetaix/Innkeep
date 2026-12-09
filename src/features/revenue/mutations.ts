@@ -25,18 +25,34 @@ const newCharge = z.object({
   endsOn: blankAsNull(isoDate),
 });
 
-export async function addCharge(input: unknown) {
+/** A charge as typed, checked and turned into what is stored. */
+function chargeValues(input: unknown) {
   const data = parse(newCharge, input);
   // Money is typed in major units ("55" = 55.00); a percentage as "15" = 15%.
   // Both are stored ×100, as cents and basis points.
   const amount = parseMoney(data.amount);
   if (amount == null || amount <= 0) throw new InvalidInput("amount");
+  return { ...data, amount };
+}
+
+export async function addCharge(input: unknown) {
   const row = await getDb()
     .insert(charges)
-    .values({ ...data, amount, createdAt: Date.now() })
+    .values({ ...chargeValues(input), createdAt: Date.now() })
     .returning({ id: charges.id })
     .get();
   return row.id;
+}
+
+/** Changes a charge: every field, as the form that added it sends them. */
+export async function updateCharge(id: number, input: unknown) {
+  const changed = await getDb()
+    .update(charges)
+    .set(chargeValues(input))
+    .where(eq(charges.id, id))
+    .returning({ id: charges.id })
+    .get();
+  if (!changed) throw new InvalidInput("charge");
 }
 
 export async function deleteCharge(id: number) {
