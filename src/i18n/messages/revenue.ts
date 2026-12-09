@@ -104,6 +104,7 @@ const en = {
     /** "Airbnb only" */
     only: (source: string) => `${source} only`,
     until: (date: string) => `until ${date}`,
+    edit: "Edit",
     remove: "Remove",
     confirmRemove: (label: string) => `Remove "${label}"? Past and future months are recalculated.`,
   },
@@ -222,6 +223,10 @@ const en = {
     endsOn: "Ends on (optional)",
     submit: "Add charge",
     submitting: "Adding…",
+    editTitle: (label: string): string => `Edit "${label}"`,
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
   },
 };
 
@@ -315,6 +320,7 @@ const fr: typeof en = {
     allProperties: "Tous les logements",
     only: (source) => `${source} uniquement`,
     until: (date) => `jusqu’au ${date}`,
+    edit: "Modifier",
     remove: "Supprimer",
     confirmRemove: (label) => `Supprimer « ${label} » ? Les mois passés et à venir sont recalculés.`,
   },
@@ -425,6 +431,10 @@ const fr: typeof en = {
     endsOn: "Fin (facultatif)",
     submit: "Ajouter la charge",
     submitting: "Ajout…",
+    editTitle: (label) => `Modifier « ${label} »`,
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+    cancel: "Annuler",
   },
 };
 

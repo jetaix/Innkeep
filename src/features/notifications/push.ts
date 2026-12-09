@@ -42,7 +42,7 @@ async function setCursor(id: number) {
  * Phones are only for the space's admins: someone removed, or now a visitor
  * (who sees the cleanings, not the bookings), is no longer told.
  */
-async function forgetFormerAdmins() {
+export async function forgetFormerAdmins() {
   const spaceId = currentSpace()?.id;
   if (spaceId == null) return;
   const admins = await central(() =>
@@ -63,7 +63,7 @@ async function forgetFormerAdmins() {
     .run();
 }
 
-async function sendToExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
+export async function sendToExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
   const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json" };
   const token = process.env.EXPO_ACCESS_TOKEN;
   if (token) headers.authorization = `Bearer ${token}`;
@@ -83,6 +83,23 @@ async function sendToExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
     tickets.push(...(Array.isArray(body?.data) ? body.data : []));
   }
   return tickets;
+}
+
+/** Each language the phones read, with their tokens. */
+export function phonesByLocale(devices: { token: string; locale: string }[]): Map<Locale, string[]> {
+  const byLocale = new Map<Locale, string[]>();
+  for (const device of devices) {
+    const locale = isLocale(device.locale) ? device.locale : DEFAULT_LOCALE;
+    byLocale.set(locale, [...(byLocale.get(locale) ?? []), device.token]);
+  }
+  return byLocale;
+}
+
+/** Forgets the phones Expo says the app is gone from. */
+export async function sendAndForgetGone(messages: ExpoMessage[]): Promise<void> {
+  if (messages.length === 0) return;
+  const gone = goneTokens(messages, await sendToExpo(messages));
+  if (gone.length > 0) await getDb().delete(pushDevices).where(inArray(pushDevices.token, gone)).run();
 }
 
 /**
@@ -105,11 +122,7 @@ export async function sendReservationPushes(): Promise<{ sent: number }> {
       return { sent: 0 };
     }
 
-    const byLocale = new Map<Locale, string[]>();
-    for (const device of devices) {
-      const locale = isLocale(device.locale) ? device.locale : DEFAULT_LOCALE;
-      byLocale.set(locale, [...(byLocale.get(locale) ?? []), device.token]);
-    }
+    const byLocale = phonesByLocale(devices);
     const messages: ExpoMessage[] = [];
     let last = from;
     for (const [locale, tokens] of byLocale) {
@@ -117,10 +130,7 @@ export async function sendReservationPushes(): Promise<{ sent: number }> {
       last = Math.max(last, found.last);
       messages.push(...expoMessages(found.notifications, tokens));
     }
-    if (messages.length > 0) {
-      const gone = goneTokens(messages, await sendToExpo(messages));
-      if (gone.length > 0) await db.delete(pushDevices).where(inArray(pushDevices.token, gone)).run();
-    }
+    await sendAndForgetGone(messages);
     // Events of other kinds come after `last` too; they are never pushed, so the next run skips them again.
     await setCursor(Math.max(last, from));
     return { sent: messages.length };

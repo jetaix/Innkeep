@@ -42,9 +42,16 @@ Vercel keeps no process awake, so something has to ask Innkeep to sync the
 calendars and send the Telegram messages: a `GET /api/cron` with the header
 `Authorization: Bearer <CRON_SECRET>`.
 
-- `vercel.json` already asks Vercel to do it **once a day**, which is all the
-  free plan allows. On a paid plan, change the schedule there to
-  `*/15 * * * *` and nothing else is needed.
+- `vercel.json` already asks Vercel to do it **every morning at 9:00 Paris
+  time**, which also sends the phone's summary of new and cancelled
+  reservations, and **on Sundays at 10:00** for the week's summary. Vercel's
+  schedules are in UTC, so each one is asked at both UTC hours that can be
+  9:00 or 10:00 in Paris (`/api/cron/daily` at 07:00 and 08:00, `/api/cron/weekly`
+  at 08:00 and 09:00 on Sundays), and the call that is not at the right hour in
+  Paris does nothing: summer time needs no change. For another time zone, set
+  `NOTIFY_TIME_ZONE` and change those hours. On a paid plan, add a
+  `/api/cron` schedule at `*/15 * * * *` to sync more often; the summaries
+  still go out once, at their hour.
 - For every 15 minutes on the free plan, this repository has a GitHub Actions
   workflow, [sync.yml](../.github/workflows/sync.yml). In the repository's
   settings, under _Secrets and variables_ then _Actions_, add the variable

@@ -24,6 +24,11 @@ export const addCharge = mutationOptions({
   mutationFn: (json: Fields) => unwrap(rpc.charges.$post({ json })),
   ...stale(["charges"], ...FIGURES),
 });
+export const updateCharge = mutationOptions({
+  mutationFn: ({ charge, json }: { charge: number; json: Fields }) =>
+    unwrap(rpc.charges[":id"].$put({ param: id(charge), json })),
+  ...stale(["charges"], ...FIGURES),
+});
 export const deleteCharge = mutationOptions({
   mutationFn: (charge: number) => unwrap(rpc.charges[":id"].$delete({ param: id(charge) })),
   ...stale(["charges"], ...FIGURES),

@@ -22,6 +22,7 @@ export async function startBackground() {
   const { sendReservationPushes } = await import("../../src/features/notifications/push");
   const { sendTodayActivities } = await import("../../src/features/notifications/live-activity");
   const { sendReservationWebhooks } = await import("../../src/features/notifications/webhook");
+  const { sendDigests } = await import("../../src/features/notifications/send-digest");
   const { withData, withSpace } = await import("../../src/db");
   const { everySpace } = await import("../../src/features/members/queries");
   // The timer works on every space's data in turn, like the scheduler's request does.
@@ -49,6 +50,8 @@ export async function startBackground() {
           await sendTodayActivities().catch((error) =>
             console.error("[innkeep] Live Activity failed", error),
           );
+          // The morning's and Sunday's summaries, on the first run in their hour.
+          await sendDigests().catch((error) => console.error("[innkeep] the summaries failed", error));
         }),
       );
     }

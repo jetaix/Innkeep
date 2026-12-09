@@ -21,6 +21,27 @@ describe("revenue", { session: "host" }, () => {
     await expect(charge).toContainText("€18");
   });
 
+  test("a charge is changed in place, its other fields kept", async ({ screen }) => {
+    const name = fresh("Pool care");
+    await screen.getByRole("button", "Add a charge").tap();
+    const dialog = screen.getByRole("dialog", "Add a charge");
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByLabel("Amount").fill("18");
+    await dialog.getByRole("button", "Add charge").tap();
+    await dialog.waitFor({ state: "hidden" });
+
+    const charge = screen.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Per stay" });
+    await charge.getByRole("button", "Edit").tap();
+    await expect(charge.getByLabel("Name")).toHaveValue(name);
+    await expect(charge.getByLabel("Amount")).toHaveValue("18");
+    await charge.getByLabel("Amount").fill("24.50");
+    await charge.getByRole("button", "Save").tap();
+
+    const changed = screen.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Per stay" });
+    await expect(changed).toContainText("€24.50");
+    await expect(changed.getByRole("button", "Save")).toBeHidden();
+  });
+
   test("a loan added from its dialog is listed with its terms", async ({ screen }) => {
     const name = fresh("Works loan");
     await screen.getByRole("button", "Add a loan").tap();

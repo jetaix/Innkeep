@@ -30,6 +30,8 @@ const post = (path: string, body: unknown, token = EXTENSION) =>
 /** Every route a token guards, with the variable that holds the token. */
 const GUARDED = [
   ["GET", "/api/cron", "CRON_SECRET", "Set CRON_SECRET to enable scheduled runs"],
+  ["GET", "/api/cron/daily", "CRON_SECRET", "Set CRON_SECRET to enable scheduled runs"],
+  ["GET", "/api/cron/weekly", "CRON_SECRET", "Set CRON_SECRET to enable scheduled runs"],
   ["POST", "/api/mcp", "MCP_TOKEN", "Set MCP_TOKEN to enable the MCP server"],
   ["GET", "/api/mcp", "MCP_TOKEN", "Set MCP_TOKEN to enable the MCP server"],
   ["DELETE", "/api/mcp", "MCP_TOKEN", "Set MCP_TOKEN to enable the MCP server"],
@@ -140,6 +142,41 @@ describe("tokens", () => {
   });
 });
 
+describe("GET /api/cron/daily and /api/cron/weekly", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("does nothing when called at an hour that is not the summary's in Paris", async () => {
+    // 07:00 UTC on a Tuesday in winter is 8:00 in Paris: Vercel's summer call for 9:00.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T07:00:00Z"));
+    const fetched = vi.fn(async () => new Response(""));
+    vi.stubGlobal("fetch", fetched);
+    const daily = await call("/api/cron/daily", { headers: bearer(CRON) });
+    expect(await daily.json()).toEqual({ ok: true, skipped: "Not the hour of the daily summary" });
+    // 09:00 UTC on a Tuesday is no Sunday.
+    vi.setSystemTime(new Date("2026-12-08T09:00:00Z"));
+    const weekly = await call("/api/cron/weekly", { headers: bearer(CRON) });
+    expect(await weekly.json()).toEqual({ ok: true, skipped: "Not the hour of the weekly summary" });
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it("runs the whole round at the summary's hour", async () => {
+    // 08:00 UTC in winter is 9:00 in Paris.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T08:00:00Z"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("BEGIN:VCALENDAR\r\nEND:VCALENDAR")),
+    );
+    const response = await call("/api/cron/daily", { headers: bearer(CRON) });
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      sync: expect.any(Object),
+      digests: expect.any(Object),
+    });
+  });
+});
+
 describe("GET /api/cron", () => {
   it("imports every calendar and says what it did", async () => {
     const feed = [
@@ -165,6 +202,8 @@ describe("GET /api/cron", () => {
       pushed: { sent: 0 },
       live: { sent: 0 },
       webhook: { sent: 0 },
+      // Whether a summary is due depends on the hour the test runs at; no phone gets one anyway.
+      digests: expect.any(Object),
       spaces: 1,
     });
     expect(fetched).toHaveBeenCalledTimes(1);
