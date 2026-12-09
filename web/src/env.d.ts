@@ -10,4 +10,5 @@ declare const __SITE__: {
   demo: boolean;
   takesAccess: boolean;
   extensionStore: string | null;
+  safariStore: string | null;
 };

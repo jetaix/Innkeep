@@ -11,6 +11,14 @@ const store = process.env.EXTENSION_STORE_URL?.trim();
 const extensionStore =
   store && /^https:\/\/chromewebstore\.google\.com\/detail\/[\w./-]+$/.test(store) ? store : null;
 
+// Safari's extension comes inside Innkeep for iPhone: its App Store page, or a
+// public TestFlight invitation until then. Any other address is ignored.
+const safari = process.env.SAFARI_EXTENSION_URL?.trim();
+const safariStore =
+  safari && /^https:\/\/(apps\.apple\.com\/[\w./-]+|testflight\.apple\.com\/join\/\w+)$/.test(safari)
+    ? safari
+    : null;
+
 export const siteEnv = {
   url: (
     process.env.APP_URL ??
@@ -26,4 +34,6 @@ export const siteEnv = {
   takesAccess: landingOnly || demo,
   /** Where the browser extension is on the Chrome Web Store, once `EXTENSION_STORE_URL` says so. */
   extensionStore,
+  /** Where to get the Safari extension, once `SAFARI_EXTENSION_URL` says so. */
+  safariStore,
 };

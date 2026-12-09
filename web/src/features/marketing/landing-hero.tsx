@@ -1,17 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { extensionStore, hasPublicDemo, takesAccessRequests } from "../../site";
+import { extensionStore, hasPublicDemo, safariStore, takesAccessRequests } from "../../site";
 import { color, font } from "../../tokens.stylex";
 import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
 import { GlassTitle } from "./glass-title";
 import { kit } from "./landing-kit";
 import { useSettle } from "./settle";
-import { ChromeLogo, SourceLogo, type SourceLogoName } from "./source-logos";
+import { ChromeLogo, SafariLogo, SourceLogo, type SourceLogoName } from "./source-logos";
 
 // StyleX reads a media query only from the file that uses it.
 const SM = "@media (min-width: 40rem)";
@@ -169,9 +170,22 @@ const styles = stylex.create({
     textAlign: "center",
     textWrap: "pretty",
   },
-  store: { display: "flex", justifyContent: "center", margin: "1.25rem 0 1rem" },
+  // The buttons sit side by side, and stack on a narrow phone rather than overflow it.
+  store: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: "0.75rem",
+    margin: "1.25rem 0 1rem",
+  },
   // Under the first action: the extension is one press away from the top of the page.
-  early: { display: "flex", justifyContent: "center", margin: "1.25rem 0 0" },
+  early: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: "0.75rem",
+    margin: "1.25rem 0 0",
+  },
   chrome: { gap: "0.625rem" },
   chromeMark: { width: "1.25rem", height: "1.25rem" },
   note: {
@@ -234,9 +248,9 @@ export function LandingHero() {
             </Link>
           </div>
         )}
-        {extensionStore && (
+        {(extensionStore || safariStore) && (
           <p {...stylex.props(styles.early, styles.settles, styles.fourth)}>
-            <AddToChrome href={extensionStore} />
+            <AddToBrowser />
           </p>
         )}
       </div>
@@ -251,9 +265,27 @@ export function LandingHero() {
   );
 }
 
-/** The extension's page on the Chrome Web Store, in a new tab: Chrome's mark, then the words. */
-function AddToChrome({ href }: { href: string }) {
+/** One button per browser the extension can be added to from here, Chrome first. */
+function AddToBrowser() {
   const { m } = useI18n("marketing");
+  return (
+    <>
+      {extensionStore && (
+        <StoreButton href={extensionStore} mark={<ChromeLogo xstyle={styles.chromeMark} />}>
+          {m.marketing.hero.addToChrome}
+        </StoreButton>
+      )}
+      {safariStore && (
+        <StoreButton href={safariStore} mark={<SafariLogo xstyle={styles.chromeMark} />}>
+          {m.marketing.hero.addToSafari}
+        </StoreButton>
+      )}
+    </>
+  );
+}
+
+/** A store's page, in a new tab: the browser's mark, then the words. */
+function StoreButton({ href, mark, children }: { href: string; mark: ReactNode; children: string }) {
   return (
     <a
       href={href}
@@ -261,8 +293,8 @@ function AddToChrome({ href }: { href: string }) {
       rel="noreferrer"
       {...stylex.props(pillStyle("secondary", "lg"), styles.chrome)}
     >
-      <ChromeLogo xstyle={styles.chromeMark} />
-      {m.marketing.hero.addToChrome}
+      {mark}
+      {children}
     </a>
   );
 }
@@ -287,9 +319,9 @@ function Works() {
         <WorksWith name="chatgpt" label="ChatGPT" detail={t.works.chatgpt} tone="ink" />
       </ul>
       <p {...stylex.props(styles.extension)}>{t.hero.extension}</p>
-      {extensionStore && (
+      {(extensionStore || safariStore) && (
         <p {...stylex.props(styles.store)}>
-          <AddToChrome href={extensionStore} />
+          <AddToBrowser />
         </p>
       )}
       <p {...stylex.props(styles.note)}>{t.works.note}</p>
