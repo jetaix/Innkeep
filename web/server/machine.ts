@@ -11,7 +11,14 @@ import { recordExtension, recordFullRun, recordUpdate } from "../../src/features
 import { tourSteps } from "../../src/features/extension/tour";
 import { createMcpServer } from "../../src/features/mcp/server";
 import { sendTodayActivities } from "../../src/features/notifications/live-activity";
+import {
+  atDigestHour,
+  type DigestKind,
+  digestTimeZone,
+  localClock,
+} from "../../src/features/notifications/digest";
 import { sendReservationPushes } from "../../src/features/notifications/push";
+import { sendDigests } from "../../src/features/notifications/send-digest";
 import { sendReservationWebhooks } from "../../src/features/notifications/webhook";
 import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { ingestPrices, ingestQuote, pricesSchema, quoteSchema } from "../../src/features/pricing/ingest";
@@ -96,14 +103,26 @@ const sent = (request: Request): Promise<unknown> => request.json().catch(() => 
  * One round of background work, for hosts with no process that stays awake:
  * imports every calendar of every space, then sends the Telegram messages that are due,
  * the phones' push notifications about new and cancelled bookings, the day's
- * Live Activity where a guest leaves or arrives, and the host's webhook for new bookings.
+ * Live Activity where a guest leaves or arrives, the host's webhook for new bookings,
+ * and the phones' summaries of the bookings: each morning at 9:00 and on Sundays at 10:00,
+ * in the host's time zone, on the first run in that hour.
  *
  *   GET /api/cron
  *   Authorization: Bearer $CRON_SECRET
+ *
+ * A scheduler that only knows UTC, like Vercel's, calls `/api/cron/daily` and
+ * `/api/cron/weekly` at both UTC hours that can be the host's 9:00 or Sunday
+ * 10:00 (winter and summer time): the call that is not at that hour does nothing.
+ *
+ *   GET /api/cron/daily
+ *   GET /api/cron/weekly
  */
-async function cron(request: Request) {
+async function cron(request: Request, kind?: DigestKind) {
   const denied = refusal(request, process.env.CRON_SECRET, "Set CRON_SECRET to enable scheduled runs");
   if (denied) return denied;
+  if (kind && !atDigestHour(kind, localClock(Date.now(), digestTimeZone()))) {
+    return Response.json({ ok: true, skipped: `Not the hour of the ${kind} summary` });
+  }
 
   const round = async () => {
     const sync = await syncAll();
@@ -113,7 +132,8 @@ async function cron(request: Request) {
     const pushed = await sendReservationPushes().catch(failed);
     const live = await sendTodayActivities().catch(failed);
     const webhook = await sendReservationWebhooks().catch(failed);
-    return { sync, notified, pushed, live, webhook };
+    const digests = await sendDigests().catch(failed);
+    return { sync, notified, pushed, live, webhook, digests };
   };
   // Every space in turn, the host's first: its result is the one reported, as before.
   const [host, ...others] = await everySpace();
@@ -328,7 +348,14 @@ const notAllowed = () => new Response(null, { status: 405 });
 const mcpRoute = guarded("mcp", "MCP_TOKEN", "Set MCP_TOKEN to enable the MCP server", mcp);
 
 export const machine = new Hono()
-  .get("/api/cron", real(cron))
+  .get(
+    "/api/cron",
+    real((request) => cron(request)),
+  )
+  .get(
+    "/api/cron/:kind{daily|weekly}",
+    real((request, c) => cron(request, c.req.param("kind") as DigestKind)),
+  )
   .on(["GET", "POST", "DELETE"], "/api/mcp", mcpRoute)
   .get("/api/extension/tour", extension(tour))
   .get("/api/extension/events", extension(events))
@@ -344,6 +371,7 @@ export const machine = new Hono()
   .get("/api/ical/:token/:file", (c) => ical(c.req.param("token"), c.req.param("file")))
   .get("/extension/start", real(start))
   .all("/api/cron", notAllowed)
+  .all("/api/cron/:kind{daily|weekly}", notAllowed)
   .all("/api/mcp", notAllowed)
   .all("/api/extension/:route{tour|events}", notAllowed)
   .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)

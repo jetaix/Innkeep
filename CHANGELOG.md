@@ -9,6 +9,14 @@ minor version may change how things work.
 
 ### Added
 
+- Two summaries on the phone. Every morning at 9:00, after the calendars of
+  Airbnb and Booking.com are synced, the app says what arrived and what was
+  cancelled since the morning before, with the first stays by name, or that
+  nothing changed. Every Sunday at 10:00 it sums up the week: how many new
+  reservations, for how many nights, and how many cancellations. The hours are
+  Paris time, summer and winter; `NOTIFY_TIME_ZONE` sets another time zone.
+  On Vercel, the scheduled run now happens at 9:00 instead of 6:17 or 7:17.
+
 - On Settings, Apps, each part shows what it works with, by name and mark:
   iPhone for the app, Google Chrome and Safari for the extension, Claude and
   ChatGPT for the AI assistant.

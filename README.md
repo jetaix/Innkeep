@@ -167,6 +167,7 @@ The Settings page shows what is switched on.
 | `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts) |
 | `APP_URL`               | from the request    | Public URL used in export links                         |
 | `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                  |
+| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries   |
 | `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page       |
 | `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                |
 | `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                   |
