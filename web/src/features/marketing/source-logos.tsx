@@ -65,3 +65,16 @@ export function ChromeLogo({ xstyle }: { xstyle?: stylex.StyleXStyles }) {
     </svg>
   );
 }
+
+/**
+ * Safari's compass in Safari's blue, for the button that leads to the Safari
+ * extension: the same Simple Icons outline as above, on a white disc.
+ */
+export function SafariLogo({ xstyle }: { xstyle?: stylex.StyleXStyles }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden {...stylex.props(styles.logo, xstyle)}>
+      <circle cx="12" cy="12" r="11.5" fill="#fff" />
+      <path fill="#1a8cff" d={PATHS.safari} />
+    </svg>
+  );
+}
