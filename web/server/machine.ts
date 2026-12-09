@@ -110,9 +110,9 @@ const sent = (request: Request): Promise<unknown> => request.json().catch(() => 
  *   GET /api/cron
  *   Authorization: Bearer $CRON_SECRET
  *
- * A scheduler that only knows UTC, like Vercel's, calls `/api/cron/daily` and
- * `/api/cron/weekly` at both UTC hours that can be the host's 9:00 or Sunday
- * 10:00 (winter and summer time): the call that is not at that hour does nothing.
+ * Vercel's schedules call `/api/cron/daily` at 9:00 and `/api/cron/weekly` on
+ * Sundays at 10:00, Paris time. A call outside that hour does nothing, so a
+ * scheduler that only knows UTC can call at both hours that can be the host's.
  *
  *   GET /api/cron/daily
  *   GET /api/cron/weekly

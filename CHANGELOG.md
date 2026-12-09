@@ -15,7 +15,8 @@ minor version may change how things work.
   nothing changed. Every Sunday at 10:00 it sums up the week: how many new
   reservations, for how many nights, and how many cancellations. The hours are
   Paris time, summer and winter; `NOTIFY_TIME_ZONE` sets another time zone.
-  On Vercel, the scheduled run now happens at 9:00 instead of 6:17 or 7:17.
+  On Vercel, the scheduled run now happens at 9:00 instead of 6:17 or 7:17,
+  through Vercel Schedules, which follow Paris time.
 
 - On Settings, Apps, each part shows what it works with, by name and mark:
   iPhone for the app, Google Chrome and Safari for the extension, Claude and

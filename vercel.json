@@ -3,10 +3,18 @@
   "framework": null,
   "installCommand": "bun install --frozen-lockfile && cd web && bun install --frozen-lockfile",
   "buildCommand": "bun run build:vercel",
-  "crons": [
-    { "path": "/api/cron/daily", "schedule": "0 7 * * *" },
-    { "path": "/api/cron/daily", "schedule": "0 8 * * *" },
-    { "path": "/api/cron/weekly", "schedule": "0 8 * * 0" },
-    { "path": "/api/cron/weekly", "schedule": "0 9 * * 0" }
-  ]
+  "schedules": {
+    "daily-summary": {
+      "schedule": "0 9 * * *",
+      "timezone": "Europe/Paris",
+      "path": "/api/cron/daily",
+      "requestMethod": "GET"
+    },
+    "weekly-summary": {
+      "schedule": "0 10 * * 0",
+      "timezone": "Europe/Paris",
+      "path": "/api/cron/weekly",
+      "requestMethod": "GET"
+    }
+  }
 }
