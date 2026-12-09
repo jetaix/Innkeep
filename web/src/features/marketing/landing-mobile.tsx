@@ -51,7 +51,7 @@ const styles = stylex.create({
     alignItems: "flex-start",
     justifyContent: "center",
     gap: { default: "0.75rem", [SM]: "1.25rem" },
-    height: { default: "22rem", [SM]: "30rem" },
+    height: { default: "17rem", [SM]: "30rem" },
   },
   // Side by side at any width: each takes half of what there is.
   phone: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
