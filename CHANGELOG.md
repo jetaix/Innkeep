@@ -7,6 +7,13 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Fixed
+
+- The morning summary no longer reports a run of closed dates on Booking.com
+  as a cancellation and a new booking of six months. Booking.com names a run
+  of closed nights afresh each day as it moves on; Innkeep now takes it as the
+  same closed dates, and the summary counts closed dates apart from bookings.
+
 ### Added
 
 - Two summaries on the phone. Every morning at 9:00, after the calendars of

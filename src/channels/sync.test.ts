@@ -206,3 +206,49 @@ describe("syncListing: what the host is told", () => {
     expect((await kinds()).slice(start)).toEqual(["new", "changed", "cancelled"]);
   });
 });
+
+describe("syncListing: a feed that names the same nights afresh", () => {
+  it("takes a Booking.com window that moves on by a day as a change of dates, not a cancellation and a new booking", async () => {
+    const db = getDb();
+    const { reservationEvents } = await import("@/db");
+    const property = await db
+      .insert(properties)
+      .values({ name: "Window", icalToken: "window", createdAt: 0 })
+      .returning({ id: properties.id })
+      .get();
+    const listing = await db
+      .insert(listings)
+      .values({ propertyId: property.id, channel: "booking", icalUrl: "https://example.test/window.ics" })
+      .returning({ id: listings.id })
+      .get();
+    const closed = (uid: string, start: string, end: string) =>
+      event(uid, start, end, "CLOSED - Not available");
+    const stays = async () =>
+      (await db.select().from(reservations).where(eq(reservations.propertyId, property.id)).all()).map(
+        (stay) => [stay.externalUid, stay.status, stay.checkIn, stay.checkOut],
+      );
+    const told = async () =>
+      (
+        await db
+          .select({ kind: reservationEvents.kind })
+          .from(reservationEvents)
+          .innerJoin(reservations, eq(reservations.id, reservationEvents.reservationId))
+          .where(eq(reservations.propertyId, property.id))
+          .orderBy(reservationEvents.id)
+          .all()
+      ).map((row) => row.kind);
+
+    serve(feed([closed("monday", "20991210", "21000609")]));
+    await syncListing(listing.id);
+    // The next morning, Booking.com sends the same window a day later, under another name.
+    serve(feed([closed("tuesday", "20991211", "21000610")]));
+    expect(await syncListing(listing.id)).toEqual({ ok: true, imported: 1, cancelled: 0 });
+    expect(await stays()).toEqual([["tuesday", "confirmed", "2099-12-11", "2100-06-10"]]);
+    expect(await told()).toEqual(["new", "changed"]);
+
+    // Nights that close elsewhere are still new, and a window that ends is still a cancellation.
+    serve(feed([closed("wednesday", "21000701", "21000705")]));
+    expect(await syncListing(listing.id)).toEqual({ ok: true, imported: 1, cancelled: 1 });
+    expect(await told()).toEqual(["new", "changed", "new", "cancelled"]);
+  });
+});

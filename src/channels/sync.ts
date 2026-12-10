@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
 import { getDb, listings, properties, reservations, type OtaChannel } from "@/db";
 import { recordReservationEvent } from "@/features/notifications/record";
 import { fitClosedDates, keepsOwnDates } from "@/features/reservations/closed";
@@ -87,6 +87,33 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
       .all();
     const before = new Map(stored.map((row) => [row.externalUid, row]));
 
+    // Some feeds name the same nights afresh on each export: Booking.com's closed dates, a
+    // window that moves on by a day every morning. A new event over the nights of a stay
+    // that is no longer in the feed takes that stay's place, so the host is told about a
+    // change of dates, not a cancellation and a new booking.
+    const vanished = stored.filter(
+      (row) =>
+        row.status === "confirmed" &&
+        row.checkOut > now &&
+        !row.externalUid?.includes("#") &&
+        !seen.has(row.externalUid ?? ""),
+    );
+    for (const event of relevant) {
+      if (before.has(event.uid)) continue;
+      const { kind } = adapter.classifyEvent(event);
+      const match = vanished.find(
+        (row) =>
+          row.checkIn < event.end &&
+          event.start < row.checkOut &&
+          (listing.channel === "booking" || row.kind === kind),
+      );
+      if (!match?.externalUid) continue;
+      vanished.splice(vanished.indexOf(match), 1);
+      await renameStay(tx, listing.propertyId, listing.channel, match.externalUid, event.uid);
+      before.delete(match.externalUid);
+      before.set(event.uid, { ...match, externalUid: event.uid });
+    }
+
     for (const event of relevant) {
       const { kind, channelInfo } = adapter.classifyEvent(event);
       // A stay whose dates the reservations page gave keeps them inside the nights this event closes.
@@ -153,6 +180,27 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
   });
 
   return { ok: true, imported: relevant.length, cancelled };
+}
+
+/** Gives a stay, and the closed nights kept beside it ("<uid>#before", "<uid>#after"), the feed's new name. */
+async function renameStay(
+  tx: Pick<ReturnType<typeof getDb>, "update">,
+  propertyId: number,
+  source: OtaChannel,
+  from: string,
+  to: string,
+) {
+  await tx
+    .update(reservations)
+    .set({ externalUid: sql`${to} || substr(${reservations.externalUid}, ${from.length + 1})` })
+    .where(
+      and(
+        eq(reservations.propertyId, propertyId),
+        eq(reservations.source, source),
+        or(eq(reservations.externalUid, from), sql`instr(${reservations.externalUid}, ${`${from}#`}) = 1`),
+      ),
+    )
+    .run();
 }
 
 export async function syncAll(): Promise<{ synced: number; failed: number }> {

@@ -62,13 +62,16 @@ async function setSent(kind: DigestKind, sent: Sent | null) {
 
 /** The new and cancelled stays recorded after `since`, the oldest first. */
 async function eventsSince(since: number) {
-  return getDb()
+  const rows = await getDb()
     .select({
       kind: reservationEvents.kind,
       guestName: reservations.guestName,
       checkIn: reservations.checkIn,
       checkOut: reservations.checkOut,
       property: properties.name,
+      propertyId: reservations.propertyId,
+      source: reservations.source,
+      stayKind: reservations.kind,
     })
     .from(reservationEvents)
     .innerJoin(reservations, eq(reservations.id, reservationEvents.reservationId))
@@ -76,6 +79,7 @@ async function eventsSince(since: number) {
     .where(and(gt(reservationEvents.at, since), inArray(reservationEvents.kind, ["new", "cancelled"])))
     .orderBy(asc(reservationEvents.id))
     .all();
+  return rows.map(({ stayKind, ...row }) => ({ ...row, unsure: stayKind === "block" }));
 }
 
 /**
