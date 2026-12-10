@@ -44,14 +44,16 @@ calendars and send the Telegram messages: a `GET /api/cron` with the header
 
 - `vercel.json` already asks Vercel to do it **every morning at 9:00 Paris
   time**, which also sends the phone's summary of new and cancelled
-  reservations, and **on Sundays at 10:00** for the week's summary. Vercel's
-  schedules are in UTC, so each one is asked at both UTC hours that can be
-  9:00 or 10:00 in Paris (`/api/cron/daily` at 07:00 and 08:00, `/api/cron/weekly`
-  at 08:00 and 09:00 on Sundays), and the call that is not at the right hour in
-  Paris does nothing: summer time needs no change. For another time zone, set
-  `NOTIFY_TIME_ZONE` and change those hours. On a paid plan, add a
-  `/api/cron` schedule at `*/15 * * * *` to sync more often; the summaries
-  still go out once, at their hour.
+  reservations, and **on Sundays at 10:00** for the week's summary. These are
+  [Vercel Schedules](https://vercel.com/docs/schedules), which keep to Paris
+  time through summer time; on the free plan each run may start up to 15
+  minutes late. `/api/cron/daily` and `/api/cron/weekly` do nothing when called
+  outside their hour. For another time zone, change `timezone` there and set
+  `NOTIFY_TIME_ZONE` to the same. To try one now: `vercel schedules invoke
+  daily-summary` (only between 9:00 and 10:00), or the schedule's page in the
+  Vercel dashboard. On a paid plan, add a schedule for `/api/cron` at
+  `*/15 * * * *` to sync more often; the summaries still go out once, at their
+  hour.
 - For every 15 minutes on the free plan, this repository has a GitHub Actions
   workflow, [sync.yml](../.github/workflows/sync.yml). In the repository's
   settings, under _Secrets and variables_ then _Actions_, add the variable
