@@ -13,6 +13,9 @@ minor version may change how things work.
   as a cancellation and a new booking of six months. Booking.com names a run
   of closed nights afresh each day as it moves on; Innkeep now takes it as the
   same closed dates, and the summary counts closed dates apart from bookings.
+  The nights past how far ahead the platforms take bookings (about a year),
+  which they close and which move on every day, are no longer told at all,
+  and a date in another year shows its year.
 
 ### Added
 

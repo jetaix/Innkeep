@@ -238,16 +238,20 @@ describe("syncListing: a feed that names the same nights afresh", () => {
           .all()
       ).map((row) => row.kind);
 
-    serve(feed([closed("monday", "20991210", "21000609")]));
+    // A run of closed nights within the year, as the host's other calendar can close them.
+    const { addDays, today } = await import("@/lib/dates");
+    const day = (n: number) => addDays(today(), n);
+    const ics = (n: number) => day(n).replaceAll("-", "");
+    serve(feed([closed("monday", ics(30), ics(212))]));
     await syncListing(listing.id);
-    // The next morning, Booking.com sends the same window a day later, under another name.
-    serve(feed([closed("tuesday", "20991211", "21000610")]));
+    // The next morning, Booking.com sends the same nights a day later, under another name.
+    serve(feed([closed("tuesday", ics(31), ics(213))]));
     expect(await syncListing(listing.id)).toEqual({ ok: true, imported: 1, cancelled: 0 });
-    expect(await stays()).toEqual([["tuesday", "confirmed", "2099-12-11", "2100-06-10"]]);
+    expect(await stays()).toEqual([["tuesday", "confirmed", day(31), day(213)]]);
     expect(await told()).toEqual(["new", "changed"]);
 
-    // Nights that close elsewhere are still new, and a window that ends is still a cancellation.
-    serve(feed([closed("wednesday", "21000701", "21000705")]));
+    // Nights that close elsewhere are still new, and a run that ends is still a cancellation.
+    serve(feed([closed("wednesday", ics(250), ics(254))]));
     expect(await syncListing(listing.id)).toEqual({ ok: true, imported: 1, cancelled: 1 });
     expect(await told()).toEqual(["new", "changed", "new", "cancelled"]);
   });

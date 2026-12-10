@@ -23,6 +23,19 @@ describe("reservationEvent", () => {
     expect(reservationEvent("airbnb", null, stay(), TODAY)).toEqual({ kind: "new", detail: "" });
   });
 
+  it("stays quiet about the closed nights at the edge of the booking window, a year away", () => {
+    // Booking.com on 10 Dec 2026: closed from 11 Dec 2027, a day further each morning.
+    const edge = stay({ kind: "block", checkIn: "2027-12-11", checkOut: "2028-06-10" });
+    const moved = { ...edge, checkIn: "2027-12-12", checkOut: "2028-06-11" };
+    expect(reservationEvent("booking", null, edge, "2026-12-10")).toBeNull();
+    expect(reservationEvent("booking", edge, moved, "2026-12-11")).toBeNull();
+    // Closed nights within the year are still told.
+    expect(reservationEvent("booking", null, stay({ kind: "block" }), TODAY)).toEqual({
+      kind: "new",
+      detail: "",
+    });
+  });
+
   it("stays quiet about a stay that is already over", () => {
     expect(reservationEvent("airbnb", null, stay({ checkOut: "2026-02-20" }), TODAY)).toBeNull();
     expect(reservationEvent("airbnb", null, stay({ checkOut: TODAY }), TODAY)).toBeNull();
