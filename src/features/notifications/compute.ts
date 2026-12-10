@@ -3,6 +3,13 @@ import { diffDays } from "@/lib/dates";
 
 export type EventKind = "new" | "cancelled" | "changed";
 
+/**
+ * About how far ahead the platforms take bookings. Past it they close every
+ * night, and that run of closed nights moves on by a day each morning:
+ * Booking.com's feed showed 11 Dec 2027 to 10 Jun 2028 on 10 Dec 2026.
+ */
+export const HORIZON_DAYS = 330;
+
 /** What matters about a stay when deciding whether the host should be told. */
 export type Snapshot = {
   kind: "reservation" | "block";
@@ -26,6 +33,8 @@ export function reservationEvent(
 ): { kind: EventKind; detail: string } | null {
   if (source === "direct" || after.checkOut <= today) return null;
   if (after.kind === "block" && source !== "booking") return null;
+  // Closed dates out at the edge of the booking window are the platform's, not the host's.
+  if (after.kind === "block" && diffDays(today, after.checkIn) > HORIZON_DAYS) return null;
   if (after.status === "cancelled") {
     return before?.status === "confirmed" ? { kind: "cancelled", detail: "" } : null;
   }

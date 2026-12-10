@@ -7,6 +7,7 @@ import {
   type DigestEvent,
   digestCounts,
   digestDue,
+  digestEvents,
   digestMessage,
   digestTimeZone,
   localClock,
@@ -94,6 +95,9 @@ const event = (over: Partial<DigestEvent> = {}): DigestEvent => ({
   checkIn: "2027-03-12",
   checkOut: "2027-03-15",
   property: "Flat by the port",
+  propertyId: 1,
+  source: "airbnb",
+  unsure: false,
   ...over,
 });
 
@@ -106,7 +110,40 @@ describe("digestCounts", () => {
         event({ kind: "cancelled" }),
         event({ kind: "changed" }),
       ]),
-    ).toEqual({ booked: 2, nights: 4, cancelled: 1 });
+    ).toEqual({ booked: 2, nights: 4, cancelled: 1, closed: 0 });
+  });
+
+  it("counts Booking.com's closed dates apart, without nights", () => {
+    expect(digestCounts([event({ unsure: true, source: "booking", checkOut: "2027-09-12" })])).toEqual({
+      booked: 0,
+      nights: 0,
+      cancelled: 0,
+      closed: 1,
+    });
+  });
+});
+
+describe("digestEvents", () => {
+  it("leaves out a stay that only moved: cancelled, and new over some of the same nights", () => {
+    // Booking.com's window of closed dates, named afresh a day later.
+    const window = { unsure: true, source: "booking", property: "T2 cosy + balcon", propertyId: 7 };
+    const gone = event({ ...window, kind: "cancelled", checkIn: "2026-12-10", checkOut: "2027-06-09" });
+    const came = event({ ...window, kind: "new", checkIn: "2026-12-11", checkOut: "2027-06-10" });
+    expect(digestEvents([gone, came])).toEqual([]);
+  });
+
+  it("keeps a cancelled reservation and a new one on the same nights, and closed dates moved elsewhere", () => {
+    const gone = event({ kind: "cancelled" });
+    const closed = { unsure: true, source: "booking" };
+    const elsewhere = [
+      event(),
+      event({ ...closed, kind: "cancelled" }),
+      event({ ...closed, checkIn: "2027-04-01", checkOut: "2027-04-03" }),
+      event({ checkIn: "2027-04-01", checkOut: "2027-04-03" }),
+      event({ propertyId: 2 }),
+      event({ source: "booking" }),
+    ];
+    expect(digestEvents([gone, ...elsewhere])).toEqual([gone, ...elsewhere]);
   });
 });
 
@@ -137,6 +174,24 @@ describe("digestMessage", () => {
     expect(digestMessage("daily", [], words("fr"), date).body).toBe(
       "Aucune nouvelle réservation ni annulation.",
     );
+  });
+
+  it("words Booking.com's closed dates as such, and says nothing of the window that only moved", () => {
+    const window = { unsure: true, source: "booking", property: "T2 cosy + balcon", propertyId: 7 };
+    const message = digestMessage(
+      "daily",
+      [
+        event({ ...window, kind: "cancelled", checkIn: "2026-12-10", checkOut: "2027-06-09" }),
+        event({ ...window, kind: "new", checkIn: "2026-12-11", checkOut: "2027-06-10" }),
+        event({ ...window, kind: "new", checkIn: "2027-03-12", checkOut: "2027-03-15" }),
+      ],
+      words("fr"),
+      createFormat("fr").date,
+    );
+    expect(message.body.split("\n")).toEqual([
+      "Aucune nouvelle réservation ni annulation. 1 changement de dates fermées sur Booking.com.",
+      "Dates fermées · du 12 mars au 15 mars · T2 cosy + balcon",
+    ]);
   });
 
   it("sums up the week in one line", () => {

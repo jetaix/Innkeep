@@ -94,21 +94,60 @@ export type DigestEvent = {
   checkIn: string;
   checkOut: string;
   property: string;
+  propertyId: number;
+  source: string;
+  /**
+   * Closed dates that may or may not be a booking (Booking.com's calendar cannot
+   * tell): counted apart, never as a reservation with its nights.
+   */
+  unsure: boolean;
 };
 
-export type DigestCounts = { booked: number; nights: number; cancelled: number };
+export type DigestCounts = { booked: number; nights: number; cancelled: number; closed: number };
+
+const overlap = (a: DigestEvent, b: DigestEvent) => a.checkIn < b.checkOut && b.checkIn < a.checkOut;
+
+/**
+ * The new and cancelled stays, less closed dates that only moved: closed dates
+ * gone and new ones over some of the same nights, on the same place and
+ * platform, are a feed renaming its dates (Booking.com does it to a run of
+ * closed nights every morning), not a booking lost and another won. Real
+ * reservations keep their name in the feed, so a cancelled one and a new one
+ * on the same nights are both told.
+ */
+export function digestEvents(events: DigestEvent[]): DigestEvent[] {
+  const counted = events.filter((event) => event.kind === "new" || event.kind === "cancelled");
+  const moved = new Set<DigestEvent>();
+  for (const gone of counted) {
+    if (gone.kind !== "cancelled" || !gone.unsure || moved.has(gone)) continue;
+    const came = counted.find(
+      (event) =>
+        event.kind === "new" &&
+        event.unsure &&
+        !moved.has(event) &&
+        event.propertyId === gone.propertyId &&
+        event.source === gone.source &&
+        overlap(event, gone),
+    );
+    if (came) {
+      moved.add(gone);
+      moved.add(came);
+    }
+  }
+  return counted.filter((event) => !moved.has(event));
+}
 
 export function digestCounts(events: DigestEvent[]): DigestCounts {
-  let booked = 0;
-  let nights = 0;
-  let cancelled = 0;
+  const counts: DigestCounts = { booked: 0, nights: 0, cancelled: 0, closed: 0 };
   for (const event of events) {
-    if (event.kind === "new") {
-      booked++;
-      nights += Math.max(0, diffDays(event.checkIn, event.checkOut));
-    } else if (event.kind === "cancelled") cancelled++;
+    if (event.unsure) {
+      if (event.kind === "new" || event.kind === "cancelled") counts.closed++;
+    } else if (event.kind === "new") {
+      counts.booked++;
+      counts.nights += Math.max(0, diffDays(event.checkIn, event.checkOut));
+    } else if (event.kind === "cancelled") counts.cancelled++;
   }
-  return { booked, nights, cancelled };
+  return counts;
 }
 
 /** The words a summary is made of, already in the host's language. */
@@ -118,6 +157,9 @@ export type DigestWords = {
   counts: (counts: DigestCounts, kind: DigestKind) => string;
   booked: string;
   cancelled: string;
+  /** For dates that may be a booking: "Dates closed", "Dates open again". */
+  closed: string;
+  opened: string;
   dates: (from: string, to: string) => string;
 };
 
@@ -134,14 +176,20 @@ export function digestMessage(
   words: DigestWords,
   date: (iso: string) => string,
 ): { title: string; body: string } {
-  const counted = events.filter((event) => event.kind === "new" || event.kind === "cancelled");
+  const counted = digestEvents(events);
   const lines = [words.counts(digestCounts(counted), kind)];
   if (kind === "daily") {
     for (const event of counted.slice(0, NAMED)) {
       lines.push(
         [
-          event.kind === "new" ? words.booked : words.cancelled,
-          event.guestName?.trim(),
+          event.unsure
+            ? event.kind === "new"
+              ? words.closed
+              : words.opened
+            : event.kind === "new"
+              ? words.booked
+              : words.cancelled,
+          event.unsure ? "" : event.guestName?.trim(),
           words.dates(date(event.checkIn), date(event.checkOut)),
           event.property,
         ]

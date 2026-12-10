@@ -42,11 +42,20 @@ const en = {
   /** The phone's morning summary and Sunday summary of new and cancelled reservations. */
   digest: {
     title: { daily: "Since yesterday", weekly: "Your week" },
-    counts: (counts: { booked: number; nights: number; cancelled: number }, kind: "daily" | "weekly") => {
+    counts: (
+      counts: { booked: number; nights: number; cancelled: number; closed: number },
+      kind: "daily" | "weekly",
+    ) => {
+      const closed =
+        counts.closed === 0
+          ? ""
+          : ` ${counts.closed} change${counts.closed === 1 ? "" : "s"} to closed dates on Booking.com.`;
       if (counts.booked === 0 && counts.cancelled === 0) {
-        return kind === "daily"
-          ? "No new reservation or cancellation."
-          : "No new reservation or cancellation this week.";
+        return (
+          (kind === "daily"
+            ? "No new reservation or cancellation."
+            : "No new reservation or cancellation this week.") + closed
+        );
       }
       const booked =
         counts.booked === 0
@@ -56,10 +65,12 @@ const en = {
         counts.cancelled === 0
           ? "no cancellation"
           : `${counts.cancelled} cancellation${counts.cancelled === 1 ? "" : "s"}`;
-      return `${kind === "weekly" ? "This week: " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.`;
+      return `${kind === "weekly" ? "This week: " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.${closed}`;
     },
     booked: "New",
     cancelled: "Cancelled",
+    closed: "Dates closed",
+    opened: "Dates open again",
   },
   /** The sentence posted to the host's webhook, written to be read out loud. */
   webhook: {
@@ -108,10 +119,16 @@ const fr: typeof en = {
   digest: {
     title: { daily: "Depuis hier", weekly: "Votre semaine" },
     counts: (counts, kind) => {
+      const closed =
+        counts.closed === 0
+          ? ""
+          : ` ${counts.closed} changement${counts.closed > 1 ? "s" : ""} de dates fermées sur Booking.com.`;
       if (counts.booked === 0 && counts.cancelled === 0) {
-        return kind === "daily"
-          ? "Aucune nouvelle réservation ni annulation."
-          : "Aucune nouvelle réservation ni annulation cette semaine.";
+        return (
+          (kind === "daily"
+            ? "Aucune nouvelle réservation ni annulation."
+            : "Aucune nouvelle réservation ni annulation cette semaine.") + closed
+        );
       }
       const booked =
         counts.booked === 0
@@ -121,10 +138,12 @@ const fr: typeof en = {
         counts.cancelled === 0
           ? "aucune annulation"
           : `${counts.cancelled} annulation${counts.cancelled > 1 ? "s" : ""}`;
-      return `${kind === "weekly" ? "Cette semaine : " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.`;
+      return `${kind === "weekly" ? "Cette semaine : " : ""}${kind === "weekly" ? booked.charAt(0).toLowerCase() + booked.slice(1) : booked}, ${cancelled}.${closed}`;
     },
     booked: "Nouvelle",
     cancelled: "Annulée",
+    closed: "Dates fermées",
+    opened: "Dates rouvertes",
   },
   webhook: {
     nights: (count) => (count === 1 ? "1 nuit" : `${count} nuits`),
