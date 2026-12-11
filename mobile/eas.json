@@ -8,10 +8,11 @@
       "bun": "1.4.2",
       "withoutCredentials": true,
       "env": {
-        "EXACT_REF": "6bc548e675e553502b496364cd171c475c1cdf68",
+        "EXACT_REF": "f6ef128ad9c0db3c8237469daaafee5b371e579a",
         "EXACT_VERSION": "0.1.9",
         "EXACT_NON_EXEMPT_ENCRYPTION": "false",
-        "EXACT_UPDATE_GENESIS": "1"
+        "EXACT_UPDATE_GENESIS": "1",
+        "HERMES_LEAN_SYS_MIRROR": "https://github.com/expo/ibex2/releases/download"
       },
       "ios": {
         "image": "macos-tahoe-26.6-xcode-27.2"
