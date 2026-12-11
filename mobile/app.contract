@@ -1862,6 +1862,86 @@ component MonthWidget
             progress value=occupancy max=1 aria-label=occupancyLabel
           text occupancyLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
 
+// The "Next booking" widget: whether guests are in tonight, and the next arrival. Its refresh
+// in app.ts writes a timeline that turns over at each midnight of the week, every word in
+// the phone's language. Guest stays only, never closed dates, and no guest's name.
+shape NextWidgetProps
+  heading: string
+  status: string
+  nextLabel: string
+  next: string
+  nextDetail: string
+  booked: bool
+  ready: bool
+
+// A tap opens Today, where each place's day is drawn in full.
+component NextWidget
+  inject
+    snapshot_viewport: WidgetViewport
+  props
+    heading: string
+    status: string
+    nextLabel: string
+    next: string
+    nextDetail: string
+    booked: bool
+    ready: bool
+  view
+    link href="/"
+      if snapshot_viewport.height < 100
+        column gap=0
+          row gap=4 align-items="center"
+            image (booked ? "symbol:sf/bed.double.fill" : "symbol:sf/bed.double") aria-hidden=true
+            text heading font="-exact-headline" line-clamp=1
+          text status line-clamp=1
+          if ready
+            text `${nextLabel} · ${next}` font-variant-numeric="tabular-nums" line-clamp=1
+      else
+        column gap=2 width=snapshot_viewport.width height=snapshot_viewport.height
+          row gap=6 align-items="center"
+            image (booked ? "symbol:sf/bed.double.fill" : "symbol:sf/bed.double") color=(booked ? "-exact-system-green" : "-exact-secondary-label") aria-hidden=true
+            text heading font="-exact-headline" line-clamp=1
+          text status font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+          column flex=1
+          if ready
+            text nextLabel font="-exact-caption1" color="-exact-secondary-label" line-clamp=1
+            text next font="-exact-title3" font-variant-numeric="tabular-nums" line-clamp=1
+            text nextDetail font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+
+// The "Next 12 months" widget: what the stays already booked bring in over the coming year,
+// each stay's payout split by night as the Revenue screen splits it.
+shape AheadWidgetProps
+  heading: string
+  total: string
+  label: string
+  detail: string
+  ready: bool
+
+// A tap opens Today.
+component AheadWidget
+  inject
+    snapshot_viewport: WidgetViewport
+  props
+    heading: string
+    total: string
+    label: string
+    detail: string
+    ready: bool
+  view
+    link href="/"
+      if snapshot_viewport.height < 100
+        column gap=0
+          text heading font="-exact-headline" line-clamp=1
+          text total font-variant-numeric="tabular-nums" line-clamp=1
+          text (ready ? detail : label) line-clamp=1
+      else
+        column gap=4 width=snapshot_viewport.width height=snapshot_viewport.height
+          text heading font="-exact-headline" line-clamp=1
+          text total font="-exact-title2" font-variant-numeric="tabular-nums" line-clamp=1
+          text label font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+          column flex=1
+          text detail font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+
 // The day on the Lock Screen and in the Dynamic Island: who leaves and who arrives. The Innkeep
 // starts it from a push in the morning and writes every word, in the phone's language
 // (src/features/notifications/live.ts): the fields here are its `TodayState`, in the same order.
