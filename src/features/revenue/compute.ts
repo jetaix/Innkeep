@@ -261,3 +261,27 @@ export function occupancyAhead(propertyId: number, stays: Stay[], from: ISODate,
     .reduce((sum, stay) => sum + nightsWithin(stay, from, to), 0);
   return Math.min(1, booked / days);
 }
+
+/**
+ * What the confirmed guest stays already bring in over [from, to): each stay's
+ * payout split by night, as the months split it, so a stay that runs past `to`
+ * counts only its nights inside. `stays` are guest reservations, not blocks.
+ */
+export function bookedWithin(stays: Stay[], rates: Rate[], from: ISODate, to: ISODate) {
+  let gross = 0;
+  let estimated = 0;
+  let nights = 0;
+  let count = 0;
+  for (const stay of stays) {
+    const inside = nightsWithin(stay, from, to);
+    const length = diffDays(stay.checkIn, stay.checkOut);
+    if (inside <= 0 || length <= 0) continue;
+    const { total, estimated: guessed } = stayValue(stay, rates);
+    const value = Math.round((total * inside) / length);
+    gross += value;
+    if (guessed) estimated += value;
+    nights += inside;
+    count += 1;
+  }
+  return { gross, estimated, nights, stays: count };
+}
