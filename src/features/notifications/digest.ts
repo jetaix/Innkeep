@@ -1,3 +1,4 @@
+import type { DayPlan } from "@/features/reservations/day";
 import { diffDays } from "@/lib/dates";
 import type { EventKind } from "./compute";
 
@@ -161,23 +162,55 @@ export type DigestWords = {
   closed: string;
   opened: string;
   dates: (from: string, to: string) => string;
+  /** Today's comings and goings: "Check-out today 11:00", "Check-in today 15:00", "Staying". */
+  leaving: (time: string) => string;
+  arriving: (time: string) => string;
+  staying: string;
+  /** "until 14 Dec", for a stay in progress. */
+  until: (date: string) => string;
 };
+
+/**
+ * The morning's lines on today at each place: who leaves, who arrives, and
+ * who is staying through, a departure before an arrival.
+ */
+export function todayLines(plans: DayPlan[], words: DigestWords, date: (iso: string) => string): string[] {
+  const lines: string[] = [];
+  const line = (...parts: (string | null | undefined)[]) =>
+    lines.push(
+      parts
+        .map((part) => part?.trim())
+        .filter(Boolean)
+        .join(" · "),
+    );
+  for (const plan of plans) {
+    if (plan.leaving) line(words.leaving(plan.checkOutTime), plan.leaving.guest, plan.name);
+    if (plan.arriving) line(words.arriving(plan.checkInTime), plan.arriving.guest, plan.name);
+    if (plan.staying)
+      line(words.staying, plan.staying.guest, words.until(date(plan.staying.checkOut)), plan.name);
+  }
+  return lines;
+}
 
 /** The stays a summary names, under its counts; the rest are in the app. */
 const NAMED = 3;
 
 /**
  * The summary's title and text: the counts, then the first few stays by name
- * ("New · Inès · 12 Mar to 15 Mar · Flat by the port"). `date` words one ISO date.
+ * ("New · Inès · 12 Mar to 15 Mar · Flat by the port"). The morning's starts
+ * with today at each place (`plans`): departures, arrivals and stays in
+ * progress. `date` words one ISO date.
  */
 export function digestMessage(
   kind: DigestKind,
   events: DigestEvent[],
   words: DigestWords,
   date: (iso: string) => string,
+  plans: DayPlan[] = [],
 ): { title: string; body: string } {
   const counted = digestEvents(events);
-  const lines = [words.counts(digestCounts(counted), kind)];
+  const lines = kind === "daily" ? todayLines(plans, words, date) : [];
+  lines.push(words.counts(digestCounts(counted), kind));
   if (kind === "daily") {
     for (const event of counted.slice(0, NAMED)) {
       lines.push(

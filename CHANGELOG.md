@@ -19,6 +19,11 @@ minor version may change how things work.
 
 ### Added
 
+- The calendars are also read twice in the afternoon and evening by the
+  GitHub workflow (13:17 and 18:17 UTC), on top of the 9:00 morning run.
+- The morning summary starts with today at each place: who checks out and
+  who checks in, with the place's hours, and the guest staying through, with
+  the day they leave. It says so even on a morning with no new booking.
 - Two summaries on the phone. Every morning at 9:00, after the calendars of
   Airbnb and Booking.com are synced, the app says what arrived and what was
   cancelled since the morning before, with the first stays by name, or that

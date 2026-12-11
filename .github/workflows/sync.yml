@@ -1,11 +1,13 @@
 name: Sync
 
-# Wakes a hosted Innkeep every 15 minutes: it has no timer of its own on a
-# serverless host. Does nothing until the repository has an INNKEEP_URL
+# Wakes a hosted Innkeep twice a day, at 13:17 and 18:17 UTC (14:17 and
+# 19:17 in Paris in winter, an hour later in summer), on top of Vercel's 9:00
+# call: it has no timer of its own on a serverless host. GitHub often starts
+# scheduled runs late. For more, add hours to the cron below. Does nothing until the repository has an INNKEEP_URL
 # variable and a CRON_SECRET secret (Settings, Secrets and variables, Actions).
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "17 13,18 * * *"
   workflow_dispatch:
 
 permissions: {}

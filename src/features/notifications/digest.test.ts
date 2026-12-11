@@ -1,3 +1,4 @@
+import type { DayPlan } from "@/features/reservations/day";
 import { describe, expect, it } from "vitest";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
@@ -192,6 +193,51 @@ describe("digestMessage", () => {
       "Aucune nouvelle réservation ni annulation. 1 changement de dates fermées sur Booking.com.",
       "Dates fermées · du 12 mars au 15 mars · T2 cosy + balcon",
     ]);
+  });
+
+  const plan = (over: Partial<DayPlan> = {}): DayPlan => ({
+    propertyId: 1,
+    name: "T2 cosy + balcon",
+    checkInTime: "15:00",
+    checkOutTime: "11:00",
+    leaving: null,
+    arriving: null,
+    staying: null,
+    closed: false,
+    clash: false,
+    cleaning: null,
+    ...over,
+  });
+  const guest = (name: string, checkIn: string, checkOut: string): DayPlan["staying"] => ({
+    id: 1,
+    source: "airbnb",
+    checkIn,
+    checkOut,
+    guest: name,
+  });
+
+  it("starts the morning with today: who leaves, who arrives, who is staying", () => {
+    const message = digestMessage("daily", [], words("fr"), createFormat("fr").date, [
+      plan({
+        leaving: guest("Inès", "2026-12-08", "2026-12-11"),
+        arriving: guest("Marc", "2026-12-11", "2026-12-14"),
+      }),
+      plan({ name: "Studio", staying: guest("Paul", "2026-12-02", "2027-01-23") }),
+      plan({ name: "Vide" }),
+    ]);
+    expect(message.body.split("\n")).toEqual([
+      "Départ aujourd’hui 11:00 · Inès · T2 cosy + balcon",
+      "Arrivée aujourd’hui 15:00 · Marc · T2 cosy + balcon",
+      "En cours · Paul · jusqu’au 23 janv. · Studio",
+      "Aucune nouvelle réservation ni annulation.",
+    ]);
+  });
+
+  it("leaves today out of the week's summary", () => {
+    const week = digestMessage("weekly", [], words("en"), date, [
+      plan({ staying: guest("Paul", "2026-12-02", "2027-01-23") }),
+    ]);
+    expect(week.body).toBe("No new reservation or cancellation this week.");
   });
 
   it("sums up the week in one line", () => {

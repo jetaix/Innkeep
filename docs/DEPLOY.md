@@ -54,11 +54,12 @@ calendars and send the Telegram messages: a `GET /api/cron` with the header
   Vercel dashboard. On a paid plan, add a schedule for `/api/cron` at
   `*/15 * * * *` to sync more often; the summaries still go out once, at their
   hour.
-- For every 15 minutes on the free plan, this repository has a GitHub Actions
-  workflow, [sync.yml](../.github/workflows/sync.yml). In the repository's
+- To sync in the afternoon and evening too, this repository has a GitHub
+  Actions workflow that calls it twice a day, at 13:17 and 18:17 UTC (add hours
+  to its cron for more), [sync.yml](../.github/workflows/sync.yml). In the repository's
   settings, under _Secrets and variables_ then _Actions_, add the variable
   `INNKEEP_URL` (your address) and the secret `CRON_SECRET` (the same value as
-  on Vercel). GitHub may run it a few minutes late, and pauses schedules in a
+  on Vercel). GitHub may run it late, sometimes by hours, and pauses schedules in a
   repository with no activity for 60 days. Any other scheduler that can send
   the header works as well.
 

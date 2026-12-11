@@ -132,4 +132,19 @@ describe("the phone's morning and Sunday summaries", () => {
     expect(sent.at(-1)).toMatchObject({ title: "Your week" });
     expect(sent.at(-1)?.body).toBe("This week: 2 new reservations (4 nights), 1 cancellation.");
   });
+
+  it("tells the morning who arrives, who is staying and who leaves", async () => {
+    const { sent } = expo();
+    // Ana's stay, booked on Tuesday, runs from the 20th to the 22nd; Bruno's was cancelled.
+    const day = (date: number) => TUESDAY_9 + (date - 10) * 24 * HOUR;
+    await inSpace(() => sendDigests(at(day(20))));
+    expect(sent.at(-1)?.body.split("\n")).toEqual([
+      "Check-in today 15:00 · Ana · Flat by the port",
+      "No new reservation or cancellation.",
+    ]);
+    await inSpace(() => sendDigests(at(day(21))));
+    expect(sent.at(-1)?.body.split("\n")[0]).toBe("Staying · Ana · until 22 Dec · Flat by the port");
+    await inSpace(() => sendDigests(at(day(22))));
+    expect(sent.at(-1)?.body.split("\n")[0]).toMatch(/^Check-out today \d\d:\d\d · Ana · Flat by the port$/);
+  });
 });
