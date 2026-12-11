@@ -42,9 +42,8 @@ Vercel keeps no process awake, so something has to ask Innkeep to sync the
 calendars and send the Telegram messages: a `GET /api/cron` with the header
 `Authorization: Bearer <CRON_SECRET>`.
 
-- `vercel.json` already asks Vercel to do it **every hour, at half past**
-  (about 750 runs a month, well under the free plan's 5,000), and **every
-  morning at 9:00 Paris time**, which also sends the phone's summary of new and cancelled
+- `vercel.json` already asks Vercel to do it **every morning at 9:00 Paris
+  time**, which also sends the phone's summary of new and cancelled
   reservations, and **on Sundays at 10:00** for the week's summary. These are
   [Vercel Schedules](https://vercel.com/docs/schedules), which keep to Paris
   time through summer time; on the free plan each run may start up to 15
@@ -52,14 +51,15 @@ calendars and send the Telegram messages: a `GET /api/cron` with the header
   outside their hour. For another time zone, change `timezone` there and set
   `NOTIFY_TIME_ZONE` to the same. To try one now: `vercel schedules invoke
   daily-summary` (only between 9:00 and 10:00), or the schedule's page in the
-  Vercel dashboard. The hourly sync runs at half past so it never meets the
-  9:00 one. To sync more often, set `hourly-sync` to `*/15 * * * *` (the free
-  plan's shortest); the summaries still go out once, at their hour.
-- For a second, independent wake-up, this repository has a GitHub Actions
-  workflow, [sync.yml](../.github/workflows/sync.yml). In the repository's
+  Vercel dashboard. On a paid plan, add a schedule for `/api/cron` at
+  `*/15 * * * *` to sync more often; the summaries still go out once, at their
+  hour.
+- To sync in the afternoon and evening too, this repository has a GitHub
+  Actions workflow that calls it twice a day, at 13:17 and 18:17 UTC (add hours
+  to its cron for more), [sync.yml](../.github/workflows/sync.yml). In the repository's
   settings, under _Secrets and variables_ then _Actions_, add the variable
   `INNKEEP_URL` (your address) and the secret `CRON_SECRET` (the same value as
-  on Vercel). GitHub may run it a few minutes late, and pauses schedules in a
+  on Vercel). GitHub may run it late, sometimes by hours, and pauses schedules in a
   repository with no activity for 60 days. Any other scheduler that can send
   the header works as well.
 

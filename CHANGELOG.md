@@ -19,8 +19,8 @@ minor version may change how things work.
 
 ### Added
 
-- The hosted app reads the Airbnb and Booking.com calendars every hour, not
-  only at 9:00 each morning: Vercel calls it at half past every hour.
+- The calendars are also read twice in the afternoon and evening by the
+  GitHub workflow (13:17 and 18:17 UTC), on top of the 9:00 morning run.
 - The morning summary starts with today at each place: who checks out and
   who checks in, with the place's hours, and the guest staying through, with
   the day they leave. It says so even on a morning with no new booking.
