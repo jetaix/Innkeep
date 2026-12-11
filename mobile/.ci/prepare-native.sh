@@ -65,6 +65,10 @@ case "$1" in
     ;;
   *) exit 2 ;;
 esac
+# The delete wave's shaders, which Exact does not compile (.ci/wave-shaders.sh).
+case "$1" in
+  ios | ios-simulator) sh .ci/wave-shaders.sh "$1" ;;
+esac
 for triple in $triples; do
   rustup toolchain install "$pin" --profile minimal --target "$triple"
   cargo +"$pin" run --locked --manifest-path "$EXACT/vendor/ibex/crates/hermes-lean-sys-installer/Cargo.toml" -- --target "$triple"

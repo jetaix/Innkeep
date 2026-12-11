@@ -111,6 +111,31 @@ export async function guideShown(
   }
 }
 
+type Native = { available: boolean; later(request: Json): Promise<unknown> } | null | undefined;
+
+/** Asks the phone's own module for a step of the delete wave (modules/apple/DeleteWave.swift). */
+async function wave(native: Native, ask: "wave-before" | "wave") {
+  if (!native?.available) return;
+  try {
+    await native.later({ ask });
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+  }
+}
+
+/**
+ * A deletion, under the colourful wave of the web app: the screen is pictured
+ * with the item, and once the server has deleted it the wave carries that
+ * picture into the screen without it. The wave is laid before the answer comes
+ * back, so the item never vanishes ahead of it.
+ */
+async function erase(native: Native, server: string, store: Store, path: string) {
+  await wave(native, "wave-before");
+  const done = await write(server, store, path, "DELETE");
+  if (done.ok) await wave(native, "wave");
+  return done;
+}
+
 /** A write: done, or the reason in a word the view translates. */
 async function write(server: string, store: Store, path: string, method: string, body?: unknown) {
   try {
@@ -1093,13 +1118,8 @@ const sources: Sources = {
   addCleaning: ([server, propertyId, date, notes], store): Promise<Result<"addCleaning">> =>
     write(server, store, "/cleanings", "POST", { propertyId: Number(propertyId), date, notes }),
 
-  removeCleaning: ([server, propertyId, date], store): Promise<Result<"removeCleaning">> =>
-    write(
-      server,
-      store,
-      `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`,
-      "DELETE",
-    ),
+  removeCleaning: ([server, propertyId, date], store, _storage, native): Promise<Result<"removeCleaning">> =>
+    erase(native, server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`),
 
   // A stay or blocked dates the host adds, or changes. A platform's booking keeps its dates.
   saveStay: (
@@ -1124,8 +1144,8 @@ const sources: Sources = {
           notes,
         }),
 
-  deleteStay: ([server, id], store): Promise<Result<"deleteStay">> =>
-    write(server, store, `/stays/${encodeURIComponent(id)}`, "DELETE"),
+  deleteStay: ([server, id], store, _storage, native): Promise<Result<"deleteStay">> =>
+    erase(native, server, store, `/stays/${encodeURIComponent(id)}`),
 
   // A cost added, or changed: what the form does not show (the channels, the dates) goes back as it was.
   saveCost: (
@@ -1138,8 +1158,8 @@ const sources: Sources = {
       : write(server, store, `/charges/${encodeURIComponent(id)}`, "PUT", fields);
   },
 
-  deleteCost: ([server, id], store): Promise<Result<"deleteCost">> =>
-    write(server, store, `/charges/${encodeURIComponent(id)}`, "DELETE"),
+  deleteCost: ([server, id], store, _storage, native): Promise<Result<"deleteCost">> =>
+    erase(native, server, store, `/charges/${encodeURIComponent(id)}`),
 
   // A loan added, or its terms changed. A bank's table imported on the web stays as it is.
   saveLoan: (
@@ -1152,8 +1172,8 @@ const sources: Sources = {
       : write(server, store, `/loans/${encodeURIComponent(id)}`, "PUT", fields);
   },
 
-  deleteLoan: ([server, id], store): Promise<Result<"deleteLoan">> =>
-    write(server, store, `/loans/${encodeURIComponent(id)}`, "DELETE"),
+  deleteLoan: ([server, id], store, _storage, native): Promise<Result<"deleteLoan">> =>
+    erase(native, server, store, `/loans/${encodeURIComponent(id)}`),
 
   dismissTip: ([server, key], store): Promise<Result<"dismissTip">> =>
     write(server, store, "/suggestions/dismiss", "POST", { key }),
@@ -1180,20 +1200,20 @@ const sources: Sources = {
     }
   },
 
-  revokeInvite: ([server, id], store): Promise<Result<"revokeInvite">> =>
-    write(server, store, `/invitations/${encodeURIComponent(id)}`, "DELETE"),
+  revokeInvite: ([server, id], store, _storage, native): Promise<Result<"revokeInvite">> =>
+    erase(native, server, store, `/invitations/${encodeURIComponent(id)}`),
 
   setRole: ([server, id, role], store): Promise<Result<"setRole">> =>
     write(server, store, `/members/${encodeURIComponent(id)}`, "PUT", { role }),
 
-  removeMember: ([server, id], store): Promise<Result<"removeMember">> =>
-    write(server, store, `/members/${encodeURIComponent(id)}`, "DELETE"),
+  removeMember: ([server, id], store, _storage, native): Promise<Result<"removeMember">> =>
+    erase(native, server, store, `/members/${encodeURIComponent(id)}`),
 
   approveAsk: ([server, id], store): Promise<Result<"approveAsk">> =>
     write(server, store, `/access-requests/${encodeURIComponent(id)}`, "PUT", {}),
 
-  removeAsk: ([server, id], store): Promise<Result<"removeAsk">> =>
-    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "DELETE"),
+  removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
+    erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
 
   // A new password signs the session again: the new token replaces the one in the keychain.
   changePassword: async ([server, current, password], store): Promise<Result<"changePassword">> => {
