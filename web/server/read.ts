@@ -44,7 +44,7 @@ import {
 } from "../../src/features/reservations/queries";
 import { getSimilar } from "../../src/features/similar/queries";
 import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
-import { occupancyAhead } from "../../src/features/revenue/compute";
+import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { getCharges, getCosts, getRevenue, getRevenueYears } from "../../src/features/revenue/queries";
 import { LOCALES } from "../../src/i18n/config";
@@ -175,6 +175,40 @@ export const read = new Hono<Env>()
       bookedNights: thisMonth.bookedNights,
       availableNights: thisMonth.availableNights,
       occupancy: thisMonth.occupancy,
+    });
+  })
+
+  // The stays to come, for the phone's "Next booking" widget: whether a place has guests tonight,
+  // and the next arrival. Guest stays only, never closed dates, and no guest names: a widget
+  // shows on a locked phone.
+  .get("/next", async (c) => {
+    const places = await getProperties();
+    const now = today();
+    const guests = (await getStays(now)).filter((stay) => stay.kind === "reservation");
+    const name = (propertyId: number) => places.find((place) => place.id === propertyId)?.name ?? "";
+    return c.json({
+      today: now,
+      properties: places.length,
+      // Enough for the widget to turn over at midnight for a week without asking again.
+      stays: guests.slice(0, 12).map((stay) => ({
+        property: name(stay.propertyId),
+        checkIn: stay.checkIn,
+        checkOut: stay.checkOut,
+      })),
+    });
+  })
+
+  // What the stays already booked bring in over the next twelve months, for the phone's widget.
+  .get("/ahead", async (c) => {
+    const places = await getProperties();
+    const from = today();
+    const to = addDays(from, 365);
+    const guests = (await getStays(from, to)).filter((stay) => stay.kind === "reservation");
+    return c.json({
+      from,
+      to,
+      currency: places[0]?.currency ?? "EUR",
+      ...bookedWithin(guests, places, from, to),
     });
   })
 

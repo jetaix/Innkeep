@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMoney } from "@/lib/money";
-import { addMonths, summariseMonth, summariseYear, combineMonths } from "./compute";
+import { addMonths, bookedWithin, summariseMonth, summariseYear, combineMonths } from "./compute";
 
 const rates = [{ id: 1, basePrice: 100 }];
 const stay = (checkIn: string, checkOut: string, extra = {}) => ({
@@ -192,5 +192,26 @@ describe("combineMonths", () => {
       ["airbnb", 30_000, 3],
       ["booking", 20_000, 2],
     ]);
+  });
+});
+
+describe("bookedWithin", () => {
+  it("counts each stay's nights inside the window, its payout split by night", () => {
+    const booked = bookedWithin(
+      [
+        // Began before the window: 2 of its 4 nights are inside.
+        stay("2026-12-09", "2026-12-13", { amount: 40000 }),
+        // Inside: 3 nights at the nightly rate, an estimate.
+        stay("2027-02-01", "2027-02-04"),
+        // Runs past the end: 1 of its 2 nights.
+        stay("2027-12-10", "2027-12-12", { amount: 30000 }),
+        // After the window: nothing.
+        stay("2027-12-20", "2027-12-22", { amount: 99900 }),
+      ],
+      rates,
+      "2026-12-11",
+      "2027-12-11",
+    );
+    expect(booked).toEqual({ gross: 20000 + 30000 + 15000, estimated: 30000, nights: 6, stays: 3 });
   });
 });

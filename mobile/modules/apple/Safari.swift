@@ -10,6 +10,8 @@ import UIKit
 /// (safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift); iOS
 /// itself does not say whether an extension is turned on.
 ///
+/// It also runs the delete wave (DeleteWave.swift).
+///
 /// It also shows the way: `{ask: "guide"}` floats the short film of the steps
 /// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
 /// picture, then opens Safari under it.
@@ -38,6 +40,14 @@ final class Safari: ExactModule {
     }
 
     override func later(_ request: [String: Any], reply: ExactReply) {
+        // The delete wave (DeleteWave.swift): a picture before the deletion, the wave after it.
+        if let ask = request["ask"] as? String, ask == "wave-before" || ask == "wave" {
+            guard !context.agent else { return reply.send(["ok": false]) }
+            return DispatchQueue.main.async {
+                if ask == "wave" { DeleteWave.play() } else { DeleteWave.remember() }
+                reply.send(["ok": DeleteWave.available])
+            }
+        }
         guard request["ask"] as? String == "guide" else { return reply.send(call(request)) }
         // A scripted drive opens nothing: the view falls back on its own link.
         guard !context.agent, let page = (request["url"] as? String).flatMap(URL.init(string:)) else {

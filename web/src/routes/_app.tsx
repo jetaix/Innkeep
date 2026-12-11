@@ -154,7 +154,8 @@ function AppFrame() {
           </div>
         )}
       </aside>
-      <div {...stylex.props(styles.column)}>
+      {/* The delete wave runs over this column (ui/delete-wave.ts), banners included. */}
+      <div data-wave-area {...stylex.props(styles.column)}>
         {session.demo && <DemoBanner />}
         {admin && <SampleDataBanner />}
         {/* The host's own: their words arrive after the frame, and nothing waits for them. */}

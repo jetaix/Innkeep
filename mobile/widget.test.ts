@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { monthFigures } from "./app";
+import { aheadFigures, monthFigures, nextFigures } from "./app";
 
 /** The phone's keychain, as the data module sees it. */
 function keychain(entries: Record<string, string>) {
@@ -70,5 +70,105 @@ describe("the This month widget", () => {
       vi.fn(async () => Promise.reject(new TypeError("offline"))),
     );
     expect(await monthFigures(store, NOV_29, "en-US")).toMatchObject({ ready: false, net: "—" });
+  });
+});
+
+// Friday 11 December 2026, 18:00 on the phone.
+const DEC_11 = new Date(2026, 11, 11, 18).getTime();
+const stays = [
+  { property: "T2", checkIn: "2026-12-09", checkOut: "2026-12-13" },
+  { property: "T2", checkIn: "2026-12-19", checkOut: "2026-12-22" },
+];
+
+describe("the Next booking widget", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says guests are in until they leave, and when the next ones arrive", async () => {
+    const asked = innkeep(200, { today: "2026-12-11", properties: 1, stays });
+    const timeline = await nextFigures(
+      keychain({ server: "https://inn.test", session: "s" }),
+      DEC_11,
+      "en-GB",
+    );
+    expect((asked.mock.calls[0] as unknown as [string])[0]).toBe("https://inn.test/api/app/next");
+    expect(timeline[0]).toEqual({
+      date: DEC_11,
+      props: {
+        heading: "Booked now",
+        status: "Guests until Sun 13 Dec",
+        nextLabel: "Next arrival",
+        next: "Sat 19 Dec",
+        nextDetail: "in 8 days · 3 nights",
+        booked: true,
+        ready: true,
+      },
+    });
+  });
+
+  it("turns over at each midnight on its own: free once the guests have left", async () => {
+    innkeep(200, { today: "2026-12-11", properties: 1, stays });
+    const timeline = await nextFigures(keychain({ server: "https://inn.test" }), DEC_11, "fr-FR");
+    expect(timeline).toHaveLength(8);
+    expect(timeline[1].date).toBe(new Date(2026, 11, 12).getTime());
+    // The 13th, the guests' last morning: no one tonight.
+    expect(timeline[2].props).toMatchObject({
+      heading: "Libre",
+      status: "Personne ce soir",
+      nextLabel: "Prochaine arrivée",
+      nextDetail: "dans 6 jours · 3 nuits",
+      booked: false,
+    });
+    expect(timeline[7].props.nextDetail).toBe("demain · 3 nuits");
+  });
+
+  it("names the place when there are two, and says when nothing is booked", async () => {
+    innkeep(200, { today: "2026-12-11", properties: 2, stays: stays.slice(0, 1) });
+    const [first] = await nextFigures(keychain({ server: "https://inn.test" }), DEC_11, "en-GB");
+    expect(first.props).toMatchObject({
+      status: "Guests until Sun 13 Dec · T2",
+      next: "—",
+      nextDetail: "No booking ahead",
+    });
+  });
+
+  it("asks to connect when the phone has no Innkeep", async () => {
+    const asked = innkeep(200);
+    const [only, ...rest] = await nextFigures(keychain({}), DEC_11, "en-GB");
+    expect(asked).not.toHaveBeenCalled();
+    expect(rest).toEqual([]);
+    expect(only.props).toMatchObject({ status: "Open Innkeep to connect it", ready: false });
+  });
+});
+
+describe("the Next 12 months widget", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows what the stays already booked bring in, in whole units", async () => {
+    const asked = innkeep(200, { currency: "EUR", gross: 1234567, estimated: 0, nights: 84, stays: 9 });
+    const props = await aheadFigures(keychain({ server: "https://inn.test", session: "s" }), "en-GB");
+    expect((asked.mock.calls[0] as unknown as [string])[0]).toBe("https://inn.test/api/app/ahead");
+    expect(props).toEqual({
+      heading: "Next 12 months",
+      total: "€12,346",
+      label: "already booked",
+      detail: "84 nights · 9 stays",
+      ready: true,
+    });
+  });
+
+  it("speaks French, and sends the host to the app when the Innkeep fails", async () => {
+    innkeep(200, { currency: "EUR", gross: 100000, nights: 1, stays: 1 });
+    const props = await aheadFigures(keychain({ server: "https://inn.test" }), "fr-FR");
+    expect(props).toMatchObject({
+      heading: "12 prochains mois",
+      label: "déjà réservés",
+      detail: "1 nuit · 1 séjour",
+    });
+    innkeep(500);
+    expect(await aheadFigures(keychain({ server: "https://inn.test" }), "fr-FR")).toMatchObject({
+      total: "—",
+      label: "Ouvrez Innkeep pour le voir",
+      ready: false,
+    });
   });
 });

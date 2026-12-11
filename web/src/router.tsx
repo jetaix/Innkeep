@@ -5,10 +5,15 @@ import { routeTree } from "./routeTree.gen";
 import { NotFound } from "./shell/not-found";
 import { PageError } from "./shell/page-error";
 import { refused } from "./shell/refused";
+import { deleteWave } from "./ui/delete-wave";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: false } },
   mutationCache: new MutationCache({
+    // A deletion is marked `meta: { wave: true }`: a wave runs over the page as it is sent.
+    onMutate: (_variables, mutation) => {
+      if (mutation.meta?.wave) void deleteWave();
+    },
     // The server refuses a change from a visitor of the demo: say so, once, for every form.
     onError: (error) => {
       if (error instanceof ApiError && error.status === 403) refused();
@@ -31,6 +36,12 @@ export function makeRouter(history?: RouterHistory) {
     defaultErrorComponent: PageError,
     defaultNotFoundComponent: NotFound,
   });
+}
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: { wave?: boolean };
+  }
 }
 
 declare module "@tanstack/react-router" {

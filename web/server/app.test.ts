@@ -135,4 +135,16 @@ describe("who sees which data", () => {
     const visitor = await (await get("/month")).json();
     expect(visitor.availableNights).toBeGreaterThan(0);
   });
+
+  it("gives the widgets the stays to come and what they bring in, with no guest's name", async () => {
+    const stays = await (await get("/next", session)).json();
+    expect(stays).toMatchObject({ properties: 1, stays: [] });
+    expect(stays.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const ahead = await (await get("/ahead", session)).json();
+    expect(ahead).toMatchObject({ gross: 0, nights: 0, stays: 0 });
+    const sample = await (await get("/next")).json();
+    expect(sample.stays.length).toBeGreaterThan(0);
+    expect(Object.keys(sample.stays[0]).sort()).toEqual(["checkIn", "checkOut", "property"]);
+    expect((await (await get("/ahead")).json()).gross).toBeGreaterThan(0);
+  });
 });

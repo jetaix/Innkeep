@@ -17,6 +17,8 @@ const stale = (...keys: QueryKey[]) => ({
 
 // What a change to bookings, places or costs can move: the figures built from them.
 const FIGURES: QueryKey[] = [["overview"], ["revenue"], ["suggestions"], ["nav"], ["cleaning"], ["pricing"]];
+// Marks a change that deletes something: the page shows the delete wave (web/src/ui/delete-wave.ts).
+const DELETION = { wave: true };
 const id = (value: number) => ({ id: String(value) });
 
 // Costs
@@ -30,6 +32,7 @@ export const updateCharge = mutationOptions({
   ...stale(["charges"], ...FIGURES),
 });
 export const deleteCharge = mutationOptions({
+  meta: DELETION,
   mutationFn: (charge: number) => unwrap(rpc.charges[":id"].$delete({ param: id(charge) })),
   ...stale(["charges"], ...FIGURES),
 });
@@ -43,6 +46,7 @@ export const updateLoan = mutationOptions({
   ...stale(["charges"], ...FIGURES),
 });
 export const deleteLoan = mutationOptions({
+  meta: DELETION,
   mutationFn: (loan: number) => unwrap(rpc.loans[":id"].$delete({ param: id(loan) })),
   ...stale(["charges"], ...FIGURES),
 });
@@ -52,6 +56,7 @@ export const importSchedule = mutationOptions({
   ...stale(["charges"], ...FIGURES),
 });
 export const clearSchedule = mutationOptions({
+  meta: DELETION,
   mutationFn: (loan: number) => unwrap(rpc.loans[":id"].schedule.$delete({ param: id(loan) })),
   ...stale(["charges"], ...FIGURES),
 });
@@ -76,6 +81,7 @@ export const connectClaude = mutationOptions({
   ...stale(["settings"], ["advice"]),
 });
 export const disconnectClaude = mutationOptions({
+  meta: DELETION,
   mutationFn: () => unwrap(rpc.claude.$delete()),
   ...stale(["settings"], ["advice"]),
 });
@@ -91,6 +97,7 @@ export const updateProperty = mutationOptions({
   ...stale(["properties"], ...FIGURES),
 });
 export const deleteProperty = mutationOptions({
+  meta: DELETION,
   mutationFn: (property: number) => unwrap(rpc.properties[":id"].$delete({ param: id(property) })),
   ...stale(["properties"], ["stays"], ["reviews"], ["feeds"], ["freshness"], ...FIGURES),
 });
@@ -122,6 +129,7 @@ export const requestSimilar = mutationOptions({
   ...stale(["properties"]),
 });
 export const forgetSimilar = mutationOptions({
+  meta: DELETION,
   mutationFn: (sent: { property: number; search: number }) =>
     unwrap(
       rpc.properties[":id"].similar[":search"].$delete({
@@ -150,6 +158,7 @@ export const loadSampleData = mutationOptions({
   onSuccess: (_data, _sent, _result, { client }) => client.invalidateQueries(),
 });
 export const clearSampleData = mutationOptions({
+  meta: DELETION,
   mutationFn: () => unwrap(rpc["sample-data"].$delete()),
   onSuccess: (_data, _sent, _result, { client }) => client.invalidateQueries(),
 });
@@ -165,6 +174,7 @@ export const updateStay = mutationOptions({
   ...stale(["stays"], ...FIGURES),
 });
 export const deleteStay = mutationOptions({
+  meta: DELETION,
   mutationFn: (stay: number) => unwrap(rpc.stays[":id"].$delete({ param: id(stay) })),
   ...stale(["stays"], ...FIGURES),
 });
@@ -175,6 +185,7 @@ export const addCleaner = mutationOptions({
   ...stale(["cleaning"]),
 });
 export const deleteCleaner = mutationOptions({
+  meta: DELETION,
   mutationFn: (cleaner: number) => unwrap(rpc.cleaners[":id"].$delete({ param: id(cleaner) })),
   ...stale(["cleaning"]),
 });
@@ -212,6 +223,7 @@ export const updateCleaning = mutationOptions({
   ...stale(["cleaning"]),
 });
 export const removeManualCleaning = mutationOptions({
+  meta: DELETION,
   mutationFn: (sent: { property: number; date: string }) =>
     unwrap(
       rpc.cleanings[":propertyId"][":date"].$delete({
@@ -239,6 +251,7 @@ export const saveWebhook = mutationOptions({
   ...stale(["settings"]),
 });
 export const removeWebhook = mutationOptions({
+  meta: DELETION,
   mutationFn: () => unwrap(rpc.webhook.$delete()),
   ...stale(["settings"]),
 });
@@ -286,6 +299,7 @@ export const approveEmail = mutationOptions({
   ...stale(["access-requests"]),
 });
 export const removeAccess = mutationOptions({
+  meta: DELETION,
   mutationFn: (request: number) => unwrap(rpc["access-requests"][":id"].$delete({ param: id(request) })),
   ...stale(["access-requests"]),
 });
@@ -296,6 +310,7 @@ export const invite = mutationOptions({
   ...stale(["members"]),
 });
 export const revokeInvitation = mutationOptions({
+  meta: DELETION,
   mutationFn: (invitation: number) => unwrap(rpc.invitations[":id"].$delete({ param: id(invitation) })),
   ...stale(["members"]),
 });
@@ -305,6 +320,7 @@ export const setMemberRole = mutationOptions({
   ...stale(["members"]),
 });
 export const removeMember = mutationOptions({
+  meta: DELETION,
   mutationFn: (member: number) => unwrap(rpc.members[":id"].$delete({ param: id(member) })),
   ...stale(["members"]),
 });

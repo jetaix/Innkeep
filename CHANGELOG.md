@@ -19,6 +19,13 @@ minor version may change how things work.
 
 ### Added
 
+- Two more widgets for the iPhone's Home Screen and Lock Screen. "Next
+  booking" says whether guests are in tonight and until when, and the date of
+  the next arrival with its number of nights; it turns over on its own at
+  midnight. "Next 12 months" shows what the stays already booked bring in over
+  the coming year, each stay's payout split by night as on the Revenue page.
+  Both count guest bookings only, never closed dates. They need the app's next
+  build.
 - The calendars are also read twice in the afternoon and evening by the
   GitHub workflow (13:17 and 18:17 UTC), on top of the 9:00 morning run.
 - The morning summary starts with today at each place: who checks out and

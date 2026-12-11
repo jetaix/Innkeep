@@ -111,6 +111,31 @@ export async function guideShown(
   }
 }
 
+type Native = { available: boolean; later(request: Json): Promise<unknown> } | null | undefined;
+
+/** Asks the phone's own module for a step of the delete wave (modules/apple/DeleteWave.swift). */
+async function wave(native: Native, ask: "wave-before" | "wave") {
+  if (!native?.available) return;
+  try {
+    await native.later({ ask });
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+  }
+}
+
+/**
+ * A deletion, under the colourful wave of the web app: the screen is pictured
+ * with the item, and once the server has deleted it the wave carries that
+ * picture into the screen without it. The wave is laid before the answer comes
+ * back, so the item never vanishes ahead of it.
+ */
+async function erase(native: Native, server: string, store: Store, path: string) {
+  await wave(native, "wave-before");
+  const done = await write(server, store, path, "DELETE");
+  if (done.ok) await wave(native, "wave");
+  return done;
+}
+
 /** A write: done, or the reason in a word the view translates. */
 async function write(server: string, store: Store, path: string, method: string, body?: unknown) {
   try {
@@ -443,6 +468,165 @@ export async function monthFigures(store: Store, now: number, locale = phoneLoca
   } catch (e) {
     if ((e as { code?: string }).code === "bake") throw e;
     return empty(e instanceof Refused && e.reason === "signed-out" ? words.signIn : words.unavailable);
+  }
+}
+
+/** The words of the two widgets about bookings, in the phone's language. */
+const BOOKINGS = {
+  en: {
+    booked: "Booked now",
+    free: "Free now",
+    guestsUntil: (date: string) => `Guests until ${date}`,
+    noGuests: "No guests tonight",
+    nextArrival: "Next arrival",
+    none: "No booking ahead",
+    today: "today",
+    tomorrow: "tomorrow",
+    inDays: (days: number) => `in ${days} days`,
+    nights: (nights: number) => (nights === 1 ? "1 night" : `${nights} nights`),
+    ahead: "Next 12 months",
+    alreadyBooked: "already booked",
+    stays: (nights: number, stays: number) =>
+      `${nights === 1 ? "1 night" : `${nights} nights`} · ${stays === 1 ? "1 stay" : `${stays} stays`}`,
+  },
+  fr: {
+    booked: "Occupé",
+    free: "Libre",
+    guestsUntil: (date: string) => `Voyageurs jusqu’au ${date}`,
+    noGuests: "Personne ce soir",
+    nextArrival: "Prochaine arrivée",
+    none: "Aucune réservation à venir",
+    today: "aujourd’hui",
+    tomorrow: "demain",
+    inDays: (days: number) => `dans ${days} jours`,
+    nights: (nights: number) => (nights === 1 ? "1 nuit" : `${nights} nuits`),
+    ahead: "12 prochains mois",
+    alreadyBooked: "déjà réservés",
+    stays: (nights: number, stays: number) =>
+      `${nights === 1 ? "1 nuit" : `${nights} nuits`} · ${stays === 1 ? "1 séjour" : `${stays} séjours`}`,
+  },
+};
+
+const widgetLang = (locale: string) => (/^fr\b/i.test(locale) ? "fr" : "en");
+/** The phone's own day at `at`, as the Innkeep writes days: the widget turns over at the host's midnight. */
+const localDay = (at: number) => {
+  const date = new Date(at);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/** What the "Next booking" widget shows on `date`, from the stays the Innkeep listed. */
+function nextOn(
+  date: string,
+  stays: { property: string; checkIn: string; checkOut: string }[],
+  places: number,
+  lang: "en" | "fr",
+) {
+  const words = BOOKINGS[lang];
+  const tag = lang === "fr" ? "fr-FR" : "en-GB";
+  const shown = (iso: string) =>
+    new Intl.DateTimeFormat(tag, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(new Date(`${iso}T00:00:00Z`));
+  // With two places, say which one: with one, its name is noise.
+  const where = (property: string) => (places > 1 && property ? ` · ${property}` : "");
+  const now = stays.find((stay) => stay.checkIn <= date && date < stay.checkOut);
+  const next = stays.find((stay) => stay.checkIn > date);
+  const away = next ? daysBetween(date, next.checkIn) : 0;
+  return {
+    heading: now ? words.booked : words.free,
+    status: now ? `${words.guestsUntil(shown(now.checkOut))}${where(now.property)}` : words.noGuests,
+    nextLabel: words.nextArrival,
+    next: next ? shown(next.checkIn) : "—",
+    nextDetail: next
+      ? `${away === 0 ? words.today : away === 1 ? words.tomorrow : words.inDays(away)} · ${words.nights(
+          daysBetween(next.checkIn, next.checkOut),
+        )}${where(next.property)}`
+      : words.none,
+    booked: Boolean(now),
+    ready: true,
+  };
+}
+
+/**
+ * The "Next booking" widget's timeline: one entry now and one at each of the phone's next
+ * seven midnights, so it turns over on its own when a guest leaves or arrives. Never throws.
+ */
+export async function nextFigures(store: Store, now: number, locale = phoneLocale()) {
+  const lang = widgetLang(locale);
+  const words = WIDGET[lang];
+  const empty = (message: string) => [
+    {
+      date: now,
+      props: {
+        heading: BOOKINGS[lang].nextArrival,
+        status: message,
+        nextLabel: "",
+        next: "—",
+        nextDetail: "",
+        booked: false,
+        ready: false,
+      },
+    },
+  ];
+  const server = store.get(SERVER);
+  if (!server) return empty(words.signIn);
+  try {
+    const body = await read(server, store, "/next");
+    const stays = list(body.stays)
+      .map((stay) => ({
+        property: text(stay.property),
+        checkIn: day(stay.checkIn),
+        checkOut: day(stay.checkOut),
+      }))
+      .filter((stay) => stay.checkIn && stay.checkOut > stay.checkIn)
+      .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+    const places = count(body.properties);
+    const midnights = Array.from({ length: 7 }, (_, i) => {
+      const at = new Date(now);
+      at.setHours(0, 0, 0, 0);
+      at.setDate(at.getDate() + i + 1);
+      return at.getTime();
+    });
+    return [now, ...midnights].map((at) => ({ date: at, props: nextOn(localDay(at), stays, places, lang) }));
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return empty(e instanceof Refused && e.reason === "signed-out" ? words.signIn : words.unavailable);
+  }
+}
+
+/** What the stays already booked bring in over the next twelve months, as the widget shows it. Never throws. */
+export async function aheadFigures(store: Store, locale = phoneLocale()) {
+  const lang = widgetLang(locale);
+  const words = BOOKINGS[lang];
+  const empty = (message: string) => ({
+    heading: words.ahead,
+    total: "—",
+    label: message,
+    detail: "",
+    ready: false,
+  });
+  const server = store.get(SERVER);
+  if (!server) return empty(WIDGET[lang].signIn);
+  try {
+    const body = await read(server, store, "/ahead");
+    return {
+      heading: words.ahead,
+      // Whole units: a widget is read at a glance.
+      total: money(Math.round(count(body.gross) / 100) * 100, text(body.currency) || "EUR", lang),
+      label: words.alreadyBooked,
+      detail: words.stays(count(body.nights), count(body.stays)),
+      ready: true,
+    };
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return empty(
+      e instanceof Refused && e.reason === "signed-out" ? WIDGET[lang].signIn : WIDGET[lang].unavailable,
+    );
   }
 }
 
@@ -795,6 +979,12 @@ const sources: Sources = {
     { date, props: await monthFigures(store, date) },
   ],
 
+  nextWidget: async ([date], store): Promise<Result<"nextWidget">> => await nextFigures(store, date),
+
+  aheadWidget: async ([date], store): Promise<Result<"aheadWidget">> => [
+    { date, props: await aheadFigures(store) },
+  ],
+
   // Who is signed in here, and as what: decides which screens the app offers.
   loadMe: async ([server], store): Promise<Result<"loadMe">> => {
     const body = await read(server, store, "/session");
@@ -1093,13 +1283,8 @@ const sources: Sources = {
   addCleaning: ([server, propertyId, date, notes], store): Promise<Result<"addCleaning">> =>
     write(server, store, "/cleanings", "POST", { propertyId: Number(propertyId), date, notes }),
 
-  removeCleaning: ([server, propertyId, date], store): Promise<Result<"removeCleaning">> =>
-    write(
-      server,
-      store,
-      `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`,
-      "DELETE",
-    ),
+  removeCleaning: ([server, propertyId, date], store, _storage, native): Promise<Result<"removeCleaning">> =>
+    erase(native, server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`),
 
   // A stay or blocked dates the host adds, or changes. A platform's booking keeps its dates.
   saveStay: (
@@ -1124,8 +1309,8 @@ const sources: Sources = {
           notes,
         }),
 
-  deleteStay: ([server, id], store): Promise<Result<"deleteStay">> =>
-    write(server, store, `/stays/${encodeURIComponent(id)}`, "DELETE"),
+  deleteStay: ([server, id], store, _storage, native): Promise<Result<"deleteStay">> =>
+    erase(native, server, store, `/stays/${encodeURIComponent(id)}`),
 
   // A cost added, or changed: what the form does not show (the channels, the dates) goes back as it was.
   saveCost: (
@@ -1138,8 +1323,8 @@ const sources: Sources = {
       : write(server, store, `/charges/${encodeURIComponent(id)}`, "PUT", fields);
   },
 
-  deleteCost: ([server, id], store): Promise<Result<"deleteCost">> =>
-    write(server, store, `/charges/${encodeURIComponent(id)}`, "DELETE"),
+  deleteCost: ([server, id], store, _storage, native): Promise<Result<"deleteCost">> =>
+    erase(native, server, store, `/charges/${encodeURIComponent(id)}`),
 
   // A loan added, or its terms changed. A bank's table imported on the web stays as it is.
   saveLoan: (
@@ -1152,8 +1337,8 @@ const sources: Sources = {
       : write(server, store, `/loans/${encodeURIComponent(id)}`, "PUT", fields);
   },
 
-  deleteLoan: ([server, id], store): Promise<Result<"deleteLoan">> =>
-    write(server, store, `/loans/${encodeURIComponent(id)}`, "DELETE"),
+  deleteLoan: ([server, id], store, _storage, native): Promise<Result<"deleteLoan">> =>
+    erase(native, server, store, `/loans/${encodeURIComponent(id)}`),
 
   dismissTip: ([server, key], store): Promise<Result<"dismissTip">> =>
     write(server, store, "/suggestions/dismiss", "POST", { key }),
@@ -1180,20 +1365,20 @@ const sources: Sources = {
     }
   },
 
-  revokeInvite: ([server, id], store): Promise<Result<"revokeInvite">> =>
-    write(server, store, `/invitations/${encodeURIComponent(id)}`, "DELETE"),
+  revokeInvite: ([server, id], store, _storage, native): Promise<Result<"revokeInvite">> =>
+    erase(native, server, store, `/invitations/${encodeURIComponent(id)}`),
 
   setRole: ([server, id, role], store): Promise<Result<"setRole">> =>
     write(server, store, `/members/${encodeURIComponent(id)}`, "PUT", { role }),
 
-  removeMember: ([server, id], store): Promise<Result<"removeMember">> =>
-    write(server, store, `/members/${encodeURIComponent(id)}`, "DELETE"),
+  removeMember: ([server, id], store, _storage, native): Promise<Result<"removeMember">> =>
+    erase(native, server, store, `/members/${encodeURIComponent(id)}`),
 
   approveAsk: ([server, id], store): Promise<Result<"approveAsk">> =>
     write(server, store, `/access-requests/${encodeURIComponent(id)}`, "PUT", {}),
 
-  removeAsk: ([server, id], store): Promise<Result<"removeAsk">> =>
-    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "DELETE"),
+  removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
+    erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
 
   // A new password signs the session again: the new token replaces the one in the keychain.
   changePassword: async ([server, current, password], store): Promise<Result<"changePassword">> => {
