@@ -692,7 +692,7 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
   expect tree missing "more-revenue"
   expect tree missing "more-people"
 
-test "the app can be locked to the phone's owner, and opens once they are recognised"
+test "the app can be locked to the phone's owner, and opens once they are recognised" on ios, android
   answer source localAuthStatus with {"available": true, "biometry": "faceID", "deviceCredential": true, "state": "granted", "presenceSecrets": true, "apple": null, "android": null}
   tap "slide-skip"
   tap "choose-signin"

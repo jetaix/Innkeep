@@ -69,6 +69,40 @@
         "occupancyLabel": "62% of nights booked",
         "ready": true
       }
+    },
+    {
+      "kind": "next",
+      "title": "Next booking",
+      "description": "Whether guests are in tonight, and when the next ones arrive.",
+      "families": ["systemSmall", "accessoryRectangular"],
+      "component": "NextWidget",
+      "props": "NextWidgetProps",
+      "refresh": "nextWidget",
+      "preview": {
+        "heading": "Booked now",
+        "status": "Guests until Sun 13 Dec",
+        "nextLabel": "Next arrival",
+        "next": "Sat 19 Dec",
+        "nextDetail": "in 8 days · 3 nights",
+        "booked": true,
+        "ready": true
+      }
+    },
+    {
+      "kind": "ahead",
+      "title": "Next 12 months",
+      "description": "What the stays already booked bring in over the coming year.",
+      "families": ["systemSmall", "accessoryRectangular"],
+      "component": "AheadWidget",
+      "props": "AheadWidgetProps",
+      "refresh": "aheadWidget",
+      "preview": {
+        "heading": "Next 12 months",
+        "total": "€12,340",
+        "label": "already booked",
+        "detail": "84 nights · 9 stays",
+        "ready": true
+      }
     }
   ],
   "data": ["privacy"],

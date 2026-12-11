@@ -6,4 +6,5 @@
 /app.contract.d.ts
 /.exact/
 /.env.local
+/build/
 /assets/delete-wave.metallib

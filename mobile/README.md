@@ -327,28 +327,43 @@ Every build that bakes production trust starts its stream of updates at zero
 archive an app that has an update store. An update applies at the launch
 after the one that fetched it.
 
-Two scripts, run from this folder on a Mac set up for an iPhone build
+One command, run from this folder on a Mac set up for an iPhone build
 (`bun .exact/checkout/scripts/exact.mjs setup --check --platform ios --device`),
 with the key above:
 
 ```bash
-bun run update           # says what installed apps would take; writes nothing
-bun run update:publish   # signs it and publishes it to the production channel
+bun run ota          # shows what installed apps would take, then asks before it publishes
+bun run ota --yes    # the same without the question
 ```
 
-Both read this folder as it is, committed or not: check out the commit to
-publish first. The table they print names the stream (the builds that can run
+It first prints the table and writes nothing; only once you answer yes does it
+sign the update and publish it to the production channel. The two steps also
+exist on their own: `bun run update` (the table only) and `bun run update:publish`
+(publish without the table).
+
+A change that needs a store build (a `binary` row, or the first build after
+moving Exact) can be built on the same Mac, without Expo's build quota:
+
+```bash
+bun run ios:local              # builds build/innkeep-<time>.ipa, then sends it to TestFlight
+bun run ios:local --no-submit  # builds it only
+```
+
+It reads this folder as it is, committed or not (it lists any uncommitted file first): check out the commit to
+publish first. The table names the stream (the builds that can run
 the same update) and what changes; a row that says `binary` needs a store
 build instead. A published update reaches everyone on that stream at their
 next launches, and nothing takes it back but publishing another.
 
 Two things to know before relying on it:
 
-- **Updates are refused while the app has its widget.** At the Exact commit
-  `eas.json` pins, the first release of a stream publishes, and every one
-  after it stops on `exact-bake graph: the plan: WrongEntry`: the publisher
-  reads the "This month" widget's plan as if it were the app's. Until Exact
-  fixes that, a change still goes through the stores.
+- **Builds made before Exact `f6ef128ad` cannot take a second update.** At
+  the commit pinned before it, the first release of a stream published and
+  every one after it stopped on `exact-bake graph: the plan: WrongEntry`: the
+  publisher read the "This month" widget's plan as if it were the app's.
+  Exact fixed that on 2 December 2026, and `eas.json` now pins that commit, so
+  the first store build made from it is the first that can take updates one
+  after another.
 - **After a store build, publish from its commit.** A new build starts at
   zero again, so on a stream that already has updates it would take the last
   one published, which may be older than what it was built from.
