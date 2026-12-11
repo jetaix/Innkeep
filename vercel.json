@@ -4,6 +4,12 @@
   "installCommand": "bun install --frozen-lockfile && cd web && bun install --frozen-lockfile",
   "buildCommand": "bun run build:vercel",
   "schedules": {
+    "hourly-sync": {
+      "schedule": "30 * * * *",
+      "timezone": "Europe/Paris",
+      "path": "/api/cron",
+      "requestMethod": "GET"
+    },
     "daily-summary": {
       "schedule": "0 9 * * *",
       "timezone": "Europe/Paris",
