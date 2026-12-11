@@ -1,4 +1,8 @@
 import { mutationOptions, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/browser";
 import { rpc, unwrap } from "./client";
 
 /**
@@ -332,4 +336,53 @@ export const signOut = mutationOptions({
 export const requestAccess = mutationOptions({
   mutationFn: (json: { email: string; company?: string; locale: Locale }) =>
     unwrap(rpc.access.$post({ json })),
+});
+
+// The hosted version's subscription: each answers with a Stripe page to go to.
+export const startCheckout = mutationOptions({
+  mutationFn: () => unwrap(rpc.billing.checkout.$post()),
+});
+export const openBillingPortal = mutationOptions({
+  mutationFn: () => unwrap(rpc.billing.portal.$post()),
+});
+
+// The operator's page.
+export const operatorSignIn = mutationOptions({
+  mutationFn: (json: { username: string; password: string }) => unwrap(rpc.admin.session.$post({ json })),
+  ...stale(["operator"]),
+});
+export const operatorSignOut = mutationOptions({
+  mutationFn: () => unwrap(rpc.admin.session.$delete()),
+  ...stale(["operator"]),
+});
+
+// Passkeys: the browser's prompt sits between the options and the answer (`web/src/features/auth/passkey.ts`).
+export const addPasskey = mutationOptions({
+  mutationFn: async () => {
+    const { startRegistration } = await import("@simplewebauthn/browser");
+    // The options as the server made them; their JSON type loses the shape the browser library names.
+    const optionsJSON = (await unwrap(
+      rpc.passkeys.options.$post(),
+    )) as unknown as PublicKeyCredentialCreationOptionsJSON;
+    const answer = await startRegistration({ optionsJSON });
+    return unwrap(rpc.passkeys.$post({ json: { ...answer } }));
+  },
+  ...stale(["passkeys"]),
+});
+export const removePasskey = mutationOptions({
+  meta: DELETION,
+  mutationFn: (passkey: number) =>
+    unwrap(rpc.passkeys[":id{[0-9]+}"].$delete({ param: { id: String(passkey) } })),
+  ...stale(["passkeys"]),
+});
+export const signInWithPasskey = mutationOptions({
+  mutationFn: async () => {
+    const { startAuthentication } = await import("@simplewebauthn/browser");
+    const optionsJSON = (await unwrap(
+      rpc.session.passkey.options.$post(),
+    )) as unknown as PublicKeyCredentialRequestOptionsJSON;
+    const answer = await startAuthentication({ optionsJSON });
+    return unwrap(rpc.session.passkey.$post({ json: { ...answer } }));
+  },
+  ...anotherPerson,
 });

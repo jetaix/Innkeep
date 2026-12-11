@@ -57,6 +57,14 @@ export class NoAccessError extends Error {
  */
 export async function signUp(input: unknown) {
   const data = parse(signingUp, input);
+  return createAccount({ name: data.name, email: data.email, passwordHash: hashPassword(data.password) });
+}
+
+/**
+ * `signUp` once what was sent is checked; also how someone signing up with
+ * Google or Apple gets an account, with a password nobody knows.
+ */
+export async function createAccount(data: { name: string; email: string; passwordHash: string }) {
   return central(async () => {
     const db = getDb();
     if (await db.select({ id: users.id }).from(users).where(eq(users.email, data.email)).get()) {
@@ -84,7 +92,7 @@ export async function signUp(input: unknown) {
           email: data.email,
           name: data.name,
           role: "admin",
-          passwordHash: hashPassword(data.password),
+          passwordHash: data.passwordHash,
           createdAt: now,
         })
         .returning()
@@ -116,7 +124,7 @@ export async function signUp(input: unknown) {
           email: data.email,
           name: data.name,
           role: "admin",
-          passwordHash: hashPassword(data.password),
+          passwordHash: data.passwordHash,
           createdAt: now,
         })
         .returning()

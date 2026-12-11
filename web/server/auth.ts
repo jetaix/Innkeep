@@ -14,11 +14,15 @@ import {
   signUp,
 } from "../../src/features/members/mutations";
 import { passwordFits } from "../../src/features/members/password";
+import { providers } from "../../src/features/members/identity";
 import { findAccount, findMemberByEmail, signUpState } from "../../src/features/members/queries";
 import { serverSecret } from "../../src/features/members/secret";
 import { LOCALES } from "../../src/i18n/config";
 import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } from "../../src/lib/session";
+import { admin } from "./admin";
 import type { Env } from "./env";
+import { oauth } from "./oauth";
+import { passkeySignIn } from "./passkeys";
 import { SESSION_COOKIE } from "./scope";
 
 type Holder = { id: number; passwordHash: string };
@@ -105,13 +109,19 @@ const json = validator(
 
 const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });
 
-/** Creates the account that was sent, within the hourly limit. */
-async function enrol(sent: Record<string, unknown>) {
-  const now = Date.now();
+/** The sign-ups of the last hour; refuses when there were too many. */
+async function recentSignUps(now: number) {
   const recent = (await times(SIGN_UPS)).filter((at) => at > now - HOUR);
   if (recent.length >= MAX_SIGN_UPS) {
     throw new HTTPException(429, { message: "Too many new accounts just now. Try again in an hour." });
   }
+  return recent;
+}
+
+/** Creates the account that was sent, within the hourly limit. */
+async function enrol(sent: Record<string, unknown>) {
+  const now = Date.now();
+  const recent = await recentSignUps(now);
   const made = await signUp(sent).catch((error: unknown) => {
     if (error instanceof NoAccessError) throw new HTTPException(403, { message: error.message });
     throw error;
@@ -120,13 +130,25 @@ async function enrol(sent: Record<string, unknown>) {
   return made.user;
 }
 
+/** Signing in with Google or Apple may create an account: the same hourly limit applies. */
+async function underLimit<T>(work: () => Promise<T>): Promise<T> {
+  await recentSignUps(Date.now());
+  return work();
+}
+
+/** The limit on wrong passwords, shared by passkeys and the operator's page. */
+const limits = {
+  check: () => attempts(Date.now()),
+  fail: (earlier: number[]) => failed(earlier, Date.now()),
+};
+
 /**
  * Creating an account, signing in, following a link and signing out: the only
  * requests answered before the data a request may see is decided.
  */
 export const auth = new Hono<Env>()
   // Whether an account can be created here, for the sign-in and sign-up pages.
-  .get("/account", async (c) => c.json(await signUpState()))
+  .get("/account", async (c) => c.json({ ...(await signUpState()), providers: providers() }))
   // Signing up: a new space, its admin, and a session at once.
   .post("/account", json, async (c) => {
     await openSession(c, await enrol(c.req.valid("json")));
@@ -181,4 +203,8 @@ export const auth = new Hono<Env>()
   .delete("/session", (c) => {
     deleteCookie(c, SESSION_COOKIE, { path: "/" });
     return c.json({ ok: true as const });
-  });
+  })
+  // Google and Apple (`oauth.ts`), and the operator's page (`admin.ts`): neither needs a session.
+  .route("/", oauth(openSession, sessionOf, underLimit))
+  .route("/", passkeySignIn(openSession, limits))
+  .route("/", admin(limits));

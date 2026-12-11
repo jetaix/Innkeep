@@ -10,6 +10,7 @@ import { SubmitButton } from "../../ui/actions";
 import { Button } from "../../ui/button";
 import { Field, Input } from "../../ui/form";
 import { Badge, Notice } from "../../ui/primitives";
+import { Passkeys } from "./passkeys";
 
 /** The shortest password the server takes (see `src/features/members/mutations.ts`). */
 const MIN_PASSWORD = 10;
@@ -122,6 +123,7 @@ export function Account() {
           </p>
         )}
       </form>
+      <Passkeys />
       {(error || leave.error) && (
         <Notice tone="critical" role="alert">
           {error ?? leave.error?.message}

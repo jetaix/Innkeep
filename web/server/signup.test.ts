@@ -32,7 +32,11 @@ describe("who gets the data already there, and who may sign up", () => {
   });
 
   it("keeps the main database for the owner's address, even when someone else comes first", async () => {
-    expect(await (await call("GET", "/account")).json()).toEqual({ mode: "open", first: false });
+    expect(await (await call("GET", "/account")).json()).toEqual({
+      mode: "open",
+      first: false,
+      providers: { google: false, apple: false },
+    });
     const stranger = await account("stranger@example.com");
     expect(stranger.status).toBe(200);
     other = cookieOf(stranger);
@@ -46,7 +50,11 @@ describe("who gets the data already there, and who may sign up", () => {
 
   it("lets in only approved addresses while in beta, which is the default", async () => {
     process.env.SIGN_UP = "";
-    expect(await (await call("GET", "/account")).json()).toEqual({ mode: "beta", first: false });
+    expect(await (await call("GET", "/account")).json()).toEqual({
+      mode: "beta",
+      first: false,
+      providers: { google: false, apple: false },
+    });
     const refused = await account("camille@example.com");
     expect(refused.status).toBe(403);
     expect(refused.headers.get("set-cookie")).toBeNull();

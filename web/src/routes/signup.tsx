@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { signUp as signUpOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { ProviderButtons } from "../features/auth/providers";
 import { loadMessages, useI18n } from "../i18n";
 import { takesAccessRequests } from "../site";
 import { Button } from "../ui/button";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/signup")({
 function SignUpPage() {
   const t = useI18n("auth").m.auth.signUp;
   const navigate = useNavigate();
-  const { mode, first } = useSuspenseQuery(accountQuery).data;
+  const { mode, first, providers } = useSuspenseQuery(accountQuery).data;
   // The first account of an Innkeep is never held back; after it, the host's setting decides.
   const held = first ? null : mode === "open" ? null : mode;
   const signUp = useMutation(signUpOptions);
@@ -69,6 +70,7 @@ function SignUpPage() {
             )}
           </Notice>
         )}
+        {held !== "closed" && <ProviderButtons providers={providers} />}
         <form
           {...stylex.props(doorStyles.form)}
           onSubmit={(event) => {
