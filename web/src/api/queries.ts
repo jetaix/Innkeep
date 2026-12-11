@@ -200,3 +200,19 @@ export const setupProgressQuery = queryOptions({
   queryFn: () => unwrap(rpc.setup.progress.$get()),
   staleTime: 0,
 });
+
+/** Where the space's subscription stands: `free` on a self-hosted Innkeep (see `src/features/billing`). */
+export const billingQuery = queryOptions({
+  queryKey: ["billing"],
+  queryFn: () => unwrap(rpc.billing.$get()),
+});
+
+/** The operator's page: whether its cookie is there, and every account. */
+export const operatorQuery = queryOptions({
+  queryKey: ["operator"],
+  queryFn: () => unwrap(rpc.admin.session.$get()),
+});
+export const operatorAccountsQuery = queryOptions({
+  queryKey: ["operator", "accounts"],
+  queryFn: () => unwrap(rpc.admin.accounts.$get()),
+});

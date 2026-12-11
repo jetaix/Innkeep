@@ -333,3 +333,21 @@ export const requestAccess = mutationOptions({
   mutationFn: (json: { email: string; company?: string; locale: Locale }) =>
     unwrap(rpc.access.$post({ json })),
 });
+
+// The hosted version's subscription: each answers with a Stripe page to go to.
+export const startCheckout = mutationOptions({
+  mutationFn: () => unwrap(rpc.billing.checkout.$post()),
+});
+export const openBillingPortal = mutationOptions({
+  mutationFn: () => unwrap(rpc.billing.portal.$post()),
+});
+
+// The operator's page.
+export const operatorSignIn = mutationOptions({
+  mutationFn: (json: { username: string; password: string }) => unwrap(rpc.admin.session.$post({ json })),
+  ...stale(["operator"]),
+});
+export const operatorSignOut = mutationOptions({
+  mutationFn: () => unwrap(rpc.admin.session.$delete()),
+  ...stale(["operator"]),
+});

@@ -1,0 +1,69 @@
+import { revenueCatEntitlement, revenueCatKey } from "./config";
+
+/**
+ * The iPhone app sells the same subscription through Apple. The app buys with
+ * StoreKit (Exact's `@exact/purchases`) and hands the signed transaction to
+ * the server, which passes it to RevenueCat; RevenueCat checks it with Apple,
+ * then tells the server about every renewal, cancellation and expiry through
+ * its webhook. No RevenueCat code runs on the phone.
+ */
+const API = "https://api.revenuecat.com/v1";
+
+export type Entitlement = { expiresAt: number | null; active: boolean };
+
+type CustomerInfo = {
+  subscriber?: {
+    entitlements?: Record<
+      string,
+      { expires_date?: string | null; grace_period_expires_date?: string | null }
+    >;
+  };
+};
+
+/** The entitlement in RevenueCat's answer: until when the person has paid. */
+export function entitlementOf(info: CustomerInfo, name: string, now = Date.now()): Entitlement {
+  const found = info.subscriber?.entitlements?.[name];
+  if (!found) return { expiresAt: null, active: false };
+  const until = found.grace_period_expires_date ?? found.expires_date;
+  const expiresAt = until ? Date.parse(until) : null;
+  return { expiresAt, active: expiresAt == null || expiresAt > now };
+}
+
+/** Sends an App Store transaction (its JWS) to RevenueCat for the space, and answers with what it grants. */
+export async function sendAppleTransaction(appUserId: string, jws: string): Promise<Entitlement> {
+  const response = await fetch(`${API}/receipts`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${revenueCatKey()}`,
+      "content-type": "application/json",
+      "x-platform": "ios",
+    },
+    body: JSON.stringify({ app_user_id: appUserId, fetch_token: jws }),
+  });
+  const body = (await response.json().catch(() => null)) as (CustomerInfo & { message?: string }) | null;
+  if (!response.ok || !body) throw new Error(body?.message ?? `RevenueCat answered ${response.status}`);
+  return entitlementOf(body, revenueCatEntitlement());
+}
+
+/** What a RevenueCat webhook event changes on a space; null for events that change nothing. */
+export type AppleChange = { plan: string; paidUntil: number | null };
+
+export function appleChange(event: { type?: string; expiration_at_ms?: number | null }): AppleChange | null {
+  const until = event.expiration_at_ms ?? null;
+  switch (event.type) {
+    case "INITIAL_PURCHASE":
+    case "RENEWAL":
+    case "UNCANCELLATION":
+    case "PRODUCT_CHANGE":
+    case "SUBSCRIPTION_EXTENDED":
+      return { plan: "active", paidUntil: until };
+    case "CANCELLATION":
+      return { plan: "canceled", paidUntil: until };
+    case "BILLING_ISSUE":
+      return { plan: "past_due", paidUntil: until };
+    case "EXPIRATION":
+      return { plan: "expired", paidUntil: until };
+    default:
+      return null;
+  }
+}

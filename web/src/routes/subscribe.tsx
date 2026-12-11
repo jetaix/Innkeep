@@ -1,0 +1,86 @@
+import * as stylex from "@stylexjs/stylex";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { Suspense } from "react";
+import { signOut, startCheckout } from "../api/mutations";
+import { billingQuery, sessionQuery } from "../api/queries";
+import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { loadMessages, useI18n } from "../i18n";
+import { Button } from "../ui/button";
+import { Loading, Notice } from "../ui/primitives";
+
+/**
+ * The hosted version once the free trial is over and nothing is paid: every
+ * page of the dashboard leads here (see `_app.tsx`), and the API refuses the
+ * rest with 402 until a store says the space is paid.
+ */
+export const Route = createFileRoute("/subscribe")({
+  beforeLoad: async ({ context: { queryClient } }) => {
+    const session = await queryClient.ensureQueryData(sessionQuery);
+    if (!session.signedIn) throw redirect({ to: "/login" });
+    const billing = await queryClient.fetchQuery(billingQuery).catch(() => null);
+    if (billing && billing.state !== "expired") throw redirect({ to: "/overview" });
+  },
+  loader: () => {
+    void loadMessages("billing");
+  },
+  component: () => (
+    <Doorway>
+      <Suspense fallback={<Loading />}>
+        <SubscribePage />
+      </Suspense>
+    </Doorway>
+  ),
+});
+
+function SubscribePage() {
+  const t = useI18n("billing").m.billing;
+  const { role } = useSuspenseQuery(sessionQuery).data;
+  const navigate = useNavigate();
+  const checkout = useMutation({ ...startCheckout, onSuccess: ({ url }) => window.location.assign(url) });
+  const leave = useMutation(signOut);
+  return (
+    <>
+      <title>{`${t.paywall.title} · Innkeep`}</title>
+      <Door title={t.paywall.title} intro={t.paywall.intro}>
+        <div {...stylex.props(doorStyles.form)}>
+          {role === "admin" ? (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                disabled={checkout.isPending}
+                aria-busy={checkout.isPending}
+                onClick={() => checkout.mutate()}
+              >
+                {checkout.isPending ? t.subscription.opening : t.subscription.subscribe}
+              </Button>
+              {checkout.isError && (
+                <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
+                  {t.subscription.failed}
+                </Notice>
+              )}
+            </>
+          ) : (
+            <Notice tone="warn" role="note" xstyle={doorStyles.wide}>
+              {t.paywall.adminOnly}
+            </Notice>
+          )}
+          <Button
+            size="lg"
+            disabled={leave.isPending}
+            onClick={() => leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login" }) })}
+          >
+            {t.paywall.signOut}
+          </Button>
+        </div>
+        <p {...stylex.props(doorStyles.other)}>
+          {t.paywall.price}{" "}
+          <Link to="/plans" {...stylex.props(doorStyles.link)}>
+            {t.paywall.pricing}
+          </Link>
+        </p>
+      </Door>
+    </>
+  );
+}

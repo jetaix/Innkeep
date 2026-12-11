@@ -6,13 +6,20 @@ import { ApiError } from "../api/client";
 import { signIn as signInOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { ProviderButtons } from "../features/auth/providers";
 import { loadMessages, useI18n } from "../i18n";
 import { VISITOR_HOME } from "../roles";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/form";
 import { Loading, Notice } from "../ui/primitives";
 
+/** Why signing in with Google or Apple failed, as the server says it (`web/server/oauth.ts`). */
+const PROVIDER_ERRORS = ["closed", "beta", "unverified", "busy", "failed"] as const;
+
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { error?: (typeof PROVIDER_ERRORS)[number] } => ({
+    error: PROVIDER_ERRORS.find((value) => value === search.error),
+  }),
   loader: () => {
     void loadMessages("auth");
   },
@@ -28,6 +35,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const t = useI18n("auth").m.auth;
   const navigate = useNavigate();
+  const { error: providerError } = Route.useSearch();
   // Whether to offer an account at all: a host may have closed sign-up.
   const account = useQuery(accountQuery);
   const signIn = useMutation(signInOptions);
@@ -43,6 +51,12 @@ function LoginPage() {
     <>
       <title>{`${t.title} · Innkeep`}</title>
       <Door title={t.title} intro={t.intro}>
+        {providerError && (
+          <Notice tone="critical" role="alert" xstyle={doorStyles.notice}>
+            {t.providers.errors[providerError]}
+          </Notice>
+        )}
+        <ProviderButtons providers={account.data?.providers} />
         <form
           {...stylex.props(doorStyles.form)}
           onSubmit={(event) => {

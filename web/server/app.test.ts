@@ -70,7 +70,11 @@ describe("who sees which data", () => {
 
   it("gives the first account the main database, even in beta, and says so beforehand", async () => {
     // This file's host signed up first, with no owner named and the default mode.
-    expect(await (await get("/account")).json()).toEqual({ mode: "beta", first: false });
+    expect(await (await get("/account")).json()).toEqual({
+      mode: "beta",
+      first: false,
+      providers: { google: false, apple: false },
+    });
     expect(
       (await send("/account", { name: "N", email: "n@example.com", password: "a long enough password" }))
         .status,

@@ -1,4 +1,4 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
 import { ApiError } from "./api/client";
 import { routeTree } from "./routeTree.gen";
@@ -7,8 +7,16 @@ import { PageError } from "./shell/page-error";
 import { refused } from "./shell/refused";
 import { deleteWave } from "./ui/delete-wave";
 
+/** The hosted version's free trial ended while a page was open: the page to subscribe, once. */
+const trialOver = (error: unknown) => {
+  if (error instanceof ApiError && error.status === 402 && window.location.pathname !== "/subscribe") {
+    window.location.assign("/subscribe");
+  }
+};
+
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: false } },
+  queryCache: new QueryCache({ onError: trialOver }),
   mutationCache: new MutationCache({
     // A deletion is marked `meta: { wave: true }`: a wave runs over the page as it is sent.
     onMutate: (_variables, mutation) => {
@@ -17,6 +25,7 @@ export const queryClient = new QueryClient({
     // The server refuses a change from a visitor of the demo: say so, once, for every form.
     onError: (error) => {
       if (error instanceof ApiError && error.status === 403) refused();
+      trialOver(error);
     },
   }),
 });

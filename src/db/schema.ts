@@ -291,7 +291,34 @@ export const spaces = sqliteTable("spaces", {
   name: text("name").notNull(),
   store: text("store").notNull().default(""),
   createdAt: integer("created_at").notNull(),
+  // The hosted version's subscription (`src/features/billing`); unused on a self-hosted Innkeep, where billing is off.
+  /** When the free trial ends, in ms. */
+  trialEndsAt: integer("trial_ends_at"),
+  /** The subscription's state as its store last told it: `none`, `active`, `trialing`, `past_due`, `canceled`, `expired`. */
+  plan: text("plan").notNull().default("none"),
+  /** Paid for until then, in ms: the end of the period the store last charged for. */
+  paidUntil: integer("paid_until"),
+  /** Where it was paid: `stripe` (the web) or `apple` (the iPhone app, through RevenueCat). */
+  paidThrough: text("paid_through").$type<"stripe" | "apple">(),
+  stripeCustomer: text("stripe_customer"),
+  stripeSubscription: text("stripe_subscription"),
 });
+
+/**
+ * A Google or Apple account someone signs in with, tied to their user. The
+ * subject is the provider's own id for the person, which never changes.
+ */
+export const identities = sqliteTable(
+  "identities",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    provider: text("provider").$type<"google" | "apple">().notNull(),
+    subject: text("subject").notNull(),
+    userId: integer("user_id").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("identities_subject").on(t.provider, t.subject)],
+);
 
 /**
  * The people who sign in, each with a password of their own and a role in

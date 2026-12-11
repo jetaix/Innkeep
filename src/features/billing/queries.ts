@@ -1,0 +1,31 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { central, getDb, MAIN_STORE, spaces } from "@/db";
+import { billingEnabled } from "./config";
+import { type Access, access, PRICE_USD, TRIAL_DAYS } from "./rules";
+
+/** A space's subscription as its pages show it. */
+export async function billingOf(spaceId: number, now = Date.now()) {
+  const row = await central(() => getDb().select().from(spaces).where(eq(spaces.id, spaceId)).get());
+  const enabled = billingEnabled();
+  const seen: Access = row
+    ? access(row, now, enabled, MAIN_STORE)
+    : {
+        state: enabled ? "expired" : "free",
+        trialEndsAt: null,
+        paidUntil: null,
+        daysLeft: 0,
+        paidThrough: null,
+        ending: false,
+      };
+  return {
+    enabled,
+    price: PRICE_USD,
+    trialDays: TRIAL_DAYS,
+    ...seen,
+    // The portal is Stripe's: only a space that paid on the web has one.
+    manage: Boolean(row?.stripeCustomer) && seen.paidThrough !== "apple",
+  };
+}
+
+export type Billing = Awaited<ReturnType<typeof billingOf>>;

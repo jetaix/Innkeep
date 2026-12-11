@@ -152,6 +152,43 @@ and sign in again: your account moves to the existing data.
 Someone who is not signed in never reaches anyone's data: they are sent to
 the sign-in page.
 
+### Running the hosted version
+
+What follows is for the hosted Innkeep, the one that charges. A self-hosted
+Innkeep sets none of it and never shows a price, a trial or a paywall.
+
+- **Billing.** With `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` set, every space
+  but the first (the main database, the operator's own) gets a 7-day free
+  trial from sign-up, then needs the $10 monthly subscription. Spaces that
+  existed before the update get their 7 days from the update. Subscribing
+  happens on Stripe's Checkout, managing it (card, invoices, cancelling) on
+  Stripe's customer portal, both opened from Settings, Account. What is left of
+  the trial carries over when someone subscribes early. Point a Stripe webhook
+  at `/api/stripe/webhook` with the events `checkout.session.completed` and
+  `customer.subscription.created`, `.updated` and `.deleted`, and set its
+  signing secret as `STRIPE_WEBHOOK_SECRET`. A failed renewal keeps the space
+  open three more days while Stripe retries. Once the trial is over and
+  nothing is paid, the dashboard leads to the page to subscribe and the API
+  answers 402; the data stays.
+- **The iPhone app's subscription.** The app sells the same subscription
+  through the App Store; RevenueCat checks it and tells the server about
+  renewals and expiries. Set `REVENUECAT_API_KEY` (the app's public iOS key),
+  point RevenueCat's webhook at `/api/revenuecat/webhook` with an
+  Authorization header, and set the same value as `REVENUECAT_WEBHOOK_AUTH`.
+  The entitlement is `hosted` unless `REVENUECAT_ENTITLEMENT` says otherwise.
+  The app hands its purchase to `POST /api/app/billing/apple` (`{ jws }`), and
+  RevenueCat knows each space as `innkeep-space-<id>`.
+- **Google and Apple.** Each sign-in button appears once its variables are
+  set (`.env.example`). A first sign-in with an address the provider has
+  verified opens the account with that address, or creates one under the same
+  `SIGN_UP` rules as a password; the account has no password until its admin
+  sends a reset link. The iPhone app signs in natively and sends the ID token
+  to `POST /api/app/session/google/native` or `/session/apple/native`.
+- **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
+  `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
+  one's plan. It sees no one's data. Changing either value signs the operator
+  out.
+
 ### A public demo
 
 Add `PUBLIC_DEMO=1` to show Innkeep to visitors. They then get the public

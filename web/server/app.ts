@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { withData, withSpace } from "../../src/db";
+import { openWhenExpired } from "../../src/features/billing/rules";
 import { auth } from "./auth";
+import { billing, stores } from "./billing";
 import { adminOnly, type Env } from "./env";
 import { machine } from "./machine";
 import { read } from "./read";
@@ -30,6 +32,11 @@ export const app = new Hono<Env>()
     if (verdict.role === "visitor" && !visitorMay(c.req.method, c.req.path.replace(/^\/api\/app/, ""))) {
       throw adminOnly();
     }
+    // The hosted version: once the trial is over and nothing is paid, only the subscription stays open.
+    const path = c.req.path.replace(/^\/api\/app/, "");
+    if (verdict.plan === "expired" && !openWhenExpired(path)) {
+      throw new HTTPException(402, { message: "The free trial is over. Subscribe to keep using Innkeep." });
+    }
     c.set("signedIn", verdict.signedIn);
     c.set("role", verdict.role);
     c.set("member", verdict.member);
@@ -37,6 +44,7 @@ export const app = new Hono<Env>()
     const { space } = verdict;
     await withData(verdict.scope, () => (space ? withSpace(space, next) : next()));
   })
+  .route("/", billing)
   .route("/", read)
   .route("/", write);
 
@@ -82,4 +90,5 @@ export const server = new Hono()
     return next();
   })
   .route("/", app)
+  .route("/", stores)
   .route("/", machine);

@@ -11,6 +11,19 @@ const en = {
   forgot: "Forgot your password? Ask an admin of your Innkeep for a reset link.",
   noAccount: "No account yet?",
   createAccount: "Create an account",
+  providers: {
+    google: "Continue with Google",
+    apple: "Continue with Apple",
+    or: "or with your email",
+    errors: {
+      closed: "This Innkeep takes no new accounts. Ask one of its admins for an invitation.",
+      beta: "This address has no access yet. Request access, then sign up once it is approved.",
+      unverified:
+        "That account has no verified email address. Use another one, or your email and a password.",
+      busy: "Too many new accounts just now. Try again in an hour.",
+      failed: "Signing in did not work. Try again.",
+    },
+  },
   signUp: {
     title: "Create your account",
     intro: "You get an Innkeep of your own, empty and private. You can invite others once you are in.",
@@ -72,6 +85,19 @@ const fr: typeof en = {
   forgot: "Mot de passe oublié ? Demandez un lien de réinitialisation à un admin de votre Innkeep.",
   noAccount: "Pas encore de compte ?",
   createAccount: "Créer un compte",
+  providers: {
+    google: "Continuer avec Google",
+    apple: "Continuer avec Apple",
+    or: "ou avec votre e-mail",
+    errors: {
+      closed: "Cet Innkeep n’accepte plus de nouveaux comptes. Demandez une invitation à l’un de ses admins.",
+      beta: "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",
+      unverified:
+        "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre, ou votre e-mail et un mot de passe.",
+      busy: "Trop de nouveaux comptes en ce moment. Réessayez dans une heure.",
+      failed: "La connexion n’a pas abouti. Réessayez.",
+    },
+  },
   signUp: {
     title: "Créer votre compte",
     intro:
