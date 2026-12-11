@@ -40,7 +40,7 @@ const CHALLENGE_MS = 5 * 60_000;
 export function sealChallenge(
   secret: string,
   challenge: string,
-  kind: "register" | "sign-in",
+  kind: "register" | "sign-in" | "identity",
   now = Date.now(),
 ) {
   const until = now + CHALLENGE_MS;
@@ -54,7 +54,7 @@ export function sealChallenge(
 export function openChallenge(
   secret: string,
   sealed: string | undefined,
-  kind: "register" | "sign-in",
+  kind: "register" | "sign-in" | "identity",
   now = Date.now(),
 ) {
   const [challenge, until, mac] = sealed?.split(".") ?? [];

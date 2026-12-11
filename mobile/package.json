@@ -17,7 +17,10 @@
     "@exact/shader": "file:.exact/checkout/packages/shader",
     "@exact/motion": "file:.exact/checkout/packages/motion",
     "@exact/local-auth": "file:.exact/checkout/packages/local-auth",
-    "@exact/push": "file:.exact/checkout/packages/push"
+    "@exact/push": "file:.exact/checkout/packages/push",
+    "@exact/purchases": "file:.exact/checkout/packages/purchases",
+    "@exact/sign-in": "file:.exact/checkout/packages/sign-in",
+    "@exact/passkeys": "file:.exact/checkout/packages/passkeys"
   },
   "devDependencies": {
     "expo-modules-autolinking": "^58.1.0"

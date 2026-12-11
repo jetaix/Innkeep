@@ -8,6 +8,8 @@ use ShaderState from "@exact/shader"
 use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
+use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
+use getIdentityCapabilities, IdentityCapabilities from "@exact/sign-in"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -76,6 +78,26 @@ shape SignIn
   error: string
   server: string
   role: string
+
+// Whether the app runs on the phone itself, where Apple's sign-in and the App Store are.
+shape Host
+  native: bool
+
+// The hosted Innkeep's subscription. An Innkeep the host runs themselves is free ("enabled" false).
+shape Plan
+  server: string
+  enabled: bool
+  state: string
+  daysLeft: number
+  paidUntil: string
+  through: string
+  ending: bool
+
+// What the App Store sold, handed to the Innkeep.
+shape Delivered
+  ok: bool
+  error: string
+  delivered: number
 
 // An invitation is a link: the host sends it themselves.
 shape Linked
@@ -364,7 +386,8 @@ shape People
   invites: Invite[]
   asks: Ask[]
 
-fn errorText(code: string): string = code == "" ? "" : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+fn errorText(code: string): string = code == "" ? "" : code == "apple" ? t("error.apple") : code == "no-apple" ? t("error.no-apple") : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 fn clamp1(n: number): number = max(-1, min(1, n))
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
@@ -468,7 +491,28 @@ component App
   derive admin = myRole == "admin"
   // A host's first steps are on a computer: the Chrome extension brings their places and
   // bookings in. Until it has, the phone shows what is left to do, and nothing else.
-  derive gated = server != "" and admin and setupFor != server
+  // The hosted Innkeep after the trial: nothing opens until the space is subscribed again.
+  resource plan = loadPlan(server) when server != "" and myRole != "demo" as shape Plan else empty()
+  derive planKnown = plan.server == server
+  derive expired = server != "" and planKnown and plan.state == "expired"
+  // The App Store and Sign in with Apple are the phone's: the web build offers neither.
+  resource host = appHost() as shape Host else empty()
+  resource identities = getIdentityCapabilities() when host.native as shape IdentityCapabilities else empty()
+  derive apple = host.native and identities.providers.apple.active
+  resource shop = purchasesStatus() when host.native as shape PurchasesStatus else empty()
+  derive selling = host.native and shop.available and shop.canMakePayments and planKnown and plan.enabled
+  resource products = getDetails(itemIds=["club.innkeep.hosted.monthly"]) when selling as shape ItemDetails[] else empty()
+  derive price = match first(products) { case some(p) => p.displayPrice, case none => "" }
+  // What the store sold and nobody finished yet: handed to the Innkeep, then finished.
+  resource queue = unfinishedPurchases() when host.native as shape PurchaseDetails[] else empty()
+  derive due = queue.filter(p => p.purchaseState == "purchased").map(p => p.purchaseToken).join(",")
+  mutation bought as shape PurchaseDetails
+  mutation restored as shape PurchaseDetails[]
+  mutation delivered as shape Delivered refreshes plan, me then afterDeliver
+  derive buyNote = pending(bought) ? t("plan.buying") : pending(delivered) ? t("plan.delivering") : match bought { case some(b) => b.purchaseState == "pending" ? t("plan.pending") : "", case none => "" }
+  derive buyError = pending(bought) or pending(delivered) ? "" : match failure(bought) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match failure(restored) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match delivered { case some(d) => d.error == "" ? "" : t("plan.undelivered"), case none => "" } } }
+  derive buying = pending(bought) or pending(restored) or pending(delivered)
+  derive gated = server != "" and admin and setupFor != server and not expired
   resource setup = loadSetup(server) when gated as shape Setup else empty()
   derive setupKnown = setup.server == server
   derive setupDone = (setup.places ? 1 : 0) + (setup.extension ? 1 : 0) + (setup.synced ? 1 : 0)
@@ -510,6 +554,9 @@ component App
   derive askError = pending(asked) ? "" : match asked { case some(r) => r.error, case none => "" }
   derive askSent = not pending(asked) and match asked { case some(r) => r.ok, case none => false }
   derive busy = pending(connected) or pending(asked)
+  // Handed over once the phone is signed in to the Innkeep that sells it, as admin.
+  task delivering when due != "" and server != "" and admin and planKnown and plan.enabled key=due
+    after(1, deliver)
   resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
   mutation proved as shape LocalAuthentication then afterProve
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
@@ -562,6 +609,7 @@ component App
       refresh reviews
       refresh pricing
       refresh people
+      refresh plan
   action pick(name: string)
     nav = select(nav, name)
   action follow(url: string)
@@ -645,6 +693,10 @@ component App
     if not busy
       haptic("impact-light")
       send connected = signIn(address, email, password)
+  action connectApple(address: string)
+    if not busy
+      haptic("impact-light")
+      send connected = signInWithApple(address)
   action look
     if not busy
       haptic("impact-light")
@@ -661,6 +713,29 @@ component App
       nav = connectedAs == "visitor" ? select(home, "cleaning") : home
     else
       haptic("error")
+  // The subscription: bought from the App Store on the phone, on the web elsewhere.
+  action subscribe
+    if not buying
+      haptic("impact-light")
+      send bought = purchase(itemId="club.innkeep.hosted.monthly")
+  action restore
+    if not buying
+      send restored = restorePurchases()
+  action deliver
+    if not pending(delivered)
+      send delivered = deliverPurchases(server)
+  action afterDeliver
+    match delivered
+      case some(d)
+        if d.delivered > 0
+          haptic("success")
+          pull()
+      case none
+        haptic("selection")
+  action subscribeOnWeb
+    openURL(`${server}/subscribe`)
+  action manageSubscription
+    openURL(plan.through == "apple" ? "https://apps.apple.com/account/subscriptions" : `${server}/settings?tab=account#subscription`)
   action ask(address: string, email: string)
     if not busy
       haptic("impact-light")
@@ -901,7 +976,7 @@ component App
                           view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
                             background-color="welcome.blue" opacity=0.85
                 else if e.name == "signin"
-                  SignInSheet(route=e.id, send=connect, cancel=back, busy=pending(connected), error=errorText(connectError))
+                  SignInSheet(route=e.id, send=connect, sendApple=connectApple, apple=apple, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "access"
                   AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
               else if e.name == "newStay"
@@ -1530,10 +1605,10 @@ component App
                               text t("people.asks.note")
 
                   if e.name == "account"
-                    Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`)
+                    Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`, plan=plan, planShown=(planKnown and plan.enabled), admin=admin, price=(selling ? price : ""), buying=buying, buyNote=buyNote, buyError=buyError, subscribe=subscribe, restore=restore, subscribeOnWeb=subscribeOnWeb, manage=manageSubscription)
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or shut or gated or not isRoot(top(nav).name) ? "none" : "flex")
+      row role="tablist" testId="tabs" display=(server == "" or shut or gated or expired or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
           testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
@@ -1606,6 +1681,11 @@ component App
                     text t("settings.signOut")
                 text t("setup.note") font="-exact-footnote" color="-exact-secondary-label"
 
+      // The trial is over: subscribe, from the App Store on the phone or on the web, or sign out.
+      if expired and not shut
+        column position="absolute" inset=0 background-color="-exact-background" testId="paywall"
+          Paywall(admin=admin, price=(selling ? price : ""), native=host.native, busy=buying, note=buyNote, error=buyError, subscribe=subscribe, restore=restore, web=subscribeOnWeb)
+
       // Asked from a stay the host added: the stay on top is the one it is about.
       dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
         button press=deleteStay(top(nav).params.id) destructive=true commandfor="delete-stay" command="close" testId="delete-stay-confirm"
@@ -1664,6 +1744,8 @@ component SignInSheet
   props
     route: number
     send: action
+    sendApple: action
+    apple: bool
     cancel: action
     busy: bool
     error: string
@@ -1686,6 +1768,10 @@ component SignInSheet
     if ready and not busy
       tried = true
       send((own ? address.trim() : ""), email.trim(), password)
+  action withApple
+    if not busy
+      tried = true
+      sendApple(own ? address.trim() : "")
   view
     column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
       navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
@@ -1708,6 +1794,10 @@ component SignInSheet
         section
           button press=submit disabled=(not ready or busy) testId="connect"
             text (busy ? t("connect.connecting") : t("welcome.signIn"))
+        // Apple's own button, where the phone offers it: an account is made on the first sign-in.
+        if apple
+          section
+            exact-sign-in-button provider="apple" press=withApple testId="apple-sign-in" width="100%" height=44
         section
           row
             text t("connect.own")
@@ -2575,6 +2665,17 @@ component Account
     error: string
     done: bool
     scroll: string
+    plan: Plan
+    planShown: bool
+    admin: bool
+    price: string
+    buying: bool
+    buyNote: string
+    buyError: string
+    subscribe: action
+    restore: action
+    subscribeOnWeb: action
+    manage: action
   state current = ""
   state next = ""
   // What was typed is checked against the answer to this form's own request.
@@ -2602,6 +2703,29 @@ component Account
         row
           text t("account.role")
           text role
+      // The hosted Innkeep's subscription: where it stands, and what the host can do about it.
+      if planShown
+        section testId="subscription"
+          header
+            text t("plan.title")
+          row flex-wrap="wrap"
+            text t("plan.state") flex="1 1 6rem" min-width=0
+            text planText(plan) testId="plan-state"
+          if admin and plan.state == "paid"
+            button press=manage testId="plan-manage"
+              text t("plan.manage")
+          if admin and plan.state != "paid"
+            if price != ""
+              button press=subscribe disabled=buying testId="plan-subscribe"
+                text t("plan.subscribe.price", price=price)
+              button press=restore disabled=buying testId="plan-restore"
+                text t("plan.restore")
+            else
+              button press=subscribeOnWeb testId="plan-web"
+                text t("plan.subscribe.web")
+          footer
+            text (buyError != "" ? buyError : buyNote != "" ? buyNote : admin ? t("plan.note") : t("plan.note.member"))
+              color=(buyError != "" ? "-exact-system-red" : "-exact-secondary-label") role="status" testId="plan-note"
       section
         header
           text t("account.password")
@@ -2617,3 +2741,40 @@ component Account
       section
         button press=submit disabled=(current == "" or next.length < 10 or busy) testId="password-save"
           text (busy ? t("account.password.saving") : t("account.password.save"))
+
+// The trial is over. A host subscribes from the App Store on the phone, or on the web; someone
+// the host invited is told to ask them. Signing out stays possible.
+component Paywall
+  props
+    admin: bool
+    price: string
+    native: bool
+    busy: bool
+    note: string
+    error: string
+    subscribe: action
+    restore: action
+    web: action
+  view
+    scroll flex=1 min-height=0
+      column gap=20 padding="calc(48px + var(--exact-safe-area-inset-top)) 24px calc(24px + var(--exact-safe-area-inset-bottom)) 24px"
+        column gap=8
+          image "symbol:lock" width=44 height=44 aria-hidden=true
+          text t("plan.over.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+            font-size="min(-exact-title1, 34px)"
+          text (admin ? t("plan.over.intro") : t("plan.over.member")) color="-exact-secondary-label"
+        if admin
+          column gap=12
+            if price != ""
+              button press=subscribe buttonStyle="filled" disabled=busy testId="paywall-subscribe"
+                text t("plan.subscribe.price", price=price)
+              button press=restore buttonStyle="bordered" disabled=busy testId="paywall-restore"
+                text t("plan.restore")
+            else
+              button press=web buttonStyle="filled" testId="paywall-web"
+                text t("plan.subscribe.web")
+            if error != "" or note != ""
+              text (error != "" ? error : note) color=(error != "" ? "-exact-system-red" : "-exact-secondary-label") role="status" testId="paywall-note"
+            text (native ? t("plan.terms") : t("plan.web.note")) font="-exact-footnote" color="-exact-secondary-label"
+        button commandfor="sign-out" command="show-modal" testId="paywall-sign-out"
+          text t("settings.signOut")
