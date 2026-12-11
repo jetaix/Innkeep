@@ -184,6 +184,10 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   `SIGN_UP` rules as a password; the account has no password until its admin
   sends a reset link. The iPhone app signs in natively and sends the ID token
   to `POST /api/app/session/google/native` or `/session/apple/native`.
+- **Passkeys.** On every Innkeep, hosted or not, and with nothing to set:
+  each member can save a passkey under Settings, Account, then choose "Sign
+  in with a passkey". A passkey belongs to the host name it was made on; set
+  `APP_URL` if the Innkeep is reached through a proxy that changes it.
 - **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
   `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
   one's plan. It sees no one's data. Changing either value signs the operator

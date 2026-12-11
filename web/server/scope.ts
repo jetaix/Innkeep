@@ -74,4 +74,8 @@ export const visitorMay = (method: string, path: string) =>
     : method === "PUT" &&
       (VISITOR_CLEANING.test(path) || path === "/account/password" || path === "/account/password/native");
 
+/** Every member manages their own passkeys, whatever their role. */
+const OWN_PASSKEYS = /^\/passkeys(?:\/options|\/\d+)?$/;
+export const ownPasskeys = (path: string) => OWN_PASSKEYS.test(path);
+
 export { SESSION_COOKIE };

@@ -15,6 +15,9 @@ const en = {
     google: "Continue with Google",
     apple: "Continue with Apple",
     or: "or with your email",
+    passkey: "Sign in with a passkey",
+    passkeyWaiting: "Waiting for your device…",
+    passkeyFailed: "That passkey did not open an account here. Try again, or use your email.",
     errors: {
       closed: "This Innkeep takes no new accounts. Ask one of its admins for an invitation.",
       beta: "This address has no access yet. Request access, then sign up once it is approved.",
@@ -89,6 +92,9 @@ const fr: typeof en = {
     google: "Continuer avec Google",
     apple: "Continuer avec Apple",
     or: "ou avec votre e-mail",
+    passkey: "Se connecter avec une clé d’accès",
+    passkeyWaiting: "En attente de votre appareil…",
+    passkeyFailed: "Cette clé d’accès n’ouvre aucun compte ici. Réessayez, ou utilisez votre e-mail.",
     errors: {
       closed: "Cet Innkeep n’accepte plus de nouveaux comptes. Demandez une invitation à l’un de ses admins.",
       beta: "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",

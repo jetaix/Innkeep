@@ -1,4 +1,8 @@
 import { mutationOptions, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/browser";
 import { rpc, unwrap } from "./client";
 
 /**
@@ -350,4 +354,35 @@ export const operatorSignIn = mutationOptions({
 export const operatorSignOut = mutationOptions({
   mutationFn: () => unwrap(rpc.admin.session.$delete()),
   ...stale(["operator"]),
+});
+
+// Passkeys: the browser's prompt sits between the options and the answer (`web/src/features/auth/passkey.ts`).
+export const addPasskey = mutationOptions({
+  mutationFn: async () => {
+    const { startRegistration } = await import("@simplewebauthn/browser");
+    // The options as the server made them; their JSON type loses the shape the browser library names.
+    const optionsJSON = (await unwrap(
+      rpc.passkeys.options.$post(),
+    )) as unknown as PublicKeyCredentialCreationOptionsJSON;
+    const answer = await startRegistration({ optionsJSON });
+    return unwrap(rpc.passkeys.$post({ json: { ...answer } }));
+  },
+  ...stale(["passkeys"]),
+});
+export const removePasskey = mutationOptions({
+  meta: DELETION,
+  mutationFn: (passkey: number) =>
+    unwrap(rpc.passkeys[":id{[0-9]+}"].$delete({ param: { id: String(passkey) } })),
+  ...stale(["passkeys"]),
+});
+export const signInWithPasskey = mutationOptions({
+  mutationFn: async () => {
+    const { startAuthentication } = await import("@simplewebauthn/browser");
+    const optionsJSON = (await unwrap(
+      rpc.session.passkey.options.$post(),
+    )) as unknown as PublicKeyCredentialRequestOptionsJSON;
+    const answer = await startAuthentication({ optionsJSON });
+    return unwrap(rpc.session.passkey.$post({ json: { ...answer } }));
+  },
+  ...anotherPerson,
 });

@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { ApiError } from "../api/client";
-import { signIn as signInOptions } from "../api/mutations";
+import { signIn as signInOptions, signInWithPasskey } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
 import { ProviderButtons } from "../features/auth/providers";
@@ -39,6 +39,10 @@ function LoginPage() {
   // Whether to offer an account at all: a host may have closed sign-up.
   const account = useQuery(accountQuery);
   const signIn = useMutation(signInOptions);
+  const passkey = useMutation(signInWithPasskey);
+  const supportsPasskeys = typeof window !== "undefined" && "PublicKeyCredential" in window;
+  // Closing the browser's prompt says nothing; a passkey that opens no account here does.
+  const passkeyError = passkey.error instanceof ApiError ? t.providers.passkeyFailed : null;
   // The server answers in English; the page says it in the reader's language.
   const error = !signIn.isError
     ? null
@@ -105,6 +109,27 @@ function LoginPage() {
             {signIn.isPending ? t.checking : t.submit}
           </Button>
         </form>
+        {supportsPasskeys && (
+          <div {...stylex.props(doorStyles.form, doorStyles.after)}>
+            <Button
+              size="lg"
+              disabled={passkey.isPending}
+              aria-busy={passkey.isPending}
+              onClick={() =>
+                passkey.mutate(undefined, {
+                  onSuccess: ({ role }) => navigate({ to: role === "visitor" ? VISITOR_HOME : "/overview" }),
+                })
+              }
+            >
+              {passkey.isPending ? t.providers.passkeyWaiting : t.providers.passkey}
+            </Button>
+            {passkeyError && (
+              <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
+                {passkeyError}
+              </Notice>
+            )}
+          </div>
+        )}
         <p {...stylex.props(doorStyles.other)}>{t.forgot}</p>
         {account.data && (account.data.mode !== "closed" || account.data.first) && (
           <p {...stylex.props(doorStyles.other)}>

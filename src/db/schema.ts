@@ -343,6 +343,30 @@ export const users = sqliteTable(
 );
 
 /**
+ * A passkey a member saved to sign in without a password: the public half
+ * of a key their phone, computer or password manager keeps (WebAuthn).
+ */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    /** The credential's id, base64url, as the browser gives it. */
+    credentialId: text("credential_id").notNull(),
+    /** The COSE public key, base64url. */
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    /** How the browser can reach the key, comma-separated ("internal,hybrid"). */
+    transports: text("transports").notNull().default(""),
+    /** Where it is kept, when the authenticator says ("iCloud Keychain"). */
+    name: text("name").notNull().default(""),
+    createdAt: integer("created_at").notNull(),
+    lastUsedAt: integer("last_used_at"),
+  },
+  (t) => [uniqueIndex("passkeys_credential").on(t.credentialId)],
+);
+
+/**
  * A link an admin hands over, used once and only for a while: an invitation
  * to join their space, or, when `userId` is set, a way for that member to
  * choose a new password.

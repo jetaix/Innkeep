@@ -429,6 +429,21 @@ CREATE TABLE IF NOT EXISTS identities (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS identities_subject ON identities (provider, subject);
 `,
+  // 29: passkeys, a member's way to sign in without a password
+  `
+CREATE TABLE IF NOT EXISTS passkeys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  credential_id TEXT NOT NULL,
+  public_key TEXT NOT NULL,
+  counter INTEGER NOT NULL DEFAULT 0,
+  transports TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  last_used_at INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS passkeys_credential ON passkeys (credential_id);
+`,
 ];
 
 /** One statement per entry: a hosted database takes them as a batch, not as a script. */

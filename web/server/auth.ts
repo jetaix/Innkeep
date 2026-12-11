@@ -22,6 +22,7 @@ import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } fro
 import { admin } from "./admin";
 import type { Env } from "./env";
 import { oauth } from "./oauth";
+import { passkeySignIn } from "./passkeys";
 import { SESSION_COOKIE } from "./scope";
 
 type Holder = { id: number; passwordHash: string };
@@ -135,6 +136,12 @@ async function underLimit<T>(work: () => Promise<T>): Promise<T> {
   return work();
 }
 
+/** The limit on wrong passwords, shared by passkeys and the operator's page. */
+const limits = {
+  check: () => attempts(Date.now()),
+  fail: (earlier: number[]) => failed(earlier, Date.now()),
+};
+
 /**
  * Creating an account, signing in, following a link and signing out: the only
  * requests answered before the data a request may see is decided.
@@ -199,4 +206,5 @@ export const auth = new Hono<Env>()
   })
   // Google and Apple (`oauth.ts`), and the operator's page (`admin.ts`): neither needs a session.
   .route("/", oauth(openSession, sessionOf, underLimit))
-  .route("/", admin({ check: () => attempts(Date.now()), fail: (earlier) => failed(earlier, Date.now()) }));
+  .route("/", passkeySignIn(openSession, limits))
+  .route("/", admin(limits));
