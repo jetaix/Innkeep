@@ -10,7 +10,7 @@ export const site = {
   repo: "https://github.com/jetaix/Innkeep",
   license: "MIT",
   /** Innkeep for iPhone, on the App Store. */
-  appStore: "https://apps.apple.com/app/id0000000000",
+  appStore: "https://apps.apple.com/app/innkeep-club/id6839398035",
 } as const;
 
 /** The public address of this deployment, without a trailing slash. */
@@ -28,8 +28,11 @@ export const hasPublicDemo = __SITE__.demo;
 /** The extension's page on the Chrome Web Store, or null while it is not published there. */
 export const extensionStore = __SITE__.extensionStore;
 
-/** Where to get the Safari extension (inside Innkeep for iPhone), or null while there is nowhere to send people. */
-export const safariStore = __SITE__.safariStore;
+/**
+ * Where to get the Safari extension: it comes inside Innkeep for iPhone, so
+ * the App Store page, unless `SAFARI_EXTENSION_URL` names another address.
+ */
+export const safariStore: string = __SITE__.safariStore ?? site.appStore;
 
 /** The brand's glass colours, for the places the tokens do not reach (structured data, link previews). */
 export const brand = {
