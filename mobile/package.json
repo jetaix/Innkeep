@@ -10,7 +10,8 @@
     "release": "bun tools/release.mjs",
     "update": "bun exact.mjs deploy --dirty --platform ios",
     "update:publish": "bun exact.mjs deploy --dirty --platform ios --yes",
-    "ota": "bun tools/ota.mjs"
+    "ota": "bun tools/ota.mjs",
+    "ios:local": "bun tools/ios-local.mjs"
   },
   "dependencies": {
     "@exact/shader": "file:.exact/checkout/packages/shader",

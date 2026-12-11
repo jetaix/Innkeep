@@ -341,6 +341,14 @@ sign the update and publish it to the production channel. The two steps also
 exist on their own: `bun run update` (the table only) and `bun run update:publish`
 (publish without the table).
 
+A change that needs a store build (a `binary` row, or the first build after
+moving Exact) can be built on the same Mac, without Expo's build quota:
+
+```bash
+bun run ios:local              # builds build/innkeep-<time>.ipa, then sends it to TestFlight
+bun run ios:local --no-submit  # builds it only
+```
+
 It reads this folder as it is, committed or not (it lists any uncommitted file first): check out the commit to
 publish first. The table names the stream (the builds that can run
 the same update) and what changes; a row that says `binary` needs a store
