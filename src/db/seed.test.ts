@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 process.env.DATABASE_PATH = ":memory:";
 
-import { charges, getDb, listings, properties, reservations } from "@/db";
+import { charges, getDb, listings, nightlyPrices, properties, reservations, reviews } from "@/db";
 import { hasSampleData, newToken, removeSampleData, seedDemo } from "./seed";
 
 const count = async (table: typeof properties | typeof reservations | typeof charges) =>
@@ -14,6 +14,9 @@ describe("sample data", () => {
     await seedDemo();
     expect(await hasSampleData()).toBe(true);
     expect(await count(properties)).toBe(3);
+    // The Reviews and Prices screens have something to show.
+    expect((await getDb().select().from(reviews).all()).length).toBeGreaterThan(0);
+    expect((await getDb().select().from(nightlyPrices).all()).length).toBeGreaterThan(0);
 
     // A property the host added themselves, with a real calendar link.
     const db = getDb();

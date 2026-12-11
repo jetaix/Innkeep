@@ -4,7 +4,7 @@ import { pillStyle } from "../../brand/pill";
 import { site } from "../../site";
 import { color } from "../../tokens.stylex";
 
-export type Screen = "today" | "stays" | "cleaning";
+export type Screen = "today" | "stays" | "cleaning" | "reviews" | "revenue" | "pricing";
 
 const styles = stylex.create({
   // The phone itself: a dark edge around a screen from the real app.

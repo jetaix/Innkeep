@@ -194,20 +194,27 @@ not need to receive mail; Innkeep sends none to it.
 Apple needs at least one set for the 6.9-inch iPhone (1320 × 2868 px,
 portrait); every other iPhone size is scaled from it. The app is iPhone-only
 (`host.ios.deviceFamily` in `app.json`), so no iPad set is needed. Up to ten
-per language; five is plenty:
+per language. `bun run store:screenshots` draws eight, in
+`docs/store/<language>/`, from the screens kept in `docs/store/raw/<language>/`:
 
-1. Welcome ("Your places, wherever you are.")
-2. Today
-3. Stays
-4. A stay's detail
-5. Cleaning
+1. Today (`today`)
+2. Stays (`stays`)
+3. A stay's detail (`stay`)
+4. Cleaning (`cleaning`)
+5. Private by design (`welcome`)
+6. Revenue (`revenue`: More, Revenue)
+7. Prices (`pricing`: More, Prices, on Canal Loft)
+8. Reviews (`reviews`: More, Reviews)
+
+The demo data (`src/db/seed.ts`) has costs, prices for the free nights of the
+next three months and a few reviews, so the last three screens are not empty.
 
 They must come from the iPhone app itself, not the browser preview. On a Mac
 with Xcode 27.1 or later, connect the simulator to the demo and capture each
 screen at the device's own scale:
 
 ```bash
-EXACT_SIM="iPhone 17 Pro Max" bun exact.mjs agent ios --scale 3 "screenshot docs/store/en/1-welcome.png"
+EXACT_SIM="iPhone 17 Pro Max" bun exact.mjs agent ios --scale 3 "screenshot docs/store/raw/en/revenue.png"
 ```
 
 Repeat with the simulator's language set to French for the French set.

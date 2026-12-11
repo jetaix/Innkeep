@@ -1209,7 +1209,8 @@ const sources: Sources = {
           on: text(review.reviewedOn),
           title: text(review.title),
           body: text(review.body),
-          disliked: text(review.dislike),
+          // The server sends the row as stored, where it is `negative`.
+          disliked: text(review.negative) || text(review.dislike),
         }))
         .sort((a, b) => (a.on < b.on ? 1 : -1)),
     };
