@@ -1,3 +1,5 @@
+import { credentials } from "@exact/passkeys";
+import { acknowledge, unfinishedPurchases } from "@exact/purchases";
 import { getExpoPushTokenAsync } from "@exact/push/expo";
 import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
 import manifest from "./app.json";
@@ -25,6 +27,10 @@ const LIVE_LAYOUT = 1;
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
  */
 const APNS_SANDBOX = import.meta.env.APNS_SANDBOX ?? "";
+/** The hosted Innkeep's Services ID for Sign in with Apple (its APPLE_SERVICES_ID). */
+const APPLE_SERVICES_ID = "club.innkeep.web";
+/** The hosted Innkeep's monthly subscription in App Store Connect, sold through RevenueCat. */
+export const MONTHLY = "club.innkeep.hosted.monthly";
 export const grants = [
   "net.fetch https:",
   "net.fetch http:",
@@ -39,6 +45,8 @@ export const grants = [
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
   "device.local-auth purpose.unlock",
+  // Sign in with Apple: the hosted Innkeep's Services ID. On the phone Apple signs for the bundle id.
+  `auth.apple ${APPLE_SERVICES_ID}`,
 ].join("\n");
 
 /**
@@ -1379,6 +1387,117 @@ const sources: Sources = {
 
   removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
     erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
+
+  // Sign in with Apple, on the phone: the Innkeep gives a nonce, Apple signs a token carrying it,
+  // and the Innkeep checks both before it answers with a session, as for a password.
+  signInWithApple: async ([typed], store): Promise<Result<"signInWithApple">> => {
+    const asked = typed === "" ? HOSTED : origin(typed);
+    if (!asked) return refused("address");
+    let server = asked;
+    let given: Json;
+    try {
+      const settledAt = await settled(asked, (at, redirect) =>
+        post(at, "/session/apple/nonce", {}, redirect),
+      );
+      server = settledAt.server;
+      if (settledAt.answer.status === 404 || settledAt.answer.status === 405) return refused("no-apple");
+      if (!settledAt.answer.ok) return refused("server");
+      given = record(await settledAt.answer.json().catch(() => null));
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return refused("unreachable");
+    }
+    const nonce = text(given.nonce);
+    const seal = text(given.seal);
+    if (nonce === "" || seal === "") return refused("server");
+    let credential: Json;
+    try {
+      credential = record(
+        await credentials.get({
+          identity: {
+            mode: "active",
+            context: "signin",
+            providers: [
+              { configURL: "https://appleid.apple.com", clientId: APPLE_SERVICES_ID, params: { nonce } },
+            ],
+          },
+        }),
+      );
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      const name = text((e as { name?: unknown }).name);
+      // Closed or sent away: nothing to say.
+      return refused(["NetworkError", "NotAllowedError", "AbortError"].includes(name) ? "" : "apple");
+    }
+    const token = record(credential.token);
+    const idToken = text(record(token.authorization).id_token);
+    if (idToken === "") return refused("apple");
+    // Apple gives the person's name the first time only.
+    const named = record(record(token.user).name);
+    const name = [text(named.firstName), text(named.lastName)].filter(Boolean).join(" ");
+    try {
+      const answer = await post(server, "/session/apple/native", {
+        idToken,
+        seal,
+        ...(name ? { name } : {}),
+      });
+      if (answer.status === 401) return refused("apple");
+      if (answer.status === 403) return refused("no-access");
+      if (answer.status === 429) return refused("too-many");
+      if (answer.status === 404) return refused("no-apple");
+      const body = record(await answer.json().catch(() => null));
+      const session = text(body.token);
+      if (!answer.ok || session === "") return refused("server");
+      store.set(SESSION, session);
+      store.set(SERVER, server);
+      return { ok: true, error: "", server, role: text(body.role) || "admin" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return refused("unreachable");
+    }
+  },
+
+  // Where this phone runs the app: Sign in with Apple and the App Store are the iPhone's.
+  appHost: async (): Promise<Result<"appHost">> => ({ native: exactHost() === "native" }),
+
+  // The hosted Innkeep's subscription: free on an Innkeep that runs its own, else a trial, paid or over.
+  loadPlan: async ([server], store): Promise<Result<"loadPlan">> => {
+    const body = await read(server, store, "/billing");
+    const state = text(body.state);
+    return {
+      server,
+      enabled: body.enabled === true,
+      state: ["free", "trial", "paid", "expired"].includes(state) ? state : "free",
+      daysLeft: count(body.daysLeft),
+      paidUntil: count(body.paidUntil) > 0 ? dayKey(count(body.paidUntil)) : "",
+      through: text(body.paidThrough),
+      ending: body.ending === true,
+    };
+  },
+
+  // What the App Store sold, handed to the Innkeep and only then finished: Apple hands an
+  // unfinished one over again at every launch, so a purchase made offline still arrives.
+  deliverPurchases: async ([server], store): Promise<Result<"deliverPurchases">> => {
+    let delivered = 0;
+    let error = "";
+    for (const bought of await unfinishedPurchases()) {
+      if (bought.purchaseState !== "purchased") continue;
+      const jws = bought.apple?.jwsRepresentation ?? "";
+      if (bought.itemId !== MONTHLY || jws === "") {
+        // Nothing this app sells: finished so it stops coming back.
+        await acknowledge({ purchaseToken: bought.purchaseToken }).catch(() => undefined);
+        continue;
+      }
+      const sent = await write(server, store, "/billing/apple", "POST", { jws });
+      if (!sent.ok) {
+        error = sent.error;
+        continue;
+      }
+      await acknowledge({ purchaseToken: bought.purchaseToken }).catch(() => undefined);
+      delivered += 1;
+    }
+    return { ok: error === "", error, delivered };
+  },
 
   // A new password signs the session again: the new token replaces the one in the keychain.
   changePassword: async ([server, current, password], store): Promise<Result<"changePassword">> => {

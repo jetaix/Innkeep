@@ -7,8 +7,11 @@
       "dependencies": {
         "@exact/local-auth": "file:.exact/checkout/packages/local-auth",
         "@exact/motion": "file:.exact/checkout/packages/motion",
+        "@exact/passkeys": "file:.exact/checkout/packages/passkeys",
+        "@exact/purchases": "file:.exact/checkout/packages/purchases",
         "@exact/push": "file:.exact/checkout/packages/push",
         "@exact/shader": "file:.exact/checkout/packages/shader",
+        "@exact/sign-in": "file:.exact/checkout/packages/sign-in",
       },
       "devDependencies": {
         "expo-modules-autolinking": "^58.1.0",
@@ -56,9 +59,15 @@
 
     "@exact/motion": ["@exact/motion@file:.exact/checkout/packages/motion", {}],
 
+    "@exact/passkeys": ["@exact/passkeys@file:.exact/checkout/packages/passkeys", {}],
+
+    "@exact/purchases": ["@exact/purchases@file:.exact/checkout/packages/purchases", {}],
+
     "@exact/push": ["@exact/push@file:.exact/checkout/packages/push", {}],
 
     "@exact/shader": ["@exact/shader@file:.exact/checkout/packages/shader", {}],
+
+    "@exact/sign-in": ["@exact/sign-in@file:.exact/checkout/packages/sign-in", {}],
 
     "@expo/platforms": ["@expo/platforms@58.0.1", "", {}, "sha512-KtLrtAvpShq16l9lTxd2fZSjULxcGxXrJTHA31iUVqrc+Af7aTAJW4ZB3yQBgi/w+kSb6BB/CG9RXI0ohbMm6g=="],
 

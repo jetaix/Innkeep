@@ -12,6 +12,8 @@ import {
   signInWith,
 } from "../../src/features/members/identity";
 import { bringOwnerHome, NoAccessError } from "../../src/features/members/mutations";
+import { openChallenge, sealChallenge } from "../../src/features/members/passkeys";
+import { serverSecret } from "../../src/features/members/secret";
 import type { Env } from "./env";
 
 /**
@@ -20,7 +22,8 @@ import type { Env } from "./env";
  *   GET  /api/app/oauth/:provider            the browser leaves for the provider's page
  *   GET  /api/app/oauth/google/callback      and comes back with a code
  *   POST /api/app/oauth/apple/callback       (Apple posts a form)
- *   POST /api/app/session/:provider/native   the iPhone app sends the ID token it got natively
+ *   POST /api/app/session/:provider/nonce    a single nonce for the phone's next sign-in, and its seal
+ *   POST /api/app/session/:provider/native   the iPhone app sends the ID token it got natively, with that seal
  *
  * A browser ends on the dashboard, signed in, or on the sign-in page with a
  * reason in `?error=`. The hourly limit on new accounts is the caller's
@@ -125,14 +128,33 @@ export const oauth = (
         });
         return c.redirect(authorizeUrl(name, callback(c, name), state), 302);
       })
+      // The phone asks the provider with this nonce; the token must carry it back.
+      .post("/session/:provider{google|apple}/nonce", async (c) => {
+        provider(c.req.param("provider"));
+        const nonce = randomBytes(24).toString("base64url");
+        return c.json({ nonce, seal: sealChallenge(await serverSecret(), nonce, "identity") });
+      })
       .post("/session/:provider{google|apple}/native", async (c) => {
         const name = provider(c.req.param("provider"));
-        const sent = (await c.req.json().catch(() => null)) as { idToken?: unknown; name?: unknown } | null;
+        const sent = (await c.req.json().catch(() => null)) as {
+          idToken?: unknown;
+          name?: unknown;
+          seal?: unknown;
+        } | null;
         if (typeof sent?.idToken !== "string")
           throw new HTTPException(400, { message: "Check what was sent." });
+        const refused = () =>
+          new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
         const claims = await checkIdToken(name, sent.idToken).catch(() => {
-          throw new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
+          throw refused();
         });
+        // A token another app was given, or one replayed past its nonce, is not this sign-in.
+        const nonce = openChallenge(
+          await serverSecret(),
+          typeof sent.seal === "string" ? sent.seal : undefined,
+          "identity",
+        );
+        if (!nonce || typeof claims.nonce !== "string" || !same(nonce, claims.nonce)) throw refused();
         const given = typeof sent.name === "string" ? sent.name : undefined;
         const member = await limited(async () =>
           bringOwnerHome(await signInWith(personOf(name, claims, given))),
