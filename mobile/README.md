@@ -344,11 +344,13 @@ next launches, and nothing takes it back but publishing another.
 
 Two things to know before relying on it:
 
-- **Updates are refused while the app has its widget.** At the Exact commit
-  `eas.json` pins, the first release of a stream publishes, and every one
-  after it stops on `exact-bake graph: the plan: WrongEntry`: the publisher
-  reads the "This month" widget's plan as if it were the app's. Until Exact
-  fixes that, a change still goes through the stores.
+- **Builds made before Exact `f6ef128ad` cannot take a second update.** At
+  the commit pinned before it, the first release of a stream published and
+  every one after it stopped on `exact-bake graph: the plan: WrongEntry`: the
+  publisher read the "This month" widget's plan as if it were the app's.
+  Exact fixed that on 2 December 2026, and `eas.json` now pins that commit, so
+  the first store build made from it is the first that can take updates one
+  after another.
 - **After a store build, publish from its commit.** A new build starts at
   zero again, so on a stream that already has updates it would take the last
   one published, which may be older than what it was built from.

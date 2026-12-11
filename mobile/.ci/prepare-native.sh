@@ -21,6 +21,9 @@ fi
 # A build reads EXACT_REF from its profile in eas.json; a submission is given none.
 EXACT_REF="${EXACT_REF:-$(bun -e 'console.log(require("./eas.json").build.base.env.EXACT_REF)')}"
 export EXACT="$PWD/../exact"
+# Exact downloads its pinned Hermes bundle from expo/ibex, whose releases moved to
+# expo/ibex2 on 11 Dec 2026 (expo/exact d5818ef17): the old address now answers 404.
+export HERMES_LEAN_SYS_MIRROR="${HERMES_LEAN_SYS_MIRROR:-https://github.com/expo/ibex2/releases/download}"
 git clone https://github.com/expo/exact.git "$EXACT"
 git -C "$EXACT" checkout --detach "$EXACT_REF"
 # What this app changes in Exact until Exact changes it: .ci/exact-patches/README.md.
@@ -60,6 +63,7 @@ case "$1" in
     rustup toolchain install "$pin" --profile minimal
     bun "$EXACT/scripts/exact.mjs" setup
     set-env EXACT "$EXACT"
+    set-env HERMES_LEAN_SYS_MIRROR "$HERMES_LEAN_SYS_MIRROR"
     set-env PATH "$PATH"
     exit 0
     ;;
@@ -71,4 +75,5 @@ for triple in $triples; do
 done
 cargo +"$pin" fetch --locked --manifest-path "$EXACT/Cargo.toml"
 set-env EXACT "$EXACT"
+set-env HERMES_LEAN_SYS_MIRROR "$HERMES_LEAN_SYS_MIRROR"
 set-env PATH "$PATH"
