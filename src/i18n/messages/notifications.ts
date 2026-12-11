@@ -71,6 +71,10 @@ const en = {
     cancelled: "Cancelled",
     closed: "Dates closed",
     opened: "Dates open again",
+    leaving: (time: string) => `Check-out today ${time}`,
+    arriving: (time: string) => `Check-in today ${time}`,
+    staying: "Staying",
+    until: (date: string) => `until ${date}`,
   },
   /** The sentence posted to the host's webhook, written to be read out loud. */
   webhook: {
@@ -144,6 +148,10 @@ const fr: typeof en = {
     cancelled: "Annulée",
     closed: "Dates fermées",
     opened: "Dates rouvertes",
+    leaving: (time) => `Départ aujourd’hui ${time}`,
+    arriving: (time) => `Arrivée aujourd’hui ${time}`,
+    staying: "En cours",
+    until: (date) => `jusqu’au ${date}`,
   },
   webhook: {
     nights: (count) => (count === 1 ? "1 nuit" : `${count} nuits`),

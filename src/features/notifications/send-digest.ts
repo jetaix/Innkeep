@@ -11,8 +11,11 @@ import {
   reservationEvents,
   reservations,
 } from "@/db";
+import { type DayPlan, dayPlans } from "@/features/reservations/day";
+import { getProperties, getStays } from "@/features/reservations/queries";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
+import { addDays } from "@/lib/dates";
 import type { ExpoMessage } from "./compute";
 import { type DigestKind, digestDue, digestMessage, digestTimeZone, localClock } from "./digest";
 import { forgetFormerAdmins, phonesByLocale, sendAndForgetGone } from "./push";
@@ -98,6 +101,17 @@ async function sendDigest(kind: DigestKind, now: number, today: string): Promise
     // The morning's summary starts where the last one ended; the week's covers the last seven days.
     const since = kind === "daily" && before ? before.at : now - SPAN_MS[kind];
     const events = await eventsSince(since);
+    // The morning's also tells today at each place: who leaves, who arrives, who is staying.
+    const plans: DayPlan[] =
+      kind === "daily"
+        ? dayPlans({
+            today,
+            properties: await getProperties(),
+            // A stay that ends today is its departure.
+            stays: await getStays(addDays(today, -1)),
+            schedule: [],
+          })
+        : [];
     const messages: ExpoMessage[] = [];
     for (const [locale, tokens] of phonesByLocale(devices)) {
       const t = MESSAGES[locale].notifications;
@@ -106,6 +120,7 @@ async function sendDigest(kind: DigestKind, now: number, today: string): Promise
         events,
         { ...t.digest, dates: t.dates },
         createFormat(locale).date,
+        plans,
       );
       for (const to of tokens)
         messages.push({ to, title, body, sound: "default", data: { navigate: "/stays" } });

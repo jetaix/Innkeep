@@ -19,6 +19,9 @@ minor version may change how things work.
 
 ### Added
 
+- The morning summary starts with today at each place: who checks out and
+  who checks in, with the place's hours, and the guest staying through, with
+  the day they leave. It says so even on a morning with no new booking.
 - Two summaries on the phone. Every morning at 9:00, after the calendars of
   Airbnb and Booking.com are synced, the app says what arrived and what was
   cancelled since the morning before, with the first stays by name, or that
