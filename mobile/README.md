@@ -327,17 +327,22 @@ Every build that bakes production trust starts its stream of updates at zero
 archive an app that has an update store. An update applies at the launch
 after the one that fetched it.
 
-Two scripts, run from this folder on a Mac set up for an iPhone build
+One command, run from this folder on a Mac set up for an iPhone build
 (`bun .exact/checkout/scripts/exact.mjs setup --check --platform ios --device`),
 with the key above:
 
 ```bash
-bun run update           # says what installed apps would take; writes nothing
-bun run update:publish   # signs it and publishes it to the production channel
+bun run ota          # shows what installed apps would take, then asks before it publishes
+bun run ota --yes    # the same without the question
 ```
 
-Both read this folder as it is, committed or not: check out the commit to
-publish first. The table they print names the stream (the builds that can run
+It first prints the table and writes nothing; only once you answer yes does it
+sign the update and publish it to the production channel. The two steps also
+exist on their own: `bun run update` (the table only) and `bun run update:publish`
+(publish without the table).
+
+It reads this folder as it is, committed or not (it lists any uncommitted file first): check out the commit to
+publish first. The table names the stream (the builds that can run
 the same update) and what changes; a row that says `binary` needs a store
 build instead. A published update reaches everyone on that stream at their
 next launches, and nothing takes it back but publishing another.
