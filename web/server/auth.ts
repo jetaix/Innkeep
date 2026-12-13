@@ -14,15 +14,14 @@ import {
   signUp,
 } from "../../src/features/members/mutations";
 import { passwordFits } from "../../src/features/members/password";
-import { providers } from "../../src/features/members/identity";
+import { clerkPublishableKey } from "../../src/features/members/clerk";
 import { findAccount, findMemberByEmail, signUpState } from "../../src/features/members/queries";
 import { serverSecret } from "../../src/features/members/secret";
 import { LOCALES } from "../../src/i18n/config";
 import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } from "../../src/lib/session";
 import { admin } from "./admin";
 import type { Env } from "./env";
-import { oauth } from "./oauth";
-import { passkeySignIn } from "./passkeys";
+import { clerk } from "./clerk";
 import { SESSION_COOKIE } from "./scope";
 
 type Holder = { id: number; passwordHash: string };
@@ -130,13 +129,13 @@ async function enrol(sent: Record<string, unknown>) {
   return made.user;
 }
 
-/** Signing in with Google or Apple may create an account: the same hourly limit applies. */
+/** Signing in with Clerk may create an account: the same hourly limit applies. */
 async function underLimit<T>(work: () => Promise<T>): Promise<T> {
   await recentSignUps(Date.now());
   return work();
 }
 
-/** The limit on wrong passwords, shared by passkeys and the operator's page. */
+/** The limit on wrong passwords, shared with the operator's page. */
 const limits = {
   check: () => attempts(Date.now()),
   fail: (earlier: number[]) => failed(earlier, Date.now()),
@@ -148,7 +147,7 @@ const limits = {
  */
 export const auth = new Hono<Env>()
   // Whether an account can be created here, for the sign-in and sign-up pages.
-  .get("/account", async (c) => c.json({ ...(await signUpState()), providers: providers() }))
+  .get("/account", async (c) => c.json({ ...(await signUpState()), clerk: clerkPublishableKey() }))
   // Signing up: a new space, its admin, and a session at once.
   .post("/account", json, async (c) => {
     await openSession(c, await enrol(c.req.valid("json")));
@@ -204,7 +203,6 @@ export const auth = new Hono<Env>()
     deleteCookie(c, SESSION_COOKIE, { path: "/" });
     return c.json({ ok: true as const });
   })
-  // Google and Apple (`oauth.ts`), and the operator's page (`admin.ts`): neither needs a session.
-  .route("/", oauth(openSession, sessionOf, underLimit))
-  .route("/", passkeySignIn(openSession, limits))
+  // Clerk on the hosted version (`clerk.ts`), and the operator's page (`admin.ts`): neither needs a session.
+  .route("/", clerk(openSession, sessionOf, underLimit))
   .route("/", admin(limits));

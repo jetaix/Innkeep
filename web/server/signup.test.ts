@@ -35,7 +35,7 @@ describe("who gets the data already there, and who may sign up", () => {
     expect(await (await call("GET", "/account")).json()).toEqual({
       mode: "open",
       first: false,
-      providers: { google: false, apple: false },
+      clerk: null,
     });
     const stranger = await account("stranger@example.com");
     expect(stranger.status).toBe(200);
@@ -53,7 +53,7 @@ describe("who gets the data already there, and who may sign up", () => {
     expect(await (await call("GET", "/account")).json()).toEqual({
       mode: "beta",
       first: false,
-      providers: { google: false, apple: false },
+      clerk: null,
     });
     const refused = await account("camille@example.com");
     expect(refused.status).toBe(403);

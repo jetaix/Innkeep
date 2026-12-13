@@ -305,14 +305,15 @@ export const spaces = sqliteTable("spaces", {
 });
 
 /**
- * A Google or Apple account someone signs in with, tied to their user. The
- * subject is the provider's own id for the person, which never changes.
+ * An outside account someone signs in with, tied to their user: on the hosted
+ * Innkeep, their Clerk user. The subject is the provider's own id for the
+ * person, which never changes.
  */
 export const identities = sqliteTable(
   "identities",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    provider: text("provider").$type<"google" | "apple">().notNull(),
+    provider: text("provider").$type<"clerk">().notNull(),
     subject: text("subject").notNull(),
     userId: integer("user_id").notNull(),
     createdAt: integer("created_at").notNull(),
@@ -340,30 +341,6 @@ export const users = sqliteTable(
     createdAt: integer("created_at").notNull(),
   },
   (t) => [uniqueIndex("users_email").on(t.email)],
-);
-
-/**
- * A passkey a member saved to sign in without a password: the public half
- * of a key their phone, computer or password manager keeps (WebAuthn).
- */
-export const passkeys = sqliteTable(
-  "passkeys",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    userId: integer("user_id").notNull(),
-    /** The credential's id, base64url, as the browser gives it. */
-    credentialId: text("credential_id").notNull(),
-    /** The COSE public key, base64url. */
-    publicKey: text("public_key").notNull(),
-    counter: integer("counter").notNull().default(0),
-    /** How the browser can reach the key, comma-separated ("internal,hybrid"). */
-    transports: text("transports").notNull().default(""),
-    /** Where it is kept, when the authenticator says ("iCloud Keychain"). */
-    name: text("name").notNull().default(""),
-    createdAt: integer("created_at").notNull(),
-    lastUsedAt: integer("last_used_at"),
-  },
-  (t) => [uniqueIndex("passkeys_credential").on(t.credentialId)],
 );
 
 /**

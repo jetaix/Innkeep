@@ -184,7 +184,7 @@ The Settings page shows what is switched on.
 | `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages   |
 
 The hosted version adds billing (Stripe, and RevenueCat for the iPhone app),
-signing in with Google and Apple, and an operator's page at `/admin`. Each is
+signing in through Clerk (Google, Apple, passkeys, email), and an operator's page at `/admin`. Each is
 off until its variables are set; they are listed in [`.env.example`](.env.example)
 and explained in [docs/DEPLOY.md](docs/DEPLOY.md#running-the-hosted-version).
 A self-hosted Innkeep needs none of them and stays free.

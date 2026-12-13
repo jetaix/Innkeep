@@ -216,9 +216,3 @@ export const operatorAccountsQuery = queryOptions({
   queryKey: ["operator", "accounts"],
   queryFn: () => unwrap(rpc.admin.accounts.$get()),
 });
-
-/** The signed-in member's passkeys. */
-export const passkeysQuery = queryOptions({
-  queryKey: ["passkeys"],
-  queryFn: () => unwrap(rpc.passkeys.$get()),
-});

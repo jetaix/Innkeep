@@ -5,11 +5,10 @@ import { withData, withSpace } from "../../src/db";
 import { openWhenExpired } from "../../src/features/billing/rules";
 import { auth } from "./auth";
 import { billing, stores } from "./billing";
-import { passkeyRoutes } from "./passkeys";
 import { adminOnly, type Env } from "./env";
 import { machine } from "./machine";
 import { read } from "./read";
-import { decide, ownPasskeys, SESSION_COOKIE, visitorMay } from "./scope";
+import { decide, SESSION_COOKIE, visitorMay } from "./scope";
 import { write } from "./write";
 
 /**
@@ -30,12 +29,11 @@ export const app = new Hono<Env>()
     const verdict = await decide(c.req.method, getCookie(c, SESSION_COOKIE) ?? bearer);
     if ("refuse" in verdict) throw new HTTPException(401, { message: "Sign in first." });
     // A visitor's role is enforced here, once, for every address: no handler has to remember it.
-    const asked = c.req.path.replace(/^\/api\/app/, "");
-    if (verdict.role === "visitor" && !visitorMay(c.req.method, asked) && !ownPasskeys(asked)) {
+    const path = c.req.path.replace(/^\/api\/app/, "");
+    if (verdict.role === "visitor" && !visitorMay(c.req.method, path)) {
       throw adminOnly();
     }
     // The hosted version: once the trial is over and nothing is paid, only the subscription stays open.
-    const path = c.req.path.replace(/^\/api\/app/, "");
     if (verdict.plan === "expired" && !openWhenExpired(path)) {
       throw new HTTPException(402, { message: "The free trial is over. Subscribe to keep using Innkeep." });
     }
@@ -47,7 +45,6 @@ export const app = new Hono<Env>()
     await withData(verdict.scope, () => (space ? withSpace(space, next) : next()));
   })
   .route("/", billing)
-  .route("/", passkeyRoutes)
   .route("/", read)
   .route("/", write);
 

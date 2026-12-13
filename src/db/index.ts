@@ -410,7 +410,7 @@ CREATE TABLE IF NOT EXISTS live_activity_devices (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS live_activity_devices_start_token ON live_activity_devices (start_token);
 `,
-  // 28: the hosted version's subscription, kept on each space, and the Google or Apple account a person signs in with.
+  // 28: the hosted version's subscription, kept on each space, and the outside account (Clerk) a person signs in with.
   // Spaces that exist already get their 7 days of trial from now, not from when they were made.
   `
 ALTER TABLE spaces ADD COLUMN trial_ends_at INTEGER;
@@ -429,20 +429,9 @@ CREATE TABLE IF NOT EXISTS identities (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS identities_subject ON identities (provider, subject);
 `,
-  // 29: passkeys, a member's way to sign in without a password
+  // 29: passkeys were kept here for a while; the hosted version now leaves them to Clerk.
   `
-CREATE TABLE IF NOT EXISTS passkeys (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL,
-  credential_id TEXT NOT NULL,
-  public_key TEXT NOT NULL,
-  counter INTEGER NOT NULL DEFAULT 0,
-  transports TEXT NOT NULL DEFAULT '',
-  name TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL,
-  last_used_at INTEGER
-);
-CREATE UNIQUE INDEX IF NOT EXISTS passkeys_credential ON passkeys (credential_id);
+DROP TABLE IF EXISTS passkeys;
 `,
 ];
 

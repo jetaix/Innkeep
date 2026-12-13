@@ -1,25 +1,24 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { ApiError } from "../api/client";
-import { signIn as signInOptions, signInWithPasskey } from "../api/mutations";
+import { signIn as signInOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
-import { ProviderButtons } from "../features/auth/providers";
 import { loadMessages, useI18n } from "../i18n";
 import { VISITOR_HOME } from "../roles";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/form";
 import { Loading, Notice } from "../ui/primitives";
 
-/** Why signing in with Google or Apple failed, as the server says it (`web/server/oauth.ts`). */
-const PROVIDER_ERRORS = ["closed", "beta", "unverified", "busy", "failed"] as const;
+/** Clerk's forms, on the hosted Innkeep only: a self-hosted one never downloads them. */
+const ClerkDoor = lazy(() => import("../features/auth/clerk"));
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { error?: (typeof PROVIDER_ERRORS)[number] } => ({
-    error: PROVIDER_ERRORS.find((value) => value === search.error),
-  }),
+  // `out`: just signed out, so Clerk signs out too rather than signing straight back in.
+  validateSearch: (search: Record<string, unknown>): { out?: true } =>
+    search.out === true || search.out === "true" ? { out: true } : {},
   loader: () => {
     void loadMessages("auth");
   },
@@ -35,14 +34,10 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const t = useI18n("auth").m.auth;
   const navigate = useNavigate();
-  const { error: providerError } = Route.useSearch();
+  const { out } = Route.useSearch();
   // Whether to offer an account at all: a host may have closed sign-up.
   const account = useQuery(accountQuery);
   const signIn = useMutation(signInOptions);
-  const passkey = useMutation(signInWithPasskey);
-  const supportsPasskeys = typeof window !== "undefined" && "PublicKeyCredential" in window;
-  // Closing the browser's prompt says nothing; a passkey that opens no account here does.
-  const passkeyError = passkey.error instanceof ApiError ? t.providers.passkeyFailed : null;
   // The server answers in English; the page says it in the reader's language.
   const error = !signIn.isError
     ? null
@@ -51,16 +46,23 @@ function LoginPage() {
       : signIn.error instanceof ApiError && signIn.error.status === 401
         ? t.wrong
         : signIn.error.message;
+  const clerk = account.data?.clerk;
+  if (clerk) {
+    return (
+      <>
+        <title>{`${t.title} · Innkeep`}</title>
+        <Door title={t.title} intro={t.intro}>
+          <Suspense fallback={<Loading />}>
+            <ClerkDoor publishableKey={clerk} mode="sign-in" out={out} />
+          </Suspense>
+        </Door>
+      </>
+    );
+  }
   return (
     <>
       <title>{`${t.title} · Innkeep`}</title>
       <Door title={t.title} intro={t.intro}>
-        {providerError && (
-          <Notice tone="critical" role="alert" xstyle={doorStyles.notice}>
-            {t.providers.errors[providerError]}
-          </Notice>
-        )}
-        <ProviderButtons providers={account.data?.providers} />
         <form
           {...stylex.props(doorStyles.form)}
           onSubmit={(event) => {
@@ -109,27 +111,6 @@ function LoginPage() {
             {signIn.isPending ? t.checking : t.submit}
           </Button>
         </form>
-        {supportsPasskeys && (
-          <div {...stylex.props(doorStyles.form, doorStyles.after)}>
-            <Button
-              size="lg"
-              disabled={passkey.isPending}
-              aria-busy={passkey.isPending}
-              onClick={() =>
-                passkey.mutate(undefined, {
-                  onSuccess: ({ role }) => navigate({ to: role === "visitor" ? VISITOR_HOME : "/overview" }),
-                })
-              }
-            >
-              {passkey.isPending ? t.providers.passkeyWaiting : t.providers.passkey}
-            </Button>
-            {passkeyError && (
-              <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
-                {passkeyError}
-              </Notice>
-            )}
-          </div>
-        )}
         <p {...stylex.props(doorStyles.other)}>{t.forgot}</p>
         {account.data && (account.data.mode !== "closed" || account.data.first) && (
           <p {...stylex.props(doorStyles.other)}>

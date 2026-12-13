@@ -11,21 +11,13 @@ const en = {
   forgot: "Forgot your password? Ask an admin of your Innkeep for a reset link.",
   noAccount: "No account yet?",
   createAccount: "Create an account",
-  providers: {
-    google: "Continue with Google",
-    apple: "Continue with Apple",
-    or: "or with your email",
-    passkey: "Sign in with a passkey",
-    passkeyWaiting: "Waiting for your device…",
-    passkeyFailed: "That passkey did not open an account here. Try again, or use your email.",
-    errors: {
-      closed: "This Innkeep takes no new accounts. Ask one of its admins for an invitation.",
-      beta: "This address has no access yet. Request access, then sign up once it is approved.",
-      unverified:
-        "That account has no verified email address. Use another one, or your email and a password.",
-      busy: "Too many new accounts just now. Try again in an hour.",
-      failed: "Signing in did not work. Try again.",
-    },
+  clerk: {
+    opening: "Opening your Innkeep…",
+    failed: "Signing in did not work. Try again.",
+    noAccess: "This address has no access yet. Request access, then sign up once it is approved.",
+    unverified: "That account has no verified email address. Use another one.",
+    another: "Use another account",
+    app: "Sign in to continue in the Innkeep app.",
   },
   signUp: {
     title: "Create your account",
@@ -88,21 +80,14 @@ const fr: typeof en = {
   forgot: "Mot de passe oublié ? Demandez un lien de réinitialisation à un admin de votre Innkeep.",
   noAccount: "Pas encore de compte ?",
   createAccount: "Créer un compte",
-  providers: {
-    google: "Continuer avec Google",
-    apple: "Continuer avec Apple",
-    or: "ou avec votre e-mail",
-    passkey: "Se connecter avec une clé d’accès",
-    passkeyWaiting: "En attente de votre appareil…",
-    passkeyFailed: "Cette clé d’accès n’ouvre aucun compte ici. Réessayez, ou utilisez votre e-mail.",
-    errors: {
-      closed: "Cet Innkeep n’accepte plus de nouveaux comptes. Demandez une invitation à l’un de ses admins.",
-      beta: "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",
-      unverified:
-        "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre, ou votre e-mail et un mot de passe.",
-      busy: "Trop de nouveaux comptes en ce moment. Réessayez dans une heure.",
-      failed: "La connexion n’a pas abouti. Réessayez.",
-    },
+  clerk: {
+    opening: "Ouverture de votre Innkeep…",
+    failed: "La connexion n’a pas abouti. Réessayez.",
+    noAccess:
+      "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",
+    unverified: "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre.",
+    another: "Utiliser un autre compte",
+    app: "Connectez-vous pour continuer dans l’app Innkeep.",
   },
   signUp: {
     title: "Créer votre compte",
