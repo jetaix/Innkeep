@@ -341,8 +341,7 @@ export async function seedDemo(): Promise<void> {
     const taken = await db
       .select({ checkIn: reservations.checkIn, checkOut: reservations.checkOut })
       .from(reservations)
-      .where(eq(reservations.propertyId, propertyId))
-      .all();
+      .where(eq(reservations.propertyId, propertyId));
     for (let offset = 0; offset < 90; offset++) {
       const date = addDays(now, offset);
       if (taken.some((stay) => stay.checkIn <= date && date < stay.checkOut)) continue;
@@ -358,27 +357,24 @@ export async function seedDemo(): Promise<void> {
       );
     }
   }
-  if (prices.length) await db.insert(nightlyPrices).values(prices).run();
+  if (prices.length) await db.insert(nightlyPrices).values(prices);
 
-  await db
-    .insert(reviews)
-    .values(
-      REVIEWS.map(([place, source, author, rating, daysAgo, stay, title, body, negative], index) => ({
-        propertyId: ids[place - 1],
-        source,
-        externalKey: `demo-${index + 1}`,
-        author,
-        rating,
-        scale: source === "booking" ? 10 : 5,
-        reviewedOn: addDays(now, -daysAgo),
-        stay,
-        title,
-        body,
-        negative,
-        seenAt: seen,
-      })),
-    )
-    .run();
+  await db.insert(reviews).values(
+    REVIEWS.map(([place, source, author, rating, daysAgo, stay, title, body, negative], index) => ({
+      propertyId: ids[place - 1],
+      source,
+      externalKey: `demo-${index + 1}`,
+      author,
+      rating,
+      scale: source === "booking" ? 10 : 5,
+      reviewedOn: addDays(now, -daysAgo),
+      stay,
+      title,
+      body,
+      negative,
+      seenAt: seen,
+    })),
+  );
 
   const yearStart = `${now.slice(0, 4)}-01-01`;
   const charge = { propertyId: null, appliesTo: "all" as const, startsOn: yearStart, createdAt: Date.now() };

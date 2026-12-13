@@ -15,8 +15,8 @@ describe("sample data", () => {
     expect(await hasSampleData()).toBe(true);
     expect(await count(properties)).toBe(3);
     // The Reviews and Prices screens have something to show.
-    expect((await getDb().select().from(reviews).all()).length).toBeGreaterThan(0);
-    expect((await getDb().select().from(nightlyPrices).all()).length).toBeGreaterThan(0);
+    expect((await getDb().select().from(reviews)).length).toBeGreaterThan(0);
+    expect((await getDb().select().from(nightlyPrices)).length).toBeGreaterThan(0);
 
     // A property the host added themselves, with a real calendar link.
     const db = getDb();
