@@ -1,4 +1,6 @@
-import type { Role, SpaceRef } from "../../src/db";
+import { MAIN_STORE, type Role, type SpaceRef } from "../../src/db";
+import { billingEnabled } from "../../src/features/billing/config";
+import { type AccessState, access } from "../../src/features/billing/rules";
 import { findAccount } from "../../src/features/members/queries";
 import { serverSecret } from "../../src/features/members/secret";
 import {
@@ -17,7 +19,15 @@ import {
  */
 export type Member = { id: number; name: string; email: string };
 export type Verdict =
-  | { scope: DataScope; signedIn: boolean; role: Role | null; member: Member | null; space: SpaceRef | null }
+  | {
+      scope: DataScope;
+      signedIn: boolean;
+      role: Role | null;
+      member: Member | null;
+      space: SpaceRef | null;
+      /** Where the space's subscription stands: `free` wherever billing is off. */
+      plan: AccessState;
+    }
   | { refuse: 401 };
 
 export async function decide(method: string, cookie: string | undefined): Promise<Verdict> {
@@ -32,6 +42,7 @@ export async function decide(method: string, cookie: string | undefined): Promis
         role: user.role,
         member: { id: user.id, name: user.name, email: user.email },
         space: { id: space.id, store: space.store },
+        plan: access(space, Date.now(), billingEnabled(), MAIN_STORE).state,
       };
     }
   }
@@ -43,6 +54,7 @@ export async function decide(method: string, cookie: string | undefined): Promis
     role: null,
     member: null,
     space: null,
+    plan: "free",
   };
 }
 

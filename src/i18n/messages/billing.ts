@@ -1,0 +1,195 @@
+/** The hosted version's price: the pricing page, the subscription in Settings, the page after the trial, the operator's page. */
+const en = {
+  plans: {
+    title: "Pricing",
+    description:
+      "Innkeep is free to run yourself. The hosted version is $10 a month, with a 7-day free trial.",
+    heading: "Free on your own server. $10 a month when we host it.",
+    intro:
+      "Innkeep is open source. Run it yourself for nothing, forever, or let us run it for you: same app, nothing to install, updates and backups included.",
+    perMonth: "/ month",
+    free: "Free",
+    selfHosted: {
+      name: "Self-hosted",
+      tagline: "On your computer, a small server or your own Vercel.",
+      points: [
+        "Every feature, no limits",
+        "Your data stays on your machine",
+        "The iPhone app and the browser extension",
+        "You install and update it",
+      ],
+      cta: "Install it",
+    },
+    hosted: {
+      name: "Hosted",
+      tagline: "We run it for you. Sign up and add your calendars.",
+      points: [
+        "Every feature, no limits",
+        "Nothing to install, always up to date",
+        "Calendars synced for you through the day",
+        "The iPhone app and the browser extension",
+        "Cancel anytime",
+      ],
+      trial: (days: number): string => `${days} days free, then $10 a month. No card needed to start.`,
+      cta: "Start the free trial",
+    },
+    questions: "Questions",
+    faq: [
+      {
+        q: "What happens when the trial ends?",
+        a: "Innkeep asks you to subscribe. Your data stays where it is: subscribe and you carry on where you left off.",
+      },
+      {
+        q: "Can I pay in the iPhone app?",
+        a: "Yes. Subscribe on the web with a card, or in the iPhone app through the App Store. Either opens Innkeep everywhere.",
+      },
+      {
+        q: "Can I move from hosted to self-hosted?",
+        a: "Yes. Export your data from Settings and import it into your own Innkeep.",
+      },
+    ],
+  },
+  subscription: {
+    title: "Subscription",
+    note: "The hosted Innkeep is $10 a month.",
+    trial: (days: number): string =>
+      days === 1 ? "1 day of free trial left." : `${days} days of free trial left.`,
+    trialEnds: (date: string): string => `The free trial ends on ${date}.`,
+    paid: (date: string): string => `Subscribed. Renews on ${date}.`,
+    ending: (date: string): string => `Cancelled. Innkeep stays open until ${date}.`,
+    expired: "The free trial is over.",
+    throughApple:
+      "Paid through the App Store: manage it in your iPhone's Settings, under your name, then Subscriptions.",
+    subscribe: "Subscribe for $10 a month",
+    manage: "Manage the subscription",
+    opening: "Opening…",
+    thanks: "Thank you! Your subscription is active.",
+    failed: "Stripe could not be reached. Try again in a moment.",
+  },
+  paywall: {
+    title: "Your free trial is over",
+    intro: "Subscribe to keep using Innkeep. Your bookings, costs and settings are all still here.",
+    price: "$10 a month, cancel anytime.",
+    adminOnly: "Ask an admin of this Innkeep to subscribe.",
+    signOut: "Sign out",
+    pricing: "See pricing",
+  },
+  admin: {
+    title: "Operator",
+    intro: "Every account on this Innkeep.",
+    username: "Username",
+    password: "Password",
+    submit: "Sign in",
+    wrong: "That username and password do not match.",
+    signOut: "Sign out",
+    users: "Users",
+    spaces: "Innkeeps",
+    name: "Name",
+    email: "Email",
+    role: "Role",
+    space: "Innkeep",
+    plan: "Plan",
+    joined: "Joined",
+    plans: { free: "Free", trial: "Trial", paid: "Paid", expired: "Expired" },
+    empty: "No accounts yet.",
+  },
+};
+
+const fr: typeof en = {
+  plans: {
+    title: "Tarifs",
+    description:
+      "Innkeep est gratuit si vous l’hébergez vous-même. La version hébergée coûte 10 $ par mois, avec 7 jours d’essai gratuit.",
+    heading: "Gratuit sur votre serveur. 10 $ par mois quand on l’héberge pour vous.",
+    intro:
+      "Innkeep est open source. Hébergez-le vous-même gratuitement, pour toujours, ou laissez-nous le faire : la même application, rien à installer, mises à jour et sauvegardes comprises.",
+    perMonth: "/ mois",
+    free: "Gratuit",
+    selfHosted: {
+      name: "Auto-hébergé",
+      tagline: "Sur votre ordinateur, un petit serveur ou votre propre Vercel.",
+      points: [
+        "Toutes les fonctionnalités, sans limite",
+        "Vos données restent chez vous",
+        "L’app iPhone et l’extension de navigateur",
+        "Vous l’installez et le mettez à jour",
+      ],
+      cta: "L’installer",
+    },
+    hosted: {
+      name: "Hébergé",
+      tagline: "On s’en occupe. Créez un compte et ajoutez vos calendriers.",
+      points: [
+        "Toutes les fonctionnalités, sans limite",
+        "Rien à installer, toujours à jour",
+        "Calendriers synchronisés pour vous dans la journée",
+        "L’app iPhone et l’extension de navigateur",
+        "Résiliable à tout moment",
+      ],
+      trial: (days) => `${days} jours gratuits, puis 10 $ par mois. Aucune carte pour commencer.`,
+      cta: "Commencer l’essai gratuit",
+    },
+    questions: "Questions",
+    faq: [
+      {
+        q: "Que se passe-t-il à la fin de l’essai ?",
+        a: "Innkeep vous propose de vous abonner. Vos données restent en place : abonnez-vous et reprenez là où vous en étiez.",
+      },
+      {
+        q: "Puis-je payer dans l’app iPhone ?",
+        a: "Oui. Abonnez-vous sur le web par carte, ou dans l’app iPhone via l’App Store. Les deux ouvrent Innkeep partout.",
+      },
+      {
+        q: "Puis-je passer de la version hébergée à l’auto-hébergement ?",
+        a: "Oui. Exportez vos données depuis les Réglages et importez-les dans votre propre Innkeep.",
+      },
+    ],
+  },
+  subscription: {
+    title: "Abonnement",
+    note: "L’Innkeep hébergé coûte 10 $ par mois.",
+    trial: (days) =>
+      days === 1 ? "Il reste 1 jour d’essai gratuit." : `Il reste ${days} jours d’essai gratuit.`,
+    trialEnds: (date) => `L’essai gratuit se termine le ${date}.`,
+    paid: (date) => `Abonné. Renouvellement le ${date}.`,
+    ending: (date) => `Résilié. Innkeep reste ouvert jusqu’au ${date}.`,
+    expired: "L’essai gratuit est terminé.",
+    throughApple:
+      "Payé via l’App Store : gérez-le dans les Réglages de votre iPhone, sous votre nom, puis Abonnements.",
+    subscribe: "S’abonner pour 10 $ par mois",
+    manage: "Gérer l’abonnement",
+    opening: "Ouverture…",
+    thanks: "Merci ! Votre abonnement est actif.",
+    failed: "Impossible de joindre Stripe. Réessayez dans un instant.",
+  },
+  paywall: {
+    title: "Votre essai gratuit est terminé",
+    intro:
+      "Abonnez-vous pour continuer à utiliser Innkeep. Vos réservations, charges et réglages sont toujours là.",
+    price: "10 $ par mois, résiliable à tout moment.",
+    adminOnly: "Demandez à un admin de cet Innkeep de s’abonner.",
+    signOut: "Se déconnecter",
+    pricing: "Voir les tarifs",
+  },
+  admin: {
+    title: "Opérateur",
+    intro: "Tous les comptes de cet Innkeep.",
+    username: "Identifiant",
+    password: "Mot de passe",
+    submit: "Se connecter",
+    wrong: "Cet identifiant et ce mot de passe ne correspondent pas.",
+    signOut: "Se déconnecter",
+    users: "Utilisateurs",
+    spaces: "Innkeeps",
+    name: "Nom",
+    email: "E-mail",
+    role: "Rôle",
+    space: "Innkeep",
+    plan: "Formule",
+    joined: "Inscrit le",
+    plans: { free: "Gratuit", trial: "Essai", paid: "Payant", expired: "Expiré" },
+    empty: "Aucun compte pour l’instant.",
+  },
+};
+
+export const billing = { en, fr };

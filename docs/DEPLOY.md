@@ -152,6 +152,50 @@ and sign in again: your account moves to the existing data.
 Someone who is not signed in never reaches anyone's data: they are sent to
 the sign-in page.
 
+### Running the hosted version
+
+What follows is for the hosted Innkeep, the one that charges. A self-hosted
+Innkeep sets none of it and never shows a price, a trial or a paywall.
+
+- **Billing.** With `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` set, every space
+  but the first (the main database, the operator's own) gets a 7-day free
+  trial from sign-up, then needs the $10 monthly subscription. Spaces that
+  existed before the update get their 7 days from the update. Subscribing
+  happens on Stripe's Checkout, managing it (card, invoices, cancelling) on
+  Stripe's customer portal, both opened from Settings, Account. What is left of
+  the trial carries over when someone subscribes early. Point a Stripe webhook
+  at `/api/stripe/webhook` with the events `checkout.session.completed` and
+  `customer.subscription.created`, `.updated` and `.deleted`, and set its
+  signing secret as `STRIPE_WEBHOOK_SECRET`. A failed renewal keeps the space
+  open three more days while Stripe retries. Once the trial is over and
+  nothing is paid, the dashboard leads to the page to subscribe and the API
+  answers 402; the data stays.
+- **The iPhone app's subscription.** The app sells the same subscription
+  through the App Store; RevenueCat checks it and tells the server about
+  renewals and expiries. Set `REVENUECAT_API_KEY` (the app's public iOS key),
+  point RevenueCat's webhook at `/api/revenuecat/webhook` with an
+  Authorization header, and set the same value as `REVENUECAT_WEBHOOK_AUTH`.
+  The entitlement is `hosted` unless `REVENUECAT_ENTITLEMENT` says otherwise.
+  The app hands its purchase to `POST /api/app/billing/apple` (`{ jws }`), and
+  RevenueCat knows each space as `innkeep-space-<id>`.
+- **Signing in with Clerk.** With `CLERK_PUBLISHABLE_KEY` and
+  `CLERK_SECRET_KEY` set, the sign-in and sign-up pages show Clerk's forms
+  instead of the email and password ones. Turn on what Clerk should offer in
+  its dashboard (email, Google, Apple, passkeys) and add this Innkeep's address
+  to its allowed origins. `CLERK_JWT_KEY` (the PEM public key from Clerk's API
+  keys page) lets the server check sessions without asking Clerk. Clerk's
+  session opens an Innkeep session of its own. A first sign-in with an address
+  Clerk verified opens the account that has it, so people who signed up with
+  a password keep their data, or creates one under the same `SIGN_UP` rules.
+  The iPhone app signs in on `/app-sign-in` in the system browser and comes
+  back to `club.innkeep.main:/clerk` with a one-time code, which it trades at
+  `POST /api/app/session/clerk/redeem`. A self-hosted Innkeep without Clerk's
+  keys keeps email and password, and needs no Clerk account.
+- **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
+  `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
+  one's plan. It sees no one's data. Changing either value signs the operator
+  out.
+
 ### A public demo
 
 Add `PUBLIC_DEMO=1` to show Innkeep to visitors. They then get the public

@@ -4,7 +4,7 @@ import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tansta
 import { Suspense } from "react";
 import { NAV, type NavId } from "@/config/navigation";
 import { clearSampleData } from "../api/mutations";
-import { navQuery, sessionQuery } from "../api/queries";
+import { billingQuery, navQuery, sessionQuery } from "../api/queries";
 import { Logo } from "../brand/logo";
 import { ExtensionSetupButton } from "../features/extension/setup-button";
 import { UpdatePrompt } from "../features/extension/update-prompt";
@@ -28,6 +28,11 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context: { queryClient }, location }) => {
     const session = await queryClient.ensureQueryData(sessionQuery);
     if (!session.signedIn && !session.demo) throw redirect({ to: "/login" });
+    // The hosted version, once the free trial is over and nothing is paid: the page to subscribe.
+    if (session.signedIn) {
+      const billing = await queryClient.ensureQueryData(billingQuery).catch(() => null);
+      if (billing?.state === "expired") throw redirect({ to: "/subscribe" });
+    }
     // A visitor has two pages: any other address leads back to the first.
     if (!mayOpen(session.role, location.pathname)) throw redirect({ to: VISITOR_HOME });
   },
