@@ -300,5 +300,16 @@
   "plan.terms": "Renews every month until you cancel it in the App Store’s settings.",
   "plan.web.note": "Subscribing opens Innkeep in your browser. Come back here once it’s done.",
   "connect.clerk": "Continue with Google, Apple or a Passkey",
-  "connect.clerk.note": "Opens Innkeep’s sign-in page. The first time, it creates your account."
+  "connect.clerk.note": "Opens Innkeep’s sign-in page. The first time, it creates your account.",
+  "trial.title": "Your first week is on us",
+  "trial.intro": "Try everything Innkeep does, free for 7 days.",
+  "trial.point.stays": "Every arrival and departure, Airbnb and Booking.com together",
+  "trial.point.cleanings": "Cleanings and double bookings flagged for you",
+  "trial.point.figures": "The month’s revenue and nights at a glance",
+  "trial.start": "Start My Free Week",
+  "trial.price": "7 days free, then {price} a month. Cancel anytime in the App Store’s settings.",
+  "trial.web": "Your 7 free days have started. Subscribe any time from Account.",
+  "trial.terms": "Terms",
+  "trial.privacy": "Privacy",
+  "trial.skip": "Not Now"
 }
