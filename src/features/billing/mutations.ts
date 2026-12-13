@@ -94,6 +94,11 @@ export async function startCheckout(spaceId: number, email: string, origin: stri
     client_reference_id: spaceId,
     line_items: [{ price: stripePrice(), quantity: 1 }],
     allow_promotion_codes: true,
+    // The $10 includes tax: Stripe Tax works out the VAT or sales tax inside it
+    // from the address, and every renewal keeps doing so.
+    automatic_tax: { enabled: true },
+    customer_update: { address: "auto", name: "auto" },
+    tax_id_collection: { enabled: true },
     subscription_data: { metadata: { space_id: spaceId }, ...(trial ? { trial_end: trial } : {}) },
     success_url: `${origin}/settings?tab=account&subscribed=1#subscription`,
     cancel_url: `${origin}/settings?tab=account#subscription`,
