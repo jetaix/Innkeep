@@ -7,6 +7,7 @@ import { ApiError } from "../../api/client";
 import { signInWithClerk } from "../../api/mutations";
 import { useI18n, useLocale } from "../../i18n";
 import { VISITOR_HOME } from "../../roles";
+import { doorAddress } from "@/features/members/door-address";
 import { Button } from "../../ui/button";
 import { Notice } from "../../ui/primitives";
 
@@ -41,11 +42,15 @@ const appearance = {
 
 export default function ClerkDoor(props: ClerkDoorProps) {
   const locale = useLocale();
+  // Back to this door once Clerk has signed the person in (src/features/members/door-address.ts).
+  const back = doorAddress(window.location.href);
   return (
     <ClerkProvider
       publishableKey={props.publishableKey}
       localization={locale === "fr" ? frFR : undefined}
       appearance={appearance}
+      signInForceRedirectUrl={back}
+      signUpForceRedirectUrl={back}
     >
       <Inside {...props} />
     </ClerkProvider>
