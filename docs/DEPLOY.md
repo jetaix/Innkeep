@@ -168,7 +168,12 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   existed before the update get their 7 days from the update. Subscribing
   happens on Stripe's Checkout, managing it (card, invoices, cancelling) on
   Stripe's customer portal, both opened from Settings, Account. What is left of
-  the trial carries over when someone subscribes early. Point a Stripe webhook
+  the trial carries over when someone subscribes early. Checkout asks for the
+  address and works out tax with Stripe Tax, so turn Stripe Tax on, make the
+  price **tax inclusive** (the $10 already holds the tax) with the product tax
+  code `txcd_10103001` (SaaS, business use), and add a registration for each
+  place you must collect tax in: with none, Stripe only watches the thresholds.
+  Point a Stripe webhook
   at `/api/stripe/webhook` with the events `checkout.session.completed` and
   `customer.subscription.created`, `.updated` and `.deleted`, and set its
   signing secret as `STRIPE_WEBHOOK_SECRET`. A failed renewal keeps the space

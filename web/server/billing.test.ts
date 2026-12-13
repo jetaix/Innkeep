@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { central, getDb, spaces } from "../../src/db";
 import { app, server } from "./app";
 import { signedUp } from "./testing";
@@ -83,6 +83,35 @@ describe("the hosted version's subscription", () => {
     expect(refused.status).toBe(402);
     expect((await call("GET", "/session", guest.cookie)).status).toBe(200);
     expect(await (await call("GET", "/billing", guest.cookie)).json()).toMatchObject({ state: "expired" });
+  });
+
+  it("opens Checkout with the price, tax worked out inside it, and the trial left", async () => {
+    await setSpace(guest.space, { trialEndsAt: Date.now() + 5 * DAY, stripeCustomer: "cus_1" });
+    const sent: Record<string, URLSearchParams> = {};
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith("https://api.stripe.com/")) return realFetch(input, init);
+      sent[new URL(url).pathname] = new URLSearchParams(String(init?.body ?? ""));
+      return Promise.resolve(Response.json({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" }));
+    });
+    try {
+      const opened = await call("POST", "/billing/checkout", guest.cookie);
+      expect(await opened.json()).toEqual({ url: "https://checkout.stripe.com/c/cs_1" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const session = sent["/v1/checkout/sessions"];
+    expect(Object.fromEntries(session ?? [])).toMatchObject({
+      mode: "subscription",
+      customer: "cus_1",
+      "line_items[0][price]": "price_test",
+      "automatic_tax[enabled]": "true",
+      "customer_update[address]": "auto",
+      "tax_id_collection[enabled]": "true",
+    });
+    expect(Number(session?.get("subscription_data[trial_end]"))).toBeGreaterThan(Date.now() / 1000);
+    await setSpace(guest.space, { trialEndsAt: Date.now() - DAY });
   });
 
   it("keeps the host's own space free", async () => {
