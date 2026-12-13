@@ -218,7 +218,13 @@ EXACT_SIM="iPhone 17 Pro Max" bun exact.mjs agent ios --scale 3 "screenshot docs
 ```
 
 Repeat with the simulator's language set to French for the French set.
-Upload them in App Store Connect under each language.
+
+`store.config.json` lists the drawn screenshots, in order, for each language
+(`screenshots.APP_IPHONE_61`, the 6.3-inch slot their size fits), so
+`bun run eas metadata:push` sends them with the text. It makes App Store
+Connect's set match the list: a screenshot not in the list is deleted, one
+already there with the same name and size is kept, and the order follows the
+list. To change the order, change the list.
 
 ## The build
 
