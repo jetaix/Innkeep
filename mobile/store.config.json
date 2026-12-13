@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.9",
+    "version": "0.1.10",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "• New: today on the Lock Screen. On a day when a guest leaves or arrives, your Innkeep puts the day on the Lock Screen and in the Dynamic Island: how many departures and arrivals, and at what time, for whom and where.\n• It starts by itself in the morning, without opening the app, and follows the day as bookings change.\n• For admins: turn it on under More, “Today on the Lock Screen”.\n• Fixed: the app could close by itself after you left it, for example when you locked the iPhone.",
+        "releaseNotes": "• New: two widgets for the Home Screen, your next booking and what the next 12 months already bring in.\n• New: sign in with Apple, Google or your email, and try the hosted Innkeep free for a week, then $9.99 a month.\n• Costs and loans can now be changed on the phone.\n• A colourful wave when you delete something.\n• Fixes and faster updates.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "screenshots": {
           "APP_IPHONE_61": [
@@ -57,7 +57,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "• Nouveau : la journée sur l’écran verrouillé. Les jours où un voyageur part ou arrive, votre Innkeep affiche la journée sur l’écran verrouillé et dans la Dynamic Island : le nombre de départs et d’arrivées, à quelle heure, pour qui et où.\n• Elle démarre toute seule le matin, sans ouvrir l’app, et suit la journée quand les réservations changent.\n• Pour les administrateurs : activez-la dans Plus, « Aujourd’hui sur l’écran verrouillé ».\n• Corrigé : l’app pouvait se fermer d’elle-même après l’avoir quittée, par exemple en verrouillant l’iPhone.",
+        "releaseNotes": "• Nouveau : deux widgets pour l’écran d’accueil, votre prochaine réservation et ce que rapportent déjà les 12 prochains mois.\n• Nouveau : connexion avec Apple, Google ou votre e-mail, et Innkeep hébergé gratuit pendant une semaine, puis 9,99 $ par mois.\n• Les charges et les crédits se modifient maintenant sur le téléphone.\n• Une vague colorée quand vous supprimez quelque chose.\n• Corrections et mises à jour plus rapides.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "screenshots": {
           "APP_IPHONE_61": [
