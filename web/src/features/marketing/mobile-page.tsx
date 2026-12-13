@@ -13,7 +13,7 @@ import { Phone, type Screen, StoreLink } from "./phone";
 const MD = "@media (min-width: 48rem)";
 const SM = "@media (min-width: 40rem)";
 
-const SCREENS: Screen[] = ["today", "stays", "cleaning"];
+const SCREENS: Screen[] = ["today", "stays", "cleaning", "revenue", "pricing", "reviews"];
 
 const styles = stylex.create({
   hero: {

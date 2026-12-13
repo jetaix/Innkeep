@@ -10,7 +10,7 @@ const en = {
   fresh: "New",
   store: "Download on the App Store",
   storeNote: "Free. For iPhone, in English and French.",
-  /** The three screens shown, in the order of the app's own tabs. */
+  /** The screens shown: the app's three tabs, then three screens under More. */
   screens: {
     today: {
       alt: "The Today screen of Innkeep on an iPhone: 53% of the next 30 nights booked, one arrival today, and the next arrivals.",
@@ -27,6 +27,21 @@ const en = {
       title: "Cleanings",
       body: "One cleaning per departure, with the time the place is free. Same-day turnovers and late cleanings stand out. Mark one done from the doorstep.",
     },
+    reviews: {
+      alt: "The Reviews screen of Innkeep on an iPhone: what guests wrote on Airbnb and Booking.com, newest first, with their rating.",
+      title: "Reviews",
+      body: "What guests wrote on Airbnb and Booking.com, newest first, with their rating and what they liked less.",
+    },
+    revenue: {
+      alt: "The Revenue screen of Innkeep on an iPhone: this month's revenue and costs, and what each month leaves after costs.",
+      title: "Revenue",
+      body: "What each month brings in and what is left after costs, with the months ahead already booked. Add a cost in a tap.",
+    },
+    pricing: {
+      alt: "The Prices screen of Innkeep on an iPhone: the price of each free night on Airbnb and on Booking.com, with the gap between them.",
+      title: "Prices",
+      body: "The price of each free night on Airbnb and on Booking.com, side by side. A night where one platform pays you less stands out.",
+    },
   },
   landing: {
     title: "Now on your iPhone.",
@@ -35,6 +50,7 @@ const en = {
       "Today's arrivals and the month's net at a glance",
       "Every stay, with its dates, payout and code",
       "Cleanings to tick off as they are done",
+      "Revenue after costs, prices per night and guest reviews",
     ],
     more: "See the iPhone app",
   },
@@ -45,7 +61,7 @@ const en = {
       "Innkeep for iPhone: who arrives today, which cleaning comes next and what the month pays, from your own Innkeep. Free, with no tracking, on the App Store.",
     heading: "Your rentals, in your pocket.",
     lead: "Innkeep for iPhone shows who arrives today, which cleaning comes next and what the month pays. It reads the Innkeep you already use, and nothing else.",
-    screens: "Three screens, for what a host checks on the go",
+    screens: "Six screens, for what a host checks on the go",
     connect: {
       title: "Connected in a minute.",
       intro: "The app has no account of its own. It opens your Innkeep, wherever it runs.",
@@ -137,6 +153,21 @@ const fr: typeof en = {
       title: "Ménages",
       body: "Un ménage à chaque départ, avec l’heure à laquelle le logement est libre. Les enchaînements le même jour et les retards ressortent. Marquez un ménage comme fait depuis le pas de la porte.",
     },
+    reviews: {
+      alt: "L’écran Avis d’Innkeep sur un iPhone : ce que les voyageurs ont écrit sur Airbnb et Booking.com, les plus récents d’abord, avec leur note.",
+      title: "Avis",
+      body: "Ce que les voyageurs ont écrit sur Airbnb et Booking.com, les plus récents d’abord, avec leur note et ce qu’ils ont moins aimé.",
+    },
+    revenue: {
+      alt: "L’écran Revenus d’Innkeep sur un iPhone : les revenus et les charges du mois, et ce que chaque mois laisse après charges.",
+      title: "Revenus",
+      body: "Ce que rapporte chaque mois et ce qu’il reste après charges, avec les mois à venir déjà réservés. Ajoutez une charge en un geste.",
+    },
+    pricing: {
+      alt: "L’écran Tarifs d’Innkeep sur un iPhone : le prix de chaque nuit libre sur Airbnb et sur Booking.com, avec l’écart entre les deux.",
+      title: "Tarifs",
+      body: "Le prix de chaque nuit libre sur Airbnb et sur Booking.com, côte à côte. Une nuit où une plateforme vous rapporte moins ressort.",
+    },
   },
   landing: {
     title: "Maintenant sur votre iPhone.",
@@ -145,6 +176,7 @@ const fr: typeof en = {
       "Les arrivées du jour et le net du mois d’un coup d’œil",
       "Chaque séjour, avec ses dates, son versement et son code",
       "Les ménages à cocher au fur et à mesure",
+      "Les revenus après charges, les tarifs par nuit et les avis des voyageurs",
     ],
     more: "Découvrir l’app iPhone",
   },
@@ -154,7 +186,7 @@ const fr: typeof en = {
       "Innkeep pour iPhone : qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois, depuis votre propre Innkeep. Gratuite, sans suivi, dans l’App Store.",
     heading: "Vos locations, dans votre poche.",
     lead: "Innkeep pour iPhone montre qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois. L’app lit l’Innkeep que vous utilisez déjà, et rien d’autre.",
-    screens: "Trois écrans, pour ce qu’un hôte vérifie en déplacement",
+    screens: "Six écrans, pour ce qu’un hôte vérifie en déplacement",
     connect: {
       title: "Connectée en une minute.",
       intro: "L’app n’a pas de compte à elle. Elle ouvre votre Innkeep, où qu’il tourne.",

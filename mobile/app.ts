@@ -1,3 +1,4 @@
+import { acknowledge, unfinishedPurchases } from "@exact/purchases";
 import { getExpoPushTokenAsync } from "@exact/push/expo";
 import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
 import manifest from "./app.json";
@@ -25,6 +26,10 @@ const LIVE_LAYOUT = 1;
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
  */
 const APNS_SANDBOX = import.meta.env.APNS_SANDBOX ?? "";
+/** Where the hosted Innkeep's sign-in page (Clerk) sends the app back: its own address. */
+const CLERK_CALLBACK = "club.innkeep.main:/clerk";
+/** The hosted Innkeep's monthly subscription in App Store Connect, sold through RevenueCat. */
+export const MONTHLY = "club.innkeep.hosted.monthly";
 export const grants = [
   "net.fetch https:",
   "net.fetch http:",
@@ -39,6 +44,10 @@ export const grants = [
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
   "device.local-auth purpose.unlock",
+  // Signing in to the hosted Innkeep with Clerk (Google, Apple, passkeys, email): its page in the
+  // system browser, which comes back to the app's own address.
+  "auth.session https://www.innkeep.club",
+  `auth.callback ${CLERK_CALLBACK}`,
 ].join("\n");
 
 /**
@@ -391,6 +400,19 @@ export function nights(checkIn: string, checkOut: string): number {
 }
 
 /** Minor units as money, in the language on screen. Whole amounts drop their cents. */
+/** "2026-12-07" as "7 déc. 2026", "2026-12" as "décembre 2026", in the phone's language. */
+export function reviewedOn(value: string, locale: string): string {
+  const [year, month, date] = value.split("-").map(Number);
+  if (!year || !month) return value;
+  const at = new Date(Date.UTC(year, month - 1, date || 1));
+  return new Intl.DateTimeFormat(
+    locale,
+    date
+      ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
+      : { month: "long", year: "numeric", timeZone: "UTC" },
+  ).format(at);
+}
+
 export function money(minor: number, currency: string, locale: string): string {
   const cents = minor % 100 !== 0;
   const digits = cents ? 2 : 0;
@@ -630,6 +652,12 @@ export async function aheadFigures(store: Store, locale = phoneLocale()) {
   }
 }
 
+/** Bytes as base64url, without padding (a PKCE verifier and its challenge). */
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 const refused = (error: string) => ({ ok: false, error, server: "", role: "" });
 /** Something that could be an email address: the server decides the rest. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1191,7 +1219,7 @@ const sources: Sources = {
   },
 
   // What guests wrote, newest first.
-  loadReviews: async ([server], store): Promise<Result<"loadReviews">> => {
+  loadReviews: async ([server, locale], store): Promise<Result<"loadReviews">> => {
     const [body, places] = await Promise.all([
       read(server, store, "/reviews"),
       read(server, store, "/properties"),
@@ -1205,11 +1233,16 @@ const sources: Sources = {
           author: text(review.author),
           property: names.get(count(review.propertyId)) ?? "",
           source: text(review.source),
-          rating: typeof review.rating === "number" ? `${review.rating} / ${count(review.scale) || 5}` : "",
+          rating:
+            typeof review.rating === "number"
+              ? `${new Intl.NumberFormat(locale).format(review.rating)} / ${count(review.scale) || 5}`
+              : "",
           on: text(review.reviewedOn),
+          when: reviewedOn(text(review.reviewedOn), locale),
           title: text(review.title),
           body: text(review.body),
-          disliked: text(review.dislike),
+          // The server sends the row as stored, where it is `negative`.
+          disliked: text(review.negative) || text(review.dislike),
         }))
         .sort((a, b) => (a.on < b.on ? 1 : -1)),
     };
@@ -1379,6 +1412,85 @@ const sources: Sources = {
 
   removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
     erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
+
+  // Signing in to the hosted Innkeep with Clerk: its page opens in the system browser (Clerk's
+  // forms offer Google, Apple, passkeys and email), and comes back with a code that only the
+  // verifier made here opens, traded for the same session a password gives.
+  signInWithClerk: async ([mode], store): Promise<Result<"signInWithClerk">> => {
+    const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+    const challenge = base64url(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+    );
+    const state = crypto.randomUUID();
+    const page = new URL(`${HOSTED}/app-sign-in`);
+    page.searchParams.set("challenge", challenge);
+    page.searchParams.set("state", state);
+    if (mode === "sign-up") page.searchParams.set("mode", "sign-up");
+    let back: URL;
+    try {
+      back = new URL(await openAuthSession(page.toString(), { callback: CLERK_CALLBACK, state }));
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      // Closed by the person: nothing to say.
+      return refused((e as { status?: number }).status === 499 ? "" : "unreachable");
+    }
+    const code = back.searchParams.get("code") ?? "";
+    if (code === "") return refused(back.searchParams.get("error") === "refused" ? "no-access" : "server");
+    try {
+      const answer = await post(HOSTED, "/session/clerk/redeem", { code, verifier });
+      const body = record(await answer.json().catch(() => null));
+      const token = text(body.token);
+      if (!answer.ok || token === "") return refused("server");
+      store.set(SESSION, token);
+      store.set(SERVER, HOSTED);
+      return { ok: true, error: "", server: HOSTED, role: text(body.role) || "admin" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return refused("unreachable");
+    }
+  },
+
+  // Where this phone runs the app: the system browser's sign-in and the App Store are the phone's.
+  appHost: async (): Promise<Result<"appHost">> => ({ native: exactHost() === "native" }),
+
+  // The hosted Innkeep's subscription: free on an Innkeep that runs its own, else a trial, paid or over.
+  loadPlan: async ([server], store): Promise<Result<"loadPlan">> => {
+    const body = await read(server, store, "/billing");
+    const state = text(body.state);
+    return {
+      server,
+      enabled: body.enabled === true,
+      state: ["free", "trial", "paid", "expired"].includes(state) ? state : "free",
+      daysLeft: count(body.daysLeft),
+      paidUntil: count(body.paidUntil) > 0 ? dayKey(count(body.paidUntil)) : "",
+      through: text(body.paidThrough),
+      ending: body.ending === true,
+    };
+  },
+
+  // What the App Store sold, handed to the Innkeep and only then finished: Apple hands an
+  // unfinished one over again at every launch, so a purchase made offline still arrives.
+  deliverPurchases: async ([server], store): Promise<Result<"deliverPurchases">> => {
+    let delivered = 0;
+    let error = "";
+    for (const bought of await unfinishedPurchases()) {
+      if (bought.purchaseState !== "purchased") continue;
+      const jws = bought.apple?.jwsRepresentation ?? "";
+      if (bought.itemId !== MONTHLY || jws === "") {
+        // Nothing this app sells: finished so it stops coming back.
+        await acknowledge({ purchaseToken: bought.purchaseToken }).catch(() => undefined);
+        continue;
+      }
+      const sent = await write(server, store, "/billing/apple", "POST", { jws });
+      if (!sent.ok) {
+        error = sent.error;
+        continue;
+      }
+      await acknowledge({ purchaseToken: bought.purchaseToken }).catch(() => undefined);
+      delivered += 1;
+    }
+    return { ok: error === "", error, delivered };
+  },
 
   // A new password signs the session again: the new token replaces the one in the keychain.
   changePassword: async ([server, current, password], store): Promise<Result<"changePassword">> => {
