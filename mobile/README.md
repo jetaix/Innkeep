@@ -349,6 +349,15 @@ bun run ios:local              # builds build/innkeep-<time>.ipa, then sends it 
 bun run ios:local --no-submit  # builds it only
 ```
 
+The same build runs on one of GitHub's Macs, with no computer of ours awake
+and no Expo quota: Actions, **iPhone build**, Run workflow, on the commit to
+ship ([.github/workflows/ios-build.yml](../.github/workflows/ios-build.yml)).
+It sends the archive to TestFlight and names the version in its GitHub
+Release. It needs the repository secrets `EXPO_TOKEN` (an expo.dev access
+token: the signing credentials and build numbers stay on Expo) and, for the
+upload, an App Store Connect API key as `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`
+and `ASC_API_KEY_P8` (the text of the .p8 file).
+
 It reads this folder as it is, committed or not (it lists any uncommitted file first): check out the commit to
 publish first. The table names the stream (the builds that can run
 the same update) and what changes; a row that says `binary` needs a store

@@ -1,0 +1,144 @@
+name: iPhone build
+
+# Builds the iPhone app for the App Store on one of GitHub's Macs and sends it
+# to TestFlight: the same steps as `bun run ios:local` in mobile/
+# (`eas build --local` with .eas/build/ios-store.yml, then `eas submit`), so
+# it spends no Expo build quota and needs no computer of ours to stay awake.
+# GitHub's Macs cost nothing for a public repository.
+#
+# Started by hand: Actions, iPhone build, Run workflow, on main (or the branch
+# to ship). Once the build is in App Store Connect, the version gets its
+# GitHub Release, tagged ios-v<version>, as .github/workflows/ios-release.yml
+# would make it.
+#
+# Repository secrets (Settings, Secrets and variables, Actions):
+#   EXPO_TOKEN         an expo.dev access token. The build takes the
+#                      certificate and the App Store profiles Expo keeps for
+#                      the app, its widget and its Safari extension, and the
+#                      next build number, from Expo.
+#   ASC_API_KEY_ID     an App Store Connect API key (App Manager or Admin):
+#   ASC_API_ISSUER_ID  its Key ID, its Issuer ID and the text of its .p8
+#   ASC_API_KEY_P8     file. Used to send the build to App Store Connect;
+#                      without them Expo's own key for the project is used.
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        type: choice
+        description: Send the build to TestFlight
+        options:
+          - "yes"
+          - "no"
+        default: "yes"
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and send to TestFlight
+    # Exact archives with Xcode 27.1 or later; Expo's image for this build
+    # (eas.json, build.base.ios.image) has Xcode 27.2, and so does this one.
+    runs-on: xcode-27
+    timeout-minutes: 180
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      EAS_BUILD_NO_EXPO_GO_WARNING: "true"
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the secrets and read the pins
+        id: pins
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::No EXPO_TOKEN secret: make one on expo.dev (Account settings, Access tokens) and add it in Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          echo "bun=$(jq -r .build.base.bun eas.json)" >> "$GITHUB_OUTPUT"
+          echo "exact=$(jq -r .build.base.env.EXACT_REF eas.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .build.base.env.EXACT_VERSION eas.json)" >> "$GITHUB_OUTPUT"
+          xcodebuild -version
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.pins.outputs.bun }}
+      # The crates Exact's lock names, fetched again by every cold build otherwise.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-ios-${{ steps.pins.outputs.exact }}
+      # EAS CLI reads the app's config with this folder's packages installed, and
+      # those name Exact's through .exact/checkout: a checkout of Exact makes the
+      # link. The build itself makes its own (.ci/prepare-native.sh).
+      - name: Install the app's packages
+        env:
+          EXACT_REF: ${{ steps.pins.outputs.exact }}
+        run: |
+          export EXACT="$RUNNER_TEMP/exact"
+          git clone --quiet https://github.com/expo/exact.git "$EXACT"
+          git -C "$EXACT" checkout --quiet --detach "$EXACT_REF"
+          bun install --frozen-lockfile --cwd "$EXACT"
+          bun exact.mjs --help > /dev/null
+          bun install --frozen-lockfile
+      - name: Build the App Store archive
+        run: |
+          mkdir -p build
+          bun run eas build --platform ios --profile production --local --non-interactive --output build/innkeep.ipa
+      - name: Read the version and build number built
+        id: built
+        run: |
+          unzip -q -o build/innkeep.ipa 'Payload/*.app/Info.plist' -d "$RUNNER_TEMP/ipa"
+          plist=$(ls "$RUNNER_TEMP"/ipa/Payload/*.app/Info.plist)
+          version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+          build=$(plutil -extract CFBundleVersion raw "$plist")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Built Innkeep $version ($build) from ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Send it to App Store Connect
+        if: ${{ inputs.submit == 'yes' }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          if [ -n "$ASC_API_KEY_P8" ] && [ -n "$ASC_API_KEY_ID" ]; then
+            # The key goes in this checkout's submit profile only, after the build has been made.
+            key="$RUNNER_TEMP/asc/AuthKey.p8"
+            mkdir -p "$(dirname "$key")"
+            printf '%s\n' "$ASC_API_KEY_P8" > "$key"
+            chmod 600 "$key"
+            jq --arg path "$key" --arg id "$ASC_API_KEY_ID" --arg issuer "$ASC_API_ISSUER_ID" \
+              '.submit.production.ios += {ascApiKeyPath: $path, ascApiKeyId: $id} + (if $issuer == "" then {} else {ascApiKeyIssuerId: $issuer} end)' \
+              eas.json > "$RUNNER_TEMP/eas.json"
+            mv "$RUNNER_TEMP/eas.json" eas.json
+            echo "Sending with the App Store Connect API key $ASC_API_KEY_ID."
+          else
+            echo "No ASC_API_KEY_ID and ASC_API_KEY_P8 secrets: sending with the key Expo keeps for the project."
+          fi
+          bun run eas submit --platform ios --profile production --path build/innkeep.ipa --non-interactive --wait
+          echo "Sent to App Store Connect: it shows in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
+      - name: Name the version in a GitHub Release
+        if: ${{ inputs.submit == 'yes' }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.built.outputs.version }}
+          BUILD: ${{ steps.built.outputs.build }}
+        run: node scripts/github-release.mjs ios --version "$VERSION" --build "$BUILD" --commit "$GITHUB_SHA"
+      - name: Forget the key
+        if: ${{ always() }}
+        working-directory: .
+        run: rm -rf "$RUNNER_TEMP/asc"
