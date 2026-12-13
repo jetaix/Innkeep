@@ -9,7 +9,6 @@ use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
 use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
-use getIdentityCapabilities, IdentityCapabilities from "@exact/sign-in"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -386,7 +385,7 @@ shape People
   invites: Invite[]
   asks: Ask[]
 
-fn errorText(code: string): string = code == "" ? "" : code == "apple" ? t("error.apple") : code == "no-apple" ? t("error.no-apple") : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 fn clamp1(n: number): number = max(-1, min(1, n))
@@ -495,10 +494,8 @@ component App
   resource plan = loadPlan(server) when server != "" and myRole != "demo" as shape Plan else empty()
   derive planKnown = plan.server == server
   derive expired = server != "" and planKnown and plan.state == "expired"
-  // The App Store and Sign in with Apple are the phone's: the web build offers neither.
+  // The App Store and the system browser's sign-in are the phone's: the web build offers neither.
   resource host = appHost() as shape Host else empty()
-  resource identities = getIdentityCapabilities() when host.native as shape IdentityCapabilities else empty()
-  derive apple = host.native and identities.providers.apple.active
   resource shop = purchasesStatus() when host.native as shape PurchasesStatus else empty()
   derive selling = host.native and shop.available and shop.canMakePayments and planKnown and plan.enabled
   resource products = getDetails(itemIds=["club.innkeep.hosted.monthly"]) when selling as shape ItemDetails[] else empty()
@@ -693,10 +690,11 @@ component App
     if not busy
       haptic("impact-light")
       send connected = signIn(address, email, password)
-  action connectApple(address: string)
+  // The hosted Innkeep's own sign-in (Clerk): Google, Apple, passkeys or email, in the system browser.
+  action connectClerk
     if not busy
       haptic("impact-light")
-      send connected = signInWithApple(address)
+      send connected = signInWithClerk("sign-in")
   action look
     if not busy
       haptic("impact-light")
@@ -976,7 +974,7 @@ component App
                           view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
                             background-color="welcome.blue" opacity=0.85
                 else if e.name == "signin"
-                  SignInSheet(route=e.id, send=connect, sendApple=connectApple, apple=apple, cancel=back, busy=pending(connected), error=errorText(connectError))
+                  SignInSheet(route=e.id, send=connect, sendClerk=connectClerk, clerk=host.native, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "access"
                   AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
               else if e.name == "newStay"
@@ -1744,8 +1742,8 @@ component SignInSheet
   props
     route: number
     send: action
-    sendApple: action
-    apple: bool
+    sendClerk: action
+    clerk: bool
     cancel: action
     busy: bool
     error: string
@@ -1768,10 +1766,10 @@ component SignInSheet
     if ready and not busy
       tried = true
       send((own ? address.trim() : ""), email.trim(), password)
-  action withApple
+  action withClerk
     if not busy
       tried = true
-      sendApple(own ? address.trim() : "")
+      sendClerk()
   view
     column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
       navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
@@ -1794,10 +1792,13 @@ component SignInSheet
         section
           button press=submit disabled=(not ready or busy) testId="connect"
             text (busy ? t("connect.connecting") : t("welcome.signIn"))
-        // Apple's own button, where the phone offers it: an account is made on the first sign-in.
-        if apple
+        // The hosted Innkeep's other ways in, on its own page: an account is made on the first sign-in.
+        if clerk and not own
           section
-            exact-sign-in-button provider="apple" press=withApple testId="apple-sign-in" width="100%" height=44
+            button press=withClerk disabled=busy testId="clerk-sign-in"
+              text t("connect.clerk")
+            footer
+              text t("connect.clerk.note")
         section
           row
             text t("connect.own")

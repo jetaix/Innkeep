@@ -274,8 +274,6 @@
   "live.unavailable": "This Innkeep cannot start it yet: its host has to add Apple's push key.",
   "live.failed": "This phone could not be registered. Try again later.",
   "purpose.notifications": "Tells you when a booking arrives or is cancelled.",
-  "error.apple": "Apple’s sign-in could not be checked. Try again.",
-  "error.no-apple": "This Innkeep doesn’t offer Sign in with Apple. Use your email and password.",
   "error.no-access": "This Innkeep doesn’t let new accounts in yet. Ask for access first.",
   "plan.title": "Subscription",
   "plan.state": "Plan",
@@ -300,5 +298,7 @@
   "plan.over.intro": "Subscribe to keep using the hosted Innkeep: your places, bookings and figures are all still here.",
   "plan.over.member": "This Innkeep’s trial is over. Ask its host to subscribe: everything is still here.",
   "plan.terms": "Renews every month until you cancel it in the App Store’s settings.",
-  "plan.web.note": "Subscribing opens Innkeep in your browser. Come back here once it’s done."
+  "plan.web.note": "Subscribing opens Innkeep in your browser. Come back here once it’s done.",
+  "connect.clerk": "Continue with Google, Apple or a Passkey",
+  "connect.clerk.note": "Opens Innkeep’s sign-in page. The first time, it creates your account."
 }

@@ -1,4 +1,3 @@
-import { credentials } from "@exact/passkeys";
 import { acknowledge, unfinishedPurchases } from "@exact/purchases";
 import { getExpoPushTokenAsync } from "@exact/push/expo";
 import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
@@ -27,8 +26,8 @@ const LIVE_LAYOUT = 1;
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
  */
 const APNS_SANDBOX = import.meta.env.APNS_SANDBOX ?? "";
-/** The hosted Innkeep's Services ID for Sign in with Apple (its APPLE_SERVICES_ID). */
-const APPLE_SERVICES_ID = "club.innkeep.web";
+/** Where the hosted Innkeep's sign-in page (Clerk) sends the app back: its own address. */
+const CLERK_CALLBACK = "club.innkeep.main:/clerk";
 /** The hosted Innkeep's monthly subscription in App Store Connect, sold through RevenueCat. */
 export const MONTHLY = "club.innkeep.hosted.monthly";
 export const grants = [
@@ -45,8 +44,10 @@ export const grants = [
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
   "device.local-auth purpose.unlock",
-  // Sign in with Apple: the hosted Innkeep's Services ID. On the phone Apple signs for the bundle id.
-  `auth.apple ${APPLE_SERVICES_ID}`,
+  // Signing in to the hosted Innkeep with Clerk (Google, Apple, passkeys, email): its page in the
+  // system browser, which comes back to the app's own address.
+  "auth.session https://www.innkeep.club",
+  `auth.callback ${CLERK_CALLBACK}`,
 ].join("\n");
 
 /**
@@ -638,6 +639,12 @@ export async function aheadFigures(store: Store, locale = phoneLocale()) {
   }
 }
 
+/** Bytes as base64url, without padding (a PKCE verifier and its challenge). */
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 const refused = (error: string) => ({ ok: false, error, server: "", role: "" });
 /** Something that could be an email address: the server decides the rest. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1388,76 +1395,44 @@ const sources: Sources = {
   removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
     erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
 
-  // Sign in with Apple, on the phone: the Innkeep gives a nonce, Apple signs a token carrying it,
-  // and the Innkeep checks both before it answers with a session, as for a password.
-  signInWithApple: async ([typed], store): Promise<Result<"signInWithApple">> => {
-    const asked = typed === "" ? HOSTED : origin(typed);
-    if (!asked) return refused("address");
-    let server = asked;
-    let given: Json;
+  // Signing in to the hosted Innkeep with Clerk: its page opens in the system browser (Clerk's
+  // forms offer Google, Apple, passkeys and email), and comes back with a code that only the
+  // verifier made here opens, traded for the same session a password gives.
+  signInWithClerk: async ([mode], store): Promise<Result<"signInWithClerk">> => {
+    const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+    const challenge = base64url(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+    );
+    const state = crypto.randomUUID();
+    const page = new URL(`${HOSTED}/app-sign-in`);
+    page.searchParams.set("challenge", challenge);
+    page.searchParams.set("state", state);
+    if (mode === "sign-up") page.searchParams.set("mode", "sign-up");
+    let back: URL;
     try {
-      const settledAt = await settled(asked, (at, redirect) =>
-        post(at, "/session/apple/nonce", {}, redirect),
-      );
-      server = settledAt.server;
-      if (settledAt.answer.status === 404 || settledAt.answer.status === 405) return refused("no-apple");
-      if (!settledAt.answer.ok) return refused("server");
-      given = record(await settledAt.answer.json().catch(() => null));
+      back = new URL(await openAuthSession(page.toString(), { callback: CLERK_CALLBACK, state }));
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
-      return refused("unreachable");
+      // Closed by the person: nothing to say.
+      return refused((e as { status?: number }).status === 499 ? "" : "unreachable");
     }
-    const nonce = text(given.nonce);
-    const seal = text(given.seal);
-    if (nonce === "" || seal === "") return refused("server");
-    let credential: Json;
+    const code = back.searchParams.get("code") ?? "";
+    if (code === "") return refused(back.searchParams.get("error") === "refused" ? "no-access" : "server");
     try {
-      credential = record(
-        await credentials.get({
-          identity: {
-            mode: "active",
-            context: "signin",
-            providers: [
-              { configURL: "https://appleid.apple.com", clientId: APPLE_SERVICES_ID, params: { nonce } },
-            ],
-          },
-        }),
-      );
-    } catch (e) {
-      if ((e as { code?: string }).code === "bake") throw e;
-      const name = text((e as { name?: unknown }).name);
-      // Closed or sent away: nothing to say.
-      return refused(["NetworkError", "NotAllowedError", "AbortError"].includes(name) ? "" : "apple");
-    }
-    const token = record(credential.token);
-    const idToken = text(record(token.authorization).id_token);
-    if (idToken === "") return refused("apple");
-    // Apple gives the person's name the first time only.
-    const named = record(record(token.user).name);
-    const name = [text(named.firstName), text(named.lastName)].filter(Boolean).join(" ");
-    try {
-      const answer = await post(server, "/session/apple/native", {
-        idToken,
-        seal,
-        ...(name ? { name } : {}),
-      });
-      if (answer.status === 401) return refused("apple");
-      if (answer.status === 403) return refused("no-access");
-      if (answer.status === 429) return refused("too-many");
-      if (answer.status === 404) return refused("no-apple");
+      const answer = await post(HOSTED, "/session/clerk/redeem", { code, verifier });
       const body = record(await answer.json().catch(() => null));
-      const session = text(body.token);
-      if (!answer.ok || session === "") return refused("server");
-      store.set(SESSION, session);
-      store.set(SERVER, server);
-      return { ok: true, error: "", server, role: text(body.role) || "admin" };
+      const token = text(body.token);
+      if (!answer.ok || token === "") return refused("server");
+      store.set(SESSION, token);
+      store.set(SERVER, HOSTED);
+      return { ok: true, error: "", server: HOSTED, role: text(body.role) || "admin" };
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
       return refused("unreachable");
     }
   },
 
-  // Where this phone runs the app: Sign in with Apple and the App Store are the iPhone's.
+  // Where this phone runs the app: the system browser's sign-in and the App Store are the phone's.
   appHost: async (): Promise<Result<"appHost">> => ({ native: exactHost() === "native" }),
 
   // The hosted Innkeep's subscription: free on an Innkeep that runs its own, else a trial, paid or over.

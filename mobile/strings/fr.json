@@ -274,8 +274,6 @@
   "live.unavailable": "Cet Innkeep ne peut pas encore le lancer : son hôte doit ajouter la clé push d’Apple.",
   "live.failed": "Ce téléphone n’a pas pu être inscrit. Réessayez plus tard.",
   "purpose.notifications": "Vous prévient quand une réservation arrive ou est annulée.",
-  "error.apple": "La connexion Apple n’a pas pu être vérifiée. Réessayez.",
-  "error.no-apple": "Cet Innkeep ne propose pas « Se connecter avec Apple ». Utilisez votre e-mail et votre mot de passe.",
   "error.no-access": "Cet Innkeep n’accepte pas encore de nouveaux comptes. Demandez d’abord un accès.",
   "plan.title": "Abonnement",
   "plan.state": "Formule",
@@ -300,5 +298,7 @@
   "plan.over.intro": "Abonnez-vous pour continuer à utiliser l’Innkeep hébergé : vos logements, réservations et chiffres sont toujours là.",
   "plan.over.member": "L’essai de cet Innkeep est terminé. Demandez à son hôte de s’abonner : tout est toujours là.",
   "plan.terms": "Se renouvelle chaque mois jusqu’à ce que vous l’annuliez dans les réglages de l’App Store.",
-  "plan.web.note": "L’abonnement s’ouvre dans votre navigateur. Revenez ici une fois terminé."
+  "plan.web.note": "L’abonnement s’ouvre dans votre navigateur. Revenez ici une fois terminé.",
+  "connect.clerk": "Continuer avec Google, Apple ou une clé d’accès",
+  "connect.clerk.note": "Ouvre la page de connexion d’Innkeep. La première fois, votre compte est créé."
 }
