@@ -1,509 +1,517 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createClient, type Client, type Transaction } from "@libsql/client";
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import type { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import type postgres from "postgres";
 import type { DataScope } from "@/lib/session";
 import * as schema from "./schema";
 
 /**
  * Migrations run in order before the first query and are tracked in the
  * `innkeep_schema` table, so a fresh clone, an upgraded install and a hosted
- * database all end up on the latest schema with no manual step. Append to this list; never edit an entry
- * that has shipped.
+ * database all end up on the latest schema with no manual step. Append to this
+ * list; never edit an entry that has shipped. Each entry runs as one script in
+ * one transaction.
+ *
+ * Entry 1 is the whole schema as it stood when Innkeep moved from SQLite to
+ * Postgres (SQLite migrations 1 to 27, kept in `legacy.ts`). Row level
+ * security is on for every table with no policy, so a Supabase project's
+ * public API (its `anon` and `authenticated` roles) reads nothing; Innkeep's
+ * own connection owns the tables and is not held back by it.
  */
 const MIGRATIONS: string[] = [
-  // 1: properties, listings, reservations, inbox
   `
-CREATE TABLE IF NOT EXISTS properties (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  address TEXT NOT NULL DEFAULT '',
-  title TEXT NOT NULL DEFAULT '',
-  description TEXT NOT NULL DEFAULT '',
-  max_guests INTEGER NOT NULL DEFAULT 2,
-  bedrooms INTEGER NOT NULL DEFAULT 1,
-  bathrooms INTEGER NOT NULL DEFAULT 1,
-  base_price INTEGER NOT NULL DEFAULT 100,
-  currency TEXT NOT NULL DEFAULT 'EUR',
-  check_in_time TEXT NOT NULL DEFAULT '15:00',
-  check_out_time TEXT NOT NULL DEFAULT '11:00',
-  house_rules TEXT NOT NULL DEFAULT '',
-  ical_token TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+CREATE TABLE "access_requests" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "email" text NOT NULL,
+  "locale" text DEFAULT 'en' NOT NULL,
+  "status" text DEFAULT 'pending' NOT NULL,
+  "created_at" bigint NOT NULL,
+  "approved_at" bigint
 );
-CREATE TABLE IF NOT EXISTS listings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  channel TEXT NOT NULL,
-  listing_url TEXT NOT NULL DEFAULT '',
-  ical_url TEXT NOT NULL DEFAULT '',
-  title_override TEXT NOT NULL DEFAULT '',
-  description_override TEXT NOT NULL DEFAULT '',
-  published_hash TEXT,
-  published_at INTEGER,
-  last_synced_at INTEGER,
-  last_sync_error TEXT
+CREATE TABLE "ai_advice" (
+  "id" integer PRIMARY KEY NOT NULL CHECK ("id" = 1),
+  "generated_at" bigint NOT NULL,
+  "model" text NOT NULL,
+  "payload" text NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS listings_property_channel ON listings(property_id, channel);
-CREATE TABLE IF NOT EXISTS reservations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  kind TEXT NOT NULL DEFAULT 'reservation',
-  external_uid TEXT,
-  guest_name TEXT NOT NULL DEFAULT '',
-  check_in TEXT NOT NULL,
-  check_out TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'confirmed',
-  channel_info TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL
+CREATE TABLE "app_state" (
+  "key" text PRIMARY KEY NOT NULL,
+  "value" text NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS reservations_external ON reservations(property_id, source, external_uid);
-CREATE TABLE IF NOT EXISTS conversations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  guest_name TEXT NOT NULL,
-  external_thread_id TEXT,
-  unread INTEGER NOT NULL DEFAULT 0,
-  last_message_at INTEGER NOT NULL
+CREATE TABLE "channel_pages" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "listing_id" integer NOT NULL,
+  "page" text NOT NULL,
+  "title" text DEFAULT '' NOT NULL,
+  "lines" text DEFAULT '[]' NOT NULL,
+  "images" text DEFAULT '[]' NOT NULL,
+  "seen_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS conversations_thread ON conversations(source, external_thread_id);
-CREATE TABLE IF NOT EXISTS messages (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-  direction TEXT NOT NULL,
-  body TEXT NOT NULL,
-  delivery TEXT NOT NULL DEFAULT 'delivered',
-  sent_at INTEGER NOT NULL
+CREATE TABLE "charges" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer,
+  "label" text NOT NULL,
+  "category" text DEFAULT 'other' NOT NULL,
+  "frequency" text NOT NULL,
+  "amount" integer NOT NULL,
+  "applies_to" text DEFAULT 'all' NOT NULL,
+  "starts_on" text NOT NULL,
+  "ends_on" text,
+  "created_at" bigint NOT NULL
 );
-`,
-  // 2: money (reservation payouts, charges) and suggestions
-  `
-ALTER TABLE reservations ADD COLUMN amount INTEGER;
-CREATE TABLE IF NOT EXISTS charges (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE,
-  label TEXT NOT NULL,
-  category TEXT NOT NULL DEFAULT 'other',
-  frequency TEXT NOT NULL,
-  amount INTEGER NOT NULL,
-  applies_to TEXT NOT NULL DEFAULT 'all',
-  starts_on TEXT NOT NULL,
-  ends_on TEXT,
-  created_at INTEGER NOT NULL
+CREATE TABLE "cleaner_assignments" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "cleaner_id" integer NOT NULL,
+  "priority" integer DEFAULT 0 NOT NULL
 );
-CREATE TABLE IF NOT EXISTS dismissed_suggestions (
-  key TEXT PRIMARY KEY,
-  dismissed_at INTEGER NOT NULL
+CREATE TABLE "cleaners" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "name" text NOT NULL,
+  "phone" text DEFAULT '' NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE TABLE IF NOT EXISTS ai_advice (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  generated_at INTEGER NOT NULL,
-  model TEXT NOT NULL,
-  payload TEXT NOT NULL
+CREATE TABLE "cleanings" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "date" text NOT NULL,
+  "status" text DEFAULT 'pending' NOT NULL,
+  "cleaner_id" integer,
+  "notes" text DEFAULT '' NOT NULL,
+  "manual" boolean DEFAULT false NOT NULL,
+  "done_at" bigint,
+  "notified_at" bigint,
+  "request" text DEFAULT 'none' NOT NULL
 );
-`,
-  // 3: details the browser extension reads from the host's own reservations page
-  `
-ALTER TABLE reservations ADD COLUMN external_code TEXT;
-ALTER TABLE reservations ADD COLUMN guests INTEGER;
-`,
-  // 4: the channel's own id for a listing, so extension data lands on the right property
-  `
-ALTER TABLE listings ADD COLUMN external_id TEXT;
-`,
-  // 5: everything else the extension can read: booking date, platform status, price before fees, listing facts
-  `
-ALTER TABLE reservations ADD COLUMN booked_on TEXT;
-ALTER TABLE reservations ADD COLUMN channel_status TEXT;
-ALTER TABLE reservations ADD COLUMN gross_amount INTEGER;
-ALTER TABLE reservations ADD COLUMN channel_fees INTEGER;
-ALTER TABLE listings ADD COLUMN channel_details TEXT;
-ALTER TABLE listings ADD COLUMN channel_details_at INTEGER;
-`,
-  // 6: the listing or room a stay was booked for, and small facts about the app itself
-  `
-ALTER TABLE reservations ADD COLUMN unit_name TEXT;
-CREATE TABLE IF NOT EXISTS app_state (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
+CREATE TABLE "conversations" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "guest_name" text NOT NULL,
+  "external_thread_id" text,
+  "unread" integer DEFAULT 0 NOT NULL,
+  "last_message_at" bigint NOT NULL
 );
-`,
-  // 7: the price of each night as each platform's calendar shows it
-  `
-CREATE TABLE IF NOT EXISTS nightly_prices (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  plan TEXT NOT NULL DEFAULT '',
-  date TEXT NOT NULL,
-  amount INTEGER NOT NULL,
-  note TEXT,
-  seen_at INTEGER NOT NULL
+CREATE TABLE "dismissed_suggestions" (
+  "key" text PRIMARY KEY NOT NULL,
+  "dismissed_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS nightly_prices_night ON nightly_prices (property_id, source, plan, date);
-`,
-  // 8: what a guest is shown for a whole stay on the public listing page, fees and discounts included
-  `
-CREATE TABLE IF NOT EXISTS guest_quotes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  check_in TEXT NOT NULL,
-  check_out TEXT NOT NULL,
-  guests INTEGER,
-  total INTEGER NOT NULL,
-  original INTEGER,
-  seen_at INTEGER NOT NULL
+CREATE TABLE "guest_quotes" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "check_in" text NOT NULL,
+  "check_out" text NOT NULL,
+  "guests" integer,
+  "total" integer NOT NULL,
+  "original" integer,
+  "seen_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS guest_quotes_stay ON guest_quotes (property_id, source, check_in, check_out);
-`,
-  // 9: the listing as each platform's public page shows it
-  `
-ALTER TABLE listings ADD COLUMN public_preview TEXT;
-ALTER TABLE listings ADD COLUMN public_preview_at INTEGER;
-`,
-  // 10: the reviews guests left on each platform, and the host's replies
-  `
-CREATE TABLE IF NOT EXISTS reviews (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  external_key TEXT NOT NULL,
-  author TEXT NOT NULL,
-  rating REAL,
-  scale INTEGER NOT NULL DEFAULT 5,
-  reviewed_on TEXT,
-  stay TEXT NOT NULL DEFAULT '',
-  title TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL DEFAULT '',
-  negative TEXT NOT NULL DEFAULT '',
-  reply TEXT NOT NULL DEFAULT '',
-  seen_at INTEGER NOT NULL
+CREATE TABLE "invitations" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "space_id" integer NOT NULL,
+  "user_id" integer,
+  "token_hash" text NOT NULL,
+  "email" text DEFAULT '' NOT NULL,
+  "role" text NOT NULL,
+  "created_at" bigint NOT NULL,
+  "expires_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS reviews_key ON reviews (property_id, source, external_key);
-`,
-  // 11: admin pages of a platform kept as shown (every amenity, every photo, policies…)
-  `
-CREATE TABLE IF NOT EXISTS channel_pages (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
-  page TEXT NOT NULL,
-  title TEXT NOT NULL DEFAULT '',
-  lines TEXT NOT NULL DEFAULT '[]',
-  images TEXT NOT NULL DEFAULT '[]',
-  seen_at INTEGER NOT NULL
+CREATE TABLE "listings" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "channel" text NOT NULL,
+  "listing_url" text DEFAULT '' NOT NULL,
+  "external_id" text,
+  "ical_url" text DEFAULT '' NOT NULL,
+  "title_override" text DEFAULT '' NOT NULL,
+  "description_override" text DEFAULT '' NOT NULL,
+  "published_hash" text,
+  "published_at" bigint,
+  "channel_details" text,
+  "channel_details_at" bigint,
+  "public_preview" text,
+  "public_preview_at" bigint,
+  "last_synced_at" bigint,
+  "last_sync_error" text
 );
-CREATE UNIQUE INDEX IF NOT EXISTS channel_pages_page ON channel_pages (listing_id, page);
-`,
-  // 12: cleaning schedule: who cleans which place, and the state of each cleaning
-  `
-ALTER TABLE properties ADD COLUMN cleaning_enabled INTEGER NOT NULL DEFAULT 1;
-CREATE TABLE IF NOT EXISTS cleaners (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  phone TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL
+CREATE TABLE "live_activity_devices" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "start_token" text NOT NULL,
+  "update_token" text,
+  "user_id" integer NOT NULL,
+  "locale" text DEFAULT 'en' NOT NULL,
+  "sandbox" boolean DEFAULT false NOT NULL,
+  "generation" text NOT NULL,
+  "shape" text NOT NULL,
+  "layout" integer NOT NULL,
+  "day" text DEFAULT '' NOT NULL,
+  "sent" text DEFAULT '' NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE TABLE IF NOT EXISTS cleaner_assignments (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  cleaner_id INTEGER NOT NULL REFERENCES cleaners(id) ON DELETE CASCADE,
-  priority INTEGER NOT NULL DEFAULT 0
+CREATE TABLE "loan_payments" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "loan_id" integer NOT NULL,
+  "date" text NOT NULL,
+  "interest" integer NOT NULL,
+  "capital" integer NOT NULL,
+  "insurance" integer DEFAULT 0 NOT NULL,
+  "remaining" integer
 );
-CREATE UNIQUE INDEX IF NOT EXISTS cleaner_assignments_rank ON cleaner_assignments (property_id, priority);
-CREATE TABLE IF NOT EXISTS cleanings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  date TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
-  cleaner_id INTEGER REFERENCES cleaners(id) ON DELETE SET NULL,
-  notes TEXT NOT NULL DEFAULT '',
-  manual INTEGER NOT NULL DEFAULT 0,
-  done_at INTEGER
+CREATE TABLE "loans" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer,
+  "label" text NOT NULL,
+  "principal" integer NOT NULL,
+  "rate" integer NOT NULL,
+  "months" integer NOT NULL,
+  "insurance" integer DEFAULT 0 NOT NULL,
+  "payment" integer,
+  "starts_on" text NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS cleanings_day ON cleanings (property_id, date);
-`,
-  // 13: when the host was told on Telegram that a cleaning is needed
-  `
-ALTER TABLE cleanings ADD COLUMN notified_at INTEGER;
-`,
-  // 14: an Airbnb listing's number is in its address ("/rooms/123"): fill it in where it is missing
-  `
-UPDATE listings
-SET external_id = CAST(CAST(substr(listing_url, instr(listing_url, '/rooms/') + 7) AS INTEGER) AS TEXT)
-WHERE channel = 'airbnb'
-  AND external_id IS NULL
-  AND instr(listing_url, '/rooms/') > 0
-  AND CAST(substr(listing_url, instr(listing_url, '/rooms/') + 7) AS INTEGER) > 0;
-`,
-  // 15: the calendar link Airbnb exports carries the number too ("/calendar/ical/123.ics")
-  `
-UPDATE listings
-SET external_id = CAST(CAST(substr(ical_url, instr(ical_url, '/calendar/ical/') + 15) AS INTEGER) AS TEXT)
-WHERE channel = 'airbnb'
-  AND external_id IS NULL
-  AND instr(ical_url, 'airbnb.') > 0
-  AND instr(ical_url, '/calendar/ical/') > 0
-  AND CAST(substr(ical_url, instr(ical_url, '/calendar/ical/') + 15) AS INTEGER) > 0;
-`,
-  // 16: messages read from a platform's inbox are recognised when read again
-  `
-ALTER TABLE messages ADD COLUMN external_key TEXT;
-CREATE UNIQUE INDEX IF NOT EXISTS messages_external ON messages (conversation_id, external_key);
-`,
-  // 17: whether the cleaner was asked for a cleaning, and whether they agreed
-  `
-ALTER TABLE cleanings ADD COLUMN request TEXT NOT NULL DEFAULT 'none';
-`,
-  // 18: what happened to a stay (new, cancelled, dates changed), for the browser's notifications
-  `
-CREATE TABLE IF NOT EXISTS reservation_events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL,
-  detail TEXT NOT NULL DEFAULT '',
-  at INTEGER NOT NULL
+CREATE TABLE "messages" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "conversation_id" integer NOT NULL,
+  "direction" text NOT NULL,
+  "body" text NOT NULL,
+  "delivery" text DEFAULT 'delivered' NOT NULL,
+  "sent_at" bigint NOT NULL,
+  "external_key" text
 );
-`,
-  // 19: loans to repay, counted as a monthly cost until the last payment
-  `
-CREATE TABLE IF NOT EXISTS loans (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER REFERENCES properties(id) ON DELETE CASCADE,
-  label TEXT NOT NULL,
-  principal INTEGER NOT NULL,
-  rate INTEGER NOT NULL,
-  months INTEGER NOT NULL,
-  insurance INTEGER NOT NULL DEFAULT 0,
-  starts_on TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+CREATE TABLE "nightly_prices" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "plan" text DEFAULT '' NOT NULL,
+  "date" text NOT NULL,
+  "amount" integer NOT NULL,
+  "note" text,
+  "seen_at" bigint NOT NULL
 );
-`,
-  // 20: a loan's amortisation table, imported from the bank's own
-  `
-CREATE TABLE IF NOT EXISTS loan_payments (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
-  date TEXT NOT NULL,
-  interest INTEGER NOT NULL,
-  capital INTEGER NOT NULL,
-  insurance INTEGER NOT NULL DEFAULT 0,
-  remaining INTEGER
+CREATE TABLE "properties" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "name" text NOT NULL,
+  "address" text DEFAULT '' NOT NULL,
+  "title" text DEFAULT '' NOT NULL,
+  "description" text DEFAULT '' NOT NULL,
+  "max_guests" integer DEFAULT 2 NOT NULL,
+  "bedrooms" integer DEFAULT 1 NOT NULL,
+  "bathrooms" integer DEFAULT 1 NOT NULL,
+  "base_price" integer DEFAULT 100 NOT NULL,
+  "currency" text DEFAULT 'EUR' NOT NULL,
+  "check_in_time" text DEFAULT '15:00' NOT NULL,
+  "check_out_time" text DEFAULT '11:00' NOT NULL,
+  "house_rules" text DEFAULT '' NOT NULL,
+  "cleaning_enabled" boolean DEFAULT true NOT NULL,
+  "ical_token" text NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS loan_payments_date ON loan_payments (loan_id, date);
-`,
-  // 21: members with a role, and the invitations that bring them in
-  `
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL,
-  name TEXT NOT NULL,
-  role TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+CREATE TABLE "push_devices" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "token" text NOT NULL,
+  "user_id" integer NOT NULL,
+  "locale" text DEFAULT 'en' NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (email);
-CREATE TABLE IF NOT EXISTS invitations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  token_hash TEXT NOT NULL,
-  email TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+CREATE TABLE "reservation_events" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "reservation_id" integer NOT NULL,
+  "kind" text NOT NULL,
+  "detail" text DEFAULT '' NOT NULL,
+  "at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS invitations_token ON invitations (token_hash);
-`,
-  // 22: a loan's monthly payment as the borrower typed it, insurance included
-  `
-ALTER TABLE loans ADD COLUMN payment INTEGER;
-`,
-  // 23: accounts. A space is one household's Innkeep, and every user and invitation belongs to one.
-  // Members invited before spaces existed shared the host's data: they get the space that holds it.
-  `
-CREATE TABLE IF NOT EXISTS spaces (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  store TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL
+CREATE TABLE "reservations" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "kind" text DEFAULT 'reservation' NOT NULL,
+  "external_uid" text,
+  "guest_name" text DEFAULT '' NOT NULL,
+  "check_in" text NOT NULL,
+  "check_out" text NOT NULL,
+  "status" text DEFAULT 'confirmed' NOT NULL,
+  "channel_info" text DEFAULT '' NOT NULL,
+  "notes" text DEFAULT '' NOT NULL,
+  "amount" integer,
+  "external_code" text,
+  "guests" integer,
+  "booked_on" text,
+  "channel_status" text,
+  "gross_amount" integer,
+  "channel_fees" integer,
+  "unit_name" text,
+  "created_at" bigint NOT NULL
 );
-ALTER TABLE users ADD COLUMN space_id INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE invitations ADD COLUMN space_id INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE invitations ADD COLUMN user_id INTEGER;
-INSERT INTO spaces (name, store, created_at)
-SELECT 'Innkeep', '', 0 WHERE EXISTS (SELECT 1 FROM users);
-UPDATE users SET space_id = (SELECT id FROM spaces WHERE store = '' ORDER BY id LIMIT 1) WHERE space_id = 0;
-UPDATE invitations SET space_id = COALESCE((SELECT id FROM spaces WHERE store = '' ORDER BY id LIMIT 1), 0) WHERE space_id = 0;
-`,
-  // 24: requests for access while sign-up is in beta, and the addresses the host let in
-  `
-CREATE TABLE IF NOT EXISTS access_requests (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL,
-  locale TEXT NOT NULL DEFAULT 'en',
-  status TEXT NOT NULL DEFAULT 'pending',
-  created_at INTEGER NOT NULL,
-  approved_at INTEGER
+CREATE TABLE "reviews" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "external_key" text NOT NULL,
+  "author" text NOT NULL,
+  "rating" double precision,
+  "scale" integer DEFAULT 5 NOT NULL,
+  "reviewed_on" text,
+  "stay" text DEFAULT '' NOT NULL,
+  "title" text DEFAULT '' NOT NULL,
+  "body" text DEFAULT '' NOT NULL,
+  "negative" text DEFAULT '' NOT NULL,
+  "reply" text DEFAULT '' NOT NULL,
+  "seen_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS access_requests_email ON access_requests (email);
-`,
-  // 25: rentals like the host's, read from a platform's search for one stay
-  `
-CREATE TABLE IF NOT EXISTS similar_searches (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  check_in TEXT NOT NULL,
-  check_out TEXT NOT NULL,
-  guests INTEGER NOT NULL,
-  bedrooms INTEGER NOT NULL,
-  place TEXT NOT NULL,
-  requested_at INTEGER NOT NULL,
-  read_at INTEGER
+CREATE TABLE "similar_listings" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "search_id" integer NOT NULL,
+  "external_id" text NOT NULL,
+  "title" text DEFAULT '' NOT NULL,
+  "name" text DEFAULT '' NOT NULL,
+  "total" integer NOT NULL,
+  "original" integer,
+  "rating" double precision,
+  "reviews" integer,
+  "bedrooms" integer,
+  "position" integer NOT NULL,
+  "seen_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS similar_searches_stay ON similar_searches (property_id, source, check_in, check_out);
-CREATE TABLE IF NOT EXISTS similar_listings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  search_id INTEGER NOT NULL REFERENCES similar_searches(id) ON DELETE CASCADE,
-  external_id TEXT NOT NULL,
-  title TEXT NOT NULL DEFAULT '',
-  name TEXT NOT NULL DEFAULT '',
-  total INTEGER NOT NULL,
-  original INTEGER,
-  rating REAL,
-  reviews INTEGER,
-  bedrooms INTEGER,
-  position INTEGER NOT NULL,
-  seen_at INTEGER NOT NULL
+CREATE TABLE "similar_searches" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "property_id" integer NOT NULL,
+  "source" text NOT NULL,
+  "check_in" text NOT NULL,
+  "check_out" text NOT NULL,
+  "guests" integer NOT NULL,
+  "bedrooms" integer NOT NULL,
+  "place" text NOT NULL,
+  "requested_at" bigint NOT NULL,
+  "read_at" bigint
 );
-CREATE UNIQUE INDEX IF NOT EXISTS similar_listings_rental ON similar_listings (search_id, external_id);
-`,
-  // 26: the phones that asked to be told about new and cancelled bookings, through Expo's push service
-  `
-CREATE TABLE IF NOT EXISTS push_devices (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  token TEXT NOT NULL,
-  user_id INTEGER NOT NULL,
-  locale TEXT NOT NULL DEFAULT 'en',
-  created_at INTEGER NOT NULL
+CREATE TABLE "spaces" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "name" text NOT NULL,
+  "store" text DEFAULT '' NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS push_devices_token ON push_devices (token);
-`,
-  // 27: the phones that asked for the day's Live Activity, started and updated through Apple's push service
-  `
-CREATE TABLE IF NOT EXISTS live_activity_devices (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  start_token TEXT NOT NULL,
-  update_token TEXT,
-  user_id INTEGER NOT NULL,
-  locale TEXT NOT NULL DEFAULT 'en',
-  sandbox INTEGER NOT NULL DEFAULT 0,
-  generation TEXT NOT NULL,
-  shape TEXT NOT NULL,
-  layout INTEGER NOT NULL,
-  day TEXT NOT NULL DEFAULT '',
-  sent TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL
+CREATE TABLE "users" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "space_id" integer NOT NULL,
+  "email" text NOT NULL,
+  "name" text NOT NULL,
+  "role" text NOT NULL,
+  "password_hash" text NOT NULL,
+  "created_at" bigint NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS live_activity_devices_start_token ON live_activity_devices (start_token);
+ALTER TABLE "channel_pages" ADD CONSTRAINT "channel_pages_listing_id_listings_id_fk" FOREIGN KEY ("listing_id") REFERENCES "listings"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "charges" ADD CONSTRAINT "charges_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cleaner_assignments" ADD CONSTRAINT "cleaner_assignments_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cleaner_assignments" ADD CONSTRAINT "cleaner_assignments_cleaner_id_cleaners_id_fk" FOREIGN KEY ("cleaner_id") REFERENCES "cleaners"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cleanings" ADD CONSTRAINT "cleanings_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cleanings" ADD CONSTRAINT "cleanings_cleaner_id_cleaners_id_fk" FOREIGN KEY ("cleaner_id") REFERENCES "cleaners"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "conversations" ADD CONSTRAINT "conversations_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "guest_quotes" ADD CONSTRAINT "guest_quotes_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "listings" ADD CONSTRAINT "listings_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "loan_payments" ADD CONSTRAINT "loan_payments_loan_id_loans_id_fk" FOREIGN KEY ("loan_id") REFERENCES "loans"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "loans" ADD CONSTRAINT "loans_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "messages" ADD CONSTRAINT "messages_conversation_id_conversations_id_fk" FOREIGN KEY ("conversation_id") REFERENCES "conversations"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "nightly_prices" ADD CONSTRAINT "nightly_prices_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "reservation_events" ADD CONSTRAINT "reservation_events_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "reservations"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "reservations" ADD CONSTRAINT "reservations_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "reviews" ADD CONSTRAINT "reviews_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "similar_listings" ADD CONSTRAINT "similar_listings_search_id_similar_searches_id_fk" FOREIGN KEY ("search_id") REFERENCES "similar_searches"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "similar_searches" ADD CONSTRAINT "similar_searches_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "properties"("id") ON DELETE cascade ON UPDATE no action;
+CREATE UNIQUE INDEX "access_requests_email" ON "access_requests" ("email");
+CREATE UNIQUE INDEX "channel_pages_page" ON "channel_pages" ("listing_id","page");
+CREATE UNIQUE INDEX "cleaner_assignments_rank" ON "cleaner_assignments" ("property_id","priority");
+CREATE UNIQUE INDEX "cleanings_day" ON "cleanings" ("property_id","date");
+CREATE UNIQUE INDEX "conversations_thread" ON "conversations" ("source","external_thread_id");
+CREATE UNIQUE INDEX "guest_quotes_stay" ON "guest_quotes" ("property_id","source","check_in","check_out");
+CREATE UNIQUE INDEX "invitations_token" ON "invitations" ("token_hash");
+CREATE UNIQUE INDEX "listings_property_channel" ON "listings" ("property_id","channel");
+CREATE UNIQUE INDEX "live_activity_devices_start_token" ON "live_activity_devices" ("start_token");
+CREATE UNIQUE INDEX "loan_payments_date" ON "loan_payments" ("loan_id","date");
+CREATE UNIQUE INDEX "messages_external" ON "messages" ("conversation_id","external_key");
+CREATE UNIQUE INDEX "nightly_prices_night" ON "nightly_prices" ("property_id","source","plan","date");
+CREATE UNIQUE INDEX "push_devices_token" ON "push_devices" ("token");
+CREATE UNIQUE INDEX "reservations_external" ON "reservations" ("property_id","source","external_uid");
+CREATE UNIQUE INDEX "reviews_key" ON "reviews" ("property_id","source","external_key");
+CREATE UNIQUE INDEX "similar_listings_rental" ON "similar_listings" ("search_id","external_id");
+CREATE UNIQUE INDEX "similar_searches_stay" ON "similar_searches" ("property_id","source","check_in","check_out");
+CREATE UNIQUE INDEX "users_email" ON "users" ("email");
+ALTER TABLE "access_requests" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ai_advice" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "app_state" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "channel_pages" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "charges" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "cleaner_assignments" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "cleaners" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "cleanings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "conversations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "dismissed_suggestions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "guest_quotes" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "invitations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "listings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "live_activity_devices" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "loan_payments" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "loans" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "messages" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "nightly_prices" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "properties" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "push_devices" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "reservation_events" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "reservations" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "reviews" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "similar_listings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "similar_searches" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "spaces" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE innkeep_schema ENABLE ROW LEVEL SECURITY;
 `,
 ];
 
-/** One statement per entry: a hosted database takes them as a batch, not as a script. */
-const statements = (script: string) =>
-  script
-    .split(/;\s*(?:\n|$)/)
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-
 /**
- * Brings the schema up to date. The version used to live in SQLite's
- * `user_version`, which a hosted database does not keep, so it is read once
- * from there and kept in a table from then on.
+ * What Innkeep needs from a database: Postgres's own query and transaction,
+ * shaped as PGlite has them, so the same drizzle driver talks to a PGlite on
+ * this machine or to a Postgres server through postgres.js.
  */
-async function migrate(client: Client) {
-  await client.execute("CREATE TABLE IF NOT EXISTS innkeep_schema (version INTEGER NOT NULL)");
-  let current = (await client.execute("SELECT version FROM innkeep_schema")).rows[0]?.version as
-    | number
-    | undefined;
+type QueryOptions = { rowMode?: "array" | "object" } & Record<string, unknown>;
+type Result = { rows: unknown[]; affectedRows?: number; fields: { name: string; dataTypeID: number }[] };
+export type Connection = {
+  query(sql: string, params?: unknown[], options?: QueryOptions): Promise<Result>;
+  exec(script: string): Promise<unknown>;
+  transaction<T>(work: (tx: Connection) => Promise<T>): Promise<T>;
+  close?(): Promise<void>;
+};
+
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+async function migrate(connection: Connection) {
+  await connection.exec("CREATE TABLE IF NOT EXISTS innkeep_schema (version integer NOT NULL)");
+  const found = await connection.query("SELECT version FROM innkeep_schema");
+  let current = (found.rows[0] as { version?: number } | undefined)?.version;
   if (current == null) {
-    const legacy = await client.execute("PRAGMA user_version").catch(() => null);
-    current = Number(legacy?.rows[0]?.user_version ?? 0);
-    await client.execute({ sql: "INSERT INTO innkeep_schema (version) VALUES (?)", args: [current] });
+    await connection.query("INSERT INTO innkeep_schema (version) VALUES (0)");
+    current = 0;
   }
   for (let version = current; version < MIGRATIONS.length; version++) {
-    await client.batch(
-      [
-        ...statements(MIGRATIONS[version]),
-        { sql: "UPDATE innkeep_schema SET version = ?", args: [version + 1] },
-      ],
-      "write",
-    );
+    await connection.transaction(async (tx) => {
+      // Two servers starting together: the second waits here, then finds the work done.
+      await tx.exec("LOCK TABLE innkeep_schema IN EXCLUSIVE MODE");
+      const now = (await tx.query("SELECT version FROM innkeep_schema")).rows[0] as { version: number };
+      if (now.version > version) return;
+      await tx.exec(MIGRATIONS[version]);
+      await tx.query(`UPDATE innkeep_schema SET version = ${version + 1}`);
+    });
   }
 }
 
-export type Db = LibSQLDatabase<typeof schema>;
-
 /**
- * Where the data lives. `TURSO_DATABASE_URL` (with `TURSO_AUTH_TOKEN`) is a
- * hosted database, for an Innkeep on a host with no disk of its own.
- * Otherwise it is a SQLite file on this machine.
+ * Where the data lives.
+ * - `DATABASE_URL`: a Postgres server (Supabase for the hosted Innkeep, or any
+ *   other). Use the pooler's address on a host that starts a process per request.
+ * - Otherwise a PGlite database (Postgres compiled to WebAssembly) in a folder
+ *   on this machine: `DATA_DIR`, `./data` unless set. Nothing to install.
+ * - `DATA_DIR=:memory:` keeps it in memory, as the tests do.
  */
 const testing = () => Boolean(process.env.VITEST);
 
-/** The file the main database is in, or `:memory:`; null when it is hosted. */
-function mainFile(): string | null {
-  if (process.env.TURSO_DATABASE_URL) return null;
-  return (
-    process.env.DATABASE_PATH ?? (testing() ? ":memory:" : path.join(process.cwd(), "data", "innkeep.db"))
-  );
+/** The folder the local data is kept in, `:memory:`, or null when it is on a Postgres server. */
+export function dataDir(): string | null {
+  if (process.env.DATABASE_URL) return null;
+  if (process.env.DATA_DIR) return process.env.DATA_DIR;
+  // An install from before the move named its SQLite file; the new data goes beside it.
+  const legacy = process.env.DATABASE_PATH;
+  if (legacy) return legacy === ":memory:" ? legacy : path.dirname(legacy);
+  return testing() ? ":memory:" : path.join(process.cwd(), "data");
 }
 
-function connect(): Client {
-  const url = process.env.TURSO_DATABASE_URL;
-  // Tests delete whole tables. `vitest.setup.ts` already clears the address; this is the second lock.
-  if (url && testing()) throw new Error("Tests must not use the hosted database: unset TURSO_DATABASE_URL");
-  if (url) return createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
+/** Answers like PGlite's own `query`, from postgres.js. */
+function serverConnection(sql: postgres.Sql | postgres.TransactionSql): Connection {
+  return {
+    async query(text, params = [], options) {
+      const pending = sql.unsafe(text, params as postgres.ParameterOrJSON<never>[]);
+      const rows = options?.rowMode === "array" ? await pending.values() : await pending;
+      return { rows: [...rows], affectedRows: rows.count, fields: [] };
+    },
+    exec: (script) => sql.unsafe(script),
+    transaction: (work) =>
+      (sql as postgres.Sql).begin((tx) => work(serverConnection(tx))) as ReturnType<typeof work>,
+    close: () => (sql as postgres.Sql).end({ timeout: 5 }),
+  };
+}
 
-  const file = mainFile() as string;
-  if (file === ":memory:") return createClient({ url: ":memory:" });
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  return createClient({ url: `file:${file}` });
+async function postgresAt(url: string, max: number): Promise<Connection> {
+  const { default: connect } = await import("postgres");
+  // `prepare: false`: Supabase's pooler in transaction mode cannot keep a prepared statement.
+  return serverConnection(connect(url, { prepare: false, max, idle_timeout: 20, onnotice: () => {} }));
+}
+
+async function pgliteAt(folder: string | null): Promise<Connection> {
+  const { PGlite } = await import("@electric-sql/pglite");
+  if (folder) fs.mkdirSync(folder, { recursive: true });
+  const db: PGlite = folder ? await PGlite.create(folder) : await PGlite.create();
+  return db as unknown as Connection;
 }
 
 /**
  * Spaces. Each account that signs up has a space: its properties, bookings
- * and settings, in a database of its own, so no query can reach another
- * space's rows. The first space lives in the main database itself (its store
- * is the empty string), which keeps a household's Innkeep in one file. The
- * main database also holds what is shared: the spaces, their users and the
- * invitations.
+ * and settings, kept apart from every other space's, so no query can reach
+ * another space's rows. The first space lives in the main database itself (its
+ * store is the empty string), which keeps a household's Innkeep in one place.
+ * The main database also holds what is shared: the spaces, their users and
+ * the invitations.
  *
- * A store names where a later space's database is:
- * - `file:spaces/3.db`, beside the main file;
+ * A store names where a later space's data is:
+ * - `pglite:spaces/3`, a PGlite folder beside the main one;
  * - `memory:…`, when the main database is in memory (tests);
- * - `libsql://…`, a hosted database made through Turso's API.
+ * - `postgres:space_3:<password>`, a schema of its own on the same Postgres
+ *   server, owned by a login role of the same name that can see nothing else.
+ *   The role's `search_path` is its schema alone, so every query, migrations
+ *   included, lands there; the main tables are not granted to it.
+ * - `file:…` and `libsql://…` are SQLite and Turso stores from before the move
+ *   to Postgres; `src/db/move.ts` copies them over and rewrites the store.
  */
 export type SpaceRef = { id: number; store: string };
 export const MAIN_STORE = "";
 
-function connectSpace(store: string): Client {
-  if (store.startsWith("memory:")) return createClient({ url: ":memory:" });
-  if (store.startsWith("file:")) {
-    const main = mainFile();
-    if (!main || main === ":memory:") throw new Error(`No folder to keep ${store} in`);
-    const file = path.join(path.dirname(main), store.slice("file:".length));
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    return createClient({ url: `file:${file}` });
+/** The address a space's role signs in with: the main address, with its user and password. */
+export function spaceUrl(main: string, role: string, password: string): string {
+  const url = new URL(main);
+  // Supabase's pooler names the project after the user: `postgres.abcd` becomes `space_3.abcd`.
+  const user = decodeURIComponent(url.username);
+  const dot = user.indexOf(".");
+  url.username = encodeURIComponent(dot > 0 ? `${role}${user.slice(dot)}` : role);
+  url.password = encodeURIComponent(password);
+  return url.toString();
+}
+
+async function connectStore(store: string): Promise<Connection> {
+  if (store === MAIN_STORE) {
+    const url = process.env.DATABASE_URL;
+    // Tests delete whole tables. `vitest.setup.ts` already clears the address; this is the second lock.
+    if (url && testing()) throw new Error("Tests must not use a Postgres server: unset DATABASE_URL");
+    if (url) return postgresAt(url, 3);
+    const dir = dataDir() as string;
+    return pgliteAt(dir === ":memory:" ? null : path.join(dir, "postgres"));
   }
-  if (testing()) throw new Error("Tests must not use a hosted database");
-  return createClient({
-    url: store,
-    authToken: process.env.TURSO_GROUP_TOKEN ?? process.env.TURSO_AUTH_TOKEN,
-  });
+  if (store.startsWith("memory:")) return pgliteAt(null);
+  if (store.startsWith("pglite:")) {
+    const dir = dataDir();
+    if (!dir || dir === ":memory:") throw new Error(`No folder to keep ${store} in`);
+    return pgliteAt(path.join(dir, store.slice("pglite:".length)));
+  }
+  if (store.startsWith("postgres:")) {
+    if (testing()) throw new Error("Tests must not use a Postgres server");
+    const main = process.env.DATABASE_URL;
+    if (!main) throw new Error(`${store.split(":")[1]} is on a Postgres server, and DATABASE_URL is not set`);
+    const [, role, password] = store.split(":");
+    return postgresAt(spaceUrl(main, role, password), 1);
+  }
+  throw new Error(
+    `A space is still in an old store (${store.split(":")[0]}): run \`bun run db:move\` to copy it to Postgres`,
+  );
 }
 
 /** Refused when this Innkeep has nowhere to put another space. */
@@ -516,38 +524,29 @@ export class NoRoomError extends Error {
 
 /**
  * Makes the place a new space's data will live in, and answers with its store.
- * On Turso it asks the Platform API for a database in the group the main one
- * is in; the group's token then opens it.
+ * On a Postgres server it makes the space's role and schema, which needs a
+ * main connection allowed to create roles (Supabase's `postgres` is).
  */
 export async function newStore(spaceId: number): Promise<string> {
-  const main = mainFile();
-  if (main === ":memory:") return `memory:${spaceId}-${Math.random().toString(36).slice(2)}`;
-  if (main) return `file:spaces/${spaceId}.db`;
+  const dir = dataDir();
+  if (dir === ":memory:") return `memory:${spaceId}-${randomBytes(4).toString("hex")}`;
+  if (dir) return `pglite:spaces/${spaceId}`;
 
-  const { TURSO_ORG: org, TURSO_API_TOKEN: token } = process.env;
-  if (!org || !token) {
-    throw new NoRoomError(
-      "This Innkeep cannot open another space yet: its host has to set TURSO_ORG and TURSO_API_TOKEN.",
-    );
-  }
-  const name = `innkeep-space-${spaceId}-${Math.random().toString(36).slice(2, 8)}`;
-  const response = await fetch(
-    `https://api.turso.tech/v1/organizations/${encodeURIComponent(org)}/databases`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ name, group: process.env.TURSO_GROUP ?? "default" }),
-    },
-  );
-  const body = (await response.json().catch(() => null)) as {
-    database?: { Hostname?: string; hostname?: string };
-  } | null;
-  const host = body?.database?.Hostname ?? body?.database?.hostname;
-  if (!response.ok || !host) {
-    console.error("[innkeep] Turso refused a new database", response.status, body);
+  const role = `space_${spaceId}_${randomBytes(3).toString("hex")}`;
+  const password = randomBytes(24).toString("base64url");
+  const main = await connection(MAIN_STORE);
+  try {
+    await main.transaction(async (tx) => {
+      await tx.exec(`CREATE ROLE ${role} LOGIN PASSWORD '${password}'`);
+      await tx.exec(`CREATE SCHEMA ${role}`);
+      await tx.exec(`GRANT USAGE, CREATE ON SCHEMA ${role} TO ${role}`);
+      await tx.exec(`ALTER ROLE ${role} SET search_path = ${role}`);
+    });
+  } catch (error) {
+    console.error("[innkeep] could not make a space's role", error);
     throw new NoRoomError("This Innkeep could not open another space. Try again later.");
   }
-  return `libsql://${host}`;
+  return `postgres:${role}:${password}`;
 }
 
 /**
@@ -563,18 +562,21 @@ export async function newStore(spaceId: number): Promise<string> {
  * - `demo-readonly`: a visitor trying to change something. Every write is refused.
  */
 
+// A drizzle query runs when it is awaited, not when it is built: these await
+// `work` inside, so a query returned unawaited still runs in the right place.
 const forced = new AsyncLocalStorage<DataScope>();
 const space = new AsyncLocalStorage<SpaceRef | null>();
 
 /** Runs `work` on one space's data. The server does it for every signed-in request and every machine's. */
-export const withSpace = <T>(ref: SpaceRef, work: () => Promise<T>): Promise<T> => space.run(ref, work);
+export const withSpace = <T>(ref: SpaceRef, work: () => PromiseLike<T>): Promise<T> =>
+  space.run(ref, async () => await work());
 
 /**
  * Runs `work` on the main database, whatever space or demo the request is in:
  * for the spaces, the users and the invitations, which every space shares.
  */
-export const central = <T>(work: () => Promise<T>): Promise<T> =>
-  forced.run("real", () => space.run(null, work));
+export const central = <T>(work: () => PromiseLike<T>): Promise<T> =>
+  forced.run("real", () => space.run(null, async () => await work()));
 
 /** The space the current request works in; null outside one (a script, or the shared tables). */
 export const currentSpace = (): SpaceRef | null => space.getStore() ?? null;
@@ -588,7 +590,8 @@ export const inHostSpace = (): boolean => (space.getStore()?.store ?? MAIN_STORE
 const seeding = new AsyncLocalStorage<true>();
 
 /** Runs `work` against the given data, whatever the request says. For filling the demo, and for tests. */
-export const withData = <T>(scope: DataScope, work: () => Promise<T>): Promise<T> => forced.run(scope, work);
+export const withData = <T>(scope: DataScope, work: () => PromiseLike<T>): Promise<T> =>
+  forced.run(scope, async () => await work());
 
 /**
  * The data the current request sees. Every request to the API is wrapped in
@@ -618,59 +621,80 @@ export class DemoReadOnlyError extends Error {
   }
 }
 
-const READS = /^\s*(?:select|pragma|explain|with)\b/i;
-const sqlOf = (statement: unknown) =>
-  typeof statement === "string" ? statement : String((statement as { sql?: unknown })?.sql ?? "");
+const READS = /^\s*(?:select|explain|with|show)\b/i;
 
-/** Whether a call to the client would only read. Exported for its test. */
-export function onlyReads(method: string, args: unknown[]): boolean {
-  if (method === "execute") return READS.test(sqlOf(args[0]));
-  if (method === "batch")
-    return Array.isArray(args[0]) && args[0].every((statement) => READS.test(sqlOf(statement)));
-  return method === "close" || method === "sync";
-}
+/** Whether a statement would only read. Exported for its test. */
+export const onlyReads = (sql: string): boolean => READS.test(sql);
 
 /**
  * One database, ready to be queried. Every call first waits for the
  * migrations, so no query can run against an old schema, whoever asks first.
- * Transactions run one at a time: two calendar syncs finishing together would
- * otherwise fight over SQLite's single writer.
+ * The demo is refused anything but reads while it is read-only.
  */
-function lane(client: Client, single: boolean) {
-  const ready: Promise<void> = migrate(client);
-  // Reported by the first query that awaits it; this only keeps Node from calling it unhandled.
-  ready.catch(() => {});
-  let queue: Promise<void> = Promise.resolve();
-
-  return async (method: string, args: unknown[]): Promise<unknown> => {
-    const value: unknown = Reflect.get(client, method, client);
-    const call = (): unknown => (value as (...given: unknown[]) => unknown).apply(client, args);
-    await ready;
-    if (method !== "transaction") {
-      // An in-memory database has one connection, so nothing else may run during a transaction.
-      if (single) await queue;
-      return call();
-    }
-    const before = queue;
-    let release = () => {};
-    queue = new Promise((resolve) => (release = resolve));
-    await before;
-    try {
-      return releasing((await call()) as Transaction, release);
-    } catch (error) {
-      release();
-      throw error;
-    }
+function guarded(ready: Promise<Connection>, readOnly: () => Promise<boolean>): Connection {
+  const check = async (sql: string) => {
+    if ((await readOnly()) && !onlyReads(sql)) throw new DemoReadOnlyError();
+  };
+  const wrap = (inner: Connection): Connection => ({
+    query: async (sql, params, options) => (await check(sql), inner.query(sql, params, options)),
+    exec: async (script) => (await check(script), inner.exec(script)),
+    transaction: (work) => inner.transaction((tx) => work(wrap(tx))),
+  });
+  return {
+    query: async (sql, params, options) => (await check(sql), (await ready).query(sql, params, options)),
+    exec: async (script) => (await check(script), (await ready).exec(script)),
+    transaction: async (work) => (await ready).transaction((tx) => work(wrap(tx))),
   };
 }
 
-type Lane = ReturnType<typeof lane>;
-let demoLane: Lane | undefined;
+const opened = new Map<string, Promise<Connection>>();
+
+/** The connection to one store, migrated. Kept for the life of the process. */
+export function connection(store: string): Promise<Connection> {
+  let found = opened.get(store);
+  if (!found) {
+    found = connectStore(store).then(async (connection) => {
+      await migrate(connection);
+      if (store === MAIN_STORE) await importOnce(connection);
+      return connection;
+    });
+    // Asked again after a failure, it tries again rather than repeat the old error.
+    found.catch(() => opened.delete(store));
+    opened.set(store, found);
+  }
+  return found;
+}
+
+/**
+ * An Innkeep that kept its data in SQLite (`data/innkeep.db`, or
+ * `DATABASE_PATH`) moves it into its new PGlite folder the first time it
+ * starts, with every space's file. The SQLite files stay where they were.
+ */
+async function importOnce(main: Connection) {
+  const dir = dataDir();
+  if (!dir || dir === ":memory:" || testing()) return;
+  const legacy = process.env.DATABASE_PATH ?? path.join(dir, "innkeep.db");
+  if (!fs.existsSync(legacy)) return;
+  const marker = await main.query("SELECT value FROM app_state WHERE key = 'imported_from_sqlite'");
+  if (marker.rows.length) return;
+  const { moveFromSqlite } = await import("./move");
+  console.log(`[innkeep] Moving ${legacy} into ${path.join(dir, "postgres")}…`);
+  try {
+    await moveFromSqlite(`file:${legacy}`, { into: main, log: (line) => console.log(`[innkeep] ${line}`) });
+  } catch (error) {
+    throw new Error(
+      `Innkeep could not move ${legacy} into Postgres. The SQLite file is untouched: delete ${path.join(dir, "postgres")} and start again, or report the error.`,
+      { cause: error },
+    );
+  }
+}
+
+let demoConnection: Promise<Connection> | undefined;
 let demoFilled: Promise<void> | undefined;
 
 /** The demo: an in-memory database, filled with the sample data the first time it is asked for. */
-async function demo(): Promise<Lane> {
-  demoLane ??= lane(createClient({ url: ":memory:" }), true);
+async function demo(): Promise<Connection> {
+  demoConnection ??= pgliteAt(null).then(async (connection) => (await migrate(connection), connection));
   if (!seeding.getStore()) {
     demoFilled ??= seeding.run(true, () =>
       forced.run("demo", async () => {
@@ -680,60 +704,29 @@ async function demo(): Promise<Lane> {
     );
     await demoFilled;
   }
-  return demoLane;
+  return demoConnection;
 }
 
-/** The client drizzle talks to: it sends each call to the host's database or to the demo. */
+/** The connection the current request's queries go to. */
+async function current(): Promise<Connection> {
+  const scope = await dataScope();
+  if (scope !== "real") return demo();
+  return connection(space.getStore()?.store ?? MAIN_STORE);
+}
+
+/** A drizzle database over one store, whatever the current request is. For scripts and the move. */
+export const storeDb = (store: string): Db =>
+  drizzle({ client: guarded(connection(store), async () => false) as never, schema }) as unknown as Db;
+
+/** The connection drizzle talks to: it sends each call to the current space's database or to the demo. */
 function open(): Db {
-  const client = connect();
-  const lanes = new Map<string, Lane>([
-    [MAIN_STORE, lane(client, client.protocol === "file" && process.env.DATABASE_PATH === ":memory:")],
-  ]);
-  const real = (property: string, args: unknown[]) => {
-    const store = space.getStore()?.store ?? MAIN_STORE;
-    let found = lanes.get(store);
-    if (!found) {
-      found = lane(connectSpace(store), store.startsWith("memory:"));
-      lanes.set(store, found);
-    }
-    return found(property, args);
+  const readOnly = async () => (await dataScope()) === "demo-readonly";
+  const routing: Connection = {
+    query: async (sql, params, options) => guarded(current(), readOnly).query(sql, params, options),
+    exec: async (script) => guarded(current(), readOnly).exec(script),
+    transaction: async (work) => guarded(current(), readOnly).transaction(work),
   };
-
-  const routing = new Proxy(client, {
-    get(target, property) {
-      const value: unknown = Reflect.get(target, property, target);
-      if (typeof value !== "function" || typeof property !== "string") return value;
-      return async (...args: unknown[]) => {
-        const scope = await dataScope();
-        if (scope === "real") return real(property, args);
-        if (scope === "demo-readonly" && !onlyReads(property, args)) throw new DemoReadOnlyError();
-        return (await demo())(property, args);
-      };
-    },
-  });
-  return drizzle(routing, { schema });
-}
-
-/** Lets the next transaction start once this one is committed, rolled back or closed. */
-function releasing(transaction: Transaction, release: () => void): Transaction {
-  return new Proxy(transaction, {
-    get(target, property) {
-      const value: unknown = Reflect.get(target, property, target);
-      if (typeof value !== "function") return value;
-      if (property !== "commit" && property !== "rollback" && property !== "close") return value.bind(target);
-      return (...args: unknown[]): unknown => {
-        try {
-          const result: unknown = value.apply(target, args);
-          if (result instanceof Promise) return result.finally(release);
-          release();
-          return result;
-        } catch (error) {
-          release();
-          throw error;
-        }
-      };
-    },
-  });
+  return drizzle({ client: routing as never, schema }) as unknown as Db;
 }
 
 // Reuse one connection across dev hot reloads.

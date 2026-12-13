@@ -45,15 +45,22 @@ const MOST = 20;
 export type Webhook = { url: string; locale: Locale };
 
 async function state(key: string): Promise<string | null> {
-  return (await getDb().select().from(appState).where(eq(appState.key, key)).get())?.value ?? null;
+  return (
+    (
+      await getDb()
+        .select()
+        .from(appState)
+        .where(eq(appState.key, key))
+        .then((rows) => rows[0])
+    )?.value ?? null
+  );
 }
 
 async function keep(key: string, value: string) {
   await getDb()
     .insert(appState)
     .values({ key, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 export async function getWebhook(): Promise<Webhook | null> {
@@ -77,8 +84,7 @@ export async function saveWebhook(webhook: Webhook) {
 export async function removeWebhook() {
   await getDb()
     .delete(appState)
-    .where(inArray(appState.key, [KEY, CURSOR]))
-    .run();
+    .where(inArray(appState.key, [KEY, CURSOR]));
 }
 
 /**
@@ -188,8 +194,7 @@ export async function sendReservationWebhooks(): Promise<{ sent: number }> {
       .innerJoin(properties, eq(properties.id, reservations.propertyId))
       .where(and(gt(reservationEvents.id, from), eq(reservationEvents.kind, "new")))
       .orderBy(asc(reservationEvents.id))
-      .limit(MOST)
-      .all();
+      .limit(MOST);
 
     const t = MESSAGES[webhook.locale].notifications;
     const fmt = createFormat(webhook.locale);

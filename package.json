@@ -13,6 +13,7 @@
     "build:device:ios": "cd mobile && bun run build:device:ios",
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
     "review-account": "bun --conditions=react-server scripts/review-account.ts",
+    "db:move": "bun --conditions=react-server scripts/db-move.ts",
     "lint": "biome lint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && bun scripts/check-awaits.ts",
@@ -25,10 +26,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@libsql/client": "^0.18.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.75.0",
+    "postgres": "^4.3.0",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },

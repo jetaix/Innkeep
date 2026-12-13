@@ -91,7 +91,11 @@ async function machineTokenOf(c: Context<Env>, kind: "extension" | "mcp"): Promi
 const extensionToken = (c: Context<Env>) => machineTokenOf(c, "extension");
 
 async function propertyOr404(propertyId: number) {
-  const property = await getDb().select().from(properties).where(eq(properties.id, propertyId)).get();
+  const property = await getDb()
+    .select()
+    .from(properties)
+    .where(eq(properties.id, propertyId))
+    .then((rows) => rows[0]);
   if (!property) throw notFound("That property");
   return property;
 }
@@ -225,7 +229,7 @@ export const read = new Hono<Env>()
   })
 
   .get("/properties", async (c) => {
-    const all = await getDb().select().from(listings).all();
+    const all = await getDb().select().from(listings);
     const places = await getProperties();
     return c.json({
       properties: places,
@@ -243,7 +247,7 @@ export const read = new Hono<Env>()
 
   .get("/properties/:id", async (c) => {
     const property = await propertyOr404(idOf(c.req.param("id")));
-    const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id)).all();
+    const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id));
     // Where the platforms fetch this property's calendars from.
     const origin =
       process.env.APP_URL?.replace(/\/$/, "") ??
@@ -289,7 +293,7 @@ export const read = new Hono<Env>()
   // The public listing as guests see it, side by side for each platform.
   .get("/properties/:id/preview", async (c) => {
     const property = await propertyOr404(idOf(c.req.param("id")));
-    const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id)).all();
+    const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id));
     const photos = Object.fromEntries(
       await Promise.all(
         OTA_CHANNELS.map(async (channel) => [channel, await adminPhotos(property.id, channel)] as const),
@@ -298,7 +302,7 @@ export const read = new Hono<Env>()
     return c.json({
       property,
       listings: own.map((listing) => ({ ...listing, preview: readPreview(listing) })),
-      quotes: await getDb().select().from(guestQuotes).where(eq(guestQuotes.propertyId, property.id)).all(),
+      quotes: await getDb().select().from(guestQuotes).where(eq(guestQuotes.propertyId, property.id)),
       adminPhotos: photos,
       publicLinks: await publicPageLinks(property.id),
       extensionOn: Boolean(await extensionToken(c)),
@@ -325,7 +329,7 @@ export const read = new Hono<Env>()
 
   // How the calendar links are doing: when they were last read and how many fail.
   .get("/feeds", async (c) => {
-    const feeds = (await getDb().select().from(listings).all()).filter((listing) => listing.icalUrl);
+    const feeds = (await getDb().select().from(listings)).filter((listing) => listing.icalUrl);
     return c.json({
       count: feeds.length,
       lastSync: Math.max(0, ...feeds.map((listing) => listing.lastSyncedAt ?? 0)),
@@ -387,7 +391,7 @@ export const read = new Hono<Env>()
   })
 
   .get("/reviews", async (c) => {
-    const all = await getDb().select().from(reviews).all();
+    const all = await getDb().select().from(reviews);
     const places = await getProperties();
     const links = Object.fromEntries(
       await Promise.all(places.map(async (place) => [place.id, await reviewPageLinks(place.id)] as const)),
@@ -415,12 +419,12 @@ export const read = new Hono<Env>()
           gte(reservations.amount, 1),
         ),
       )
-      .get();
+      .then((rows) => rows[0]);
     const freePrices = await db
       .select({ total: count() })
       .from(nightlyPrices)
       .where(gte(nightlyPrices.date, now))
-      .get();
+      .then((rows) => rows[0]);
     return c.json({
       advice: await getAdvice(),
       configured: await aiConfigured(),

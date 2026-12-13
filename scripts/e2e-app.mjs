@@ -26,10 +26,8 @@ function freePort() {
 }
 
 const apiPort = await freePort();
-const database = path.join(web, ".data", `e2e-${port}.db`);
-const removeDatabase = () => {
-  for (const suffix of ["", "-wal", "-shm"]) rmSync(database + suffix, { force: true });
-};
+const database = path.join(web, ".data", `e2e-${port}`);
+const removeDatabase = () => rmSync(database, { recursive: true, force: true });
 mkdirSync(path.dirname(database), { recursive: true });
 removeDatabase();
 
@@ -37,7 +35,7 @@ const env = {
   ...process.env,
   PORT: String(port),
   API_PORT: String(apiPort),
-  DATABASE_PATH: database,
+  DATA_DIR: database,
   // No timer that fetches calendars while a test runs.
   SYNC_INTERVAL_MINUTES: "0",
 };

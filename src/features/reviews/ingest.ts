@@ -64,8 +64,7 @@ export async function ingestReviews(input: z.input<typeof reviewsSchema>): Promi
             ...values,
             reply: sql`CASE WHEN excluded.reply != '' THEN excluded.reply ELSE ${reviews.reply} END`,
           },
-        })
-        .run();
+        });
     }
   });
   return { ok: true, saved: parsed.reviews.length };

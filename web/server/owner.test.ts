@@ -22,7 +22,7 @@ describe("the owner's address, named late", () => {
     process.env.PUBLIC_DEMO = "";
     process.env.OWNER_EMAIL = "";
     process.env.SIGN_UP = "open";
-    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 }).run();
+    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 });
   });
 
   it("comes back to the data already there when it signs in", async () => {

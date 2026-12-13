@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
-process.env.DATABASE_PATH = ":memory:";
+process.env.DATA_DIR = ":memory:";
 vi.mock("server-only", () => ({}));
 
 import { getDb, listings, properties, reservations } from "@/db";
@@ -19,47 +19,45 @@ describe("ingestReservations", () => {
           .insert(properties)
           .values({ name, title, icalToken: name, createdAt: 0 })
           .returning({ id: properties.id })
-          .get()
+          .then((rows) => rows[0])
       ).id;
     loft = await property("Loft", "Bright loft on the canal");
     cabin = await property("Cabin", "Pine cabin");
-    await db
-      .insert(listings)
-      .values([
-        { propertyId: loft, channel: "airbnb" },
-        { propertyId: cabin, channel: "airbnb" },
-      ])
-      .run();
+    await db.insert(listings).values([
+      { propertyId: loft, channel: "airbnb" },
+      { propertyId: cabin, channel: "airbnb" },
+    ]);
 
     const stay = { source: "airbnb" as const, createdAt: 0 };
-    await db
-      .insert(reservations)
-      .values([
-        // As the calendar feed imports them: dates and a reservation link, no name.
-        {
-          ...stay,
-          propertyId: loft,
-          externalUid: "a",
-          checkIn: "2099-01-04",
-          checkOut: "2099-01-08",
-          channelInfo: "https://www.airbnb.com/hosting/reservations/details/HMAAAAAAAA",
-        },
-        { ...stay, propertyId: loft, externalUid: "b", checkIn: "2099-02-01", checkOut: "2099-02-05" },
-        { ...stay, propertyId: cabin, externalUid: "c", checkIn: "2099-02-01", checkOut: "2099-02-05" },
-        {
-          ...stay,
-          propertyId: cabin,
-          externalUid: "d",
-          checkIn: "2099-03-01",
-          checkOut: "2099-03-03",
-          guestName: "Nickname I typed",
-        },
-      ])
-      .run();
+    await db.insert(reservations).values([
+      // As the calendar feed imports them: dates and a reservation link, no name.
+      {
+        ...stay,
+        propertyId: loft,
+        externalUid: "a",
+        checkIn: "2099-01-04",
+        checkOut: "2099-01-08",
+        channelInfo: "https://www.airbnb.com/hosting/reservations/details/HMAAAAAAAA",
+      },
+      { ...stay, propertyId: loft, externalUid: "b", checkIn: "2099-02-01", checkOut: "2099-02-05" },
+      { ...stay, propertyId: cabin, externalUid: "c", checkIn: "2099-02-01", checkOut: "2099-02-05" },
+      {
+        ...stay,
+        propertyId: cabin,
+        externalUid: "d",
+        checkIn: "2099-03-01",
+        checkOut: "2099-03-03",
+        guestName: "Nickname I typed",
+      },
+    ]);
   });
 
   const byUid = async (uid: string) =>
-    (await getDb().select().from(reservations).where(eq(reservations.externalUid, uid)).get())!;
+    (await getDb()
+      .select()
+      .from(reservations)
+      .where(eq(reservations.externalUid, uid))
+      .then((rows) => rows[0]))!;
   const row = (code: string, checkIn: string, checkOut: string, extra = {}) => ({
     code,
     checkIn,
@@ -113,21 +111,18 @@ describe("ingestReservations", () => {
 
   it("matches Booking.com rows by dates, then remembers the property id for next time", async () => {
     const db = getDb();
-    await db.insert(listings).values({ propertyId: loft, channel: "booking" }).run();
-    await db
-      .insert(reservations)
-      .values({
-        propertyId: loft,
-        source: "booking",
-        externalUid: "bk",
-        // Booking.com feeds do not say whether closed dates are a booking.
-        kind: "block",
-        checkIn: "2099-05-01",
-        checkOut: "2099-05-04",
-        channelInfo: "CLOSED - Not available",
-        createdAt: 0,
-      })
-      .run();
+    await db.insert(listings).values({ propertyId: loft, channel: "booking" });
+    await db.insert(reservations).values({
+      propertyId: loft,
+      source: "booking",
+      externalUid: "bk",
+      // Booking.com feeds do not say whether closed dates are a booking.
+      kind: "block",
+      checkIn: "2099-05-01",
+      checkOut: "2099-05-04",
+      channelInfo: "CLOSED - Not available",
+      createdAt: 0,
+    });
 
     const result = await ingestReservations({
       source: "booking",
@@ -140,12 +135,16 @@ describe("ingestReservations", () => {
       amount: 21_909,
       externalCode: "5000000001",
     });
-    const listing = await db.select().from(listings).where(eq(listings.channel, "booking")).get();
+    const listing = await db
+      .select()
+      .from(listings)
+      .where(eq(listings.channel, "booking"))
+      .then((rows) => rows[0]);
     expect(listing?.externalId).toBe("14170000");
   });
 
   it("keeps a name the host typed and never creates a booking", async () => {
-    const before = (await getDb().select().from(reservations).all()).length;
+    const before = (await getDb().select().from(reservations)).length;
     const result = await ingestReservations({
       source: "airbnb",
       reservations: [
@@ -155,7 +154,7 @@ describe("ingestReservations", () => {
     });
     expect(result).toMatchObject({ updated: 1, unmatched: ["HMZZZZZZZZ"] });
     expect(await byUid("d")).toMatchObject({ guestName: "Nickname I typed", amount: 34_356 });
-    expect(await getDb().select().from(reservations).all()).toHaveLength(before);
+    expect(await getDb().select().from(reservations)).toHaveLength(before);
   });
 
   it("keeps a cancelled row as a cancelled stay, without touching the stay that shares its dates", async () => {
@@ -174,8 +173,7 @@ describe("ingestReservations", () => {
     const stored = await (await getDb())
       .select()
       .from(reservations)
-      .where(eq(reservations.externalCode, "HMCANCELLED"))
-      .all();
+      .where(eq(reservations.externalCode, "HMCANCELLED"));
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({
       status: "cancelled",
@@ -197,7 +195,7 @@ describe("ingestReservations", () => {
       .select()
       .from(reservations)
       .where(eq(reservations.externalCode, "HMOLDCLIENT"))
-      .get();
+      .then((rows) => rows[0]);
     expect(stored).toMatchObject({ status: "cancelled" });
   });
 
@@ -215,8 +213,7 @@ describe("ingestReservations", () => {
     const stored = await (await getDb())
       .select()
       .from(reservations)
-      .where(eq(reservations.externalCode, "HMPAST00001"))
-      .all();
+      .where(eq(reservations.externalCode, "HMPAST00001"));
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({
       propertyId: cabin,
@@ -261,21 +258,22 @@ describe("ingestReservations", () => {
       createdAt: 0,
       ...extra,
     });
-    await db
-      .insert(reservations)
-      .values([
-        // Matched by its code on an earlier read; the feed has since joined five closed nights to it.
-        closed("merged", "2099-07-02", "2099-07-13", {
-          kind: "reservation",
-          externalCode: "5000000002",
-          guestName: "Nora Martin   Identité vérifiée",
-        }),
-        // Never matched: a booking in the middle of a longer run of closed nights.
-        closed("run", "2099-08-01", "2099-08-20"),
-      ])
-      .run();
+    await db.insert(reservations).values([
+      // Matched by its code on an earlier read; the feed has since joined five closed nights to it.
+      closed("merged", "2099-07-02", "2099-07-13", {
+        kind: "reservation",
+        externalCode: "5000000002",
+        guestName: "Nora Martin   Identité vérifiée",
+      }),
+      // Never matched: a booking in the middle of a longer run of closed nights.
+      closed("run", "2099-08-01", "2099-08-20"),
+    ]);
     const dates = async (uid: string) => {
-      const stay = await db.select().from(reservations).where(eq(reservations.externalUid, uid)).get();
+      const stay = await db
+        .select()
+        .from(reservations)
+        .where(eq(reservations.externalUid, uid))
+        .then((rows) => rows[0]);
       return stay && [stay.kind, stay.checkIn, stay.checkOut];
     };
 

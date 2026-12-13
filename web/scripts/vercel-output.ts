@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { MOVED, SECURITY_HEADERS } from "../server/pages";
+import { driverVersions } from "./drivers";
 
 /**
  * Lays the build out the way Vercel deploys it (its Build Output API, version 3):
@@ -47,14 +48,13 @@ if (landingOnly) {
     recursive: true,
     filter: (file) => path.basename(file) !== "serve.js",
   });
-  const driver = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).dependencies[
-    "@libsql/client"
-  ];
+  // Postgres through postgres.js, and PGlite, which the demo runs in. libsql only moves old SQLite files.
+  const dependencies = driverVersions(["@electric-sql/pglite", "postgres"]);
   fs.writeFileSync(
     path.join(func, "package.json"),
-    JSON.stringify({ private: true, type: "module", dependencies: { "@libsql/client": driver } }),
+    JSON.stringify({ private: true, type: "module", dependencies }),
   );
-  // The database driver, with the binary for the machine the function runs on.
+  // The database drivers, installed for the machine the function runs on.
   execFileSync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", "--no-package-lock"], {
     cwd: func,
     stdio: "inherit",

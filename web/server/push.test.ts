@@ -20,7 +20,7 @@ const send = (method: string, body: unknown, cookie = session) =>
     body: JSON.stringify(body),
   });
 const inSpace = <T>(work: () => Promise<T>) => withData("real", () => withSpace(space, work));
-const devices = () => inSpace(() => getDb().select().from(pushDevices).all());
+const devices = () => inSpace(() => getDb().select().from(pushDevices));
 
 /** Expo's answer to each message: ok, or the error named for the given phones. */
 function expo(gone: string[] = []) {
@@ -45,13 +45,18 @@ async function book(guestName: string, status: "confirmed" | "cancelled" = "conf
   return inSpace(async () => {
     const db = getDb();
     const propertyId =
-      (await db.select().from(properties).get())?.id ??
+      (
+        await db
+          .select()
+          .from(properties)
+          .then((rows) => rows[0])
+      )?.id ??
       (
         await db
           .insert(properties)
           .values({ name: "Flat by the port", icalToken: "p", createdAt: 0 })
           .returning()
-          .get()
+          .then((rows) => rows[0])
       ).id;
     const checkIn = addDays(today(), 10);
     const checkOut = addDays(today(), 13);
@@ -67,7 +72,7 @@ async function book(guestName: string, status: "confirmed" | "cancelled" = "conf
         createdAt: 0,
       })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     const snapshot = { kind: "reservation" as const, status: "confirmed" as const, checkIn, checkOut };
     await recordReservationEvent(db, stay, null, snapshot, today());
     if (status === "cancelled") {
@@ -144,9 +149,7 @@ describe("push notifications to the phone app", () => {
     await inSpace(sendReservationPushes);
     expect((await devices()).map((d) => d.token)).toEqual([PHONE]);
 
-    await withData("real", () =>
-      getDb().update(users).set({ role: "visitor" }).where(eq(users.id, userId)).run(),
-    );
+    await withData("real", () => getDb().update(users).set({ role: "visitor" }).where(eq(users.id, userId)));
     try {
       await book("Eva");
       const { sent } = expo();
@@ -154,9 +157,7 @@ describe("push notifications to the phone app", () => {
       expect(sent).toEqual([]);
       expect(await devices()).toEqual([]);
     } finally {
-      await withData("real", () =>
-        getDb().update(users).set({ role: "admin" }).where(eq(users.id, userId)).run(),
-      );
+      await withData("real", () => getDb().update(users).set({ role: "admin" }).where(eq(users.id, userId)));
     }
   });
 

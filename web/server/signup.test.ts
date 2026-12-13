@@ -25,7 +25,7 @@ describe("who gets the data already there, and who may sign up", () => {
     process.env.PUBLIC_DEMO = "";
     process.env.OWNER_EMAIL = " Owner@Example.com ";
     process.env.SIGN_UP = "open";
-    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 }).run();
+    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 });
   });
   afterEach(() => {
     process.env.SIGN_UP = "open";

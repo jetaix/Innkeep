@@ -100,7 +100,7 @@ export async function hasSampleData(): Promise<boolean> {
       .from(listings)
       .where(like(listings.icalUrl, `${DEMO_SCHEME}%`))
       .limit(1)
-      .get(),
+      .then((rows) => rows[0]),
   );
 }
 
@@ -116,14 +116,19 @@ export async function removeSampleData(): Promise<void> {
         .select({ id: listings.propertyId })
         .from(listings)
         .where(like(listings.icalUrl, `${DEMO_SCHEME}%`))
-        .all()
     ).map((row) => row.id);
     if (sampleIds.length === 0) return;
-    await tx.delete(properties).where(inArray(properties.id, sampleIds)).run();
-    if (!(await tx.select({ id: properties.id }).from(properties).limit(1).get())) {
-      await tx.delete(charges).run();
-      await tx.delete(dismissedSuggestions).run();
-      await tx.delete(aiAdvice).run();
+    await tx.delete(properties).where(inArray(properties.id, sampleIds));
+    if (
+      !(await tx
+        .select({ id: properties.id })
+        .from(properties)
+        .limit(1)
+        .then((rows) => rows[0]))
+    ) {
+      await tx.delete(charges);
+      await tx.delete(dismissedSuggestions);
+      await tx.delete(aiAdvice);
     }
   });
 }
@@ -131,7 +136,14 @@ export async function removeSampleData(): Promise<void> {
 /** Fills an empty database with sample properties and bookings. */
 export async function seedDemo(): Promise<void> {
   const db = getDb();
-  if (await db.select({ id: properties.id }).from(properties).limit(1).get()) return;
+  if (
+    await db
+      .select({ id: properties.id })
+      .from(properties)
+      .limit(1)
+      .then((rows) => rows[0])
+  )
+    return;
 
   const ids: number[] = [];
   for (const [index, property] of PROPERTIES.entries()) {
@@ -139,18 +151,15 @@ export async function seedDemo(): Promise<void> {
       .insert(properties)
       .values({ ...property, icalToken: newToken(), createdAt: Date.now() + index })
       .returning({ id: properties.id })
-      .get();
+      .then((rows) => rows[0]);
     for (const channel of ["airbnb", "booking"] as const) {
-      await db
-        .insert(listings)
-        .values({
-          propertyId: row.id,
-          channel,
-          icalUrl: `demo://${channel}/${index + 1}`,
-          titleOverride:
-            channel === "booking" && index === 0 ? "Canal Saint-Martin Loft – Top floor, canal view" : "",
-        })
-        .run();
+      await db.insert(listings).values({
+        propertyId: row.id,
+        channel,
+        icalUrl: `demo://${channel}/${index + 1}`,
+        titleOverride:
+          channel === "booking" && index === 0 ? "Canal Saint-Martin Loft – Top floor, canal view" : "",
+      });
     }
     ids.push(row.id);
   }
@@ -172,8 +181,7 @@ export async function seedDemo(): Promise<void> {
             channel === "booking" ? undefined : eq(reservations.kind, "reservation"),
           ),
         )
-        .orderBy(asc(reservations.checkIn))
-        .all();
+        .orderBy(asc(reservations.checkIn));
       for (const [i, row] of rows.entries()) {
         // Leave the last stay of each feed untouched, as a freshly imported booking looks.
         if (!names[i] || i === rows.length - 1) continue;
@@ -189,38 +197,34 @@ export async function seedDemo(): Promise<void> {
             amount:
               i % 2 === 0 ? Math.round(PROPERTIES[index].basePrice * nights * (0.92 + i * 0.07)) * 100 : null,
           })
-          .where(eq(reservations.id, row.id))
-          .run();
+          .where(eq(reservations.id, row.id));
       }
     }
   }
 
   const now = today();
-  await db
-    .insert(reservations)
-    .values([
-      {
-        propertyId: ids[1],
-        source: "direct",
-        kind: "block",
-        checkIn: addDays(now, 14),
-        checkOut: addDays(now, 17),
-        notes: "Chimney sweep and deep clean",
-        createdAt: Date.now(),
-      },
-      {
-        propertyId: ids[2],
-        source: "direct",
-        kind: "reservation",
-        guestName: "Claire Fontaine",
-        checkIn: addDays(now, 15),
-        checkOut: addDays(now, 19),
-        notes: "Returning guest, paid by bank transfer",
-        amount: 40_000,
-        createdAt: Date.now(),
-      },
-    ])
-    .run();
+  await db.insert(reservations).values([
+    {
+      propertyId: ids[1],
+      source: "direct",
+      kind: "block",
+      checkIn: addDays(now, 14),
+      checkOut: addDays(now, 17),
+      notes: "Chimney sweep and deep clean",
+      createdAt: Date.now(),
+    },
+    {
+      propertyId: ids[2],
+      source: "direct",
+      kind: "reservation",
+      guestName: "Claire Fontaine",
+      checkIn: addDays(now, 15),
+      checkOut: addDays(now, 19),
+      notes: "Returning guest, paid by bank transfer",
+      amount: 40_000,
+      createdAt: Date.now(),
+    },
+  ]);
 
   // What the extension would have read from an Airbnb search around the loft, for a weekend ahead.
   const weekend = defaultStay(now);
@@ -237,59 +241,53 @@ export async function seedDemo(): Promise<void> {
       readAt: Date.now(),
     })
     .returning({ id: similarSearches.id })
-    .get();
-  await db
-    .insert(similarListings)
-    .values(
-      SIMILAR.map(([name, nightly, rating, reviews, bedrooms], index) => ({
-        searchId: search.id,
-        externalId: String(48_210_000 + index * 7919),
-        title: "Apartment in Paris",
-        name,
-        total: nightly * 2 * 100,
-        original: index === 3 ? Math.round(nightly * 2 * 1.15) * 100 : null,
-        rating,
-        reviews,
-        bedrooms,
-        position: ((index * 5) % SIMILAR.length) + 1,
-        seenAt: Date.now(),
-      })),
-    )
-    .run();
+    .then((rows) => rows[0]);
+  await db.insert(similarListings).values(
+    SIMILAR.map(([name, nightly, rating, reviews, bedrooms], index) => ({
+      searchId: search.id,
+      externalId: String(48_210_000 + index * 7919),
+      title: "Apartment in Paris",
+      name,
+      total: nightly * 2 * 100,
+      original: index === 3 ? Math.round(nightly * 2 * 1.15) * 100 : null,
+      rating,
+      reviews,
+      bedrooms,
+      position: ((index * 5) % SIMILAR.length) + 1,
+      seenAt: Date.now(),
+    })),
+  );
 
   const yearStart = `${now.slice(0, 4)}-01-01`;
   const charge = { propertyId: null, appliesTo: "all" as const, startsOn: yearStart, createdAt: Date.now() };
-  await db
-    .insert(charges)
-    .values([
-      { ...charge, label: "Cleaning", category: "cleaning", frequency: "per_stay", amount: 5_500 },
-      {
-        ...charge,
-        label: "Booking.com commission",
-        category: "commission",
-        frequency: "percent",
-        amount: 1_500,
-        appliesTo: "booking",
-      },
-      {
-        ...charge,
-        label: "Airbnb host fee",
-        category: "commission",
-        frequency: "percent",
-        amount: 300,
-        appliesTo: "airbnb",
-      },
-      { ...charge, label: "Internet", category: "utilities", frequency: "monthly", amount: 3_500 },
-      { ...charge, label: "Home insurance", category: "subscription", frequency: "yearly", amount: 42_000 },
-      {
-        ...charge,
-        label: "Boiler service",
-        category: "maintenance",
-        frequency: "once",
-        amount: 18_000,
-        propertyId: ids[1],
-        startsOn: addDays(now, -2),
-      },
-    ])
-    .run();
+  await db.insert(charges).values([
+    { ...charge, label: "Cleaning", category: "cleaning", frequency: "per_stay", amount: 5_500 },
+    {
+      ...charge,
+      label: "Booking.com commission",
+      category: "commission",
+      frequency: "percent",
+      amount: 1_500,
+      appliesTo: "booking",
+    },
+    {
+      ...charge,
+      label: "Airbnb host fee",
+      category: "commission",
+      frequency: "percent",
+      amount: 300,
+      appliesTo: "airbnb",
+    },
+    { ...charge, label: "Internet", category: "utilities", frequency: "monthly", amount: 3_500 },
+    { ...charge, label: "Home insurance", category: "subscription", frequency: "yearly", amount: 42_000 },
+    {
+      ...charge,
+      label: "Boiler service",
+      category: "maintenance",
+      frequency: "once",
+      amount: 18_000,
+      propertyId: ids[1],
+      startsOn: addDays(now, -2),
+    },
+  ]);
 }

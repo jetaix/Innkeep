@@ -1,4 +1,13 @@
-import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  integer,
+  pgTable,
+  serial,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /** Platforms a listing can live on. */
 export const OTA_CHANNELS = ["airbnb", "booking"] as const;
@@ -7,8 +16,8 @@ export type OtaChannel = (typeof OTA_CHANNELS)[number];
 /** Where a reservation or conversation came from. "direct" = created in Innkeep. */
 export type Source = OtaChannel | "direct";
 
-export const properties = sqliteTable("properties", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const properties = pgTable("properties", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   address: text("address").notNull().default(""),
   // Master listing content, shared by every channel unless overridden.
@@ -23,16 +32,16 @@ export const properties = sqliteTable("properties", {
   checkOutTime: text("check_out_time").notNull().default("11:00"),
   houseRules: text("house_rules").notNull().default(""),
   /** Whether this place appears in the cleaning schedule. Off for a place the host cleans without planning. */
-  cleaningEnabled: integer("cleaning_enabled", { mode: "boolean" }).notNull().default(true),
+  cleaningEnabled: boolean("cleaning_enabled").notNull().default(true),
   /** Secret used in the public iCal export URLs. */
   icalToken: text("ical_token").notNull(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
-export const listings = sqliteTable(
+export const listings = pgTable(
   "listings",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -46,23 +55,23 @@ export const listings = sqliteTable(
     descriptionOverride: text("description_override").notNull().default(""),
     /** Hash of the content last confirmed as live on the channel. */
     publishedHash: text("published_hash"),
-    publishedAt: integer("published_at"),
+    publishedAt: bigint("published_at", { mode: "number" }),
     /** Facts read from the channel's listing editor: JSON, section to lines of text. */
     channelDetails: text("channel_details"),
-    channelDetailsAt: integer("channel_details_at"),
+    channelDetailsAt: bigint("channel_details_at", { mode: "number" }),
     /** The listing as the channel's public page shows it to guests: JSON, see `previewSchema`. */
     publicPreview: text("public_preview"),
-    publicPreviewAt: integer("public_preview_at"),
-    lastSyncedAt: integer("last_synced_at"),
+    publicPreviewAt: bigint("public_preview_at", { mode: "number" }),
+    lastSyncedAt: bigint("last_synced_at", { mode: "number" }),
     lastSyncError: text("last_sync_error"),
   },
   (t) => [uniqueIndex("listings_property_channel").on(t.propertyId, t.channel)],
 );
 
-export const reservations = sqliteTable(
+export const reservations = pgTable(
   "reservations",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -93,7 +102,7 @@ export const reservations = sqliteTable(
     channelFees: integer("channel_fees"),
     /** The listing (Airbnb) or room (Booking.com) the guest booked, as the channel names it. */
     unitName: text("unit_name"),
-    createdAt: integer("created_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("reservations_external").on(t.propertyId, t.source, t.externalUid)],
 );
@@ -102,29 +111,29 @@ export const reservations = sqliteTable(
  * What happened to a stay that the host should hear about: it appeared, was
  * cancelled, or moved. The browser extension reads these to show notifications.
  */
-export const reservationEvents = sqliteTable("reservation_events", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const reservationEvents = pgTable("reservation_events", {
+  id: serial("id").primaryKey(),
   reservationId: integer("reservation_id")
     .notNull()
     .references(() => reservations.id, { onDelete: "cascade" }),
   kind: text("kind").$type<"new" | "cancelled" | "changed">().notNull(),
   /** For "changed": the dates the stay had before, as "check-in/check-out". */
   detail: text("detail").notNull().default(""),
-  at: integer("at").notNull(),
+  at: bigint("at", { mode: "number" }).notNull(),
 });
 
 /**
  * A phone that asked to be told about new and cancelled bookings: its Expo
  * push token, who signed in on it, and the language to word them in.
  */
-export const pushDevices = sqliteTable(
+export const pushDevices = pgTable(
   "push_devices",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     token: text("token").notNull(),
     userId: integer("user_id").notNull(),
     locale: text("locale").notNull().default("en"),
-    createdAt: integer("created_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("push_devices_token").on(t.token)],
 );
@@ -135,22 +144,22 @@ export const pushDevices = sqliteTable(
  * for the activity of `day` what was last sent and the token that updates it,
  * known once the app has been opened on it.
  */
-export const liveActivityDevices = sqliteTable(
+export const liveActivityDevices = pgTable(
   "live_activity_devices",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     startToken: text("start_token").notNull(),
     updateToken: text("update_token"),
     userId: integer("user_id").notNull(),
     locale: text("locale").notNull().default("en"),
     /** Signed for development: Apple's sandbox takes its pushes. */
-    sandbox: integer("sandbox", { mode: "boolean" }).notNull().default(false),
+    sandbox: boolean("sandbox").notNull().default(false),
     generation: text("generation").notNull(),
     shape: text("shape").notNull(),
     layout: integer("layout").notNull(),
     day: text("day").notNull().default(""),
     sent: text("sent").notNull().default(""),
-    createdAt: integer("created_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("live_activity_devices_start_token").on(t.startToken)],
 );
@@ -160,10 +169,10 @@ export const liveActivityDevices = sqliteTable(
  * guest messages; the two tables stay so that what an earlier version stored
  * is not lost.
  */
-export const conversations = sqliteTable(
+export const conversations = pgTable(
   "conversations",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -172,27 +181,31 @@ export const conversations = sqliteTable(
     /** Thread identifier on the channel side, used to group inbound messages. */
     externalThreadId: text("external_thread_id"),
     unread: integer("unread").notNull().default(0),
-    lastMessageAt: integer("last_message_at").notNull(),
+    lastMessageAt: bigint("last_message_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("conversations_thread").on(t.source, t.externalThreadId)],
 );
 
-export const messages = sqliteTable("messages", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  conversationId: integer("conversation_id")
-    .notNull()
-    .references(() => conversations.id, { onDelete: "cascade" }),
-  direction: text("direction").$type<"in" | "out">().notNull(),
-  body: text("body").notNull(),
-  /**
-   * delivered: the channel accepted it. local: saved in Innkeep only because
-   * the channel has no connected messaging API, so the host must paste it.
-   */
-  delivery: text("delivery").$type<"delivered" | "local">().notNull().default("delivered"),
-  sentAt: integer("sent_at").notNull(),
-  /** Tells a message read from a platform's inbox apart from its neighbours, so reading it twice keeps one. */
-  externalKey: text("external_key"),
-});
+export const messages = pgTable(
+  "messages",
+  {
+    id: serial("id").primaryKey(),
+    conversationId: integer("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    direction: text("direction").$type<"in" | "out">().notNull(),
+    body: text("body").notNull(),
+    /**
+     * delivered: the channel accepted it. local: saved in Innkeep only because
+     * the channel has no connected messaging API, so the host must paste it.
+     */
+    delivery: text("delivery").$type<"delivered" | "local">().notNull().default("delivered"),
+    sentAt: bigint("sent_at", { mode: "number" }).notNull(),
+    /** Tells a message read from a platform's inbox apart from its neighbours, so reading it twice keeps one. */
+    externalKey: text("external_key"),
+  },
+  (t) => [uniqueIndex("messages_external").on(t.conversationId, t.externalKey)],
+);
 
 export const CHARGE_FREQUENCIES = ["once", "monthly", "yearly", "per_stay", "per_night", "percent"] as const;
 export type ChargeFrequency = (typeof CHARGE_FREQUENCIES)[number];
@@ -209,8 +222,8 @@ export const CHARGE_CATEGORIES = [
 export type ChargeCategory = (typeof CHARGE_CATEGORIES)[number];
 
 /** A cost set against revenue: a one-off bill, a subscription, a fee per stay or a commission. */
-export const charges = sqliteTable("charges", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const charges = pgTable("charges", {
+  id: serial("id").primaryKey(),
   /** Null applies the charge to every property. */
   propertyId: integer("property_id").references(() => properties.id, { onDelete: "cascade" }),
   label: text("label").notNull(),
@@ -223,15 +236,15 @@ export const charges = sqliteTable("charges", {
   /** The bill date for "once"; otherwise the first day the charge is active. */
   startsOn: text("starts_on").notNull(),
   endsOn: text("ends_on"),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
 /** What a line of costs can be filed under: a charge's own category, or a loan's repayment. */
 export type CostCategory = ChargeCategory | "loan";
 
 /** Money borrowed for a property, repaid in equal monthly payments. */
-export const loans = sqliteTable("loans", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const loans = pgTable("loans", {
+  id: serial("id").primaryKey(),
   /** Null counts the loan against every property. */
   propertyId: integer("property_id").references(() => properties.id, { onDelete: "cascade" }),
   label: text("label").notNull(),
@@ -250,7 +263,7 @@ export const loans = sqliteTable("loans", {
   payment: integer("payment"),
   /** The day of the first payment. */
   startsOn: text("starts_on").notNull(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
 /**
@@ -258,10 +271,10 @@ export const loans = sqliteTable("loans", {
  * loan has such lines they replace the computed payments: the bank's figures
  * are the real ones (deferred start, changing insurance, a renegotiated rate).
  */
-export const loanPayments = sqliteTable(
+export const loanPayments = pgTable(
   "loan_payments",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     loanId: integer("loan_id")
       .notNull()
       .references(() => loans.id, { onDelete: "cascade" }),
@@ -286,11 +299,11 @@ export type Role = (typeof ROLES)[number];
  * names (see `src/db/index.ts`); the empty string is the main database.
  * Spaces, users and invitations are kept in the main database only.
  */
-export const spaces = sqliteTable("spaces", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const spaces = pgTable("spaces", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   store: text("store").notNull().default(""),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
 /**
@@ -298,10 +311,10 @@ export const spaces = sqliteTable("spaces", {
  * their space. Whoever signs up is the admin of a new space; the others are
  * invited into it.
  */
-export const users = sqliteTable(
+export const users = pgTable(
   "users",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     /** The space they belong to (`spaces.id`). */
     spaceId: integer("space_id").notNull(),
     /** Lower case; what the person signs in with. One account per address, across spaces. */
@@ -310,7 +323,7 @@ export const users = sqliteTable(
     role: text("role").$type<Role>().notNull(),
     /** "salt:hash", both hex, from scrypt. Never the password. */
     passwordHash: text("password_hash").notNull(),
-    createdAt: integer("created_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("users_email").on(t.email)],
 );
@@ -320,10 +333,10 @@ export const users = sqliteTable(
  * to join their space, or, when `userId` is set, a way for that member to
  * choose a new password.
  */
-export const invitations = sqliteTable(
+export const invitations = pgTable(
   "invitations",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     spaceId: integer("space_id").notNull(),
     /** Set on a reset link: the member (`users.id`) who chooses a new password with it. */
     userId: integer("user_id"),
@@ -332,8 +345,8 @@ export const invitations = sqliteTable(
     /** Who it is for, as a note for the admin. The person joining chooses their own address. */
     email: text("email").notNull().default(""),
     role: text("role").$type<Role>().notNull(),
-    createdAt: integer("created_at").notNull(),
-    expiresAt: integer("expires_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("invitations_token").on(t.tokenHash)],
 );
@@ -342,29 +355,29 @@ export const invitations = sqliteTable(
  * Someone asking for an account while sign-up is in beta, and whether the
  * host let them in. Kept in the main database only.
  */
-export const accessRequests = sqliteTable(
+export const accessRequests = pgTable(
   "access_requests",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     /** Lower case. */
     email: text("email").notNull(),
     locale: text("locale").notNull().default("en"),
     status: text("status").$type<"pending" | "approved">().notNull().default("pending"),
-    createdAt: integer("created_at").notNull(),
-    approvedAt: integer("approved_at"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    approvedAt: bigint("approved_at", { mode: "number" }),
   },
   (t) => [uniqueIndex("access_requests_email").on(t.email)],
 );
 
-export const dismissedSuggestions = sqliteTable("dismissed_suggestions", {
+export const dismissedSuggestions = pgTable("dismissed_suggestions", {
   key: text("key").primaryKey(),
-  dismissedAt: integer("dismissed_at").notNull(),
+  dismissedAt: bigint("dismissed_at", { mode: "number" }).notNull(),
 });
 
 /** The latest AI-written advice, kept so the page renders without calling the model. */
-export const aiAdvice = sqliteTable("ai_advice", {
+export const aiAdvice = pgTable("ai_advice", {
   id: integer("id").primaryKey(),
-  generatedAt: integer("generated_at").notNull(),
+  generatedAt: bigint("generated_at", { mode: "number" }).notNull(),
   model: text("model").notNull(),
   payload: text("payload").notNull(),
 });
@@ -382,7 +395,7 @@ export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 
 /** Small facts about this installation, such as when the browser extension last called. */
-export const appState = sqliteTable("app_state", {
+export const appState = pgTable("app_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
@@ -391,10 +404,10 @@ export const appState = sqliteTable("app_state", {
  * What one night costs a guest on one platform, as the platform's own calendar
  * shows it. Airbnb has one price per night; Booking.com has one per rate plan.
  */
-export const nightlyPrices = sqliteTable(
+export const nightlyPrices = pgTable(
   "nightly_prices",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -406,7 +419,7 @@ export const nightlyPrices = sqliteTable(
     amount: integer("amount").notNull(),
     /** A label the platform puts on the day, such as a public holiday. */
     note: text("note"),
-    seenAt: integer("seen_at").notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("nightly_prices_night").on(t.propertyId, t.source, t.plan, t.date)],
 );
@@ -417,10 +430,10 @@ export type NightlyPrice = typeof nightlyPrices.$inferSelect;
  * nightly prices plus the platform's fees, minus any discount. Read by the
  * extension when the host opens that page from Innkeep.
  */
-export const guestQuotes = sqliteTable(
+export const guestQuotes = pgTable(
   "guest_quotes",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -432,7 +445,7 @@ export const guestQuotes = sqliteTable(
     total: integer("total").notNull(),
     /** The price before a discount, when the page shows one. */
     original: integer("original"),
-    seenAt: integer("seen_at").notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("guest_quotes_stay").on(t.propertyId, t.source, t.checkIn, t.checkOut)],
 );
@@ -443,10 +456,10 @@ export type GuestQuote = typeof guestQuotes.$inferSelect;
  * the place, dates, guests and bedrooms it was asked with. The host opens it
  * from the property's page and the extension reads the results it shows.
  */
-export const similarSearches = sqliteTable(
+export const similarSearches = pgTable(
   "similar_searches",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -457,19 +470,19 @@ export const similarSearches = sqliteTable(
     bedrooms: integer("bedrooms").notNull(),
     /** What the platform was asked to search around: the property's address. */
     place: text("place").notNull(),
-    requestedAt: integer("requested_at").notNull(),
+    requestedAt: bigint("requested_at", { mode: "number" }).notNull(),
     /** When the extension last sent results for it; null until it has. */
-    readAt: integer("read_at"),
+    readAt: bigint("read_at", { mode: "number" }),
   },
   (t) => [uniqueIndex("similar_searches_stay").on(t.propertyId, t.source, t.checkIn, t.checkOut)],
 );
 export type SimilarSearch = typeof similarSearches.$inferSelect;
 
 /** One rental a search showed: what its card says, and what the stay costs a guest there. */
-export const similarListings = sqliteTable(
+export const similarListings = pgTable(
   "similar_listings",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     searchId: integer("search_id")
       .notNull()
       .references(() => similarSearches.id, { onDelete: "cascade" }),
@@ -483,13 +496,13 @@ export const similarListings = sqliteTable(
     total: integer("total").notNull(),
     /** The price before a discount, when the card shows one. */
     original: integer("original"),
-    rating: real("rating"),
+    rating: doublePrecision("rating"),
     reviews: integer("reviews"),
     /** Bedrooms, when the card says; a search only asks for "at least". */
     bedrooms: integer("bedrooms"),
     /** Where it came in the results, from 1. */
     position: integer("position").notNull(),
-    seenAt: integer("seen_at").notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("similar_listings_rental").on(t.searchId, t.externalId)],
 );
@@ -499,10 +512,10 @@ export type SimilarListing = typeof similarListings.$inferSelect;
  * A review a guest left on a platform, as its public page shows it, with the
  * host's reply when there is one. Read by the browser extension.
  */
-export const reviews = sqliteTable(
+export const reviews = pgTable(
   "reviews",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -511,7 +524,7 @@ export const reviews = sqliteTable(
     externalKey: text("external_key").notNull(),
     /** The name the platform shows publicly, usually a first name. */
     author: text("author").notNull(),
-    rating: real("rating"),
+    rating: doublePrecision("rating"),
     /** Airbnb scores out of 5, Booking.com out of 10. */
     scale: integer("scale").notNull().default(5),
     /** "YYYY-MM-DD", or "YYYY-MM" when the platform only shows the month. */
@@ -524,7 +537,7 @@ export const reviews = sqliteTable(
     /** Booking.com only: what the guest did not like. */
     negative: text("negative").notNull().default(""),
     reply: text("reply").notNull().default(""),
-    seenAt: integer("seen_at").notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("reviews_key").on(t.propertyId, t.source, t.externalKey)],
 );
@@ -535,10 +548,10 @@ export type Review = typeof reviews.$inferSelect;
  * extranet) kept as it was shown: its lines of text and its photos. Only
  * pages that describe the property are kept; see `extension/parse.js`.
  */
-export const channelPages = sqliteTable(
+export const channelPages = pgTable(
   "channel_pages",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     listingId: integer("listing_id")
       .notNull()
       .references(() => listings.id, { onDelete: "cascade" }),
@@ -549,26 +562,26 @@ export const channelPages = sqliteTable(
     lines: text("lines").notNull().default("[]"),
     /** JSON array of photo addresses on the platform's image servers. */
     images: text("images").notNull().default("[]"),
-    seenAt: integer("seen_at").notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("channel_pages_page").on(t.listingId, t.page)],
 );
 export type ChannelPage = typeof channelPages.$inferSelect;
 
 /** Someone who cleans for the host. A contact, not an account: they never sign in. */
-export const cleaners = sqliteTable("cleaners", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const cleaners = pgTable("cleaners", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   phone: text("phone").notNull().default(""),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 export type Cleaner = typeof cleaners.$inferSelect;
 
 /** Who cleans a property: priority 0 is the usual cleaner, 1 the backup. */
-export const cleanerAssignments = sqliteTable(
+export const cleanerAssignments = pgTable(
   "cleaner_assignments",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -593,10 +606,10 @@ export type CleaningRequest = (typeof CLEANING_REQUESTS)[number];
  * row exists once the host marks, annotates or reassigns one, adds a
  * cleaning by hand (`manual`), or is told about one on Telegram.
  */
-export const cleanings = sqliteTable(
+export const cleanings = pgTable(
   "cleanings",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     propertyId: integer("property_id")
       .notNull()
       .references(() => properties.id, { onDelete: "cascade" }),
@@ -605,10 +618,10 @@ export const cleanings = sqliteTable(
     /** Set when someone other than the property's usual cleaner takes this one. */
     cleanerId: integer("cleaner_id").references(() => cleaners.id, { onDelete: "set null" }),
     notes: text("notes").notNull().default(""),
-    manual: integer("manual", { mode: "boolean" }).notNull().default(false),
-    doneAt: integer("done_at"),
+    manual: boolean("manual").notNull().default(false),
+    doneAt: bigint("done_at", { mode: "number" }),
     /** When the host was told on Telegram that this cleaning is needed; null if they were not. */
-    notifiedAt: integer("notified_at"),
+    notifiedAt: bigint("notified_at", { mode: "number" }),
     request: text("request").$type<CleaningRequest>().notNull().default("none"),
   },
   (t) => [uniqueIndex("cleanings_day").on(t.propertyId, t.date)],

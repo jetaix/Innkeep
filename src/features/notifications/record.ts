@@ -21,10 +21,6 @@ export async function recordReservationEvent(
   if (!event) return;
   await db
     .insert(reservationEvents)
-    .values({ reservationId: stay.id, kind: event.kind, detail: event.detail, at: Date.now() })
-    .run();
-  await db
-    .delete(reservationEvents)
-    .where(lt(reservationEvents.at, Date.now() - KEEP_MS))
-    .run();
+    .values({ reservationId: stay.id, kind: event.kind, detail: event.detail, at: Date.now() });
+  await db.delete(reservationEvents).where(lt(reservationEvents.at, Date.now() - KEEP_MS));
 }

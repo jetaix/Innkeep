@@ -55,9 +55,9 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
   const extensionReady = extension.state === "ready" || extension.state === "outdated";
   const lastFullRun = await getLastFullRun();
   const properties = await getProperties();
-  const allListings = await db.select().from(listings).all();
-  const priceRows = await db.select().from(nightlyPrices).all();
-  const reviewRows = await db.select().from(reviews).all();
+  const allListings = await db.select().from(listings);
+  const priceRows = await db.select().from(nightlyPrices);
+  const reviewRows = await db.select().from(reviews);
   const sources: DataSource[] = [];
 
   /** A page the extension reads when the host opens it. */

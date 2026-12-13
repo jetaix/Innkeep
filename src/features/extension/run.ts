@@ -19,15 +19,11 @@ const VALID_FOR_MS = 2 * 60_000;
 export async function createRunKey(scope: RunScope): Promise<string> {
   const db = getDb();
   // Old keys that were never used are swept on the way.
-  await db
-    .delete(appState)
-    .where(like(appState.key, `${PREFIX}%`))
-    .run();
+  await db.delete(appState).where(like(appState.key, `${PREFIX}%`));
   const key = randomBytes(18).toString("base64url");
   await db
     .insert(appState)
-    .values({ key: `${PREFIX}${key}`, value: JSON.stringify({ scope, at: Date.now() }) })
-    .run();
+    .values({ key: `${PREFIX}${key}`, value: JSON.stringify({ scope, at: Date.now() }) });
   return key;
 }
 
@@ -38,9 +34,9 @@ export async function consumeRunKey(key: string): Promise<RunScope | null> {
     .select()
     .from(appState)
     .where(eq(appState.key, `${PREFIX}${key}`))
-    .get();
+    .then((rows) => rows[0]);
   if (!row) return null;
-  await db.delete(appState).where(eq(appState.key, row.key)).run();
+  await db.delete(appState).where(eq(appState.key, row.key));
   const { scope, at } = JSON.parse(row.value) as { scope: RunScope; at: number };
   return Date.now() - at < VALID_FOR_MS ? scope : null;
 }

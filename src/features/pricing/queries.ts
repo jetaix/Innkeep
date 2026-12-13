@@ -22,9 +22,8 @@ export async function getPricing(propertyId: number, wantedPlan?: string, days: 
     .select()
     .from(nightlyPrices)
     .where(eq(nightlyPrices.propertyId, propertyId))
-    .orderBy(asc(nightlyPrices.date))
-    .all();
-  const stays = await db.select().from(reservations).where(eq(reservations.propertyId, propertyId)).all();
+    .orderBy(asc(nightlyPrices.date));
+  const stays = await db.select().from(reservations).where(eq(reservations.propertyId, propertyId));
 
   const { plans, plan } = pickPlan(prices, wantedPlan);
   const measured = bookingFeeRate(stays);
@@ -46,7 +45,7 @@ export async function getPricing(propertyId: number, wantedPlan?: string, days: 
   };
 
   // Sample stays to check on the public listing page, with what a guest was shown when one was read.
-  const quotes = await db.select().from(guestQuotes).where(eq(guestQuotes.propertyId, propertyId)).all();
+  const quotes = await db.select().from(guestQuotes).where(eq(guestQuotes.propertyId, propertyId));
   const quoteFor = (source: OtaChannel, sample: { checkIn: string; checkOut: string }) =>
     quotes.find(
       (quote) =>

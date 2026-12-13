@@ -35,7 +35,7 @@ const send = (method: string, body: unknown, cookie = session) =>
     body: JSON.stringify(body),
   });
 const inSpace = <T>(work: () => Promise<T>) => withData("real", () => withSpace(space, work));
-const devices = () => inSpace(() => getDb().select().from(liveActivityDevices).all());
+const devices = () => inSpace(() => getDb().select().from(liveActivityDevices));
 const MORNING = new Date(2026, 11, 6, 7);
 const NIGHT = new Date(2026, 11, 6, 1);
 const run = (at = MORNING) => inSpace(() => sendTodayActivities(at));
@@ -58,13 +58,18 @@ async function stay(guestName: string, checkIn: string, checkOut: string) {
   return inSpace(async () => {
     const db = getDb();
     const propertyId =
-      (await db.select().from(properties).get())?.id ??
+      (
+        await db
+          .select()
+          .from(properties)
+          .then((rows) => rows[0])
+      )?.id ??
       (
         await db
           .insert(properties)
           .values({ name: "Flat by the port", icalToken: "p", createdAt: 0 })
           .returning()
-          .get()
+          .then((rows) => rows[0])
       ).id;
     const row = await db
       .insert(reservations)
@@ -78,7 +83,7 @@ async function stay(guestName: string, checkIn: string, checkOut: string) {
         createdAt: 0,
       })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     return row.id;
   });
 }
@@ -167,7 +172,7 @@ describe("the day's Live Activity on the phone app", () => {
   it("ends it when a cancellation empties the day", async () => {
     configured();
     const sent = apple();
-    await inSpace(() => getDb().update(reservations).set({ status: "cancelled" }).run());
+    await inSpace(() => getDb().update(reservations).set({ status: "cancelled" }));
     expect(await run()).toEqual({ sent: 1 });
     expect(sent[0]).toMatchObject({ token: UPDATE, aps: { event: "end" } });
     expect(await devices()).toMatchObject([{ updateToken: null }]);
@@ -178,23 +183,19 @@ describe("the day's Live Activity on the phone app", () => {
 
   it("forgets a phone Apple no longer knows, and one whose owner is no longer an admin", async () => {
     configured();
-    await inSpace(() => getDb().update(liveActivityDevices).set({ day: "" }).run());
+    await inSpace(() => getDb().update(liveActivityDevices).set({ day: "" }));
     apple(() => ({ status: 410, reason: "Unregistered" }));
     expect(await run()).toEqual({ sent: 0 });
     expect(await devices()).toEqual([]);
 
     apple();
     expect((await send("PUT", phone)).status).toBe(200);
-    await withData("real", () =>
-      getDb().update(users).set({ role: "visitor" }).where(eq(users.id, userId)).run(),
-    );
+    await withData("real", () => getDb().update(users).set({ role: "visitor" }).where(eq(users.id, userId)));
     try {
       expect(await run()).toEqual({ sent: 0 });
       expect(await devices()).toEqual([]);
     } finally {
-      await withData("real", () =>
-        getDb().update(users).set({ role: "admin" }).where(eq(users.id, userId)).run(),
-      );
+      await withData("real", () => getDb().update(users).set({ role: "admin" }).where(eq(users.id, userId)));
     }
   });
 
@@ -206,8 +207,7 @@ describe("the day's Live Activity on the phone app", () => {
     await inSpace(() =>
       getDb()
         .update(liveActivityDevices)
-        .set({ day: today(), sent: JSON.stringify({ heading: "Today" }), updateToken: UPDATE })
-        .run(),
+        .set({ day: today(), sent: JSON.stringify({ heading: "Today" }), updateToken: UPDATE }),
     );
     sent.length = 0;
     expect((await send("DELETE", { startToken: START })).status).toBe(200);

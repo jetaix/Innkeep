@@ -12,7 +12,15 @@ import { appState, getDb } from "@/db";
 const KEY = "anthropic-key";
 
 async function savedKey(): Promise<string | null> {
-  return (await getDb().select().from(appState).where(eq(appState.key, KEY)).get())?.value ?? null;
+  return (
+    (
+      await getDb()
+        .select()
+        .from(appState)
+        .where(eq(appState.key, KEY))
+        .then((rows) => rows[0])
+    )?.value ?? null
+  );
 }
 
 export async function getApiKey(): Promise<string | null> {
@@ -35,10 +43,9 @@ export async function saveApiKey(key: string) {
   await (await getDb())
     .insert(appState)
     .values({ key: KEY, value: key })
-    .onConflictDoUpdate({ target: appState.key, set: { value: key } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value: key } });
 }
 
 export async function removeApiKey() {
-  await getDb().delete(appState).where(eq(appState.key, KEY)).run();
+  await getDb().delete(appState).where(eq(appState.key, KEY));
 }

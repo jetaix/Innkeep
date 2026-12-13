@@ -59,11 +59,22 @@ export async function signUp(input: unknown) {
   const data = parse(signingUp, input);
   return central(async () => {
     const db = getDb();
-    if (await db.select({ id: users.id }).from(users).where(eq(users.email, data.email)).get()) {
+    if (
+      await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, data.email))
+        .then((rows) => rows[0])
+    ) {
       throw new InvalidInput("email");
     }
     const host = () =>
-      db.select().from(spaces).where(eq(spaces.store, MAIN_STORE)).orderBy(asc(spaces.id)).get();
+      db
+        .select()
+        .from(spaces)
+        .where(eq(spaces.store, MAIN_STORE))
+        .orderBy(asc(spaces.id))
+        .then((rows) => rows[0]);
     const owner = ownerEmail();
     const isOwner = owner != null && owner === data.email;
     const existing = await host();
@@ -88,7 +99,7 @@ export async function signUp(input: unknown) {
           createdAt: now,
         })
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       return { user, space: existing };
     }
 
@@ -97,7 +108,7 @@ export async function signUp(input: unknown) {
       // "pending" is replaced below; a space never works on a store it was not given.
       .values({ name: data.name, store: takesHost ? MAIN_STORE : "pending", createdAt: now })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     try {
       // Two people signing up at the same moment must not both get the main database.
       const lost = takesHost && (await host())?.id !== space.id;
@@ -107,7 +118,7 @@ export async function signUp(input: unknown) {
           .set({ store: await newStore(space.id) })
           .where(eq(spaces.id, space.id))
           .returning()
-          .get();
+          .then((rows) => rows[0]);
       }
       const user = await db
         .insert(users)
@@ -120,10 +131,10 @@ export async function signUp(input: unknown) {
           createdAt: now,
         })
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       return { user, space };
     } catch (error) {
-      await db.delete(spaces).where(eq(spaces.id, space.id)).run();
+      await db.delete(spaces).where(eq(spaces.id, space.id));
       throw error;
     }
   });
@@ -142,16 +153,21 @@ export async function bringOwnerHome<Member extends { id: number; email: string;
   return central(async () => {
     const db = getDb();
     const main = () =>
-      db.select().from(spaces).where(eq(spaces.store, MAIN_STORE)).orderBy(asc(spaces.id)).get();
+      db
+        .select()
+        .from(spaces)
+        .where(eq(spaces.store, MAIN_STORE))
+        .orderBy(asc(spaces.id))
+        .then((rows) => rows[0]);
     const host =
       (await main()) ??
       (await db
         .insert(spaces)
         .values({ name: "Innkeep", store: MAIN_STORE, createdAt: Date.now() })
         .returning()
-        .get());
+        .then((rows) => rows[0]));
     if (member.spaceId === host.id) return member;
-    await db.update(users).set({ spaceId: host.id, role: "admin" }).where(eq(users.id, member.id)).run();
+    await db.update(users).set({ spaceId: host.id, role: "admin" }).where(eq(users.id, member.id));
     return { ...member, spaceId: host.id, role: "admin" };
   });
 }
@@ -172,7 +188,7 @@ export async function resetLink(spaceId: number, userId: number): Promise<{ id: 
       .select()
       .from(users)
       .where(and(eq(users.id, userId), eq(users.spaceId, spaceId)))
-      .get(),
+      .then((rows) => rows[0]),
   );
   if (!member) throw new InvalidInput("member");
   return link({ spaceId, userId, email: member.email, role: member.role, days: RESET_DAYS });
@@ -190,7 +206,7 @@ function link(row: {
     const now = Date.now();
     const db = getDb();
     // Links nobody used are swept on the way.
-    await db.delete(invitations).where(lt(invitations.expiresAt, now)).run();
+    await db.delete(invitations).where(lt(invitations.expiresAt, now));
     const made = await db
       .insert(invitations)
       .values({
@@ -203,7 +219,7 @@ function link(row: {
         expiresAt: now + row.days * 86_400_000,
       })
       .returning({ id: invitations.id })
-      .get();
+      .then((rows) => rows[0]);
     return { id: made.id, token };
   });
 }
@@ -212,8 +228,7 @@ export const revokeInvitation = (spaceId: number, id: number) =>
   central(() =>
     getDb()
       .delete(invitations)
-      .where(and(eq(invitations.id, id), eq(invitations.spaceId, spaceId)))
-      .run(),
+      .where(and(eq(invitations.id, id), eq(invitations.spaceId, spaceId))),
   );
 
 /** The link's row, while it can still be used. */
@@ -223,7 +238,7 @@ export const findInvitation = (token: string) =>
       .select()
       .from(invitations)
       .where(eq(invitations.tokenHash, hashOf(token)))
-      .get();
+      .then((rows) => rows[0]);
     return row && row.expiresAt > Date.now() ? row : null;
   });
 
@@ -245,13 +260,19 @@ export async function acceptInvitation(token: string, input: unknown) {
         .set({ passwordHash: hashPassword(data.password) })
         .where(eq(users.id, invitation.userId))
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       if (!member) throw new InvalidInput("invitation");
-      await db.delete(invitations).where(eq(invitations.id, invitation.id)).run();
+      await db.delete(invitations).where(eq(invitations.id, invitation.id));
       return member;
     }
     const data = parse(joining, input);
-    if (await db.select({ id: users.id }).from(users).where(eq(users.email, data.email)).get()) {
+    if (
+      await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, data.email))
+        .then((rows) => rows[0])
+    ) {
       throw new InvalidInput("email");
     }
     const member = await db
@@ -265,8 +286,8 @@ export async function acceptInvitation(token: string, input: unknown) {
         createdAt: Date.now(),
       })
       .returning()
-      .get();
-    await db.delete(invitations).where(eq(invitations.id, invitation.id)).run();
+      .then((rows) => rows[0]);
+    await db.delete(invitations).where(eq(invitations.id, invitation.id));
     return member;
   });
 }
@@ -276,14 +297,18 @@ export async function changePassword(userId: number, input: unknown) {
   const data = parse(z.object({ current: z.string().max(500), password }), input);
   return central(async () => {
     const db = getDb();
-    const member = await db.select().from(users).where(eq(users.id, userId)).get();
+    const member = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .then((rows) => rows[0]);
     if (!member || !passwordFits(data.current, member.passwordHash)) throw new InvalidInput("current");
     return await db
       .update(users)
       .set({ passwordHash: hashPassword(data.password) })
       .where(eq(users.id, userId))
       .returning()
-      .get();
+      .then((rows) => rows[0]);
   });
 }
 
@@ -293,7 +318,7 @@ async function anotherAdmin(spaceId: number, userId: number) {
     .select({ n: count() })
     .from(users)
     .where(and(eq(users.spaceId, spaceId), eq(users.role, "admin"), ne(users.id, userId)))
-    .get();
+    .then((rows) => rows[0]);
   return (row?.n ?? 0) > 0;
 }
 
@@ -304,8 +329,7 @@ export async function setRole(spaceId: number, id: number, input: unknown) {
     await getDb()
       .update(users)
       .set({ role })
-      .where(and(eq(users.id, id), eq(users.spaceId, spaceId)))
-      .run();
+      .where(and(eq(users.id, id), eq(users.spaceId, spaceId)));
   });
 }
 
@@ -314,13 +338,7 @@ export async function removeMember(spaceId: number, id: number) {
   await central(async () => {
     if (!(await anotherAdmin(spaceId, id))) throw new InvalidInput("member");
     const db = getDb();
-    await db
-      .delete(invitations)
-      .where(and(eq(invitations.userId, id), eq(invitations.spaceId, spaceId)))
-      .run();
-    await db
-      .delete(users)
-      .where(and(eq(users.id, id), eq(users.spaceId, spaceId)))
-      .run();
+    await db.delete(invitations).where(and(eq(invitations.userId, id), eq(invitations.spaceId, spaceId)));
+    await db.delete(users).where(and(eq(users.id, id), eq(users.spaceId, spaceId)));
   });
 }

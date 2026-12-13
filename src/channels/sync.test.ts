@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
-process.env.DATABASE_PATH = ":memory:";
+process.env.DATA_DIR = ":memory:";
 
 import { getDb, listings, properties, reservations } from "@/db";
 import { exportEvents, syncListing } from "./sync";
@@ -29,19 +29,19 @@ describe("syncListing", () => {
         .insert(properties)
         .values({ name: "Test", icalToken: "t", createdAt: 0 })
         .returning({ id: properties.id })
-        .get()
+        .then((rows) => rows[0])
     ).id;
     listingId = (
       await db
         .insert(listings)
         .values({ propertyId, channel: "airbnb", icalUrl: "https://example.test/cal.ics" })
         .returning({ id: listings.id })
-        .get()
+        .then((rows) => rows[0])
     ).id;
   });
 
   const rows = async () =>
-    await getDb().select().from(reservations).where(eq(reservations.propertyId, propertyId)).all();
+    await getDb().select().from(reservations).where(eq(reservations.propertyId, propertyId));
 
   it("imports reservations and blocks from the feed", async () => {
     serve(
@@ -59,7 +59,7 @@ describe("syncListing", () => {
 
   it("updates changed dates in place, keeps host edits and cancels vanished stays", async () => {
     const db = getDb();
-    await db.update(reservations).set({ guestName: "Léa" }).where(eq(reservations.externalUid, "a")).run();
+    await db.update(reservations).set({ guestName: "Léa" }).where(eq(reservations.externalUid, "a"));
 
     serve(feed([event("a", "20990105", "20990109")]));
     expect(await syncListing(listingId)).toEqual({ ok: true, imported: 1, cancelled: 1 });
@@ -79,22 +79,23 @@ describe("syncListing", () => {
     const result = await syncListing(listingId);
     expect(result.ok).toBe(false);
     expect((await rows()).filter((r) => r.status === "confirmed")).toHaveLength(1);
-    const listing = await getDb().select().from(listings).where(eq(listings.id, listingId)).get();
+    const listing = await getDb()
+      .select()
+      .from(listings)
+      .where(eq(listings.id, listingId))
+      .then((rows) => rows[0]);
     expect(listing?.lastSyncError).toMatch(/500/);
   });
 
   it("exports to a channel only the stays that channel does not already know", async () => {
-    await (await getDb())
-      .insert(reservations)
-      .values({
-        propertyId,
-        source: "direct",
-        kind: "block",
-        checkIn: "2099-03-01",
-        checkOut: "2099-03-03",
-        createdAt: 0,
-      })
-      .run();
+    await (await getDb()).insert(reservations).values({
+      propertyId,
+      source: "direct",
+      kind: "block",
+      checkIn: "2099-03-01",
+      checkOut: "2099-03-03",
+      createdAt: 0,
+    });
     expect((await exportEvents(propertyId, "airbnb")).map((e) => e.summary)).toEqual(["Blocked"]);
     expect((await exportEvents(propertyId, "booking")).map((e) => e.summary)).toEqual([
       "Reserved (Airbnb)",
@@ -111,19 +112,19 @@ describe("Booking.com feeds", () => {
         .insert(properties)
         .values({ name: "Flat", icalToken: "b", createdAt: 0 })
         .returning({ id: properties.id })
-        .get()
+        .then((rows) => rows[0])
     ).id;
     const listingId = (
       await db
         .insert(listings)
         .values({ propertyId, channel: "booking", icalUrl: "https://example.test/booking.ics" })
         .returning({ id: listings.id })
-        .get()
+        .then((rows) => rows[0])
     ).id;
     const closed = (uid: string, start: string, end: string) =>
       event(uid, start, end, "CLOSED - Not available");
     const stays = async () =>
-      await db.select().from(reservations).where(eq(reservations.propertyId, propertyId)).all();
+      await db.select().from(reservations).where(eq(reservations.propertyId, propertyId));
 
     serve(feed([closed("x", "20990601", "20990608"), closed("y", "20991119", "21000519")]));
     await syncListing(listingId);
@@ -133,8 +134,7 @@ describe("Booking.com feeds", () => {
     await db
       .update(reservations)
       .set({ kind: "reservation", externalCode: "5000000001" })
-      .where(eq(reservations.externalUid, "x"))
-      .run();
+      .where(eq(reservations.externalUid, "x"));
     await syncListing(listingId);
     expect((await stays()).map((stay) => stay.kind)).toEqual(["reservation", "block"]);
 
@@ -142,7 +142,7 @@ describe("Booking.com feeds", () => {
     const { fitClosedDates } = await import("@/features/reservations/closed");
     const x = (await stays())[0];
     await fitClosedDates(db, { ...x, checkOut: "2099-06-06" }, { start: "2099-06-01", end: "2099-06-08" });
-    await db.update(reservations).set({ checkOut: "2099-06-06" }).where(eq(reservations.id, x.id)).run();
+    await db.update(reservations).set({ checkOut: "2099-06-06" }).where(eq(reservations.id, x.id));
     const shape = async () =>
       (await stays())
         .filter((stay) => stay.status === "confirmed" && stay.checkIn < "2099-11-01")
@@ -179,14 +179,14 @@ describe("syncListing: what the host is told", () => {
       .insert(properties)
       .values({ name: "Told", icalToken: "told", createdAt: 0 })
       .returning({ id: properties.id })
-      .get();
+      .then((rows) => rows[0]);
     const listing = await db
       .insert(listings)
       .values({ propertyId: property.id, channel: "airbnb", icalUrl: "https://example.test/told.ics" })
       .returning({ id: listings.id })
-      .get();
+      .then((rows) => rows[0]);
     const kinds = async () =>
-      (await db.select().from(reservationEvents).orderBy(reservationEvents.id).all())
+      (await db.select().from(reservationEvents).orderBy(reservationEvents.id))
         .filter((row) => row.at > 0)
         .map((row) => row.kind);
     const start = (await kinds()).length;
@@ -215,18 +215,21 @@ describe("syncListing: a feed that names the same nights afresh", () => {
       .insert(properties)
       .values({ name: "Window", icalToken: "window", createdAt: 0 })
       .returning({ id: properties.id })
-      .get();
+      .then((rows) => rows[0]);
     const listing = await db
       .insert(listings)
       .values({ propertyId: property.id, channel: "booking", icalUrl: "https://example.test/window.ics" })
       .returning({ id: listings.id })
-      .get();
+      .then((rows) => rows[0]);
     const closed = (uid: string, start: string, end: string) =>
       event(uid, start, end, "CLOSED - Not available");
     const stays = async () =>
-      (await db.select().from(reservations).where(eq(reservations.propertyId, property.id)).all()).map(
-        (stay) => [stay.externalUid, stay.status, stay.checkIn, stay.checkOut],
-      );
+      (await db.select().from(reservations).where(eq(reservations.propertyId, property.id))).map((stay) => [
+        stay.externalUid,
+        stay.status,
+        stay.checkIn,
+        stay.checkOut,
+      ]);
     const told = async () =>
       (
         await db
@@ -235,7 +238,6 @@ describe("syncListing: a feed that names the same nights afresh", () => {
           .innerJoin(reservations, eq(reservations.id, reservationEvents.reservationId))
           .where(eq(reservations.propertyId, property.id))
           .orderBy(reservationEvents.id)
-          .all()
       ).map((row) => row.kind);
 
     // A run of closed nights within the year, as the host's other calendar can close them.

@@ -54,7 +54,7 @@ export async function ingestSimilar(input: z.input<typeof similarSchema>): Promi
       ),
     )
     .orderBy(desc(similarSearches.requestedAt))
-    .get();
+    .then((rows) => rows[0]);
   if (!search) {
     return {
       ok: false,
@@ -66,8 +66,9 @@ export async function ingestSimilar(input: z.input<typeof similarSchema>): Promi
   await db.transaction(async (tx) => {
     await tx
       .delete(similarListings)
-      .where(and(eq(similarListings.searchId, search.id), lt(similarListings.seenAt, seenAt - SAME_VISIT_MS)))
-      .run();
+      .where(
+        and(eq(similarListings.searchId, search.id), lt(similarListings.seenAt, seenAt - SAME_VISIT_MS)),
+      );
     for (const rental of sent.rentals) {
       const values = {
         title: rental.title,
@@ -83,16 +84,15 @@ export async function ingestSimilar(input: z.input<typeof similarSchema>): Promi
       await tx
         .insert(similarListings)
         .values({ searchId: search.id, externalId: rental.listingId, ...values })
-        .onConflictDoUpdate({ target: [similarListings.searchId, similarListings.externalId], set: values })
-        .run();
+        .onConflictDoUpdate({ target: [similarListings.searchId, similarListings.externalId], set: values });
     }
-    await tx.update(similarSearches).set({ readAt: seenAt }).where(eq(similarSearches.id, search.id)).run();
+    await tx.update(similarSearches).set({ readAt: seenAt }).where(eq(similarSearches.id, search.id));
   });
 
   const kept = await db
-    .select({ count: sql<number>`count(*)` })
+    .select({ count: sql<number>`count(*)::int` })
     .from(similarListings)
     .where(eq(similarListings.searchId, search.id))
-    .get();
+    .then((rows) => rows[0]);
   return { ok: true, saved: kept?.count ?? sent.rentals.length, propertyId: search.propertyId };
 }

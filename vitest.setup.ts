@@ -3,9 +3,9 @@
  * database. A shell that exports the hosted database's address (as a deploy
  * setup does) would otherwise send every test there. Runs before each test file.
  */
-delete process.env.TURSO_DATABASE_URL;
-delete process.env.TURSO_AUTH_TOKEN;
-process.env.DATABASE_PATH = ":memory:";
+delete process.env.DATABASE_URL;
+delete process.env.DATABASE_PATH;
+process.env.DATA_DIR = ":memory:";
 
 // A shell that exports the Telegram bot (as a deploy setup does) must not let a test send a real message.
 delete process.env.TELEGRAM_BOT_TOKEN;

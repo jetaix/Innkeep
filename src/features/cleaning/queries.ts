@@ -13,14 +13,14 @@ export async function getCleaning() {
   const db = getDb();
   const now = today();
   const properties = await getProperties();
-  const allCleaners = await db.select().from(cleaners).orderBy(asc(cleaners.name)).all();
-  const assignments = await db.select().from(cleanerAssignments).all();
+  const allCleaners = await db.select().from(cleaners).orderBy(asc(cleaners.name));
+  const assignments = await db.select().from(cleanerAssignments);
   const schedule = buildSchedule({
     from: addDays(now, -BEHIND_DAYS),
     days: AHEAD_DAYS + BEHIND_DAYS,
     properties,
-    stays: await db.select().from(reservations).all(),
-    records: await db.select().from(cleanings).all(),
+    stays: await db.select().from(reservations),
+    records: await db.select().from(cleanings),
     cleaners: allCleaners,
     assignments,
   });

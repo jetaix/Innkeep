@@ -41,8 +41,7 @@ export async function savePreview(listingRowId: number, preview: Preview) {
   await getDb()
     .update(listings)
     .set({ publicPreview: JSON.stringify(preview), publicPreviewAt: Date.now() })
-    .where(eq(listings.id, listingRowId))
-    .run();
+    .where(eq(listings.id, listingRowId));
 }
 
 /** Only for a listing Innkeep knows by its platform id: anyone else's page is refused. */

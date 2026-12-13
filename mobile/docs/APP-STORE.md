@@ -178,7 +178,7 @@ reaches anyone else's data. Make it, or refresh it before each submission,
 from a shell that has the production database's settings (**You**):
 
 ```bash
-export TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… TURSO_ORG=… TURSO_API_TOKEN=… TURSO_GROUP_TOKEN=…
+export DATABASE_URL=…   # the Supabase pooler address from Vercel
 REVIEW_PASSWORD='…' bun run review-account
 ```
 

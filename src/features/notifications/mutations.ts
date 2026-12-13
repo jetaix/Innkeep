@@ -22,8 +22,7 @@ export async function registerPushDevice(input: unknown, userId: number) {
   await getDb()
     .insert(pushDevices)
     .values({ token, userId, locale, createdAt: Date.now() })
-    .onConflictDoUpdate({ target: pushDevices.token, set: { userId, locale } })
-    .run();
+    .onConflictDoUpdate({ target: pushDevices.token, set: { userId, locale } });
 }
 
 /** Stops telling a phone: the person turned it off, or signed out on it. Only their own phone. */
@@ -31,8 +30,7 @@ export async function forgetPushDevice(input: unknown, userId: number) {
   const { token } = parse(device.pick({ token: true }), input);
   await getDb()
     .delete(pushDevices)
-    .where(and(eq(pushDevices.token, token), eq(pushDevices.userId, userId)))
-    .run();
+    .where(and(eq(pushDevices.token, token), eq(pushDevices.userId, userId)));
 }
 
 const webhook = z.object({

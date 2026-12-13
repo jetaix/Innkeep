@@ -40,7 +40,7 @@ export async function notifyCleanings(): Promise<{ needed: number; cancelled: nu
     const { needed, cancelled } = cleaningNotices({
       today,
       schedule,
-      records: await db.select().from(cleanings).all(),
+      records: await db.select().from(cleanings),
     });
     if (needed.length + cancelled.length === 0) return { needed: 0, cancelled: 0 };
 
@@ -58,8 +58,7 @@ export async function notifyCleanings(): Promise<{ needed: number; cancelled: nu
         await tx
           .update(cleanings)
           .set({ notifiedAt: null })
-          .where(and(eq(cleanings.propertyId, record.propertyId), eq(cleanings.date, record.date)))
-          .run();
+          .where(and(eq(cleanings.propertyId, record.propertyId), eq(cleanings.date, record.date)));
       }
     });
 
@@ -74,8 +73,7 @@ export async function notifyCleanings(): Promise<{ needed: number; cancelled: nu
           .onConflictDoUpdate({
             target: [cleanings.propertyId, cleanings.date],
             set: { notifiedAt: Date.now() },
-          })
-          .run();
+          });
         told++;
       }
     } catch (cause) {

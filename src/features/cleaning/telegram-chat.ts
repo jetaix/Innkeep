@@ -14,7 +14,11 @@ const KEY = "telegram-chat";
 export type SavedChat = { id: string; title: string };
 
 async function savedChat(): Promise<SavedChat | null> {
-  const row = await getDb().select().from(appState).where(eq(appState.key, KEY)).get();
+  const row = await getDb()
+    .select()
+    .from(appState)
+    .where(eq(appState.key, KEY))
+    .then((rows) => rows[0]);
   if (!row) return null;
   try {
     const value = JSON.parse(row.value) as Partial<SavedChat>;
@@ -30,7 +34,11 @@ async function savedChat(): Promise<SavedChat | null> {
 const MOVED = "telegram-chat-moved";
 
 async function movedTo(id: string): Promise<string> {
-  const row = await getDb().select().from(appState).where(eq(appState.key, MOVED)).get();
+  const row = await getDb()
+    .select()
+    .from(appState)
+    .where(eq(appState.key, MOVED))
+    .then((rows) => rows[0]);
   if (!row) return id;
   try {
     const moved = JSON.parse(row.value) as { from?: unknown; to?: unknown };
@@ -48,8 +56,7 @@ export async function rememberMovedChat(from: string, to: string) {
   await getDb()
     .insert(appState)
     .values({ key: MOVED, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 export async function getTelegramChat(): Promise<{
@@ -70,8 +77,7 @@ export async function saveTelegramChat(chat: SavedChat) {
   await getDb()
     .insert(appState)
     .values({ key: KEY, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 /** Whether a message can be sent: a bot, and a chat to write to. */

@@ -7,30 +7,29 @@ you on Telegram.
 
 There are two ways to do it. Both give the same Innkeep.
 
-|                       | Vercel and Turso                      | Your own server (Docker)       |
+|                       | Vercel and Supabase                   | Your own server (Docker)       |
 | --------------------- | ------------------------------------- | ------------------------------ |
 | Cost                  | Free plans are enough for a household | A few euros a month, or a Pi   |
 | Upkeep                | None: updates deploy on every push    | You update and back up         |
-| Database              | Turso, a hosted SQLite                | A SQLite file on a volume      |
+| Database              | Supabase, a hosted Postgres           | PGlite, a folder on a volume   |
 | Sync and messages     | A scheduler calls Innkeep             | A timer inside Innkeep         |
 | HTTPS, public address | Included                              | Your reverse proxy or a tunnel |
 
-## Option 1: Vercel and Turso
+## Option 1: Vercel and Supabase
 
-1. **Database.** On [turso.tech](https://turso.tech) create a database in a
-   region near you, then a token for it. Innkeep creates its tables on the
-   first request. To bring an existing `data/innkeep.db` along, upload that
-   file when you create the database instead of starting empty.
+1. **Database.** On [supabase.com](https://supabase.com) create a project in a
+   region near you. Under _Connect_, copy the **transaction pooler** address
+   (port 6543), with the database password in it. Innkeep creates its tables
+   on the first request. Any other Postgres works the same way.
 2. **Project.** Import the repository on [vercel.com](https://vercel.com) and
    set its function region to the one closest to the database.
 3. **Environment variables**, in the Vercel project's settings:
 
-   | Variable             | Value                                                 |
-   | -------------------- | ----------------------------------------------------- |
-   | `TURSO_DATABASE_URL` | The database address, `libsql://…`                    |
-   | `TURSO_AUTH_TOKEN`   | The database token                                    |
-   | `CRON_SECRET`        | A long random value                                   |
-   | `TELEGRAM_…`         | See [Telegram notifications](#telegram-notifications) |
+   | Variable       | Value                                                             |
+   | -------------- | ----------------------------------------------------------------- |
+   | `DATABASE_URL` | The pooler address, `postgresql://postgres.<ref>:…:6543/postgres` |
+   | `CRON_SECRET`  | A long random value                                               |
+   | `TELEGRAM_…`   | See [Telegram notifications](#telegram-notifications)             |
 
 4. **Deploy**, open the address and create your account straight away: the
    first account owns this database. See [Accounts](#accounts) for who else
@@ -70,8 +69,10 @@ scheduler does.
 
 It needs a small machine that stays on, with Docker and a disk that survives
 restarts: a €4 to €6 a month virtual server, Fly.io, Railway, or a Raspberry
-Pi at home. 512 MB of memory is enough. There is no database to set up: the
-SQLite file is the database, and a backup is a copy of one file.
+Pi at home. 512 MB of memory is enough. There is no database to set up:
+Innkeep keeps its data with PGlite, Postgres running inside Innkeep itself, in
+a folder on the volume. To use a Postgres server of your own instead, set
+`DATABASE_URL`.
 
 ```bash
 docker build -t innkeep .
@@ -118,11 +119,13 @@ account owns the data.
     sends no email, so tell the person yourself once they are approved.
   - `open`: anyone.
   - `closed`: nobody. Invitations into your own Innkeep keep working.
-- **Where their data goes.** A file in `spaces/` beside yours on your own
-  server. On Turso each one is a new database, so accounts beyond the first
-  work only once you set `TURSO_ORG` (your organisation's slug),
-  `TURSO_API_TOKEN`, and `TURSO_GROUP_TOKEN` (a token for the group, `default`
-  unless you set `TURSO_GROUP`).
+- **Where their data goes.** A PGlite folder in `spaces/` beside yours on
+  your own server. On Postgres (Supabase or your own), each space gets a schema
+  of its own and a login role that can reach that schema and nothing else, so
+  no query of one space can read another's. Innkeep makes the role itself:
+  the user in `DATABASE_URL` must be allowed to create roles (Supabase's
+  `postgres` is). Row level security is on for every table, so Supabase's
+  public API, which Innkeep does not use, reads nothing.
 - **Your server's settings stay yours.** `ANTHROPIC_API_KEY`, the Telegram bot
   and chat, `EXTENSION_TOKEN` and `MCP_TOKEN` serve the first account's space
   only. Other spaces get tokens of their own in their Settings and paste their
@@ -194,10 +197,34 @@ server, or each time the scheduler calls on Vercel. The first run tells you abou
 ## Backups and updates
 
 On Vercel, updates deploy when you push, and the database upgrades itself on
-the next request. Turso's free plan can restore the last day only, so export
-a copy now and then with `turso db shell <name> .dump > backup.sql`.
+the next request. Supabase backs up daily on its paid plans; on the free plan,
+export a copy now and then with `pg_dump "$DATABASE_URL" > backup.sql` (the
+session pooler or direct address, not the transaction pooler).
 
-On your own server, back up by copying the volume's `innkeep.db` (with its
-`-wal` file if there is one) while Innkeep is stopped. To update: pull the
-code, build the image again, remove the container and run it again with the
-same volume.
+On your own server, back up by copying the volume's `postgres` and `spaces`
+folders while Innkeep is stopped. To update: pull the code, build the image
+again, remove the container and run it again with the same volume.
+
+### Moving from SQLite or Turso
+
+Innkeep kept its data in SQLite until December 2026.
+
+- **Your own server, or your computer:** nothing to do. On its first start
+  the new version copies `innkeep.db` and every file in `spaces/` into
+  PGlite, beside them, and leaves the old files as they were. Keep them until
+  you have checked your data, then delete them.
+- **Turso:** create the Supabase project first, then, from a clone of the
+  repository, with the Turso tokens and the Supabase **session pooler**
+  address (port 5432):
+
+  ```bash
+  export TURSO_AUTH_TOKEN=… TURSO_GROUP_TOKEN=…
+  export DATABASE_URL='postgresql://postgres.<ref>:…@…pooler.supabase.com:5432/postgres'
+  bun run db:move libsql://<your-database>.turso.io --dry-run   # count the rows
+  bun run db:move libsql://<your-database>.turso.io             # copy them
+  ```
+
+  It copies the main database and then every space into its own schema, and
+  only reads Turso. Then set `DATABASE_URL` on Vercel to the transaction
+  pooler address, remove the `TURSO_…` variables, and deploy. The target must
+  be empty: to try again, create a fresh project or empty it first.

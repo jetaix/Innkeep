@@ -45,7 +45,13 @@ const MAX_SIGN_UPS = 30;
 const HOUR = 60 * 60_000;
 
 async function times(key: string): Promise<number[]> {
-  const row = await central(() => getDb().select().from(appState).where(eq(appState.key, key)).get());
+  const row = await central(() =>
+    getDb()
+      .select()
+      .from(appState)
+      .where(eq(appState.key, key))
+      .then((rows) => rows[0]),
+  );
   try {
     const parsed: unknown = JSON.parse(row?.value ?? "[]");
     return Array.isArray(parsed) ? parsed.filter((at) => typeof at === "number") : [];
@@ -60,8 +66,7 @@ async function keep(key: string, value: number[]) {
     getDb()
       .insert(appState)
       .values({ key, value: text })
-      .onConflictDoUpdate({ target: appState.key, set: { value: text } })
-      .run(),
+      .onConflictDoUpdate({ target: appState.key, set: { value: text } }),
   );
 }
 

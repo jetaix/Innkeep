@@ -52,14 +52,13 @@ export async function findListingForPage(
     .select()
     .from(listings)
     .where(and(eq(listings.channel, source), eq(listings.externalId, listingId)))
-    .get();
+    .then((rows) => rows[0]);
   if (known || source !== "booking") return known;
 
   const unlinked = await db
     .select()
     .from(listings)
-    .where(and(eq(listings.channel, source), isNull(listings.externalId)))
-    .all();
+    .where(and(eq(listings.channel, source), isNull(listings.externalId)));
   const candidates = pageUrl
     ? unlinked.filter((listing) => samePublicPage(listing.listingUrl, pageUrl))
     : // An extension that does not say which page it read: only when there is no doubt.
@@ -67,6 +66,6 @@ export async function findListingForPage(
   if (candidates.length !== 1) return undefined;
 
   const [match] = candidates;
-  await db.update(listings).set({ externalId: listingId }).where(eq(listings.id, match.id)).run();
+  await db.update(listings).set({ externalId: listingId }).where(eq(listings.id, match.id));
   return { ...match, externalId: listingId };
 }

@@ -15,7 +15,7 @@ import {
 import { loanCosts } from "./loans";
 
 export async function getCharges() {
-  return await getDb().select().from(charges).orderBy(asc(charges.createdAt)).all();
+  return await getDb().select().from(charges).orderBy(asc(charges.createdAt));
 }
 
 /** A loan with the lines of its bank's table, when one was imported. */
@@ -23,8 +23,8 @@ export type LoanWithSchedule = Loan & { schedule: LoanPayment[] };
 
 export async function getLoans(): Promise<LoanWithSchedule[]> {
   const db = getDb();
-  const all = await db.select().from(loans).orderBy(asc(loans.createdAt)).all();
-  const lines = await db.select().from(loanPayments).orderBy(asc(loanPayments.date)).all();
+  const all = await db.select().from(loans).orderBy(asc(loans.createdAt));
+  const lines = await db.select().from(loanPayments).orderBy(asc(loanPayments.date));
   return all.map((loan) => ({ ...loan, schedule: lines.filter((line) => line.loanId === loan.id) }));
 }
 

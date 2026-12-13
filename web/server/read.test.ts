@@ -36,7 +36,7 @@ describe("the read API", () => {
   beforeAll(async () => {
     process.env.PUBLIC_DEMO = "1";
     session = (await signedUp()).cookie;
-    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 }).run();
+    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 });
   });
 
   it.each(OPEN)("answers a visitor from the sample data: %s", async (path) => {

@@ -24,7 +24,11 @@ const CURSOR = "push-sent";
 const sending = new Set<string>();
 
 async function cursor(): Promise<number | null> {
-  const row = await getDb().select().from(appState).where(eq(appState.key, CURSOR)).get();
+  const row = await getDb()
+    .select()
+    .from(appState)
+    .where(eq(appState.key, CURSOR))
+    .then((rows) => rows[0]);
   const value = Number(row?.value);
   return row && Number.isFinite(value) ? value : null;
 }
@@ -34,8 +38,7 @@ async function setCursor(id: number) {
   await getDb()
     .insert(appState)
     .values({ key: CURSOR, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 /**
@@ -49,8 +52,7 @@ export async function forgetFormerAdmins() {
     getDb()
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.spaceId, spaceId), eq(users.role, "admin")))
-      .all(),
+      .where(and(eq(users.spaceId, spaceId), eq(users.role, "admin"))),
   );
   await getDb()
     .delete(pushDevices)
@@ -59,8 +61,7 @@ export async function forgetFormerAdmins() {
         pushDevices.userId,
         admins.map((admin) => admin.id),
       ),
-    )
-    .run();
+    );
 }
 
 export async function sendToExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
@@ -99,7 +100,7 @@ export function phonesByLocale(devices: { token: string; locale: string }[]): Ma
 export async function sendAndForgetGone(messages: ExpoMessage[]): Promise<void> {
   if (messages.length === 0) return;
   const gone = goneTokens(messages, await sendToExpo(messages));
-  if (gone.length > 0) await getDb().delete(pushDevices).where(inArray(pushDevices.token, gone)).run();
+  if (gone.length > 0) await getDb().delete(pushDevices).where(inArray(pushDevices.token, gone));
 }
 
 /**
@@ -114,7 +115,7 @@ export async function sendReservationPushes(): Promise<{ sent: number }> {
   try {
     const db = getDb();
     await forgetFormerAdmins();
-    const devices = await db.select().from(pushDevices).all();
+    const devices = await db.select().from(pushDevices);
     const from = await cursor();
     // No phone yet, or the first run: start from now, so nobody gets a season of old bookings.
     if (devices.length === 0 || from == null) {

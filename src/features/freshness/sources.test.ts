@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-process.env.DATABASE_PATH = ":memory:";
+process.env.DATA_DIR = ":memory:";
 vi.mock("server-only", () => ({}));
 
 import { type DataSource, oldReservations } from "./sources";

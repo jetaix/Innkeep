@@ -22,8 +22,7 @@ export const getMembers = (spaceId: number) =>
       })
       .from(users)
       .where(eq(users.spaceId, spaceId))
-      .orderBy(asc(users.createdAt))
-      .all(),
+      .orderBy(asc(users.createdAt)),
   );
 
 /** Invitations to a space still waiting for someone to use them. */
@@ -44,8 +43,7 @@ export const getInvitations = (spaceId: number) =>
           gt(invitations.expiresAt, Date.now()),
         ),
       )
-      .orderBy(asc(invitations.createdAt))
-      .all(),
+      .orderBy(asc(invitations.createdAt)),
   );
 
 /** A user with the space they belong to: who a session is, and where their data is. */
@@ -56,19 +54,27 @@ export const findAccount = (id: number) =>
       .from(users)
       .innerJoin(spaces, eq(spaces.id, users.spaceId))
       .where(eq(users.id, id))
-      .get();
+      .then((rows) => rows[0]);
     return row ?? null;
   });
 
 export const findMemberByEmail = (email: string) =>
   central(
     async () =>
-      (await getDb().select().from(users).where(eq(users.email, email.trim().toLowerCase())).get()) ?? null,
+      (await getDb()
+        .select()
+        .from(users)
+        .where(eq(users.email, email.trim().toLowerCase()))
+        .then((rows) => rows[0])) ?? null,
   );
 
 export const findSpace = (id: number) =>
   central(async (): Promise<SpaceRef | null> => {
-    const row = await getDb().select().from(spaces).where(eq(spaces.id, id)).get();
+    const row = await getDb()
+      .select()
+      .from(spaces)
+      .where(eq(spaces.id, id))
+      .then((rows) => rows[0]);
     return row ? { id: row.id, store: row.store } : null;
   });
 
@@ -79,7 +85,7 @@ export const findSpace = (id: number) =>
  */
 export const everySpace = () =>
   central(async (): Promise<SpaceRef[]> => {
-    const rows = await getDb().select().from(spaces).orderBy(asc(spaces.id)).all();
+    const rows = await getDb().select().from(spaces).orderBy(asc(spaces.id));
     const refs = rows.map((row) => ({ id: row.id, store: row.store }));
     const host = refs.find((ref) => ref.store === MAIN_STORE) ?? { id: 0, store: MAIN_STORE };
     return [host, ...refs.filter((ref) => ref.store !== MAIN_STORE)];
@@ -87,7 +93,12 @@ export const everySpace = () =>
 
 const hostSpace = () =>
   central(
-    async () => (await getDb().select().from(spaces).where(eq(spaces.store, MAIN_STORE)).get()) ?? null,
+    async () =>
+      (await getDb()
+        .select()
+        .from(spaces)
+        .where(eq(spaces.store, MAIN_STORE))
+        .then((rows) => rows[0])) ?? null,
   );
 
 /**

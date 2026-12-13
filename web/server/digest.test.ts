@@ -29,13 +29,18 @@ async function book(guestName: string, cancelled = false) {
   await inSpace(async () => {
     const db = getDb();
     const propertyId =
-      (await db.select().from(properties).get())?.id ??
+      (
+        await db
+          .select()
+          .from(properties)
+          .then((rows) => rows[0])
+      )?.id ??
       (
         await db
           .insert(properties)
           .values({ name: "Flat by the port", icalToken: "digest", createdAt: 0 })
           .returning()
-          .get()
+          .then((rows) => rows[0])
       ).id;
     const checkIn = addDays(today(), 10);
     const checkOut = addDays(today(), 12);
@@ -51,7 +56,7 @@ async function book(guestName: string, cancelled = false) {
         createdAt: 0,
       })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     const snapshot = { kind: "reservation" as const, status: "confirmed" as const, checkIn, checkOut };
     await recordReservationEvent(db, stay, null, snapshot, today());
     if (cancelled)
@@ -93,7 +98,7 @@ describe("the phone's morning and Sunday summaries", () => {
 
   it("sends the morning's counts once, at 9:00 Paris time", async () => {
     await inSpace(() =>
-      getDb().insert(pushDevices).values({ token: PHONE, userId, locale: "en", createdAt: 0 }).run(),
+      getDb().insert(pushDevices).values({ token: PHONE, userId, locale: "en", createdAt: 0 }),
     );
     at(TUESDAY_9 - HOUR);
     await book("Ana");

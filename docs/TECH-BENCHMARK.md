@@ -59,6 +59,11 @@ can move into one unchanged.
 | Hosting                                | Any VPS, Docker volume, Fly, Railway | Anywhere, including serverless |
 | Serverless platforms (Vercel, Netlify) | Not suitable: no persistent disk     | Works                          |
 
+**Update, December 2026:** Innkeep moved to Postgres when the hosted version
+needed a managed database (Supabase). PGlite, Postgres compiled to
+WebAssembly, keeps the promise below for a machine of your own: still no
+server to install, the data in one folder. One dialect serves both.
+
 SQLite keeps the "clone, `bun run dev`, done" promise. The trade-off is that
 Innkeep needs a host with a persistent disk. Drizzle's query code is nearly
 identical for Postgres, so a hosted multi-tenant version would swap the driver

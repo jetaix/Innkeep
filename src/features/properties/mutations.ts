@@ -32,16 +32,16 @@ export async function createProperty(input: unknown) {
     .insert(properties)
     .values({ name, title: name, icalToken: newToken(), createdAt: Date.now() })
     .returning({ id: properties.id })
-    .get();
+    .then((rows) => rows[0]);
   return row.id;
 }
 
 export async function updateProperty(id: number, input: unknown) {
-  await getDb().update(properties).set(parse(propertyDetails, input)).where(eq(properties.id, id)).run();
+  await getDb().update(properties).set(parse(propertyDetails, input)).where(eq(properties.id, id));
 }
 
 export async function deleteProperty(id: number) {
-  await getDb().delete(properties).where(eq(properties.id, id)).run();
+  await getDb().delete(properties).where(eq(properties.id, id));
 }
 
 const listingSettings = z.object({
@@ -60,7 +60,7 @@ export async function saveListing(propertyId: number, channel: unknown, input: u
     .values({ propertyId, channel: parsedChannel, ...data })
     .onConflictDoUpdate({ target: [listings.propertyId, listings.channel], set: data })
     .returning({ id: listings.id, icalUrl: listings.icalUrl })
-    .get();
+    .then((rows) => rows[0]);
   // Airbnb's own addresses name the listing, so the extension can read its pages without a first run.
   const airbnbId =
     parsedChannel === "airbnb" ? (airbnbListingId(data.listingUrl) ?? airbnbListingId(data.icalUrl)) : null;
@@ -68,8 +68,7 @@ export async function saveListing(propertyId: number, channel: unknown, input: u
     await getDb()
       .update(listings)
       .set({ externalId: airbnbId })
-      .where(and(eq(listings.id, row.id), isNull(listings.externalId)))
-      .run();
+      .where(and(eq(listings.id, row.id), isNull(listings.externalId)));
   }
   // Import straight away so a wrong link is reported while the host is looking.
   if (row.icalUrl) await syncListing(row.id);
@@ -83,7 +82,7 @@ export async function saveCalendarLink(propertyId: number, channel: unknown, ica
     .select()
     .from(listings)
     .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, parsedChannel)))
-    .get();
+    .then((rows) => rows[0]);
   return saveListing(propertyId, parsedChannel, {
     listingUrl: existing?.listingUrl ?? "",
     titleOverride: existing?.titleOverride ?? "",
@@ -105,7 +104,7 @@ const STALE_AFTER_MS = 10 * 60_000;
  * Returns whether anything was refreshed.
  */
 export async function syncIfStale(): Promise<boolean> {
-  const feeds = await getDb().select().from(listings).where(ne(listings.icalUrl, "")).all();
+  const feeds = await getDb().select().from(listings).where(ne(listings.icalUrl, ""));
   if (feeds.length === 0) return false;
   const newest = Math.max(...feeds.map((feed) => feed.lastSyncedAt ?? 0));
   if (Date.now() - newest < STALE_AFTER_MS) return false;
@@ -124,9 +123,17 @@ export async function syncEverything() {
  */
 export async function markPublished(listingId: number): Promise<boolean> {
   const db = getDb();
-  const listing = await db.select().from(listings).where(eq(listings.id, listingId)).get();
+  const listing = await db
+    .select()
+    .from(listings)
+    .where(eq(listings.id, listingId))
+    .then((rows) => rows[0]);
   if (!listing) return false;
-  const property = await db.select().from(properties).where(eq(properties.id, listing.propertyId)).get();
+  const property = await db
+    .select()
+    .from(properties)
+    .where(eq(properties.id, listing.propertyId))
+    .then((rows) => rows[0]);
   if (!property) return false;
 
   const content = effectiveContent(property, listing);
@@ -134,8 +141,7 @@ export async function markPublished(listingId: number): Promise<boolean> {
   await db
     .update(listings)
     .set({ publishedHash: contentHash(content), publishedAt: Date.now() })
-    .where(eq(listings.id, listingId))
-    .run();
+    .where(eq(listings.id, listingId));
   return true;
 }
 

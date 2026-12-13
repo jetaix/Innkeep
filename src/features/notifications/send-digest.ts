@@ -36,7 +36,7 @@ async function lastSent(kind: DigestKind): Promise<Sent | null> {
     .select()
     .from(appState)
     .where(eq(appState.key, key(kind)))
-    .get();
+    .then((rows) => rows[0]);
   if (!row) return null;
   try {
     const sent = JSON.parse(row.value) as Partial<Sent>;
@@ -49,18 +49,14 @@ async function lastSent(kind: DigestKind): Promise<Sent | null> {
 async function setSent(kind: DigestKind, sent: Sent | null) {
   const db = getDb();
   if (!sent) {
-    await db
-      .delete(appState)
-      .where(eq(appState.key, key(kind)))
-      .run();
+    await db.delete(appState).where(eq(appState.key, key(kind)));
     return;
   }
   const value = JSON.stringify(sent);
   await db
     .insert(appState)
     .values({ key: key(kind), value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 /** The new and cancelled stays recorded after `since`, the oldest first. */
@@ -80,8 +76,7 @@ async function eventsSince(since: number) {
     .innerJoin(reservations, eq(reservations.id, reservationEvents.reservationId))
     .innerJoin(properties, eq(properties.id, reservations.propertyId))
     .where(and(gt(reservationEvents.at, since), inArray(reservationEvents.kind, ["new", "cancelled"])))
-    .orderBy(asc(reservationEvents.id))
-    .all();
+    .orderBy(asc(reservationEvents.id));
   return rows.map(({ stayKind, ...row }) => ({ ...row, unsure: stayKind === "block" }));
 }
 
@@ -95,7 +90,7 @@ async function sendDigest(kind: DigestKind, now: number, today: string): Promise
   await setSent(kind, { on: today, at: now });
   try {
     await forgetFormerAdmins();
-    const devices = await getDb().select().from(pushDevices).all();
+    const devices = await getDb().select().from(pushDevices);
     if (devices.length === 0) return 0;
 
     // The morning's summary starts where the last one ended; the week's covers the last seven days.
