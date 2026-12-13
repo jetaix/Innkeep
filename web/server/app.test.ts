@@ -73,7 +73,7 @@ describe("who sees which data", () => {
     expect(await (await get("/account")).json()).toEqual({
       mode: "beta",
       first: false,
-      providers: { google: false, apple: false },
+      clerk: null,
     });
     expect(
       (await send("/account", { name: "N", email: "n@example.com", password: "a long enough password" }))

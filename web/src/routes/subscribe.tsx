@@ -69,7 +69,9 @@ function SubscribePage() {
           <Button
             size="lg"
             disabled={leave.isPending}
-            onClick={() => leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login" }) })}
+            onClick={() =>
+              leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
+            }
           >
             {t.paywall.signOut}
           </Button>

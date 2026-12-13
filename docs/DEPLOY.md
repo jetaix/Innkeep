@@ -178,16 +178,19 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   The entitlement is `hosted` unless `REVENUECAT_ENTITLEMENT` says otherwise.
   The app hands its purchase to `POST /api/app/billing/apple` (`{ jws }`), and
   RevenueCat knows each space as `innkeep-space-<id>`.
-- **Google and Apple.** Each sign-in button appears once its variables are
-  set (`.env.example`). A first sign-in with an address the provider has
-  verified opens the account with that address, or creates one under the same
-  `SIGN_UP` rules as a password; the account has no password until its admin
-  sends a reset link. The iPhone app signs in natively and sends the ID token
-  to `POST /api/app/session/google/native` or `/session/apple/native`.
-- **Passkeys.** On every Innkeep, hosted or not, and with nothing to set:
-  each member can save a passkey under Settings, Account, then choose "Sign
-  in with a passkey". A passkey belongs to the host name it was made on; set
-  `APP_URL` if the Innkeep is reached through a proxy that changes it.
+- **Signing in with Clerk.** With `CLERK_PUBLISHABLE_KEY` and
+  `CLERK_SECRET_KEY` set, the sign-in and sign-up pages show Clerk's forms
+  instead of the email and password ones. Turn on what Clerk should offer in
+  its dashboard (email, Google, Apple, passkeys) and add this Innkeep's address
+  to its allowed origins. `CLERK_JWT_KEY` (the PEM public key from Clerk's API
+  keys page) lets the server check sessions without asking Clerk. Clerk's
+  session opens an Innkeep session of its own. A first sign-in with an address
+  Clerk verified opens the account that has it, so people who signed up with
+  a password keep their data, or creates one under the same `SIGN_UP` rules.
+  The iPhone app signs in on `/app-sign-in` in the system browser and comes
+  back to `club.innkeep.main:/clerk` with a one-time code, which it trades at
+  `POST /api/app/session/clerk/redeem`. A self-hosted Innkeep without Clerk's
+  keys keeps email and password, and needs no Clerk account.
 - **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
   `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
   one's plan. It sees no one's data. Changing either value signs the operator
