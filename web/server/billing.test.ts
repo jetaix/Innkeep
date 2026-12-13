@@ -114,7 +114,6 @@ describe("the hosted version's subscription", () => {
   it("opens Checkout with the price, tax worked out inside it, and the trial left", async () => {
     await setSpace(guest.space, { trialEndsAt: Date.now() + 5 * DAY, stripeCustomer: "cus_1" });
     const sent: Record<string, URLSearchParams> = {};
-    const realFetch = globalThis.fetch;
     vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
       if (!url.startsWith("https://api.stripe.com/")) return realFetch(input, init);
@@ -125,7 +124,8 @@ describe("the hosted version's subscription", () => {
       const opened = await call("POST", "/billing/checkout", guest.cookie);
       expect(await opened.json()).toEqual({ url: "https://checkout.stripe.com/c/cs_1" });
     } finally {
-      vi.unstubAllGlobals();
+      // Back to the Stripe the other tests read, not the real one.
+      vi.stubGlobal("fetch", fakeStripe);
     }
     const session = sent["/v1/checkout/sessions"];
     expect(Object.fromEntries(session ?? [])).toMatchObject({
