@@ -435,6 +435,9 @@ component App
   state lock = false persist
   // The Innkeep whose setup on the web was seen through: until then a host sees the checklist.
   state setupFor = "" persist
+  // The Innkeep whose setup was just seen through on this phone: its free week is offered once,
+  // as the last step, then never again.
+  state offerFor = "" persist
   state opened = false
   // The welcome's game: the two doorways start apart, and a light rests on the doorstep between
   // them. Carrying it away brings them together (`join`, 0 to 1). Let go far enough, the light
@@ -511,6 +514,9 @@ component App
   derive buyError = pending(bought) or pending(delivered) ? "" : match failure(bought) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match failure(restored) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match delivered { case some(d) => d.error == "" ? "" : t("plan.undelivered"), case none => "" } } }
   derive buying = pending(bought) or pending(restored) or pending(delivered)
   derive gated = server != "" and admin and setupFor != server and not expired
+  // The last step of a host's first steps, on the hosted Innkeep only: its free week, from the App
+  // Store on the phone. An Innkeep that runs its own is free, and offers nothing.
+  derive offering = server != "" and admin and offerFor == server and setupFor == server and planKnown and plan.enabled and plan.state == "trial"
   resource setup = loadSetup(server) when gated as shape Setup else empty()
   derive setupKnown = setup.server == server
   derive setupDone = (setup.places ? 1 : 0) + (setup.extension ? 1 : 0) + (setup.synced ? 1 : 0)
@@ -727,10 +733,25 @@ component App
     match delivered
       case some(d)
         if d.delivered > 0
+          offerFor = ""
           haptic("success")
           pull()
       case none
         haptic("selection")
+  // The free week: from the App Store where it sells, else the Innkeep's own trial goes on.
+  action startTrial
+    if selling and price != ""
+      subscribe()
+    else
+      offerFor = ""
+      haptic("success")
+  action skipTrial
+    offerFor = ""
+    haptic("selection")
+  action openTerms
+    openURL("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
+  action openPrivacy
+    openURL(`${server}/privacy`)
   action subscribeOnWeb
     openURL(`${server}/subscribe`)
   action manageSubscription
@@ -747,6 +768,7 @@ component App
   action finishSetup
     if setupKnown and setupDone == 3
       setupFor = server
+      offerFor = server
       haptic("success")
   action checkSetup
     haptic("impact-light")
@@ -891,7 +913,7 @@ component App
     main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%"
       display="flex" flex-direction="column"
       // While the setup checklist holds the host, nothing of the app is drawn beneath it.
-      column flex=1 min-height=0 position="relative" display=(gated and not shut ? "none" : "flex")
+      column flex=1 min-height=0 position="relative" display=((gated or offering) and not shut ? "none" : "flex")
         for tb in nav.tabs key=tb.name
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
@@ -1607,7 +1629,7 @@ component App
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`, plan=plan, planShown=(planKnown and plan.enabled), admin=admin, price=(selling ? price : ""), buying=buying, buyNote=buyNote, buyError=buyError, subscribe=subscribe, restore=restore, subscribeOnWeb=subscribeOnWeb, manage=manageSubscription)
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or shut or gated or expired or not isRoot(top(nav).name) ? "none" : "flex")
+      row role="tablist" testId="tabs" display=(server == "" or shut or gated or offering or expired or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
           testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
@@ -1679,6 +1701,11 @@ component App
                   button commandfor="sign-out" command="show-modal" testId="setup-sign-out"
                     text t("settings.signOut")
                 text t("setup.note") font="-exact-footnote" color="-exact-secondary-label"
+
+      // Set up: the free week is offered, once, before the app opens.
+      if offering and not shut
+        column position="absolute" inset=0 background-color="welcome.night" color-scheme="dark" testId="trial"
+          TrialOffer(price=(selling ? price : ""), busy=buying, note=buyNote, error=buyError, start=startTrial, skip=skipTrial, restore=restore, terms=openTerms, privacy=openPrivacy)
 
       // The trial is over: subscribe, from the App Store on the phone or on the web, or sign out.
       if expired and not shut
@@ -2780,3 +2807,68 @@ component Paywall
             text (native ? t("plan.terms") : t("plan.web.note")) font="-exact-footnote" color="-exact-secondary-label"
         button commandfor="sign-out" command="show-modal" testId="paywall-sign-out"
           text t("settings.signOut")
+
+// The last step of a host's first steps: the free week, in the welcome's night, between the same
+// two doorways. Where the App Store sells it, it starts there (7 days, then the month's price);
+// elsewhere the Innkeep's own trial has already started, and the button only goes on.
+component TrialOffer
+  props
+    price: string
+    busy: bool
+    note: string
+    error: string
+    start: action
+    skip: action
+    restore: action
+    terms: action
+    privacy: action
+  view
+    column flex=1 min-height=0 position="relative" color="welcome.ink"
+      view position="absolute" inset=0 aria-hidden=true pointer-events="none" overflow="hidden"
+        view position="absolute" top="calc(6vh + var(--exact-safe-area-inset-top))" left="18vw" width="38vw" height="52vw"
+          border-radius="19vw 19vw 3vw 3vw" background-color="welcome.coral" opacity=0.85 filter="blur(2px)"
+        view position="absolute" top="calc(6vh + var(--exact-safe-area-inset-top))" left="44vw" width="38vw" height="52vw"
+          border-radius="19vw 19vw 3vw 3vw" background-color="welcome.blue" opacity=0.8 filter="blur(2px)"
+        view position="absolute" inset=0 background-image="radial-gradient(circle farthest-corner at 50% 28%, rgba(255, 180, 140, 0.3), rgba(255, 180, 140, 0) 50%)"
+      scroll flex=1 min-height=0 position="relative"
+        column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=20
+          padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(16px + var(--exact-safe-area-inset-bottom)) 24px"
+          column gap=8
+            text t("trial.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+              font-size="min(-exact-title1, 34px)" animation="rise 600ms both"
+            text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
+          column gap=14 padding="16px 18px" border-radius=22 background-color="rgba(255, 255, 255, 0.08)"
+            border="1px solid rgba(255, 255, 255, 0.14)" role="list" animation="rise 600ms 200ms both"
+            TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
+            TrialPoint(symbol="symbol:sparkles", tone="source.direct", words=t("trial.point.cleanings"))
+            TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
+          column gap=10 animation="rise 600ms 300ms both"
+            button press=start buttonStyle="prominent-glass" disabled=busy testId="trial-start"
+              text (busy ? t("plan.buying") : t("trial.start"))
+            if error != "" or note != ""
+              text (error != "" ? error : note) text-align="center" font="-exact-footnote"
+                color=(error != "" ? "critical.text" : "welcome.soft") role="status" testId="trial-note"
+            text (price != "" ? t("trial.price", price=price) : t("trial.web")) text-align="center"
+              font="-exact-footnote" color="welcome.soft" testId="trial-price"
+            row justify-content="center" flex-wrap="wrap" gap=4
+              if price != ""
+                button press=restore disabled=busy testId="trial-restore"
+                  text t("plan.restore") font="-exact-footnote"
+                button press=terms testId="trial-terms"
+                  text t("trial.terms") font="-exact-footnote"
+                button press=privacy testId="trial-privacy"
+                  text t("trial.privacy") font="-exact-footnote"
+              button press=skip disabled=busy testId="trial-skip"
+                text t("trial.skip") font="-exact-footnote"
+
+// One thing the free week opens, on the offer's glass.
+component TrialPoint
+  props
+    symbol: string
+    tone: string
+    words: string
+  view
+    row role="listitem" gap=12 align-items="center"
+      column width=30 height=30 border-radius=9 background-color=tone align-items="center" justify-content="center" flex="none" aria-hidden=true
+        image symbol width=16 height=16 color="welcome.ink"
+      text words flex=1 min-width=0 font="-exact-subheadline" color="welcome.ink"

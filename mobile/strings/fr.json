@@ -300,5 +300,16 @@
   "plan.terms": "Se renouvelle chaque mois jusqu’à ce que vous l’annuliez dans les réglages de l’App Store.",
   "plan.web.note": "L’abonnement s’ouvre dans votre navigateur. Revenez ici une fois terminé.",
   "connect.clerk": "Continuer avec Google, Apple ou une clé d’accès",
-  "connect.clerk.note": "Ouvre la page de connexion d’Innkeep. La première fois, votre compte est créé."
+  "connect.clerk.note": "Ouvre la page de connexion d’Innkeep. La première fois, votre compte est créé.",
+  "trial.title": "Votre première semaine est offerte",
+  "trial.intro": "Essayez tout ce que fait Innkeep, gratuitement pendant 7 jours.",
+  "trial.point.stays": "Chaque arrivée et chaque départ, Airbnb et Booking.com ensemble",
+  "trial.point.cleanings": "Les ménages et les doubles réservations signalés pour vous",
+  "trial.point.figures": "Le chiffre d’affaires et les nuits du mois en un coup d’œil",
+  "trial.start": "Commencer ma semaine gratuite",
+  "trial.price": "7 jours gratuits, puis {price} par mois. Annulable à tout moment dans les réglages de l’App Store.",
+  "trial.web": "Vos 7 jours gratuits ont commencé. Abonnez-vous quand vous voulez depuis Compte.",
+  "trial.terms": "Conditions",
+  "trial.privacy": "Confidentialité",
+  "trial.skip": "Plus tard"
 }

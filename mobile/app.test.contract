@@ -159,6 +159,8 @@ test "a new host is held on the setup checklist until the extension has synced, 
   clock settle
   expect state setupFor == "https://inn.test"
   expect tree missing "setup"
+  // An Innkeep that runs its own is free: no trial is offered.
+  expect tree missing "trial"
   expect tree has "turn-1"
   reload
   clock data
@@ -809,6 +811,10 @@ test "on the hosted Innkeep, Account says how long the trial has left and offers
   clock data
   clock settle
   expect tree missing "paywall"
+  // Signed in on a new phone, the free week is offered as the last step; Not Now goes on.
+  expect tree has "trial"
+  tap "trial-skip"
+  clock settle
   tap "tab-more"
   tap "more-account"
   clock data
@@ -855,3 +861,39 @@ test "someone the host invited is told to ask them to subscribe"
   expect tree has "paywall"
   expect tree missing "paywall-web"
   expect tree missing "paywall-subscribe"
+
+test "on the hosted Innkeep, the free week is offered once as setup ends, and Not Now opens the app"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 7, "trialEndsAt": 1767830400000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "setup"
+  expect tree missing "trial"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
+  tap "setup-check"
+  clock data
+  clock settle
+  expect tree missing "setup"
+  expect tree has "trial"
+  expect text "trial-price" == "Your 7 free days have started. Subscribe any time from Account."
+  // The App Store's buttons are the phone's: the web build has no price to show.
+  expect tree missing "trial-restore"
+  tap "trial-skip"
+  clock settle
+  expect tree missing "trial"
+  expect tree has "turn-1"
+  reload
+  clock data
+  expect tree missing "trial"
