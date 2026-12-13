@@ -1,0 +1,87 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { stripeKey } from "./config";
+
+/**
+ * The few calls Innkeep makes to Stripe, over its HTTP API: no SDK, the
+ * body is a form. Everything else (cards, invoices, receipts, cancelling)
+ * happens on Stripe's own pages: Checkout and the customer portal.
+ */
+const API = "https://api.stripe.com/v1";
+
+/** Flattens `{a: {b: 1}}` into Stripe's `a[b]=1`. */
+export function form(fields: Record<string, unknown>, prefix = ""): URLSearchParams {
+  const out = new URLSearchParams();
+  const add = (key: string, value: unknown) => {
+    if (value == null) return;
+    if (typeof value === "object") {
+      for (const [inner, nested] of Object.entries(value as Record<string, unknown>))
+        add(`${key}[${inner}]`, nested);
+    } else out.append(key, String(value));
+  };
+  for (const [key, value] of Object.entries(fields)) add(prefix ? `${prefix}[${key}]` : key, value);
+  return out;
+}
+
+export class StripeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StripeError";
+  }
+}
+
+export async function stripe<T>(path: string, fields?: Record<string, unknown>): Promise<T> {
+  const response = await fetch(`${API}${path}`, {
+    method: fields ? "POST" : "GET",
+    headers: {
+      authorization: `Bearer ${stripeKey()}`,
+      ...(fields ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+    },
+    body: fields ? form(fields) : undefined,
+  });
+  const body = (await response.json().catch(() => null)) as (T & { error?: { message?: string } }) | null;
+  if (!response.ok || !body)
+    throw new StripeError(body?.error?.message ?? `Stripe answered ${response.status}`);
+  return body;
+}
+
+/** Five minutes either way, as Stripe's own libraries allow. */
+const TOLERANCE_S = 300;
+
+/**
+ * Whether a webhook really comes from Stripe: the `Stripe-Signature` header
+ * holds the time and an HMAC of `time.payload` made with the endpoint's secret.
+ */
+export function stripeSignatureValid(
+  payload: string,
+  header: string | undefined,
+  secret: string,
+  now = Date.now(),
+) {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map((part) => part.split("=") as [string, string]);
+  const time = Number(parts.find(([key]) => key === "t")?.[1]);
+  if (!Number.isFinite(time) || Math.abs(now / 1000 - time) > TOLERANCE_S) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${time}.${payload}`).digest("hex"));
+  return parts.some(([key, value]) => {
+    if (key !== "v1" || !value) return false;
+    const given = Buffer.from(value);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+}
+
+/** What Innkeep reads of a subscription. Recent API versions keep the period on the item. */
+export type StripeSubscription = {
+  id: string;
+  status: string;
+  customer: string;
+  cancel_at_period_end?: boolean;
+  current_period_end?: number;
+  ended_at?: number | null;
+  metadata?: Record<string, string>;
+  items?: { data?: { current_period_end?: number }[] };
+};
+
+export const periodEnd = (subscription: StripeSubscription): number | null => {
+  const end = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
+  return end == null ? null : end * 1000;
+};

@@ -15,7 +15,8 @@ import { color, text } from "../tokens.stylex";
  */
 export const Route = createFileRoute("/_site")({
   // Waited for, so a page's head tags and its static HTML have their words.
-  loader: () => loadMessages("marketing", "alternatives", "guides", "ai", "design", "mobile", "handoff"),
+  loader: () =>
+    loadMessages("marketing", "alternatives", "guides", "ai", "design", "mobile", "handoff", "billing"),
   component: SiteFrame,
 });
 
@@ -128,6 +129,9 @@ function SiteHeader() {
           <Link to="/" hash="limits" {...stylex.props(styles.link, styles.wideOnly)}>
             {t.nav.limits}
           </Link>
+          <Link to="/plans" {...stylex.props(styles.link, styles.wideOnly)}>
+            {t.nav.pricing}
+          </Link>
           <Link to="/app" {...stylex.props(styles.link, styles.widestOnly)}>
             {m.mobile.nav}
           </Link>
@@ -169,6 +173,9 @@ function SiteFooter() {
       <Logo tone="color" xstyle={styles.ink} />
       <p {...stylex.props(styles.plain)}>{t.footer.disclaimer}</p>
       <nav aria-label={t.footer.label} {...stylex.props(styles.footNav)}>
+        <Link to="/plans" {...stylex.props(styles.footLink)}>
+          {t.nav.pricing}
+        </Link>
         <Link to="/app" {...stylex.props(styles.footLink)}>
           {m.mobile.nav}
         </Link>

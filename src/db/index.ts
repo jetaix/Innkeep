@@ -369,6 +369,27 @@ ALTER TABLE "spaces" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE innkeep_schema ENABLE ROW LEVEL SECURITY;
 `,
+  // 2: the hosted version's subscription, kept on each space, and the outside account (Clerk) a person signs in with.
+  // Spaces that exist already get their 7 days of trial from now, not from when they were made.
+  // (SQLite migrations 28 and 29; 29 dropped a passkeys table that Postgres never had.)
+  `
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS trial_ends_at bigint;
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS plan text NOT NULL DEFAULT 'none';
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS paid_until bigint;
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS paid_through text;
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS stripe_customer text;
+ALTER TABLE spaces ADD COLUMN IF NOT EXISTS stripe_subscription text;
+UPDATE spaces SET trial_ends_at = (extract(epoch from now()) * 1000)::bigint + 604800000 WHERE trial_ends_at IS NULL;
+CREATE TABLE IF NOT EXISTS identities (
+  id serial PRIMARY KEY,
+  provider text NOT NULL,
+  subject text NOT NULL,
+  user_id integer NOT NULL,
+  created_at bigint NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS identities_subject ON identities (provider, subject);
+ALTER TABLE identities ENABLE ROW LEVEL SECURITY;
+`,
 ];
 
 /**

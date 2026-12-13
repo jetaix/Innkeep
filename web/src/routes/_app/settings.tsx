@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NAV } from "@/config/navigation";
 import { Access } from "../../features/settings/access";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
+import { Subscription } from "../../features/settings/subscription";
 import {
+  billingQuery,
   freshnessQuery,
   membersQuery,
   propertiesQuery,
@@ -41,17 +43,19 @@ const HOST_ONLY: readonly Tab[] = ["account", "connections"];
 const RENAMED: Record<string, Tab> = { assistant: "apps" };
 
 export const Route = createFileRoute("/_app/settings")({
-  validateSearch: (search: Record<string, unknown>): { tab?: Exclude<Tab, "general"> } => {
+  validateSearch: (search: Record<string, unknown>): { tab?: Exclude<Tab, "general">; subscribed?: true } => {
     const asked = RENAMED[String(search.tab)] ?? search.tab;
     return {
       tab: TABS.find((value) => value !== "general" && value === asked) as
         | Exclude<Tab, "general">
         | undefined,
+      // Back from Stripe's Checkout (`src/features/billing/mutations.ts`).
+      subscribed: search.subscribed ? true : undefined,
     };
   },
   // Started while this route's code downloads; the components read the same queries.
   loader: async ({ context: { queryClient } }) => {
-    void loadMessages("settings", "data", "extension", "cleaning", "mobile", "handoff");
+    void loadMessages("settings", "data", "extension", "cleaning", "mobile", "handoff", "billing");
     const session = await queryClient.ensureQueryData(sessionQuery);
     return Promise.all([
       queryClient.ensureQueryData(freshnessQuery),
@@ -331,6 +335,20 @@ function General() {
   );
 }
 
+/** The hosted version's subscription: only where billing is on, and only for a space that pays. */
+function SubscriptionSection() {
+  const t = useI18n("billing").m.billing.subscription;
+  const { role } = useSuspenseQuery(sessionQuery).data;
+  const billing = useQuery(billingQuery).data;
+  const thanks = Route.useSearch().subscribed === true;
+  if (role !== "admin" || !billing?.enabled || billing.state === "free") return null;
+  return (
+    <Section id="subscription" title={t.title} note={t.note} stacked>
+      <Subscription thanks={thanks} />
+    </Section>
+  );
+}
+
 /** Who is signed in, and who else may be. */
 function People() {
   const t = useI18n("settings").m.settings;
@@ -342,6 +360,7 @@ function People() {
       <Section id="members-heading" title={t.members.title} note={t.members.note} stacked>
         <Members />
       </Section>
+      <SubscriptionSection />
       <BetaAccess />
     </div>
   );

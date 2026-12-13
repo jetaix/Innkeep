@@ -304,7 +304,35 @@ export const spaces = pgTable("spaces", {
   name: text("name").notNull(),
   store: text("store").notNull().default(""),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  // The hosted version's subscription (`src/features/billing`); unused on a self-hosted Innkeep, where billing is off.
+  /** When the free trial ends, in ms. */
+  trialEndsAt: bigint("trial_ends_at", { mode: "number" }),
+  /** The subscription's state as its store last told it: `none`, `active`, `trialing`, `past_due`, `canceled`, `expired`. */
+  plan: text("plan").notNull().default("none"),
+  /** Paid for until then, in ms: the end of the period the store last charged for. */
+  paidUntil: bigint("paid_until", { mode: "number" }),
+  /** Where it was paid: `stripe` (the web) or `apple` (the iPhone app, through RevenueCat). */
+  paidThrough: text("paid_through").$type<"stripe" | "apple">(),
+  stripeCustomer: text("stripe_customer"),
+  stripeSubscription: text("stripe_subscription"),
 });
+
+/**
+ * An outside account someone signs in with, tied to their user: on the hosted
+ * Innkeep, their Clerk user. The subject is the provider's own id for the
+ * person, which never changes.
+ */
+export const identities = pgTable(
+  "identities",
+  {
+    id: serial("id").primaryKey(),
+    provider: text("provider").$type<"clerk">().notNull(),
+    subject: text("subject").notNull(),
+    userId: integer("user_id").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [uniqueIndex("identities_subject").on(t.provider, t.subject)],
+);
 
 /**
  * The people who sign in, each with a password of their own and a role in

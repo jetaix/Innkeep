@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { ApiError } from "../api/client";
 import { signUp as signUpOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
@@ -11,6 +11,9 @@ import { takesAccessRequests } from "../site";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/form";
 import { Loading, Notice } from "../ui/primitives";
+
+/** Clerk's forms, on the hosted Innkeep only (`../features/auth/clerk.tsx`). */
+const ClerkDoor = lazy(() => import("../features/auth/clerk"));
 
 /** The shortest password the server takes (see `src/features/members/mutations.ts`). */
 const MIN_PASSWORD = 10;
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/signup")({
 function SignUpPage() {
   const t = useI18n("auth").m.auth.signUp;
   const navigate = useNavigate();
-  const { mode, first } = useSuspenseQuery(accountQuery).data;
+  const { mode, first, clerk } = useSuspenseQuery(accountQuery).data;
   // The first account of an Innkeep is never held back; after it, the host's setting decides.
   const held = first ? null : mode === "open" ? null : mode;
   const signUp = useMutation(signUpOptions);
@@ -69,73 +72,81 @@ function SignUpPage() {
             )}
           </Notice>
         )}
-        <form
-          {...stylex.props(doorStyles.form)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const fields = new FormData(event.currentTarget);
-            signUp.mutate(
-              {
-                name: String(fields.get("name") ?? ""),
-                email: String(fields.get("email") ?? ""),
-                password: String(fields.get("password") ?? ""),
-              },
-              { onSuccess: () => navigate({ to: "/overview" }) },
-            );
-          }}
-        >
-          <Field label={t.name} htmlFor="name" xstyle={doorStyles.wide}>
-            <Input
-              id="name"
-              name="name"
-              required
-              autoFocus
-              maxLength={100}
-              autoComplete="name"
-              xstyle={doorStyles.field}
-            />
-          </Field>
-          <Field label={t.email} htmlFor="email" hint={t.emailHint} xstyle={doorStyles.wide}>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="username"
-              xstyle={doorStyles.field}
-            />
-          </Field>
-          <Field
-            label={t.password}
-            htmlFor="password"
-            hint={t.passwordHint(MIN_PASSWORD)}
-            xstyle={doorStyles.wide}
+        {clerk ? (
+          held !== "closed" && (
+            <Suspense fallback={<Loading />}>
+              <ClerkDoor publishableKey={clerk} mode="sign-up" />
+            </Suspense>
+          )
+        ) : (
+          <form
+            {...stylex.props(doorStyles.form)}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const fields = new FormData(event.currentTarget);
+              signUp.mutate(
+                {
+                  name: String(fields.get("name") ?? ""),
+                  email: String(fields.get("email") ?? ""),
+                  password: String(fields.get("password") ?? ""),
+                },
+                { onSuccess: () => navigate({ to: "/overview" }) },
+              );
+            }}
           >
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              required
-              minLength={MIN_PASSWORD}
-              autoComplete="new-password"
-              xstyle={doorStyles.field}
-            />
-          </Field>
-          {error && (
-            <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
-              {error}
-            </Notice>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={signUp.isPending}
-            aria-busy={signUp.isPending}
-          >
-            {signUp.isPending ? t.creating : t.submit}
-          </Button>
-        </form>
+            <Field label={t.name} htmlFor="name" xstyle={doorStyles.wide}>
+              <Input
+                id="name"
+                name="name"
+                required
+                autoFocus
+                maxLength={100}
+                autoComplete="name"
+                xstyle={doorStyles.field}
+              />
+            </Field>
+            <Field label={t.email} htmlFor="email" hint={t.emailHint} xstyle={doorStyles.wide}>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="username"
+                xstyle={doorStyles.field}
+              />
+            </Field>
+            <Field
+              label={t.password}
+              htmlFor="password"
+              hint={t.passwordHint(MIN_PASSWORD)}
+              xstyle={doorStyles.wide}
+            >
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                minLength={MIN_PASSWORD}
+                autoComplete="new-password"
+                xstyle={doorStyles.field}
+              />
+            </Field>
+            {error && (
+              <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
+                {error}
+              </Notice>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={signUp.isPending}
+              aria-busy={signUp.isPending}
+            >
+              {signUp.isPending ? t.creating : t.submit}
+            </Button>
+          </form>
+        )}
         <p {...stylex.props(doorStyles.other)}>
           {t.haveAccount}{" "}
           <Link to="/login" {...stylex.props(doorStyles.link)}>
