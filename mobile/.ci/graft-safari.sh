@@ -3,6 +3,7 @@
 # in ../safari) inside the iPhone app Exact has just archived. Exact builds a
 # fixed set of extensions and Safari's is not one of them, so this adds it
 # afterwards: it compiles the extension, places it in the app's PlugIns folder,
+# adds the app's own translations of its App Shortcuts (native/lproj),
 # signs it with a profile of its own, signs the app again with the entitlements
 # it already had, and writes the archive back.
 #
@@ -130,6 +131,18 @@ ENTITLEMENTS
 cp "$here/PrivacyInfo.xcprivacy" "$appex/PrivacyInfo.xcprivacy"
 cp "$CI_IOS_SAFARI_PROFILE" "$appex/embedded.mobileprovision"
 codesign --force --sign "$EXACT_IDENTITY" --timestamp=none --entitlements "$work/safari.entitlements" "$appex"
+
+# The App Shortcuts' French titles and phrases (modules/apple/AppShortcuts.swift): Exact writes
+# each <language>.lproj's InfoPlist.strings and copies no .lproj of the app's own, so they go in here,
+# beside it, before the app is signed again.
+for lproj in "$here"/native/lproj/*.lproj; do
+  test -d "$lproj" || continue
+  mkdir -p "$app/$(basename "$lproj")"
+  for strings in "$lproj"/*.strings; do
+    plutil -lint -s "$strings"
+    cp "$strings" "$app/$(basename "$lproj")/"
+  done
+done
 
 # The app's seal covers what is inside it: sign it again, with exactly the entitlements Exact signed it with.
 codesign -d --entitlements - --xml "$app" > "$work/app.entitlements" 2>/dev/null

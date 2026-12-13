@@ -9,6 +9,7 @@ use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
 use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
+use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -412,6 +413,9 @@ fn pillText(turn: Turn, kind: string): string = kind == "clash" ? t("stay.clash"
 fn segText(turn: Turn, s: Seg): string = s.key == "out" ? t("turn.leaves", guest=guestName(s.label), time=turn.outTime) : s.key == "in" ? t("turn.arrives", guest=guestName(s.label), time=turn.inTime) : s.key == "stay" ? t("turn.stays", guest=guestName(s.label), date=formatDate(turn.until, 0, "month-day")) : s.key == "clean" ? (turn.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=turn.cleaner)) : t("stay.block")
 // A place's day in a sentence or two, under its bar.
 fn dayText(turn: Turn): string = turn.state == "turnover" ? `${t("turn.leaves", guest=guestName(turn.outGuest), time=turn.outTime)} · ${t("turn.arrives", guest=guestName(turn.inGuest), time=turn.inTime)}` : turn.state == "departure" ? t("turn.leaves", guest=guestName(turn.outGuest), time=turn.outTime) : turn.state == "arrival" ? t("turn.arrives", guest=guestName(turn.inGuest), time=turn.inTime) : turn.state == "stay" ? t("turn.stays", guest=guestName(turn.guest), date=formatDate(turn.until, 0, "month-day")) : ""
+// One entry of the app icon's menu: its title, the screen it opens and its SF Symbol.
+fn quickAction(name: string, url: string, symbol: string): ShortcutItem = ShortcutItem(name=name, short_name=none, description=none,
+  url=url, icons=none, apple=some(AppleShortcutItem(symbol=some(symbol))), android=none)
 fn roleName(role: string): string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
 fn frequencyName(f: string): string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
 fn categoryName(c: string): string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
@@ -561,6 +565,17 @@ component App
   // Handed over once the phone is signed in to the Innkeep that sells it, as admin.
   task delivering when due != "" and server != "" and admin and planKnown and plan.enabled key=due
     after(1, deliver)
+  // The app icon's menu (a long press on the Home Screen): the screens a host opens most, in the
+  // phone's language, set again whenever who is signed in, their role or the language changes.
+  // Someone who cleans gets the cleanings alone; signed out, the menu is empty.
+  derive quickActions = server == "" ? [] : cleaner ? [quickAction(t("tab.cleaning"), "/cleaning", "bubbles.and.sparkles")] : [
+    quickAction(t("stays.add"), "/new-stay", "plus"),
+    quickAction(t("tab.stays"), "/stays", "calendar"),
+    quickAction(t("more.revenue"), "/revenue", "chart.bar"),
+    quickAction(t("more.pricing"), "/pricing", "tag")]
+  derive quickUrls = quickActions.map(q => q.url).join(" ")
+  task shortcuts when host.native key=`${server}|${myRole}|${lang}`
+    after(1, setQuickActions)
   resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
   mutation proved as shape LocalAuthentication then afterProve
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
@@ -726,6 +741,8 @@ component App
   action restore
     if not buying
       send restored = restorePurchases()
+  action setQuickActions
+    setAppShortcuts(shortcuts=quickActions)
   action deliver
     if not pending(delivered)
       send delivered = deliverPurchases(server)

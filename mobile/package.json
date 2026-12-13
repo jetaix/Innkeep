@@ -18,7 +18,8 @@
     "@exact/motion": "file:.exact/checkout/packages/motion",
     "@exact/local-auth": "file:.exact/checkout/packages/local-auth",
     "@exact/push": "file:.exact/checkout/packages/push",
-    "@exact/purchases": "file:.exact/checkout/packages/purchases"
+    "@exact/purchases": "file:.exact/checkout/packages/purchases",
+    "@exact/quick-actions": "file:.exact/checkout/packages/quick-actions"
   },
   "devDependencies": {
     "expo-modules-autolinking": "^58.1.0"
