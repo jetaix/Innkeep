@@ -93,7 +93,7 @@ export function createMcpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async () => {
-      const all = await getDb().select().from(listings).all();
+      const all = await getDb().select().from(listings);
       return json(
         (await getProperties()).map((property) => ({
           id: property.id,
@@ -286,7 +286,7 @@ export function createMcpServer(): McpServer {
           createdAt: Date.now(),
         })
         .returning({ id: reservations.id })
-        .get();
+        .then((rows) => rows[0]);
       return json({ id: row.id, propertyId, checkIn, checkOut, status: "blocked" });
     },
   );
@@ -418,7 +418,7 @@ export function createMcpServer(): McpServer {
     },
     async ({ propertyId }) => {
       const properties = await getProperties();
-      const all = await getDb().select().from(reviews).all();
+      const all = await getDb().select().from(reviews);
       return json(
         all
           .filter((review) => propertyId == null || review.propertyId === propertyId)

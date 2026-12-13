@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-process.env.DATABASE_PATH = ":memory:";
+process.env.DATA_DIR = ":memory:";
 vi.mock("server-only", () => ({}));
 
 import { eq } from "drizzle-orm";
@@ -19,9 +19,9 @@ describe("ingestListing", () => {
   it("creates the property from a listing it has not seen", async () => {
     const result = await ingestListing(listing);
     expect(result.status).toBe("created");
-    const property = (await getDb().select().from(properties).all())[0];
+    const property = (await getDb().select().from(properties))[0];
     expect(property).toMatchObject({ name: "Sea view flat", title: listing.title, maxGuests: 2 });
-    expect((await getDb().select().from(listings).all())[0]).toMatchObject({
+    expect((await getDb().select().from(listings))[0]).toMatchObject({
       channel: "airbnb",
       externalId: listing.listingId,
       listingUrl: listing.listingUrl,
@@ -29,11 +29,11 @@ describe("ingestListing", () => {
   });
 
   it("leaves a known listing untouched, even if the host renamed the property here", async () => {
-    await getDb().update(properties).set({ name: "My flat", maxGuests: 3 }).run();
+    await getDb().update(properties).set({ name: "My flat", maxGuests: 3 });
     const result = await ingestListing({ ...listing, title: "Changed on Airbnb", maxGuests: 4 });
     expect(result.status).toBe("known");
-    expect(await getDb().select().from(properties).all()).toHaveLength(1);
-    expect((await getDb().select().from(properties).all())[0]).toMatchObject({
+    expect(await getDb().select().from(properties)).toHaveLength(1);
+    expect((await getDb().select().from(properties))[0]).toMatchObject({
       name: "My flat",
       maxGuests: 3,
     });
@@ -42,13 +42,13 @@ describe("ingestListing", () => {
   it("links the same property when it is also listed on the other channel under the same title", async () => {
     const result = await ingestListing({ ...listing, source: "booking", listingId: "14170000" });
     expect(result.status).toBe("linked");
-    expect(await getDb().select().from(properties).all()).toHaveLength(1);
-    expect(await getDb().select().from(listings).all()).toHaveLength(2);
+    expect(await getDb().select().from(properties)).toHaveLength(1);
+    expect(await getDb().select().from(listings)).toHaveLength(2);
   });
 
   it("fills in what the host has not set, and keeps the editor's cards", async () => {
     const db = getDb();
-    await db.update(properties).set({ checkOutTime: "12:00" }).run();
+    await db.update(properties).set({ checkOutTime: "12:00" });
     const result = await ingestListing({
       source: "airbnb",
       listingId: listing.listingId,
@@ -61,7 +61,7 @@ describe("ingestListing", () => {
       details: { pricing: ["Pricing", "55 € – 300 € per night"] },
     });
     expect(result.status).toBe("updated");
-    expect((await db.select().from(properties).all())[0]).toMatchObject({
+    expect((await db.select().from(properties))[0]).toMatchObject({
       name: "My flat",
       maxGuests: 3,
       description: "Quiet flat near the harbour.",
@@ -79,7 +79,11 @@ describe("ingestListing", () => {
       listingUrl: listing.listingUrl,
       details: { "house-rules": ["House rules", "No pets"] },
     });
-    const stored = (await db.select().from(listings).where(eq(listings.channel, "airbnb")).get())!;
+    const stored = (await db
+      .select()
+      .from(listings)
+      .where(eq(listings.channel, "airbnb"))
+      .then((rows) => rows[0]))!;
     expect(JSON.parse(stored.channelDetails!)).toEqual({
       pricing: ["Pricing", "55 € – 300 € per night"],
       "house-rules": ["House rules", "No pets"],
@@ -93,6 +97,6 @@ describe("ingestListing", () => {
       listingUrl: "https://www.airbnb.com/rooms/1400000000000000099",
     });
     expect(result.status).toBe("unknown");
-    expect(await getDb().select().from(properties).all()).toHaveLength(1);
+    expect(await getDb().select().from(properties)).toHaveLength(1);
   });
 });

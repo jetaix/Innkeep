@@ -52,7 +52,11 @@ async function loadFeedPatiently(url: string): Promise<string> {
  */
 export async function syncListing(listingId: number): Promise<SyncResult> {
   const db = getDb();
-  const listing = await db.select().from(listings).where(eq(listings.id, listingId)).get();
+  const listing = await db
+    .select()
+    .from(listings)
+    .where(eq(listings.id, listingId))
+    .then((rows) => rows[0]);
   if (!listing) return { ok: false, error: "Listing not found" };
   if (!listing.icalUrl) return { ok: false, error: "No iCal URL configured" };
 
@@ -61,7 +65,7 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
     events = parseICal(await loadFeedPatiently(listing.icalUrl));
   } catch (cause) {
     const error = cause instanceof Error ? cause.message : String(cause);
-    await db.update(listings).set({ lastSyncError: error }).where(eq(listings.id, listingId)).run();
+    await db.update(listings).set({ lastSyncError: error }).where(eq(listings.id, listingId));
     return { ok: false, error };
   }
 
@@ -83,8 +87,7 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
           eq(reservations.source, listing.channel),
           isNotNull(reservations.externalUid),
         ),
-      )
-      .all();
+      );
     const before = new Map(stored.map((row) => [row.externalUid, row]));
 
     // Some feeds name the same nights afresh on each export: Booking.com's closed dates, a
@@ -146,7 +149,7 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
           },
         })
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       for (const uid of await fitClosedDates(tx, saved, closed)) seen.add(uid);
       await recordReservationEvent(tx, saved, before.get(event.uid) ?? null, saved, now);
     }
@@ -162,11 +165,10 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
           isNotNull(reservations.externalUid),
           gt(reservations.checkOut, now),
         ),
-      )
-      .all();
+      );
     for (const row of upcoming) {
       if (seen.has(row.uid!)) continue;
-      await tx.update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, row.id)).run();
+      await tx.update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, row.id));
       const was = before.get(row.uid);
       if (was) await recordReservationEvent(tx, was, was, { ...was, status: "cancelled" }, now);
       cancelled++;
@@ -175,8 +177,7 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
     await tx
       .update(listings)
       .set({ lastSyncedAt: Date.now(), lastSyncError: null })
-      .where(eq(listings.id, listingId))
-      .run();
+      .where(eq(listings.id, listingId));
   });
 
   return { ok: true, imported: relevant.length, cancelled };
@@ -197,18 +198,16 @@ async function renameStay(
       and(
         eq(reservations.propertyId, propertyId),
         eq(reservations.source, source),
-        or(eq(reservations.externalUid, from), sql`instr(${reservations.externalUid}, ${`${from}#`}) = 1`),
+        or(eq(reservations.externalUid, from), sql`strpos(${reservations.externalUid}, ${`${from}#`}) = 1`),
       ),
-    )
-    .run();
+    );
 }
 
 export async function syncAll(): Promise<{ synced: number; failed: number }> {
   const rows = await (await getDb())
     .select({ id: listings.id })
     .from(listings)
-    .where(ne(listings.icalUrl, ""))
-    .all();
+    .where(ne(listings.icalUrl, ""));
   const results = await Promise.all(rows.map((row) => syncListing(row.id)));
   const failed = results.filter((result) => !result.ok).length;
   return { synced: results.length - failed, failed };
@@ -233,8 +232,7 @@ export async function exportEvents(
         eq(reservations.status, "confirmed"),
         gt(reservations.checkOut, addDays(today(), -1)),
       ),
-    )
-    .all();
+    );
 
   return rows
     .filter((row) => forChannel === "all" || row.source !== forChannel)
@@ -249,5 +247,9 @@ export async function exportEvents(
 }
 
 export async function findPropertyByToken(token: string) {
-  return await getDb().select().from(properties).where(eq(properties.icalToken, token)).get();
+  return await getDb()
+    .select()
+    .from(properties)
+    .where(eq(properties.icalToken, token))
+    .then((rows) => rows[0]);
 }

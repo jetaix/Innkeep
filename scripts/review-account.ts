@@ -6,9 +6,8 @@
  *   REVIEW_PASSWORD='…' bun run review-account other@example.com
  *
  * It works on the database the environment names, as the server does: for
- * innkeep.club, export TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, TURSO_ORG,
- * TURSO_API_TOKEN and TURSO_GROUP_TOKEN from the production settings first.
- * Without them it uses the local data/innkeep.db.
+ * innkeep.club, export DATABASE_URL from the production settings first.
+ * Without it it uses the local PGlite folder, data/postgres.
  *
  * Without REVIEW_PASSWORD it chooses one and prints it once. The password is
  * never written to this repository: it goes in App Store Connect, under App
@@ -20,9 +19,9 @@ import { prepareReviewAccount, REVIEW_EMAIL } from "../src/features/members/revi
 const email = process.argv[2] ?? REVIEW_EMAIL;
 const chosen = process.env.REVIEW_PASSWORD?.trim();
 const password = chosen || randomBytes(12).toString("base64url");
-const where = process.env.TURSO_DATABASE_URL
-  ? new URL(process.env.TURSO_DATABASE_URL).host
-  : (process.env.DATABASE_PATH ?? "data/innkeep.db");
+const where = process.env.DATABASE_URL
+  ? new URL(process.env.DATABASE_URL).host
+  : `${process.env.DATA_DIR ?? "data"}/postgres`;
 
 const done = await prepareReviewAccount({ email, password });
 console.log(`${done.created ? "Created" : "Refreshed"} ${done.email} in space ${done.spaceId} (${where}).`);

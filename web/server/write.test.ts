@@ -13,7 +13,7 @@ const send = (method: string, path: string, body?: unknown, cookie?: string) =>
   });
 const host = (method: string, path: string, body?: unknown) => send(method, path, body, session);
 const count = async (table: typeof properties | typeof reservations | typeof cleaners | typeof listings) =>
-  (await getDb().select().from(table).all()).length;
+  (await getDb().select().from(table)).length;
 
 describe("the write API", () => {
   let flat: number;
@@ -44,7 +44,7 @@ describe("the write API", () => {
       houseRules: "",
     });
     expect(edited.status).toBe(200);
-    const row = (await getDb().select().from(properties).all())[0];
+    const row = (await getDb().select().from(properties))[0];
     expect(row).toMatchObject({ name: "Flat by the port", maxGuests: 4, currency: "EUR" });
   });
 
@@ -57,7 +57,7 @@ describe("the write API", () => {
     // A link that is not a calendar is kept, with what went wrong reading it.
     const wrong = await host("PUT", `/setup/${flat}/calendars`, { airbnb: "not a link" });
     expect(await wrong.json()).toEqual({ unreadable: true });
-    const saved = await getDb().select().from(listings).all();
+    const saved = await getDb().select().from(listings);
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ propertyId: flat, channel: "airbnb", icalUrl: "not a link" });
     expect(saved[0]?.lastSyncError).toBeTruthy();
@@ -79,7 +79,7 @@ describe("the write API", () => {
     const added = await host("POST", "/stays", { ...stay, checkIn: "2027-03-08", checkOut: "2027-03-10" });
     expect(added.status).toBe(200);
     const { id } = (await added.json()) as { id: number };
-    expect((await getDb().select().from(reservations).all())[0]).toMatchObject({
+    expect((await getDb().select().from(reservations))[0]).toMatchObject({
       amount: 30000,
       source: "direct",
     });
@@ -93,7 +93,7 @@ describe("the write API", () => {
         })
       ).status,
     ).toBe(200);
-    expect((await getDb().select().from(reservations).all())[0]).toMatchObject({
+    expect((await getDb().select().from(reservations))[0]).toMatchObject({
       guestName: "Ada L.",
       checkOut: "2027-03-11",
     });
@@ -180,7 +180,7 @@ describe("the write API", () => {
       frequency: "monthly",
     });
     expect(edited.status).toBe(200);
-    expect(await getDb().select().from(charges).all()).toContainEqual(
+    expect(await getDb().select().from(charges)).toContainEqual(
       expect.objectContaining({
         id,
         label: "Linen",
@@ -231,7 +231,7 @@ describe("the write API", () => {
     }
     expect(await count(properties)).toBe(before.real);
     expect(await withData("demo", () => count(properties))).toBe(before.demo);
-    expect((await getDb().select().from(properties).all())[0]?.name).toBe("Flat by the port");
+    expect((await getDb().select().from(properties))[0]?.name).toBe("Flat by the port");
   });
 
   it.each([

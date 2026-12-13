@@ -67,32 +67,28 @@ beforeAll(async () => {
       .insert(properties)
       .values({ name: "The host's flat", icalToken: "feed-token", createdAt: 0 })
       .returning({ id: properties.id })
-      .get()
+      .then((rows) => rows[0])
   ).id;
   await db
     .insert(listings)
-    .values({ propertyId, channel: "airbnb", externalId: "4242", icalUrl: "https://example.test/cal.ics" })
-    .run();
-  await db
-    .insert(reservations)
-    .values([
-      {
-        propertyId,
-        source: "booking",
-        guestName: "A guest whose name stays private",
-        checkIn: addDays(today(), 10),
-        checkOut: addDays(today(), 13),
-        createdAt: 0,
-      },
-      {
-        propertyId,
-        source: "airbnb",
-        checkIn: addDays(today(), 20),
-        checkOut: addDays(today(), 22),
-        createdAt: 0,
-      },
-    ])
-    .run();
+    .values({ propertyId, channel: "airbnb", externalId: "4242", icalUrl: "https://example.test/cal.ics" });
+  await db.insert(reservations).values([
+    {
+      propertyId,
+      source: "booking",
+      guestName: "A guest whose name stays private",
+      checkIn: addDays(today(), 10),
+      checkOut: addDays(today(), 13),
+      createdAt: 0,
+    },
+    {
+      propertyId,
+      source: "airbnb",
+      checkIn: addDays(today(), 20),
+      checkOut: addDays(today(), 22),
+      createdAt: 0,
+    },
+  ]);
 });
 
 /** Nothing here may reach the network; the one test that fetches a calendar brings its own answer. */
@@ -212,7 +208,7 @@ describe("GET /api/cron", () => {
       .select()
       .from(reservations)
       .where(eq(reservations.externalUid, "from-airbnb"))
-      .get();
+      .then((rows) => rows[0]);
     expect(imported?.propertyId).toBe(propertyId);
   });
 });
@@ -277,12 +273,20 @@ describe("what the extension sends", () => {
       .select()
       .from(reservations)
       .where(eq(reservations.externalCode, "HMABCDEF12"))
-      .get();
+      .then((rows) => rows[0]);
     expect(stored).toMatchObject({ propertyId, guestName: "Ada" });
-    const seen = await getDb().select().from(appState).where(eq(appState.key, "extension")).get();
+    const seen = await getDb()
+      .select()
+      .from(appState)
+      .where(eq(appState.key, "extension"))
+      .then((rows) => rows[0]);
     expect(JSON.parse(seen?.value ?? "{}").version).toBe("0.13.1");
     expect(
-      await getDb().select().from(appState).where(eq(appState.key, "updated:airbnb")).get(),
+      await getDb()
+        .select()
+        .from(appState)
+        .where(eq(appState.key, "updated:airbnb"))
+        .then((rows) => rows[0]),
     ).toBeTruthy();
   });
 
@@ -345,8 +349,7 @@ describe("what the extension sends", () => {
     await getDb()
       .update(properties)
       .set({ address: "12 rue Mercière, Lyon" })
-      .where(eq(properties.id, propertyId))
-      .run();
+      .where(eq(properties.id, propertyId));
     expect((await put({ checkIn: stay.checkOut, checkOut: stay.checkIn })).status).toBe(400);
     expect((await put(stay)).status).toBe(200);
 
@@ -660,7 +663,7 @@ describe("GET /extension/start", () => {
 
   it("makes no key for someone who is not signed in", async () => {
     const keys = async () =>
-      (await getDb().select().from(appState).all()).filter(
+      (await getDb().select().from(appState)).filter(
         (row) => row.key.startsWith("run:") && row.key !== "run:all",
       ).length;
     const before = await keys();

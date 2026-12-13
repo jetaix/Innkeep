@@ -25,13 +25,12 @@ export const recordRequest = (address: string, locale: string) =>
       .select({ n: count() })
       .from(accessRequests)
       .where(eq(accessRequests.status, "pending"))
-      .get();
+      .then((rows) => rows[0]);
     if ((pending?.n ?? 0) >= MAX_PENDING) return false;
     await db
       .insert(accessRequests)
       .values({ email: address, locale, createdAt: Date.now() })
-      .onConflictDoNothing()
-      .run();
+      .onConflictDoNothing();
     return true;
   });
 
@@ -42,7 +41,7 @@ export const isApproved = (address: string) =>
         .select({ id: accessRequests.id })
         .from(accessRequests)
         .where(and(eq(accessRequests.email, address), eq(accessRequests.status, "approved")))
-        .get(),
+        .then((rows) => rows[0]),
     ),
   );
 
@@ -56,8 +55,7 @@ export const getRequests = () =>
         createdAt: accessRequests.createdAt,
       })
       .from(accessRequests)
-      .orderBy(asc(accessRequests.createdAt))
-      .all(),
+      .orderBy(asc(accessRequests.createdAt)),
   );
 
 export const approveRequest = (id: number) =>
@@ -65,8 +63,7 @@ export const approveRequest = (id: number) =>
     getDb()
       .update(accessRequests)
       .set({ status: "approved", approvedAt: Date.now() })
-      .where(eq(accessRequests.id, id))
-      .run(),
+      .where(eq(accessRequests.id, id)),
   );
 
 /** Lets an address in without waiting for its request. */
@@ -77,11 +74,10 @@ export async function approveEmail(input: unknown) {
     getDb()
       .insert(accessRequests)
       .values({ email: data.email, status: "approved", createdAt: now, approvedAt: now })
-      .onConflictDoUpdate({ target: accessRequests.email, set: { status: "approved", approvedAt: now } })
-      .run(),
+      .onConflictDoUpdate({ target: accessRequests.email, set: { status: "approved", approvedAt: now } }),
   );
 }
 
 /** Forgets a request or takes an approval back. An account already created stays. */
 export const removeRequest = (id: number) =>
-  central(() => getDb().delete(accessRequests).where(eq(accessRequests.id, id)).run());
+  central(() => getDb().delete(accessRequests).where(eq(accessRequests.id, id)));

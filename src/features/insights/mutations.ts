@@ -10,15 +10,11 @@ import { getSuggestions } from "./queries";
 
 /** Changes to suggestions and advice. Called by the API; no framework in here. */
 export async function dismissSuggestion(key: string) {
-  await getDb()
-    .insert(dismissedSuggestions)
-    .values({ key, dismissedAt: Date.now() })
-    .onConflictDoNothing()
-    .run();
+  await getDb().insert(dismissedSuggestions).values({ key, dismissedAt: Date.now() }).onConflictDoNothing();
 }
 
 export async function restoreSuggestions() {
-  await getDb().delete(dismissedSuggestions).run();
+  await getDb().delete(dismissedSuggestions);
 }
 
 export type AdviceState = { error: string | null };
@@ -48,7 +44,6 @@ export async function requestAdvice(locale: Locale): Promise<AdviceState> {
   await getDb()
     .insert(aiAdvice)
     .values({ id: 1, ...row })
-    .onConflictDoUpdate({ target: aiAdvice.id, set: row })
-    .run();
+    .onConflictDoUpdate({ target: aiAdvice.id, set: row });
   return { error: null };
 }

@@ -11,7 +11,7 @@ export type PlatformLink = { id: number; channel: OtaChannel; href: string };
 export async function reservationLinks(): Promise<PlatformLink[]> {
   const now = today();
   return (
-    (await getDb().select().from(listings).all())
+    (await getDb().select().from(listings))
       .flatMap((listing): PlatformLink[] => {
         if (listing.channel === "airbnb") {
           // Stay on the Airbnb domain the host uses (airbnb.fr, airbnb.co.uk…). The
@@ -48,7 +48,7 @@ export async function reservationLinks(): Promise<PlatformLink[]> {
  * every night is shown. Needs the platform's id for the listing.
  */
 export async function calendarLinks(propertyId: number): Promise<PlatformLink[]> {
-  return (await getDb().select().from(listings).all())
+  return (await getDb().select().from(listings))
     .filter((listing) => listing.propertyId === propertyId && listing.externalId)
     .map((listing) => {
       const origin = URL.canParse(listing.listingUrl)
@@ -74,7 +74,7 @@ export async function guestViewLinks(
   adults: number,
 ): Promise<Partial<Record<OtaChannel, string>>> {
   const links: Partial<Record<OtaChannel, string>> = {};
-  for (const listing of await getDb().select().from(listings).all()) {
+  for (const listing of await getDb().select().from(listings)) {
     if (listing.propertyId !== propertyId) continue;
     const url = URL.canParse(listing.listingUrl) ? new URL(listing.listingUrl) : null;
     if (listing.channel === "airbnb" && listing.externalId) {
@@ -102,7 +102,7 @@ export async function guestViewLinks(
 /** The public page of a property on each platform, with no dates: the listing itself. */
 export async function publicPageLinks(propertyId: number): Promise<Partial<Record<OtaChannel, string>>> {
   const links: Partial<Record<OtaChannel, string>> = {};
-  for (const listing of await getDb().select().from(listings).all()) {
+  for (const listing of await getDb().select().from(listings)) {
     if (listing.propertyId !== propertyId) continue;
     const url = URL.canParse(listing.listingUrl) ? new URL(listing.listingUrl) : null;
     if (listing.channel === "airbnb" && listing.externalId) {

@@ -28,7 +28,7 @@ export function keepsOwnDates(stay: Reservation, closed: Range): boolean {
   );
 }
 
-const startsWith = (prefix: string) => sql`instr(${reservations.externalUid}, ${prefix}) = 1`;
+const startsWith = (prefix: string) => sql`strpos(${reservations.externalUid}, ${prefix}) = 1`;
 
 /** The nights the feed closes around a stay: its own and those kept beside it. */
 export async function closedAround(db: Writer, stay: Reservation): Promise<Range> {
@@ -44,8 +44,7 @@ export async function closedAround(db: Writer, stay: Reservation): Promise<Range
         eq(reservations.status, "confirmed"),
         startsWith(`${stay.externalUid}#`),
       ),
-    )
-    .all();
+    );
   for (const row of beside) {
     if (row.checkIn < range.start) range.start = row.checkIn;
     if (row.checkOut > range.end) range.end = row.checkOut;
@@ -65,7 +64,7 @@ export async function fitClosedDates(db: Writer, stay: Reservation, closed: Rang
   const checkIn = own ? stay.checkIn : closed.start;
   const checkOut = own ? stay.checkOut : closed.end;
   if (checkIn !== stay.checkIn || checkOut !== stay.checkOut) {
-    await db.update(reservations).set({ checkIn, checkOut }).where(eq(reservations.id, stay.id)).run();
+    await db.update(reservations).set({ checkIn, checkOut }).where(eq(reservations.id, stay.id));
   }
 
   const used = [uid];
@@ -79,15 +78,14 @@ export async function fitClosedDates(db: Writer, stay: Reservation, closed: Rang
       // Nothing closed on this side any more. A booking found there is kept: the feed import cancels it.
       await db
         .delete(reservations)
-        .where(and(here, startsWith(side.name), isNull(reservations.externalCode)))
-        .run();
+        .where(and(here, startsWith(side.name), isNull(reservations.externalCode)));
       continue;
     }
     const known = await db
       .select()
       .from(reservations)
       .where(and(here, eq(reservations.externalUid, side.name)))
-      .get();
+      .then((rows) => rows[0]);
     const beside = known
       ? known.status === "confirmed"
         ? known
@@ -96,7 +94,7 @@ export async function fitClosedDates(db: Writer, stay: Reservation, closed: Rang
             .set({ status: "confirmed" })
             .where(eq(reservations.id, known.id))
             .returning()
-            .get()
+            .then((rows) => rows[0])
       : await db
           .insert(reservations)
           .values({
@@ -110,7 +108,7 @@ export async function fitClosedDates(db: Writer, stay: Reservation, closed: Rang
             createdAt: Date.now(),
           })
           .returning()
-          .get();
+          .then((rows) => rows[0]);
     used.push(...(await fitClosedDates(db, beside, side)));
   }
   return used;

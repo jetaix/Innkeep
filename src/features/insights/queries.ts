@@ -20,7 +20,7 @@ async function gatherInput(): Promise<InsightInput> {
     today: now,
     now: Date.now(),
     properties,
-    listings: (await db.select().from(listings).all()).flatMap((listing) => {
+    listings: (await db.select().from(listings)).flatMap((listing) => {
       const property = properties.find((p) => p.id === listing.propertyId);
       if (!property) return [];
       const preview = readPreview(listing);
@@ -33,10 +33,16 @@ async function gatherInput(): Promise<InsightInput> {
       };
       return [{ ...listing, publishState: publishState(property, listing), page }];
     }),
-    reviews: await db.select().from(reviews).orderBy(desc(reviews.reviewedOn)).all(),
+    reviews: await db.select().from(reviews).orderBy(desc(reviews.reviewedOn)),
     // A day of history keeps today's departures in view for turnover checks.
     stays: await getStays(addDays(now, -1)),
-    chargeCount: (await db.select({ count: sql<number>`count(*)` }).from(charges).get())?.count ?? 0,
+    chargeCount:
+      (
+        await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(charges)
+          .then((rows) => rows[0])
+      )?.count ?? 0,
   };
 }
 
@@ -48,13 +54,17 @@ export async function getSuggestions(locale: Locale = "en"): Promise<{
 }> {
   const input = await gatherInput();
   const all = buildSuggestions(input, MESSAGES[locale].insights.rules, createFormat(locale));
-  const hidden = new Set((await getDb().select().from(dismissedSuggestions).all()).map((row) => row.key));
+  const hidden = new Set((await getDb().select().from(dismissedSuggestions)).map((row) => row.key));
   const active = all.filter((suggestion) => !hidden.has(suggestion.key));
   return { active, dismissed: all.length - active.length, input };
 }
 
 export async function getAdvice(): Promise<{ advice: Advice; generatedAt: number; model: string } | null> {
-  const row = await getDb().select().from(aiAdvice).where(eq(aiAdvice.id, 1)).get();
+  const row = await getDb()
+    .select()
+    .from(aiAdvice)
+    .where(eq(aiAdvice.id, 1))
+    .then((rows) => rows[0]);
   if (!row) return null;
   // Advice written before listings were audited has no such part.
   const stored = JSON.parse(row.payload) as Omit<Advice, "listings"> & Partial<Pick<Advice, "listings">>;

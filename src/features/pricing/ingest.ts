@@ -47,9 +47,9 @@ export async function ingestPrices(input: z.input<typeof pricesSchema>): Promise
         .select()
         .from(listings)
         .where(and(eq(listings.channel, source), eq(listings.externalId, listingId)))
-        .get()
+        .then((rows) => rows[0])
     : undefined;
-  const all = await db.select({ id: properties.id }).from(properties).all();
+  const all = await db.select({ id: properties.id }).from(properties);
   // A price on the wrong property would mislead every comparison, so never guess between several.
   const propertyId = known?.propertyId ?? (all.length === 1 ? all[0].id : null);
   if (propertyId == null) {
@@ -68,16 +68,14 @@ export async function ingestPrices(input: z.input<typeof pricesSchema>): Promise
         .onConflictDoUpdate({
           target: [nightlyPrices.propertyId, nightlyPrices.source, nightlyPrices.plan, nightlyPrices.date],
           set: { amount: sql`excluded.amount`, note: sql`excluded.note`, seenAt },
-        })
-        .run();
+        });
     }
     // The platform told us its id for this listing: remember it for next time.
     if (listingId && !known) {
       await tx
         .update(listings)
         .set({ externalId: listingId })
-        .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, source)))
-        .run();
+        .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, source)));
     }
   });
 
@@ -130,8 +128,7 @@ export async function ingestQuote(
     .onConflictDoUpdate({
       target: [guestQuotes.propertyId, guestQuotes.source, guestQuotes.checkIn, guestQuotes.checkOut],
       set: values,
-    })
-    .run();
+    });
   if (quote.preview) await savePreview(listing.id, quote.preview);
   return { ok: true };
 }

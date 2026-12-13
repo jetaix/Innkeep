@@ -60,7 +60,7 @@ export async function prepareReviewAccount(input: unknown) {
       .from(users)
       .innerJoin(spaces, eq(spaces.id, users.spaceId))
       .where(eq(users.email, data.email))
-      .get();
+      .then((rows) => rows[0]);
     if (found) {
       if (found.space.store === MAIN_STORE) throw new HostAccountError();
       // A new password also ends every session the last reviewer had open.
@@ -69,7 +69,7 @@ export async function prepareReviewAccount(input: unknown) {
         .set({ passwordHash: hashPassword(data.password), role: "admin" })
         .where(eq(users.id, found.user.id))
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       return { user, space: found.space, created: false };
     }
 
@@ -78,14 +78,14 @@ export async function prepareReviewAccount(input: unknown) {
       .insert(spaces)
       .values({ name: data.name, store: "pending", createdAt: now })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     try {
       space = await db
         .update(spaces)
         .set({ store: await newStore(space.id) })
         .where(eq(spaces.id, space.id))
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       const user = await db
         .insert(users)
         .values({
@@ -97,10 +97,10 @@ export async function prepareReviewAccount(input: unknown) {
           createdAt: now,
         })
         .returning()
-        .get();
+        .then((rows) => rows[0]);
       return { user, space, created: true };
     } catch (error) {
-      await db.delete(spaces).where(eq(spaces.id, space.id)).run();
+      await db.delete(spaces).where(eq(spaces.id, space.id));
       throw error;
     }
   });
@@ -110,10 +110,10 @@ export async function prepareReviewAccount(input: unknown) {
       // The space is the reviewer's alone: everything goes, its stays and listings with their properties.
       const db = getDb();
       await db.transaction(async (tx) => {
-        await tx.delete(properties).run();
-        await tx.delete(charges).run();
-        await tx.delete(dismissedSuggestions).run();
-        await tx.delete(aiAdvice).run();
+        await tx.delete(properties);
+        await tx.delete(charges);
+        await tx.delete(dismissedSuggestions);
+        await tx.delete(aiAdvice);
       });
       await seedDemo();
     }),

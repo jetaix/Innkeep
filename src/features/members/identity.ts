@@ -29,7 +29,7 @@ export async function memberOfIdentity(provider: Provider, subject: string) {
       .from(identities)
       .innerJoin(users, eq(users.id, identities.userId))
       .where(and(eq(identities.provider, provider), eq(identities.subject, subject)))
-      .get(),
+      .then((rows) => rows[0]),
   );
   return found?.user ?? null;
 }
@@ -45,7 +45,13 @@ export async function signInWith(person: Person) {
   if (known) return known;
   if (!person.email || !person.verified) throw new UnverifiedEmailError();
   const email = person.email;
-  const existing = await central(() => getDb().select().from(users).where(eq(users.email, email)).get());
+  const existing = await central(() =>
+    getDb()
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .then((rows) => rows[0]),
+  );
   const member =
     existing ??
     (
@@ -64,8 +70,7 @@ export async function signInWith(person: Person) {
         userId: member.id,
         createdAt: Date.now(),
       })
-      .onConflictDoNothing()
-      .run(),
+      .onConflictDoNothing(),
   );
   return member;
 }

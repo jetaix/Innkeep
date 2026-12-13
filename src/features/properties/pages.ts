@@ -35,7 +35,7 @@ export async function ingestPage(
     .select()
     .from(listings)
     .where(and(eq(listings.channel, source), eq(listings.externalId, listingId)))
-    .get();
+    .then((rows) => rows[0]);
   if (!listing) return { ok: false, error: "This is not one of your listings in Innkeep." };
 
   const values = {
@@ -47,8 +47,7 @@ export async function ingestPage(
   await db
     .insert(channelPages)
     .values({ listingId: listing.id, page: page.key, ...values })
-    .onConflictDoUpdate({ target: [channelPages.listingId, channelPages.page], set: values })
-    .run();
+    .onConflictDoUpdate({ target: [channelPages.listingId, channelPages.page], set: values });
   return { ok: true };
 }
 
@@ -72,7 +71,6 @@ export async function getPages(listingRowId: number): Promise<StoredPage[]> {
       .from(channelPages)
       .where(eq(channelPages.listingId, listingRowId))
       .orderBy(asc(channelPages.page))
-      .all()
   ).map((row) => ({
     key: row.page,
     title: row.title,
@@ -89,7 +87,7 @@ export async function adminPhotos(propertyId: number, channel: OtaChannel): Prom
     .select()
     .from(listings)
     .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, channel)))
-    .get();
+    .then((rows) => rows[0]);
   if (!listing) return [];
   const page = (await getPages(listing.id)).find(
     (entry) => /photo/.test(entry.key) && entry.images.length > 0,

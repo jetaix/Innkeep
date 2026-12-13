@@ -125,8 +125,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
       override: listings.titleOverride,
     })
     .from(properties)
-    .leftJoin(listings, and(eq(listings.propertyId, properties.id), eq(listings.channel, source)))
-    .all();
+    .leftJoin(listings, and(eq(listings.propertyId, properties.id), eq(listings.channel, source)));
 
   // When this listing id is already known, only that property's stays can match.
   const knownListing = listingId
@@ -134,7 +133,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         .select()
         .from(listings)
         .where(and(eq(listings.channel, source), eq(listings.externalId, listingId)))
-        .get()
+        .then((rows) => rows[0])
     : undefined;
   const matchedProperties = new Set<number>();
 
@@ -175,29 +174,25 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
           .select()
           .from(reservations)
           .where(and(eq(reservations.source, source), eq(reservations.externalCode, row.code)))
-          .get();
+          .then((rows) => rows[0]);
         const propertyId = known?.propertyId ?? propertyFor(row.listingName);
         if (known) {
           await recordReservationEvent(tx, known, known, { ...known, status: "cancelled" }, now);
           await tx
             .update(reservations)
             .set({ ...withStored(details, known), status: "cancelled" })
-            .where(eq(reservations.id, known.id))
-            .run();
+            .where(eq(reservations.id, known.id));
         } else if (propertyId != null) {
-          await tx
-            .insert(reservations)
-            .values({
-              ...details,
-              propertyId,
-              source,
-              status: "cancelled",
-              guestName: nameOnly(row.guestName),
-              checkIn: row.checkIn,
-              checkOut: row.checkOut,
-              createdAt: Date.now(),
-            })
-            .run();
+          await tx.insert(reservations).values({
+            ...details,
+            propertyId,
+            source,
+            status: "cancelled",
+            guestName: nameOnly(row.guestName),
+            checkIn: row.checkIn,
+            checkOut: row.checkOut,
+            createdAt: Date.now(),
+          });
         }
         result.cancelled++;
         continue;
@@ -215,8 +210,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
             fromSource,
             or(eq(reservations.externalCode, row.code), like(reservations.channelInfo, `%/${row.code}%`)),
           ),
-        )
-        .all();
+        );
 
       // 2. Otherwise the same dates on that channel (Booking.com feeds carry no code).
       if (matches.length === 0) {
@@ -230,8 +224,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
               eq(reservations.checkIn, row.checkIn),
               eq(reservations.checkOut, row.checkOut),
             ),
-          )
-          .all();
+          );
         if (knownListing) matches = matches.filter((match) => match.propertyId === knownListing.propertyId);
         if (matches.length > 1 && row.listingName) {
           const listing = normalise(row.listingName);
@@ -261,8 +254,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
               lte(reservations.checkIn, row.checkIn),
               gte(reservations.checkOut, row.checkOut),
             ),
-          )
-          .all();
+          );
         if (knownListing) matches = matches.filter((match) => match.propertyId === knownListing.propertyId);
       }
 
@@ -272,18 +264,15 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
           result.unmatched.push(row.code);
           continue;
         }
-        await tx
-          .insert(reservations)
-          .values({
-            ...details,
-            propertyId,
-            source,
-            guestName: nameOnly(row.guestName),
-            checkIn: row.checkIn,
-            checkOut: row.checkOut,
-            createdAt: Date.now(),
-          })
-          .run();
+        await tx.insert(reservations).values({
+          ...details,
+          propertyId,
+          source,
+          guestName: nameOnly(row.guestName),
+          checkIn: row.checkIn,
+          checkOut: row.checkOut,
+          createdAt: Date.now(),
+        });
         matchedProperties.add(propertyId);
         result.added++;
         continue;
@@ -312,7 +301,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         result.unchanged++;
         continue;
       }
-      await tx.update(reservations).set(changes).where(eq(reservations.id, stay.id)).run();
+      await tx.update(reservations).set(changes).where(eq(reservations.id, stay.id));
       if (narrows) await fitClosedDates(tx, { ...stay, ...changes }, closed);
       result.updated++;
     }
@@ -323,8 +312,7 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
       await tx
         .update(listings)
         .set({ externalId: listingId })
-        .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, source)))
-        .run();
+        .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, source)));
     }
   });
 

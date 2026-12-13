@@ -19,7 +19,7 @@ describe("who sees which data", () => {
   beforeAll(async () => {
     process.env.PUBLIC_DEMO = "1";
     session = (await signedUp()).cookie;
-    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 }).run();
+    await getDb().insert(properties).values({ name: "The host's flat", icalToken: "t", createdAt: 0 });
   });
 
   it("decides from the session, never from what the request claims", async () => {

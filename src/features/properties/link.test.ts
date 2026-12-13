@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-process.env.DATABASE_PATH = ":memory:";
+process.env.DATA_DIR = ":memory:";
 vi.mock("server-only", () => ({}));
 
 import { eq } from "drizzle-orm";
@@ -62,12 +62,12 @@ describe("findListingForPage", () => {
         .insert(properties)
         .values({ name, icalToken: name, createdAt: Date.now() })
         .returning({ id: properties.id })
-        .get();
+        .then((rows) => rows[0]);
       const listing = await db
         .insert(listings)
         .values({ propertyId: property.id, channel: "booking", listingUrl })
         .returning({ id: listings.id })
-        .get();
+        .then((rows) => rows[0]);
       return listing.id;
     };
     mine = await add("Mine", PAGE);
@@ -87,12 +87,22 @@ describe("findListingForPage", () => {
   it("recognises a listing by its saved address and remembers its number", async () => {
     const found = await findListingForPage("booking", "14170621", `${PAGE}#tab-reviews`);
     expect(found?.id).toBe(mine);
-    const saved = await getDb().select().from(listings).where(eq(listings.id, mine)).get();
+    const saved = await getDb()
+      .select()
+      .from(listings)
+      .where(eq(listings.id, mine))
+      .then((rows) => rows[0]);
     expect(saved?.externalId).toBe("14170621");
     // Known by number from now on, whatever page is named.
     expect((await findListingForPage("booking", "14170621"))?.id).toBe(mine);
     expect(
-      (await getDb().select().from(listings).where(eq(listings.id, other)).get())?.externalId,
+      (
+        await getDb()
+          .select()
+          .from(listings)
+          .where(eq(listings.id, other))
+          .then((rows) => rows[0])
+      )?.externalId,
     ).toBeNull();
   });
 });

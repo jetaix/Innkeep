@@ -6,7 +6,13 @@ import { type Access, access, PRICE_USD, TRIAL_DAYS } from "./rules";
 
 /** A space's subscription as its pages show it. */
 export async function billingOf(spaceId: number, now = Date.now()) {
-  const row = await central(() => getDb().select().from(spaces).where(eq(spaces.id, spaceId)).get());
+  const row = await central(() =>
+    getDb()
+      .select()
+      .from(spaces)
+      .where(eq(spaces.id, spaceId))
+      .then((rows) => rows[0]),
+  );
   const enabled = billingEnabled();
   const seen: Access = row
     ? access(row, now, enabled, MAIN_STORE)

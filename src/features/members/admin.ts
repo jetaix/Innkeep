@@ -54,8 +54,7 @@ export async function listAccounts(now = Date.now()) {
       .select({ user: users, space: spaces })
       .from(users)
       .innerJoin(spaces, eq(spaces.id, users.spaceId))
-      .orderBy(asc(users.createdAt))
-      .all(),
+      .orderBy(asc(users.createdAt)),
   );
   const billing = billingEnabled();
   const accounts = rows

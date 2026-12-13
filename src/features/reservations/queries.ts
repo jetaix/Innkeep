@@ -4,7 +4,7 @@ import { getDb, properties, reservations, type Reservation } from "@/db";
 import { rangesOverlap, type ISODate } from "@/lib/dates";
 
 export async function getProperties() {
-  return await getDb().select().from(properties).orderBy(asc(properties.createdAt)).all();
+  return await getDb().select().from(properties).orderBy(asc(properties.createdAt));
 }
 
 /** Confirmed stays and blocks that overlap [from, to). Omit `to` for everything still ahead. */
@@ -19,8 +19,7 @@ export async function getStays(from: ISODate, to?: ISODate): Promise<Reservation
         to ? lt(reservations.checkIn, to) : undefined,
       ),
     )
-    .orderBy(asc(reservations.checkIn))
-    .all();
+    .orderBy(asc(reservations.checkIn));
 }
 
 /**
@@ -38,8 +37,7 @@ export async function getCancelledStays(from: ISODate): Promise<Reservation[]> {
         gt(reservations.checkOut, from),
       ),
     )
-    .orderBy(desc(reservations.checkIn))
-    .all();
+    .orderBy(desc(reservations.checkIn));
 }
 
 /** Ids of stays that share a night with another stay on the same property. */

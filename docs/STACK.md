@@ -9,7 +9,7 @@
 | Routing & data              | **TanStack Router**, **TanStack Query**                                                       |
 | Styling                     | **[StyleX](https://stylexjs.com)** (`@stylexjs/stylex` + unplugin)                            |
 | API server                  | **Hono** (same process as the static app; also serves the extension and mobile)               |
-| Database                    | **SQLite** via **libSQL** (local file or **Turso**), **Drizzle ORM**                          |
+| Database                    | **Postgres**: **PGlite** in a local folder, or a server such as **Supabase**; **Drizzle ORM** |
 | Validation                  | **zod**                                                                                       |
 | Tests                       | **Vitest**                                                                                    |
 | Lint / format               | **Biome**                                                                                     |

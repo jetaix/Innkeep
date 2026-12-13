@@ -7,6 +7,18 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Changed
+
+- Innkeep now keeps its data in Postgres. On your own computer or server it
+  is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
+  still nothing to install. The first start of this version copies your
+  `data/innkeep.db` and the files in `data/spaces/` into it by itself and
+  leaves the old files alone. The hosted version and Vercel installs use a
+  Postgres server such as Supabase through `DATABASE_URL`;
+  `bun run db:move` copies a Turso database there. `DATABASE_PATH`,
+  `TURSO_DATABASE_URL` and the other `TURSO_…` settings are no longer read,
+  except by the move (see docs/DEPLOY.md, "Moving from SQLite or Turso").
+
 ### Fixed
 
 - The morning summary no longer reports a run of closed dates on Booking.com

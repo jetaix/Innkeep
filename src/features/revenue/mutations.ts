@@ -40,7 +40,7 @@ export async function addCharge(input: unknown) {
     .insert(charges)
     .values({ ...chargeValues(input), createdAt: Date.now() })
     .returning({ id: charges.id })
-    .get();
+    .then((rows) => rows[0]);
   return row.id;
 }
 
@@ -51,12 +51,12 @@ export async function updateCharge(id: number, input: unknown) {
     .set(chargeValues(input))
     .where(eq(charges.id, id))
     .returning({ id: charges.id })
-    .get();
+    .then((rows) => rows[0]);
   if (!changed) throw new InvalidInput("charge");
 }
 
 export async function deleteCharge(id: number) {
-  await getDb().delete(charges).where(eq(charges.id, id)).run();
+  await getDb().delete(charges).where(eq(charges.id, id));
 }
 
 const newLoan = z.object({
@@ -113,7 +113,7 @@ export async function addLoan(input: unknown) {
     .insert(loans)
     .values({ ...loanValues(input), createdAt: Date.now() })
     .returning({ id: loans.id })
-    .get();
+    .then((rows) => rows[0]);
   return row.id;
 }
 
@@ -124,12 +124,12 @@ export async function updateLoan(id: number, input: unknown) {
     .set(loanValues(input))
     .where(eq(loans.id, id))
     .returning({ id: loans.id })
-    .get();
+    .then((rows) => rows[0]);
   if (!changed) throw new InvalidInput("loan");
 }
 
 export async function deleteLoan(id: number) {
-  await getDb().delete(loans).where(eq(loans.id, id)).run();
+  await getDb().delete(loans).where(eq(loans.id, id));
 }
 
 /** Longest table taken: fifty years of monthly payments. */
@@ -146,16 +146,20 @@ export async function importSchedule(loanId: number, input: unknown) {
   if (!parsed.ok) throw new InvalidInput(parsed.problem === "empty" ? "table-empty" : "table-columns");
   if (parsed.lines.length > MAX_LINES) throw new InvalidInput("table-columns");
   const db = getDb();
-  const loan = await db.select({ id: loans.id }).from(loans).where(eq(loans.id, loanId)).get();
+  const loan = await db
+    .select({ id: loans.id })
+    .from(loans)
+    .where(eq(loans.id, loanId))
+    .then((rows) => rows[0]);
   if (!loan) throw new InvalidInput("loan");
-  await db.batch([
-    db.delete(loanPayments).where(eq(loanPayments.loanId, loanId)),
-    db.insert(loanPayments).values(parsed.lines.map((line) => ({ ...line, loanId }))),
-  ]);
+  await db.transaction(async (tx) => {
+    await tx.delete(loanPayments).where(eq(loanPayments.loanId, loanId));
+    await tx.insert(loanPayments).values(parsed.lines.map((line) => ({ ...line, loanId })));
+  });
   return parsed.lines.length;
 }
 
 /** Back to the payments computed from the amount, the rate and the duration. */
 export async function clearSchedule(loanId: number) {
-  await getDb().delete(loanPayments).where(eq(loanPayments.loanId, loanId)).run();
+  await getDb().delete(loanPayments).where(eq(loanPayments.loanId, loanId));
 }

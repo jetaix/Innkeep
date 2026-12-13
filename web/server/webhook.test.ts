@@ -39,13 +39,18 @@ async function arrives(guestName: string, kind: "new" | "cancelled" = "new", ago
   return inSpace(async () => {
     const db = getDb();
     const propertyId =
-      (await db.select().from(properties).get())?.id ??
+      (
+        await db
+          .select()
+          .from(properties)
+          .then((rows) => rows[0])
+      )?.id ??
       (
         await db
           .insert(properties)
           .values({ name: "Maison Colibri", icalToken: "p", createdAt: 0 })
           .returning()
-          .get()
+          .then((rows) => rows[0])
       ).id;
     const row = await db
       .insert(reservations)
@@ -59,11 +64,10 @@ async function arrives(guestName: string, kind: "new" | "cancelled" = "new", ago
         createdAt: 0,
       })
       .returning()
-      .get();
+      .then((rows) => rows[0]);
     await db
       .insert(reservationEvents)
-      .values({ reservationId: row.id, kind, detail: "", at: Date.now() - ago })
-      .run();
+      .values({ reservationId: row.id, kind, detail: "", at: Date.now() - ago });
     return row.id;
   });
 }

@@ -14,7 +14,7 @@ export async function latestEventId(): Promise<number> {
     .from(reservationEvents)
     .orderBy(desc(reservationEvents.id))
     .limit(1)
-    .get();
+    .then((rows) => rows[0]);
   return row?.id ?? 0;
 }
 
@@ -49,8 +49,7 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
     .innerJoin(properties, eq(properties.id, reservations.propertyId))
     .where(and(gt(reservationEvents.id, after), inArray(reservationEvents.kind, kinds)))
     .orderBy(asc(reservationEvents.id))
-    .limit(200)
-    .all();
+    .limit(200);
 
   const t = MESSAGES[locale].notifications;
   const words = { dates: t.dates, was: t.was, nights: MESSAGES[locale].common.count.nights };

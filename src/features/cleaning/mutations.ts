@@ -28,8 +28,7 @@ async function upsertCleaning(
   await getDb()
     .insert(cleanings)
     .values({ propertyId, date, ...changes })
-    .onConflictDoUpdate({ target: [cleanings.propertyId, cleanings.date], set: changes })
-    .run();
+    .onConflictDoUpdate({ target: [cleanings.propertyId, cleanings.date], set: changes });
 }
 
 export async function addCleaner(input: unknown) {
@@ -38,12 +37,12 @@ export async function addCleaner(input: unknown) {
     .insert(cleaners)
     .values({ ...data, createdAt: Date.now() })
     .returning({ id: cleaners.id })
-    .get();
+    .then((rows) => rows[0]);
   return row.id;
 }
 
 export async function deleteCleaner(id: number) {
-  await getDb().delete(cleaners).where(eq(cleaners.id, id)).run();
+  await getDb().delete(cleaners).where(eq(cleaners.id, id));
 }
 
 /** Sets who cleans a property: priority 0 is the usual cleaner, 1 the backup. An empty choice clears it. */
@@ -53,19 +52,13 @@ export async function assignCleaner(propertyId: number, priority: number, input:
   await getDb().transaction(async (tx) => {
     await tx
       .delete(cleanerAssignments)
-      .where(and(eq(cleanerAssignments.propertyId, propertyId), eq(cleanerAssignments.priority, priority)))
-      .run();
-    if (cleanerId !== "")
-      await tx.insert(cleanerAssignments).values({ propertyId, cleanerId, priority }).run();
+      .where(and(eq(cleanerAssignments.propertyId, propertyId), eq(cleanerAssignments.priority, priority)));
+    if (cleanerId !== "") await tx.insert(cleanerAssignments).values({ propertyId, cleanerId, priority });
   });
 }
 
 export async function setCleaningEnabled(propertyId: number, enabled: boolean) {
-  await getDb()
-    .update(properties)
-    .set({ cleaningEnabled: enabled })
-    .where(eq(properties.id, propertyId))
-    .run();
+  await getDb().update(properties).set({ cleaningEnabled: enabled }).where(eq(properties.id, propertyId));
 }
 
 export async function setCleaningStatus(propertyId: unknown, date: unknown, status: unknown) {
@@ -105,16 +98,14 @@ export async function addManualCleaning(input: unknown) {
   await getDb()
     .insert(cleanings)
     .values({ propertyId, date, notes, manual: true })
-    .onConflictDoUpdate({ target: [cleanings.propertyId, cleanings.date], set: { manual: true, notes } })
-    .run();
+    .onConflictDoUpdate({ target: [cleanings.propertyId, cleanings.date], set: { manual: true, notes } });
 }
 
 /** Removes a cleaning the host added by hand. */
 export async function removeManualCleaning(propertyId: number, date: string) {
   await getDb()
     .delete(cleanings)
-    .where(and(eq(cleanings.propertyId, propertyId), eq(cleanings.date, date), eq(cleanings.manual, true)))
-    .run();
+    .where(and(eq(cleanings.propertyId, propertyId), eq(cleanings.date, date), eq(cleanings.manual, true)));
 }
 
 export type TelegramTestState = { sent: boolean; error: string | null };

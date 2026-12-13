@@ -30,7 +30,7 @@ async function ownPrice(property: Property, checkIn: string, checkOut: string): 
         eq(guestQuotes.checkOut, checkOut),
       ),
     )
-    .get();
+    .then((rows) => rows[0]);
   if (quote) return { total: quote.total, basis: "quote" };
 
   const nights = diffDays(checkIn, checkOut);
@@ -44,8 +44,7 @@ async function ownPrice(property: Property, checkIn: string, checkOut: string): 
         gte(nightlyPrices.date, checkIn),
         lt(nightlyPrices.date, checkOut),
       ),
-    )
-    .all();
+    );
   if (prices.length === nights) {
     return { total: prices.reduce((sum, price) => sum + price.amount, 0), basis: "calendar" };
   }
@@ -59,7 +58,7 @@ export async function getSimilar(property: Property, wanted?: number) {
     .select()
     .from(listings)
     .where(and(eq(listings.propertyId, property.id), eq(listings.channel, "airbnb")))
-    .get();
+    .then((rows) => rows[0]);
   const terms: SearchTerms = {
     // The host's own country site, so prices come in their currency and language.
     origin: URL.canParse(airbnb?.listingUrl ?? "")
@@ -75,8 +74,7 @@ export async function getSimilar(property: Property, wanted?: number) {
     .select()
     .from(similarSearches)
     .where(and(eq(similarSearches.propertyId, property.id), eq(similarSearches.source, "airbnb")))
-    .orderBy(asc(similarSearches.checkIn), asc(similarSearches.checkOut))
-    .all();
+    .orderBy(asc(similarSearches.checkIn), asc(similarSearches.checkOut));
   // A stay that has started can no longer be priced: only the ones ahead are shown.
   const ahead = searches.filter((search) => search.checkIn >= now);
   // The one the host touched last: just asked for, or just read.
@@ -90,7 +88,6 @@ export async function getSimilar(property: Property, wanted?: number) {
         .from(similarListings)
         .where(eq(similarListings.searchId, chosen.id))
         .orderBy(desc(similarListings.seenAt))
-        .all()
     : [];
 
   return {

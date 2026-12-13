@@ -45,7 +45,7 @@ export async function tourSteps(scope: "reservations" | "all"): Promise<TourStep
   }));
   if (scope === "reservations") return steps;
 
-  const allListings = await getDb().select().from(listings).all();
+  const allListings = await getDb().select().from(listings);
 
   for (const property of await getProperties()) {
     for (const link of await calendarLinks(property.id)) {

@@ -58,8 +58,7 @@ export async function registerLiveActivity(input: unknown, userId: number) {
   await getDb()
     .insert(liveActivityDevices)
     .values({ startToken, ...set, createdAt: Date.now() })
-    .onConflictDoUpdate({ target: liveActivityDevices.startToken, set })
-    .run();
+    .onConflictDoUpdate({ target: liveActivityDevices.startToken, set });
   // With the token of the activity on screen, what changed since it started can be sent now.
   await sendTodayActivities().catch((error) => console.error("[innkeep] Live Activity failed", error));
 }
@@ -69,14 +68,18 @@ export async function forgetLiveActivity(input: unknown, userId: number) {
   const { startToken } = parse(device.pick({ startToken: true }), input);
   const db = getDb();
   const mine = and(eq(liveActivityDevices.startToken, startToken), eq(liveActivityDevices.userId, userId));
-  const kept = await db.select().from(liveActivityDevices).where(mine).get();
+  const kept = await db
+    .select()
+    .from(liveActivityDevices)
+    .where(mine)
+    .then((rows) => rows[0]);
   if (!kept) return;
   const last = lastSent(kept);
   if (kept.updateToken && last && apnsConfigured()) {
     // Best effort: the one on screen goes too.
     await apns.send([message("end", kept, kept.updateToken, last)]).catch(() => undefined);
   }
-  await db.delete(liveActivityDevices).where(mine).run();
+  await db.delete(liveActivityDevices).where(mine);
 }
 
 const lastSent = (kept: Device): TodayState | null => {
@@ -105,8 +108,7 @@ async function forgetFormerAdmins() {
     getDb()
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.spaceId, spaceId), eq(users.role, "admin")))
-      .all(),
+      .where(and(eq(users.spaceId, spaceId), eq(users.role, "admin"))),
   );
   await getDb()
     .delete(liveActivityDevices)
@@ -115,8 +117,7 @@ async function forgetFormerAdmins() {
         liveActivityDevices.userId,
         admins.map((admin) => admin.id),
       ),
-    )
-    .run();
+    );
 }
 
 /** Today's departures and arrivals at every place, worded for each language asked. */
@@ -151,7 +152,7 @@ export async function sendTodayActivities(at: Date = new Date()): Promise<{ sent
   try {
     const db = getDb();
     await forgetFormerAdmins();
-    const devices = (await db.select().from(liveActivityDevices).all()).filter(
+    const devices = (await db.select().from(liveActivityDevices)).filter(
       (kept) => kept.layout === LIVE_LAYOUT,
     );
     if (devices.length === 0) return { sent: 0 };
@@ -213,15 +214,15 @@ export async function sendTodayActivities(at: Date = new Date()): Promise<{ sent
       const row = eq(liveActivityDevices.id, item.kept.id);
       if (answer?.status === 200) {
         sent += 1;
-        if (!gone.has(item.kept.id)) await db.update(liveActivityDevices).set(item.keep).where(row).run();
+        if (!gone.has(item.kept.id)) await db.update(liveActivityDevices).set(item.keep).where(row);
       } else if (answer && tokenGone(answer)) {
         if (item.to === "start") {
           // The app was removed, or Live Activities turned off for it.
           gone.add(item.kept.id);
-          await db.delete(liveActivityDevices).where(row).run();
+          await db.delete(liveActivityDevices).where(row);
         } else {
           // The activity is over on the phone.
-          await db.update(liveActivityDevices).set({ updateToken: null }).where(row).run();
+          await db.update(liveActivityDevices).set({ updateToken: null }).where(row);
         }
       } else {
         // Anything else is tried again on the next run.

@@ -1,12 +1,14 @@
 import { defineConfig } from "vite";
+import { DRIVERS } from "./scripts/drivers";
 
 /**
  * Builds the server: the API and, for a machine of your own, the process
  * that also serves the pages and keeps the calendars in sync.
  *
  * Everything is bundled into one file per entry, so running Innkeep needs no
- * second install. The database driver stays outside: it ships a compiled
- * binary for the machine it is installed on.
+ * second install. The database drivers stay outside: PGlite loads its
+ * WebAssembly from beside its own files, and libsql (read only to move an
+ * old SQLite file) ships a compiled binary for the machine it is installed on.
  */
 export default defineConfig({
   resolve: {
@@ -16,7 +18,7 @@ export default defineConfig({
       "server-only": new URL("./server/server-only.ts", import.meta.url).pathname,
     },
   },
-  ssr: { noExternal: true, external: ["@libsql/client"] },
+  ssr: { noExternal: true, external: DRIVERS },
   // The pages' own files are served from `dist`; the server needs no copy.
   publicDir: false,
   build: {

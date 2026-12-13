@@ -13,7 +13,14 @@ import { periodEnd, type StripeSubscription, stripe } from "./stripe";
  * what Stripe and RevenueCat say afterwards. The stores are the truth; the
  * space keeps a copy so each request can be checked without asking them.
  */
-const findSpace = (id: number) => central(() => getDb().select().from(spaces).where(eq(spaces.id, id)).get());
+const findSpace = (id: number) =>
+  central(() =>
+    getDb()
+      .select()
+      .from(spaces)
+      .where(eq(spaces.id, id))
+      .then((rows) => rows[0]),
+  );
 
 type Change = {
   plan: string;
@@ -30,7 +37,11 @@ type Change = {
 export async function recordPlan(spaceId: number, change: Change) {
   await central(async () => {
     const db = getDb();
-    const space = await db.select().from(spaces).where(eq(spaces.id, spaceId)).get();
+    const space = await db
+      .select()
+      .from(spaces)
+      .where(eq(spaces.id, spaceId))
+      .then((rows) => rows[0]);
     if (!space) return;
     const other = space.paidThrough && space.paidThrough !== change.through;
     if (other && (space.paidUntil ?? 0) > Math.max(Date.now(), change.paidUntil ?? 0)) return;
@@ -43,8 +54,7 @@ export async function recordPlan(spaceId: number, change: Change) {
         ...(change.subscription ? { stripeSubscription: change.subscription } : {}),
         ...(change.customer ? { stripeCustomer: change.customer } : {}),
       })
-      .where(eq(spaces.id, spaceId))
-      .run();
+      .where(eq(spaces.id, spaceId));
   });
 }
 
@@ -58,9 +68,7 @@ async function customerOf(spaceId: number, email: string): Promise<string> {
     name: space.name,
     metadata: { space_id: spaceId },
   });
-  await central(() =>
-    getDb().update(spaces).set({ stripeCustomer: made.id }).where(eq(spaces.id, spaceId)).run(),
-  );
+  await central(() => getDb().update(spaces).set({ stripeCustomer: made.id }).where(eq(spaces.id, spaceId)));
   return made.id;
 }
 
@@ -106,7 +114,7 @@ async function spaceOfSubscription(subscription: StripeSubscription): Promise<nu
       .select({ id: spaces.id })
       .from(spaces)
       .where(eq(spaces.stripeCustomer, subscription.customer))
-      .get(),
+      .then((rows) => rows[0]),
   );
   return row?.id ?? null;
 }

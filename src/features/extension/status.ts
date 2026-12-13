@@ -21,8 +21,7 @@ export async function recordExtension(request: Request) {
   await (await getDb())
     .insert(appState)
     .values({ key: KEY, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 const older = (version: string, than: string) =>
@@ -41,7 +40,11 @@ export async function getExtensionStatus(): Promise<ExtensionStatus> {
   // The host's space needs its token set on the server; every other space has one of its own.
   if (inHostSpace() && !process.env.EXTENSION_TOKEN) return { state: "off" };
   const db = getDb();
-  const row = await db.select().from(appState).where(eq(appState.key, KEY)).get();
+  const row = await db
+    .select()
+    .from(appState)
+    .where(eq(appState.key, KEY))
+    .then((rows) => rows[0]);
   if (!row) {
     // Versions before 0.5 did not say who they were; their rows are the only trace.
     const sent = await db
@@ -49,7 +52,7 @@ export async function getExtensionStatus(): Promise<ExtensionStatus> {
       .from(reservations)
       .where(isNotNull(reservations.externalCode))
       .limit(1)
-      .get();
+      .then((rows) => rows[0]);
     return sent ? { state: "outdated", version: null, at: null } : { state: "missing" };
   }
   const seen = JSON.parse(row.value) as Seen;
@@ -66,8 +69,7 @@ export async function recordUpdate(source: OtaChannel, stays: number) {
   await (await getDb())
     .insert(appState)
     .values({ key: `updated:${source}`, value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 export async function getLastUpdate(source: OtaChannel): Promise<LastUpdate | null> {
@@ -75,7 +77,7 @@ export async function getLastUpdate(source: OtaChannel): Promise<LastUpdate | nu
     .select()
     .from(appState)
     .where(eq(appState.key, `updated:${source}`))
-    .get();
+    .then((rows) => rows[0]);
   return row ? (JSON.parse(row.value) as LastUpdate) : null;
 }
 
@@ -92,11 +94,14 @@ export async function recordFullRun() {
   await getDb()
     .insert(appState)
     .values({ key: "run:all", value })
-    .onConflictDoUpdate({ target: appState.key, set: { value } })
-    .run();
+    .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
 export async function getLastFullRun(): Promise<number | null> {
-  const row = await getDb().select().from(appState).where(eq(appState.key, "run:all")).get();
+  const row = await getDb()
+    .select()
+    .from(appState)
+    .where(eq(appState.key, "run:all"))
+    .then((rows) => rows[0]);
   return row ? Number(row.value) || null : null;
 }

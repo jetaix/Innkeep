@@ -65,8 +65,8 @@ bun run dev
 ```
 
 Open http://localhost:3000/overview and click **Load sample data**, or add your
-first property. Data lives in `data/innkeep.db` (SQLite); there is nothing else
-to set up.
+first property. Data lives in `data/postgres` (PGlite, Postgres running inside
+Innkeep); there is nothing else to set up.
 
 For production: `bun run build && bun run start`, behind HTTPS, on a machine with a
 persistent disk.
@@ -159,29 +159,28 @@ To run Innkeep online for you and your partner, with Telegram
 notifications, see [docs/DEPLOY.md](docs/DEPLOY.md).
 The Settings page shows what is switched on.
 
-| Variable                | Default             | Purpose                                                 |
-| ----------------------- | ------------------- | ------------------------------------------------------- |
-| `DATABASE_PATH`         | `./data/innkeep.db` | SQLite file location                                    |
-| `TURSO_DATABASE_URL`    | unset               | A hosted Turso database instead of the file             |
-| `TURSO_AUTH_TOKEN`      | unset               | The token of that database                              |
-| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts) |
-| `APP_URL`               | from the request    | Public URL used in export links                         |
-| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                  |
-| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries   |
-| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page       |
-| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                |
-| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                   |
-| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                 |
-| `SIGN_UP`               | `beta`              | Who may sign up: approved addresses, `open` or `closed` |
-| `OWNER_EMAIL`           | unset               | Only this address may take the data already there       |
-| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications    |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to             |
-| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`             |
-| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push           |
-| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity  |
-| `APNS_KEY_ID`           | unset               | That key's ID                                           |
-| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                       |
-| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages   |
+| Variable                | Default           | Purpose                                                 |
+| ----------------------- | ----------------- | ------------------------------------------------------- |
+| `DATA_DIR`              | `./data`          | Folder the local database (PGlite) is kept in           |
+| `DATABASE_URL`          | unset             | A Postgres server (Supabase…) instead of the folder     |
+| `CRON_SECRET`           | unset             | Turns on `/api/cron` for a scheduler (serverless hosts) |
+| `APP_URL`               | from the request  | Public URL used in export links                         |
+| `SYNC_INTERVAL_MINUTES` | `15`              | Background sync period, `0` to disable                  |
+| `NOTIFY_TIME_ZONE`      | `Europe/Paris`    | Time zone of the phone's morning and Sunday summaries   |
+| `ANTHROPIC_API_KEY`     | unset             | Claude's key; or paste it on the Suggestions page       |
+| `AI_MODEL`              | `claude-opus-5-5` | Model used for AI advice                                |
+| `MCP_TOKEN`             | unset             | Turns on the MCP server at `/api/mcp`                   |
+| `EXTENSION_TOKEN`       | unset             | Lets the browser extension send details                 |
+| `SIGN_UP`               | `beta`            | Who may sign up: approved addresses, `open` or `closed` |
+| `OWNER_EMAIL`           | unset             | Only this address may take the data already there       |
+| `TELEGRAM_BOT_TOKEN`    | unset             | With the chat below, turns on Telegram notifications    |
+| `TELEGRAM_CHAT_ID`      | unset             | The person or group the notifications go to             |
+| `TELEGRAM_LANGUAGE`     | `en`              | Language of the notifications: `en` or `fr`             |
+| `EXPO_ACCESS_TOKEN`     | unset             | Only if the Expo project requires it for push           |
+| `APNS_KEY`              | unset             | Apple's push key (the .p8 text), for the Live Activity  |
+| `APNS_KEY_ID`           | unset             | That key's ID                                           |
+| `APNS_TEAM_ID`          | unset             | The Apple team the key belongs to                       |
+| `LANDING_ONLY`          | unset             | `1` publishes only the landing and Alternatives pages   |
 
 The hosted version adds billing (Stripe, and RevenueCat for the iPhone app),
 signing in through Clerk (Google, Apple, passkeys, email), and an operator's page at `/admin`. Each is
@@ -347,8 +346,8 @@ report a vulnerability.
 ## Stack
 
 A client-rendered React app (Vite, TanStack Router and Query, StyleX) in `web/`, a Hono
-server behind it, TypeScript, SQLite (libSQL: a local file, or Turso when hosted) with
-Drizzle, zod, Vitest.
+server behind it, TypeScript, Postgres (PGlite in a local folder, or Supabase when
+hosted) with Drizzle, zod, Vitest.
 [docs/TECH-BENCHMARK.md](docs/TECH-BENCHMARK.md) explains each choice and what
 was considered instead. [CONTRIBUTING.md](CONTRIBUTING.md) describes how the
 code is organised.

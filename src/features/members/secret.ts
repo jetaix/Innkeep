@@ -19,9 +19,12 @@ async function load(): Promise<string> {
     await db
       .insert(appState)
       .values({ key: KEY, value: randomBytes(32).toString("hex") })
-      .onConflictDoNothing()
-      .run();
-    const row = await db.select().from(appState).where(eq(appState.key, KEY)).get();
+      .onConflictDoNothing();
+    const row = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, KEY))
+      .then((rows) => rows[0]);
     if (!row) throw new Error("The session secret could not be kept");
     return row.value;
   });

@@ -30,7 +30,7 @@ export async function createReservation(input: unknown) {
       createdAt: Date.now(),
     })
     .returning({ id: reservations.id })
-    .get();
+    .then((rows) => rows[0]);
   return row.id;
 }
 
@@ -42,7 +42,11 @@ const stayEdit = z.object({
 
 export async function updateReservation(id: number, input: unknown) {
   const db = getDb();
-  const existing = await db.select().from(reservations).where(eq(reservations.id, id)).get();
+  const existing = await db
+    .select()
+    .from(reservations)
+    .where(eq(reservations.id, id))
+    .then((rows) => rows[0]);
   if (!existing) throw new InvalidInput("id");
   const data = parse(stayEdit, input);
 
@@ -53,13 +57,12 @@ export async function updateReservation(id: number, input: unknown) {
   };
   // Dates of channel bookings belong to the channel; the next sync would undo an edit.
   if (existing.source === "direct") Object.assign(changes, parse(stayDates, input));
-  await db.update(reservations).set(changes).where(eq(reservations.id, id)).run();
+  await db.update(reservations).set(changes).where(eq(reservations.id, id));
 }
 
 /** Only a stay the host added can be removed; a platform's booking comes back at the next sync. */
 export async function deleteReservation(id: number) {
   await getDb()
     .delete(reservations)
-    .where(and(eq(reservations.id, id), eq(reservations.source, "direct")))
-    .run();
+    .where(and(eq(reservations.id, id), eq(reservations.source, "direct")));
 }

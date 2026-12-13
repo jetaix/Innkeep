@@ -37,7 +37,7 @@ describe("members and their roles", () => {
       .insert(properties)
       .values({ name: "The host's flat", icalToken: "t", createdAt: 0 })
       .returning({ id: properties.id })
-      .get();
+      .then((rows) => rows[0]);
     flat = row.id;
   });
 

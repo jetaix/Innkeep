@@ -18,7 +18,11 @@ export async function requestSearch(propertyId: number, input: unknown) {
   if (stayProblem(checkIn, checkOut, today()))
     throw new InvalidInput(checkIn < today() ? "checkIn" : "checkOut");
   const db = getDb();
-  const property = await db.select().from(properties).where(eq(properties.id, propertyId)).get();
+  const property = await db
+    .select()
+    .from(properties)
+    .where(eq(properties.id, propertyId))
+    .then((rows) => rows[0]);
   // The search is made around the address: without one there is nowhere to look.
   if (!property?.address.trim()) throw new InvalidInput("address");
 
@@ -39,14 +43,12 @@ export async function requestSearch(propertyId: number, input: unknown) {
         similarSearches.checkOut,
       ],
       set: terms,
-    })
-    .run();
+    });
 }
 
 /** Forgets one stay's comparison, with the rentals read for it. */
 export async function removeSearch(propertyId: number, searchId: number) {
   await getDb()
     .delete(similarSearches)
-    .where(and(eq(similarSearches.id, searchId), eq(similarSearches.propertyId, propertyId)))
-    .run();
+    .where(and(eq(similarSearches.id, searchId), eq(similarSearches.propertyId, propertyId)));
 }

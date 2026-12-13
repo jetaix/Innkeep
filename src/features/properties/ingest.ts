@@ -73,16 +73,20 @@ export async function ingestListing(input: ListingInput): Promise<ListingResult>
   return await db.transaction(async (tx): Promise<ListingResult> => {
     /** Fills in missing facts and keeps the editor's cards; says whether anything changed. */
     const absorb = async (propertyId: number) => {
-      const property = (await tx.select().from(properties).where(eq(properties.id, propertyId)).get())!;
+      const property = (await tx
+        .select()
+        .from(properties)
+        .where(eq(properties.id, propertyId))
+        .then((rows) => rows[0]))!;
       const facts = missingFacts(property, input);
       const hasFacts = Object.keys(facts).length > 0;
-      if (hasFacts) await tx.update(properties).set(facts).where(eq(properties.id, propertyId)).run();
+      if (hasFacts) await tx.update(properties).set(facts).where(eq(properties.id, propertyId));
 
       const listing = (await tx
         .select()
         .from(listings)
         .where(and(eq(listings.propertyId, propertyId), eq(listings.channel, input.source)))
-        .get())!;
+        .then((rows) => rows[0]))!;
       // The editor spreads its cards over tabs, so each visit adds to what is stored.
       const merged = JSON.stringify({ ...parseChannelDetails(listing.channelDetails), ...input.details });
       const hasDetails = input.details != null && merged !== listing.channelDetails;
@@ -90,8 +94,7 @@ export async function ingestListing(input: ListingInput): Promise<ListingResult>
         await tx
           .update(listings)
           .set({ channelDetails: merged, channelDetailsAt: Date.now() })
-          .where(eq(listings.id, listing.id))
-          .run();
+          .where(eq(listings.id, listing.id));
       }
       return hasFacts || hasDetails;
     };
@@ -100,7 +103,7 @@ export async function ingestListing(input: ListingInput): Promise<ListingResult>
       .select()
       .from(listings)
       .where(and(eq(listings.channel, input.source), eq(listings.externalId, input.listingId)))
-      .get();
+      .then((rows) => rows[0]);
     if (known) {
       return { status: (await absorb(known.propertyId)) ? "updated" : "known", propertyId: known.propertyId };
     }
@@ -111,14 +114,13 @@ export async function ingestListing(input: ListingInput): Promise<ListingResult>
     const link = { externalId: input.listingId, listingUrl: input.listingUrl };
 
     // A property with the same title that has no listing id for this channel yet: link it.
-    const sameTitle = await tx.select().from(properties).where(eq(properties.title, input.title)).all();
+    const sameTitle = await tx.select().from(properties).where(eq(properties.title, input.title));
     if (sameTitle.length === 1) {
       const propertyId = sameTitle[0].id;
       await tx
         .insert(listings)
         .values({ propertyId, channel: input.source, ...link })
-        .onConflictDoUpdate({ target: [listings.propertyId, listings.channel], set: link })
-        .run();
+        .onConflictDoUpdate({ target: [listings.propertyId, listings.channel], set: link });
       await absorb(propertyId);
       return { status: "linked", propertyId };
     }
@@ -132,11 +134,8 @@ export async function ingestListing(input: ListingInput): Promise<ListingResult>
         createdAt: Date.now(),
       })
       .returning({ id: properties.id })
-      .get();
-    await tx
-      .insert(listings)
-      .values({ propertyId: property.id, channel: input.source, ...link })
-      .run();
+      .then((rows) => rows[0]);
+    await tx.insert(listings).values({ propertyId: property.id, channel: input.source, ...link });
     await absorb(property.id);
     return { status: "created", propertyId: property.id };
   });

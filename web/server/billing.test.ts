@@ -13,7 +13,7 @@ const call = (method: string, path: string, cookie?: string, body?: unknown) =>
   });
 const DAY = 86_400_000;
 const setSpace = (id: number, values: Partial<typeof spaces.$inferInsert>) =>
-  central(() => getDb().update(spaces).set(values).where(eq(spaces.id, id)).run());
+  central(() => getDb().update(spaces).set(values).where(eq(spaces.id, id)));
 
 function stripeEvent(event: unknown, secret = "whsec_test") {
   const payload = JSON.stringify(event);
