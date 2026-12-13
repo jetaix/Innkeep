@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.10",
+    "version": "0.1.11",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "• New: two widgets for the Home Screen, your next booking and what the next 12 months already bring in.\n• New: sign in with Apple, Google or your email, and try the hosted Innkeep free for a week, then $9.99 a month.\n• Costs and loans can now be changed on the phone.\n• A colourful wave when you delete something.\n• Fixes and faster updates.",
+        "releaseNotes": "• New: today's check-outs and check-ins on the Lock Screen and in the Dynamic Island, ticked off as they pass, and a reminder the evening before a departure if the cleaning isn't arranged yet.\n• New: the next 12 months widget on the Lock Screen.\n• New: press and hold the app icon, or search in Spotlight, to add a stay or open your stays, revenue or prices.\n• A new app icon, in Liquid Glass.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "screenshots": {
           "APP_IPHONE_61": [
@@ -57,7 +57,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "• Nouveau : deux widgets pour l’écran d’accueil, votre prochaine réservation et ce que rapportent déjà les 12 prochains mois.\n• Nouveau : connexion avec Apple, Google ou votre e-mail, et Innkeep hébergé gratuit pendant une semaine, puis 9,99 $ par mois.\n• Les charges et les crédits se modifient maintenant sur le téléphone.\n• Une vague colorée quand vous supprimez quelque chose.\n• Corrections et mises à jour plus rapides.",
+        "releaseNotes": "• Nouveau : les départs et arrivées du jour sur l’écran verrouillé et dans la Dynamic Island, cochés à leur heure, et un rappel la veille d’un départ si le ménage n’est pas encore organisé.\n• Nouveau : le widget des 12 prochains mois sur l’écran verrouillé.\n• Nouveau : appuyez longuement sur l’icône de l’app, ou cherchez dans Spotlight, pour ajouter un séjour ou ouvrir vos séjours, revenus ou prix.\n• Une nouvelle icône, en Liquid Glass.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "screenshots": {
           "APP_IPHONE_61": [
