@@ -170,9 +170,12 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   Stripe's customer portal, both opened from Settings, Account. What is left of
   the trial carries over when someone subscribes early. Point a Stripe webhook
   at `/api/stripe/webhook` with the events `checkout.session.completed` and
-  `customer.subscription.created`, `.updated` and `.deleted`, and set its
-  signing secret as `STRIPE_WEBHOOK_SECRET`. A failed renewal keeps the space
-  open three more days while Stripe retries. Once the trial is over and
+  `customer.subscription.created`, `.updated` and `.deleted`, `invoice.paid`
+  and `invoice.payment_failed`, and set its signing secret as
+  `STRIPE_WEBHOOK_SECRET`. Innkeep reads every call at Stripe's API version
+  `2026-11-18.endive`, whatever the account's default; give the webhook
+  endpoint the same version. A failed renewal keeps the space open three days
+  from the day it fell due while Stripe retries. Once the trial is over and
   nothing is paid, the dashboard leads to the page to subscribe and the API
   answers 402; the data stays.
 - **The iPhone app's subscription.** The app sells the same subscription

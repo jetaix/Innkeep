@@ -7,6 +7,11 @@ import { stripeKey } from "./config";
  * happens on Stripe's own pages: Checkout and the customer portal.
  */
 const API = "https://api.stripe.com/v1";
+/**
+ * The version every call is read with, so a change to the account's default
+ * in the Dashboard never changes the shape of what Innkeep reads.
+ */
+export const STRIPE_VERSION = "2026-11-18.endive";
 
 /** Flattens `{a: {b: 1}}` into Stripe's `a[b]=1`. */
 export function form(fields: Record<string, unknown>, prefix = ""): URLSearchParams {
@@ -29,12 +34,22 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripe<T>(path: string, fields?: Record<string, unknown>): Promise<T> {
+/**
+ * One call to Stripe. A POST given an `idempotencyKey` happens once however
+ * often it is sent within a day: Stripe answers a repeat with the first result.
+ */
+export async function stripe<T>(
+  path: string,
+  fields?: Record<string, unknown>,
+  idempotencyKey?: string,
+): Promise<T> {
   const response = await fetch(`${API}${path}`, {
     method: fields ? "POST" : "GET",
     headers: {
       authorization: `Bearer ${stripeKey()}`,
+      "stripe-version": STRIPE_VERSION,
       ...(fields ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+      ...(fields && idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
     },
     body: fields ? form(fields) : undefined,
   });
@@ -75,13 +90,27 @@ export type StripeSubscription = {
   status: string;
   customer: string;
   cancel_at_period_end?: boolean;
+  current_period_start?: number;
   current_period_end?: number;
   ended_at?: number | null;
   metadata?: Record<string, string>;
-  items?: { data?: { current_period_end?: number }[] };
+  items?: { data?: { current_period_start?: number; current_period_end?: number }[] };
 };
 
 export const periodEnd = (subscription: StripeSubscription): number | null => {
   const end = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
   return end == null ? null : end * 1000;
 };
+
+export const periodStart = (subscription: StripeSubscription): number | null => {
+  const start = subscription.current_period_start ?? subscription.items?.data?.[0]?.current_period_start;
+  return start == null ? null : start * 1000;
+};
+
+/** The subscription an invoice bills: on the invoice in old versions, under `parent` since 2025. */
+export type StripeInvoice = {
+  subscription?: string | null;
+  parent?: { subscription_details?: { subscription?: string | null } | null } | null;
+};
+export const subscriptionOfInvoice = (invoice: StripeInvoice): string | null =>
+  invoice.parent?.subscription_details?.subscription ?? invoice.subscription ?? null;

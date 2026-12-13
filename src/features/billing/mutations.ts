@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { central, getDb, spaces } from "@/db";
@@ -6,7 +7,14 @@ import { parse } from "@/lib/form";
 import { appUserId, revenueCatKey, spaceOfAppUser, stripePrice } from "./config";
 import { appleChange, sendAppleTransaction } from "./revenuecat";
 import { stripeTrialEnd, trialEnd } from "./rules";
-import { periodEnd, type StripeSubscription, stripe } from "./stripe";
+import {
+  periodEnd,
+  periodStart,
+  type StripeInvoice,
+  type StripeSubscription,
+  stripe,
+  subscriptionOfInvoice,
+} from "./stripe";
 
 /**
  * Changes to a space's subscription: starting one on Stripe's pages, and
@@ -63,11 +71,10 @@ async function customerOf(spaceId: number, email: string): Promise<string> {
   const space = await findSpace(spaceId);
   if (!space) throw new Error("No such space");
   if (space.stripeCustomer) return space.stripeCustomer;
-  const made = await stripe<{ id: string }>("/customers", {
-    email,
-    name: space.name,
-    metadata: { space_id: spaceId },
-  });
+  const fields = { email, name: space.name, metadata: { space_id: spaceId } };
+  // Two clicks on Subscribe make one customer, not two: the same request has the same key.
+  const key = createHash("sha256").update(JSON.stringify(fields)).digest("hex").slice(0, 32);
+  const made = await stripe<{ id: string }>("/customers", fields, `innkeep-customer-${spaceId}-${key}`);
   await central(() => getDb().update(spaces).set({ stripeCustomer: made.id }).where(eq(spaces.id, spaceId)));
   return made.id;
 }
@@ -119,34 +126,66 @@ async function spaceOfSubscription(subscription: StripeSubscription): Promise<nu
   return row?.id ?? null;
 }
 
-/** Applies a webhook event Stripe signed (see `stripeSignatureValid`). Other events are ignored. */
-export async function applyStripeEvent(event: { type?: string; data?: { object?: unknown } }) {
-  const object = event.data?.object;
-  if (!object || typeof object !== "object") return;
-  if (event.type === "checkout.session.completed") {
-    const session = object as { client_reference_id?: string; customer?: string; subscription?: string };
-    const spaceId = Number(session.client_reference_id);
-    if (!session.subscription || !Number.isInteger(spaceId)) return;
-    // The session does not say until when: the subscription does.
-    const subscription = await stripe<StripeSubscription>(`/subscriptions/${session.subscription}`);
-    await recordPlan(spaceId, fromStripe(subscription));
-    return;
-  }
-  if (!event.type?.startsWith("customer.subscription.")) return;
-  const subscription = object as StripeSubscription;
-  const spaceId = await spaceOfSubscription(subscription);
-  if (spaceId == null) return;
-  await recordPlan(spaceId, fromStripe(subscription, event.type === "customer.subscription.deleted"));
+/** The subscription an event is about, whichever object the event carries. */
+function subscriptionOfEvent(type: string, object: Record<string, unknown>): string | null {
+  if (type === "checkout.session.completed") return (object.subscription as string | null) ?? null;
+  if (type.startsWith("customer.subscription.")) return (object.id as string | undefined) ?? null;
+  if (type === "invoice.paid" || type === "invoice.payment_failed")
+    return subscriptionOfInvoice(object as StripeInvoice);
+  return null;
 }
 
-function fromStripe(subscription: StripeSubscription, deleted = false): Change {
-  const ended = subscription.ended_at ? subscription.ended_at * 1000 : Date.now();
-  return {
-    plan: deleted ? "expired" : subscription.cancel_at_period_end ? "canceled" : subscription.status,
-    paidUntil: deleted ? ended : periodEnd(subscription),
-    through: "stripe",
+/**
+ * Applies a webhook event Stripe signed (see `stripeSignatureValid`). Other
+ * events are ignored. Events come late, twice or out of order, so the event
+ * only says which subscription changed: what is kept is the subscription as
+ * Stripe has it now. A failure throws, and Stripe sends the event again.
+ */
+export async function applyStripeEvent(event: { type?: string; data?: { object?: unknown } }) {
+  const object = event.data?.object;
+  if (!event.type || !object || typeof object !== "object") return;
+  const id = subscriptionOfEvent(event.type, object as Record<string, unknown>);
+  if (!id) return;
+  const subscription = await stripe<StripeSubscription>(`/subscriptions/${id}`);
+  const named = Number((object as { client_reference_id?: string }).client_reference_id);
+  const spaceId =
+    event.type === "checkout.session.completed" && Number.isInteger(named) && named > 0
+      ? named
+      : await spaceOfSubscription(subscription);
+  if (spaceId == null) return;
+  const space = await findSpace(spaceId);
+  if (!space) return;
+  // An old subscription ending says nothing about the one the space has now.
+  const replaced = space.stripeSubscription && space.stripeSubscription !== subscription.id;
+  if (replaced && ENDED.has(subscription.status)) return;
+  await recordPlan(spaceId, fromStripe(subscription));
+}
+
+/** Statuses after which a subscription never bills again. */
+const ENDED = new Set(["canceled", "incomplete_expired"]);
+/** Statuses where the last bill is unpaid: Stripe retries it, the space keeps the grace days. */
+const UNPAID = new Set(["past_due", "unpaid", "incomplete", "paused"]);
+
+/**
+ * What a subscription means for the space. An unpaid renewal has already
+ * moved the period on, so the space is paid only until the period began.
+ */
+export function fromStripe(subscription: StripeSubscription, now = Date.now()): Change {
+  const common = {
+    through: "stripe" as const,
     subscription: subscription.id,
     customer: subscription.customer,
+  };
+  if (ENDED.has(subscription.status)) {
+    const ended = subscription.ended_at ? subscription.ended_at * 1000 : now;
+    return { ...common, plan: "expired", paidUntil: ended };
+  }
+  if (UNPAID.has(subscription.status))
+    return { ...common, plan: subscription.status, paidUntil: periodStart(subscription) ?? now };
+  return {
+    ...common,
+    plan: subscription.cancel_at_period_end ? "canceled" : subscription.status,
+    paidUntil: periodEnd(subscription),
   };
 }
 
