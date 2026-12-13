@@ -113,22 +113,49 @@
   "live_activities": [
     {
       "kind": "today",
-      "title": "Today",
-      "description": "Who leaves and who arrives at your places today.",
+      "title": "Today's moves",
+      "description": "The day's check-outs and check-ins at your places, ticked off as they pass, and the evening before a departure, whether its cleaning is arranged.",
       "component": "TodayActivity",
       "state": "TodayState",
       "push": true,
       "preview": {
         "heading": "Today",
         "date": "Sat 6 Dec",
-        "outs": "1",
-        "ins": "1",
-        "total": "2",
-        "outsLabel": "1 departure",
-        "insLabel": "1 arrival",
-        "first": "11:00 Check-out · Inès · Maison Colibri",
-        "second": "16:00 Check-in · Camille · Maison Colibri",
-        "third": ""
+        "summary": "1 departure · 2 arrivals",
+        "left": "2",
+        "leftLabel": "2 to go",
+        "next": "14:00",
+        "nextOut": false,
+        "moves": [
+          {
+            "key": "1-out-0",
+            "time": "11:00",
+            "at": 1796551200000,
+            "out": true,
+            "label": "Check-out · Maison Colibri",
+            "note": "",
+            "done": true
+          },
+          {
+            "key": "2-in-1",
+            "time": "14:00",
+            "at": 1796562000000,
+            "out": false,
+            "label": "Check-in · Studio du Port",
+            "note": "",
+            "done": false
+          },
+          {
+            "key": "1-in-2",
+            "time": "16:00",
+            "at": 1796569200000,
+            "out": false,
+            "label": "Check-in · Maison Colibri",
+            "note": "",
+            "done": false
+          }
+        ],
+        "more": ""
       }
     }
   ]

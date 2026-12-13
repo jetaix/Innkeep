@@ -417,7 +417,7 @@ describe("what the Innkeep is told to start the day's Live Activity", () => {
       updateToken: null,
       generation: "g3n",
       shape: "sh4pe",
-      layout: 1,
+      layout: 2,
       locale: "fr",
       sandbox: true,
     });
