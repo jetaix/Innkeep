@@ -93,7 +93,7 @@
       "kind": "ahead",
       "title": "Next 12 months",
       "description": "What the stays already booked bring in over the coming year.",
-      "families": ["systemSmall", "accessoryRectangular"],
+      "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
       "component": "AheadWidget",
       "props": "AheadWidgetProps",
       "refresh": "aheadWidget",
@@ -102,6 +102,9 @@
         "total": "€12,340",
         "label": "already booked",
         "detail": "84 nights · 9 stays",
+        "short": "€12k",
+        "months": "12 mo",
+        "inline": "€12,340 booked · 12 mo",
         "ready": true
       }
     }
