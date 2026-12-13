@@ -15,13 +15,20 @@ const ID = "club.innkeep.main";
  */
 const SHARED = { "com.apple.security.application-groups": [`group.${ID}`] };
 /**
+ * Sign in with Apple stays on for the App ID although the app signs in through
+ * Clerk: the website's Services ID (club.innkeep.web, Clerk's "Continue with
+ * Apple") is grouped under it, and Apple refuses to turn it off. Left out here,
+ * Expo tries to, and every build stops before it starts.
+ */
+const KEEP = { "com.apple.developer.applesignin": ["Default"] };
+/**
  * The app alone is sent notifications (`@exact/push`). Expo makes each App ID's
  * capabilities match what is written here whenever it sets up credentials: left
  * out, Push Notifications is turned off again in the Apple Developer portal, the
  * next profile lacks it and the archive is refused. Expo reads only that the key
  * is there; the build writes the value it signs with.
  */
-const APP = { ...SHARED, "aps-environment": "production" };
+const APP = { ...SHARED, "aps-environment": "production", ...KEEP };
 
 module.exports = {
   name: "Innkeep",
