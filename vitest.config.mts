@@ -20,5 +20,8 @@ export default defineConfig({
       "scripts/**/*.test.ts",
     ],
     setupFiles: ["./vitest.setup.ts"],
+    // A test that opens a space or the demo starts a Postgres (PGlite) in memory and fills it:
+    // about 2 s on a laptop, three times that on a CI runner.
+    testTimeout: 20_000,
   },
 });
