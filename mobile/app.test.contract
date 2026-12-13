@@ -35,6 +35,8 @@ answer fetch "https://inn.test/api/app/invitations/" method DELETE with 200 {"ok
 answer fetch "https://inn.test/api/app/access-requests" with 200 {"requests": [{"id": 1, "email": "camille@example.com", "status": "pending"}]}
 answer fetch "https://inn.test/api/app/access-requests/" method PUT with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
+// An Innkeep its host runs: no subscription to show.
+answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": false, "price": 10, "trialDays": 7, "state": "free", "daysLeft": 0, "trialEndsAt": null, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
 // The host has set Innkeep up on the web: the extension is connected and has read their bookings.
 answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
 answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
@@ -793,3 +795,63 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   tap "live"
   clock data
   expect state live == false
+
+test "on the hosted Innkeep, Account says how long the trial has left and offers to subscribe"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree missing "paywall"
+  tap "tab-more"
+  tap "more-account"
+  clock data
+  expect text "plan-state" == "Free trial, 5 days left"
+  expect tree has "plan-web"
+  expect tree missing "plan-manage"
+
+test "after the trial, nothing opens until the host subscribes, and signing out stays possible"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "paywall"
+  expect tree has "paywall-web"
+  expect tree missing "setup"
+  tap "paywall-sign-out"
+  clock settle
+  tap "sign-out-confirm"
+  clock data
+  expect state server == ""
+  expect tree missing "paywall"
+
+test "someone the host invited is told to ask them to subscribe"
+  answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "marie@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "paywall"
+  expect tree missing "paywall-web"
+  expect tree missing "paywall-subscribe"
