@@ -427,17 +427,26 @@ that change, set the credentials up once more from a computer
 
 An admin can also put the day on the Lock Screen and in the Dynamic Island
 (More, Today on the Lock Screen): a Live Activity, `TodayActivity` in
-`app.contract` and `live_activities` in `app.json`, listing who leaves and who
-arrives. The Innkeep starts it from a push in the morning of a day when a guest
-moves, with the app closed, and writes every word of it
-(`src/features/notifications/live.ts`); its `TodayState` there and in
-`app.contract` must list the same fields in the same order, and a change to
-them is a new `LIVE_LAYOUT` in both. Expo's push service does not carry these
+`app.contract` and `live_activities` in `app.json`. On a day when a guest
+leaves or arrives it lists the day's check-outs and check-ins in time order,
+with the place and the hour, each ticked off once its hour has passed and the
+others counting down by themselves; the evening before a departure, from
+18:00, it lists tomorrow's check-outs and whether each cleaning is agreed with
+the cleaner. It names places and cleaners, never guests. The Innkeep starts it
+from a push, from 8:00 in the morning (in `NOTIFY_TIME_ZONE`), with the app
+closed, leaves it an hour once the day's last move has passed, and writes every word of it
+(`src/features/notifications/live.ts`); its `TodayState` and `TodayMove` there
+and in `app.contract` must list the same fields in the same order, and a change
+to them is a new `LIVE_LAYOUT` in both (the Innkeep still writes layout 1, the
+three lines of 0.1.10 and before, for older apps). The hosted Innkeep's
+schedule calls `/api/cron/live` every quarter of an hour from 8:00 to 21:45
+Paris time to tick the moves off; a self-hosted one does it on its sync timer.
+Expo's push service does not carry these
 pushes: the Innkeep asks Apple's itself, with the team's APNs key in
 `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID` (the key Expo holds is one; a key
 is downloaded once, from the Apple Developer portal, under Keys). Apple gives
 the token that updates a started activity only to the app, so the Innkeep can
-change or end one only after the app has been opened that day. Try it on a
+tick off, change or end one only after the app has been opened that day. Try it on a
 phone: the Simulator takes no push from Apple.
 
 Face ID, Touch ID or the passcode can lock the app (More, `@exact/local-auth`);

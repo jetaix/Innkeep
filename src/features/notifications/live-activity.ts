@@ -7,24 +7,48 @@ import { getProperties, getStays } from "@/features/reservations/queries";
 import { DEFAULT_LOCALE, isLocale, LOCALES, type Locale } from "@/i18n/config";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
-import { addDays, today } from "@/lib/dates";
+import { getCleaning } from "@/features/cleaning/queries";
+import { addDays } from "@/lib/dates";
 import { parse } from "@/lib/form";
 import { type ApnsMessage, apns, apnsConfigured, tokenGone } from "./apns";
-import { APNS_TOKEN, type ApnsEvent, apnsBody, LIVE_LAYOUT, type TodayState, todayState } from "./live";
+import { digestTimeZone } from "./digest";
+import {
+  APNS_TOKEN,
+  type ApnsEvent,
+  apnsBody,
+  asLayout1,
+  type CleaningPlan,
+  eveState,
+  instantOf,
+  LIVE_LAYOUTS,
+  type LiveLayout,
+  type LiveState,
+  type TodayState,
+  todayState,
+  wallClock,
+} from "./live";
 
 /**
- * The day's Live Activity on the phones that asked for it. Apple starts it
- * from a push on a day when a guest leaves or arrives, once the morning has
- * come; it is then updated as the day's bookings change, and ended when the
- * day is over or nobody moves any more.
+ * The Live Activity on the phones that asked for it. Apple starts it from a
+ * push: in the morning of a day when a guest leaves or arrives, with the day's
+ * moves, and the evening before a departure, with tomorrow's cleanings. It is
+ * then updated as moves pass and bookings or cleanings change, and ended once
+ * the day's last move has passed or the next morning has come.
  *
  * A started activity can only be updated or ended with a token the app hands
  * over the next time it is opened: until then it shows what it started with,
- * and iOS takes it off by itself after some hours.
+ * its times counting on by themselves, and iOS takes it off after some hours.
  */
 
-/** Not before this hour of the server's clock, the one `today()` reads: nobody wants it at midnight. */
-const START_HOUR = 5;
+/**
+ * The host's hours, in the summaries' time zone (NOTIFY_TIME_ZONE): the day's moves
+ * are put up from 8:00, and tomorrow's cleanings from 18:00 on the eve of a departure.
+ * iOS keeps an activity live for 8 hours, and 4 more dimmed on the Lock Screen.
+ */
+const START_HOUR = 8;
+const EVE_HOUR = 18;
+/** How long the day's activity stays on the Lock Screen once every move has passed. */
+const LINGER_MS = 60 * 60 * 1000;
 
 type Device = typeof liveActivityDevices.$inferSelect;
 
@@ -82,9 +106,9 @@ export async function forgetLiveActivity(input: unknown, userId: number) {
   await db.delete(liveActivityDevices).where(mine);
 }
 
-const lastSent = (kept: Device): TodayState | null => {
+const lastSent = (kept: Device): LiveState | null => {
   try {
-    return kept.sent ? (JSON.parse(kept.sent) as TodayState | null) : null;
+    return kept.sent ? (JSON.parse(kept.sent) as LiveState | null) : null;
   } catch {
     return null;
   }
@@ -94,10 +118,15 @@ function message(
   event: ApnsEvent,
   kept: Device,
   to: string,
-  state: TodayState,
+  state: LiveState,
   staleAt?: number,
+  dismissAt?: number,
 ): ApnsMessage {
-  return { token: to, sandbox: kept.sandbox, body: apnsBody(event, kept, state, Date.now(), staleAt) };
+  return {
+    token: to,
+    sandbox: kept.sandbox,
+    body: apnsBody(event, kept, state, Date.now(), staleAt, dismissAt),
+  };
 }
 
 /** Only the space's admins see the bookings: a phone of someone removed, or now a visitor, is forgotten. */
@@ -120,30 +149,64 @@ async function forgetFormerAdmins() {
     );
 }
 
-/** Today's departures and arrivals at every place, worded for each language asked. */
-async function statesToday(now: string, locales: Locale[]) {
-  const plans = dayPlans({
-    today: now,
-    properties: await getProperties(),
-    // A stay that ends today is its departure.
-    stays: await getStays(addDays(now, -1)),
-    schedule: [],
-  });
-  return new Map(
-    locales.map((locale) => [
-      locale,
-      todayState(
-        plans,
-        MESSAGES[locale].notifications.live,
-        createFormat(locale).date(now, { weekday: "short", day: "numeric", month: "short" }),
-      ),
-    ]),
-  );
-}
+/** A phone's language, and the layout its app draws. */
+const versionOf = (kept: Device) =>
+  `${isLocale(kept.locale) ? kept.locale : DEFAULT_LOCALE}:${kept.layout}` as `${Locale}:${LiveLayout}`;
 
 /**
- * Starts, updates or ends the day's activity on every phone of this space,
- * as each needs. Answers how many pushes Apple took.
+ * What the activity says for each language and layout asked: the day's moves, and
+ * the evening before a departure, tomorrow's cleanings.
+ */
+async function states(date: string, minute: number, versions: string[]) {
+  const zone = digestTimeZone();
+  const tomorrow = addDays(date, 1);
+  const properties = await getProperties();
+  // A stay that ends today is its departure.
+  const stays = await getStays(addDays(date, -1));
+  const plans = dayPlans({ today: date, properties, stays, schedule: [] });
+  const eve = minute >= EVE_HOUR * 60;
+  const tomorrowPlans = eve ? dayPlans({ today: tomorrow, properties, stays, schedule: [] }) : [];
+  const cleanings: CleaningPlan[] = eve
+    ? (await getCleaning()).schedule
+        .filter((cleaning) => cleaning.date === tomorrow && cleaning.kind === "checkout")
+        .map((cleaning) => ({
+          propertyId: cleaning.propertyId,
+          request: cleaning.request,
+          cleaner: cleaning.cleaner?.name ?? null,
+        }))
+    : [];
+  const result = new Map<string, { today: LiveState | null; eve: LiveState | null }>();
+  for (const version of versions) {
+    const [locale, layout] = version.split(":") as [Locale, string];
+    const words = MESSAGES[locale].notifications.live;
+    const label = (day: string) =>
+      createFormat(locale).date(day, { weekday: "short", day: "numeric", month: "short" });
+    const shaped = (state: TodayState | null) => (state && layout === "1" ? asLayout1(state) : state);
+    const today = todayState(plans, words, {
+      date: label(date),
+      minute,
+      instant: (time) => instantOf(date, time, zone),
+    });
+    const evening = eve
+      ? eveState(tomorrowPlans, cleanings, words, {
+          date: label(tomorrow),
+          minute: 0,
+          instant: (time) => instantOf(tomorrow, time, zone),
+        })
+      : null;
+    result.set(version, { today: shaped(today), eve: shaped(evening) });
+  }
+  return result;
+}
+
+/** Whether every row of the activity has passed, or been arranged. */
+const allDone = (state: LiveState) => ("left" in state ? state.left : state.total) === "0";
+
+/**
+ * Starts, updates or ends the activity on every phone of this space, as each
+ * needs. From the morning of a day when guests leave or arrive until its last
+ * move has passed, it is the day's moves; from the evening before a departure
+ * until the next morning, tomorrow's cleanings. Answers how many pushes Apple took.
  */
 export async function sendTodayActivities(at: Date = new Date()): Promise<{ sent: number }> {
   const space = currentSpace()?.store ?? MAIN_STORE;
@@ -152,55 +215,86 @@ export async function sendTodayActivities(at: Date = new Date()): Promise<{ sent
   try {
     const db = getDb();
     await forgetFormerAdmins();
-    const devices = (await db.select().from(liveActivityDevices)).filter(
-      (kept) => kept.layout === LIVE_LAYOUT,
+    const devices = (await db.select().from(liveActivityDevices)).filter((kept) =>
+      (LIVE_LAYOUTS as readonly number[]).includes(kept.layout),
     );
     if (devices.length === 0) return { sent: 0 };
 
-    const now = today();
-    const localeOf = (kept: Device) => (isLocale(kept.locale) ? kept.locale : DEFAULT_LOCALE);
-    const states = await statesToday(now, [...new Set(devices.map(localeOf))]);
+    const zone = digestTimeZone();
+    const { date, minute } = wallClock(at.getTime(), zone);
+    const tomorrow = addDays(date, 1);
+    const byVersion = await states(date, minute, [...new Set(devices.map(versionOf))]);
     // Past midnight the day's activity says yesterday: iOS dims it from then on.
-    const midnight = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1).getTime();
+    const midnight = instantOf(tomorrow, "00:00", zone);
+    // What is left on the Lock Screen once all is done, before it goes.
+    const linger = at.getTime() + LINGER_MS;
+    const eveKey = (day: string) => `eve:${day}`;
 
     /** Each push, and what to keep for its phone once Apple has taken it. */
     const work: { kept: Device; to: "start" | "update"; push: ApnsMessage; keep: Partial<Device> }[] = [];
     for (const kept of devices) {
-      const state = states.get(localeOf(kept)) ?? null;
-      const wording = JSON.stringify(state);
+      const { today, eve } = byVersion.get(versionOf(kept)) ?? { today: null, eve: null };
       const last = lastSent(kept);
-      if (kept.day !== now) {
-        // Yesterday's, where the Innkeep can still reach it, makes room for today's.
-        if (kept.updateToken && last) {
+      const morning = minute >= START_HOUR * 60;
+      // What should be on screen now, if anything.
+      const want =
+        today && morning && !allDone(today)
+          ? { key: date, state: today, staleAt: midnight }
+          : eve
+            ? {
+                key: eveKey(tomorrow),
+                state: eve,
+                staleAt: instantOf(tomorrow, `${String(START_HOUR).padStart(2, "0")}:00`, zone),
+              }
+            : null;
+
+      if (want && kept.day === want.key) {
+        const wording = JSON.stringify(want.state);
+        if (wording !== kept.sent && kept.updateToken) {
           work.push({
             kept,
             to: "update",
-            push: message("end", kept, kept.updateToken, last),
-            keep: { updateToken: null },
+            push: message("update", kept, kept.updateToken, want.state, want.staleAt),
+            keep: { sent: wording },
           });
         }
-        if (state && at.getHours() >= START_HOUR) {
+        continue;
+      }
+      // Today's is on screen and no longer wanted: its last move passed, or a cancellation emptied the day.
+      if (kept.day === date) {
+        const wording = JSON.stringify(today);
+        if (wording !== kept.sent && kept.updateToken && (today || last)) {
           work.push({
             kept,
-            to: "start",
-            push: message("start", kept, kept.startToken, state, midnight),
-            keep: { day: now, sent: wording, updateToken: null },
+            to: "update",
+            // All ticked, it stays a little; an emptied day goes at once.
+            push: message(
+              "end",
+              kept,
+              kept.updateToken,
+              today ?? (last as LiveState),
+              undefined,
+              today ? linger : undefined,
+            ),
+            keep: { sent: wording, updateToken: null },
           });
         }
-      } else if (wording !== kept.sent && kept.updateToken && state) {
-        work.push({
-          kept,
-          to: "update",
-          push: message("update", kept, kept.updateToken, state, midnight),
-          keep: { sent: wording },
-        });
-      } else if (wording !== kept.sent && kept.updateToken && last) {
-        // Nobody leaves or arrives any more: a cancellation emptied the day.
+        if (!want) continue;
+      } else if (kept.day && kept.updateToken && last && (want || morning || kept.day !== eveKey(date))) {
+        // Yesterday's, or last evening's reminder once the morning has come, makes room.
         work.push({
           kept,
           to: "update",
           push: message("end", kept, kept.updateToken, last),
-          keep: { sent: wording, updateToken: null },
+          keep: { updateToken: null },
+        });
+      }
+      if (want) {
+        work.push({
+          kept,
+          to: "start",
+          push: message("start", kept, kept.startToken, want.state, want.staleAt),
+          keep: { day: want.key, sent: JSON.stringify(want.state), updateToken: null },
         });
       }
     }

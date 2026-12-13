@@ -20,7 +20,7 @@ const PUSH = "push";
 const LIVE = "live";
 /** The Live Activity's `kind` in app.json, and the layout of its state the Innkeep must write (`TodayState`). */
 const LIVE_KIND = "today";
-const LIVE_LAYOUT = 1;
+const LIVE_LAYOUT = 2;
 /**
  * Whether this build registers with Apple's push sandbox: a simulator or a development profile sets
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.

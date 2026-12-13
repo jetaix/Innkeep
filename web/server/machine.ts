@@ -145,6 +145,29 @@ async function cron(request: Request, kind?: DigestKind) {
 }
 
 /**
+ * The Live Activity alone, without a calendar sync: Vercel's schedule calls it every
+ * quarter of an hour through the day, so each check-out and check-in is ticked off
+ * soon after its hour, and the evening reminder about tomorrow's cleanings comes at 18:00.
+ * A phone with nothing to change is sent nothing.
+ *
+ *   GET /api/cron/live
+ *   Authorization: Bearer $CRON_SECRET
+ */
+async function liveCron(request: Request) {
+  const denied = refusal(request, process.env.CRON_SECRET, "Set CRON_SECRET to enable scheduled runs");
+  if (denied) return denied;
+  let sent = 0;
+  for (const space of await everySpace()) {
+    const done = await inSpace(space, () => sendTodayActivities()).catch((error) => {
+      console.error(`[innkeep] Live Activity failed in space ${space.id}`, error);
+      return { sent: 0 };
+    });
+    sent += done.sent;
+  }
+  return Response.json({ ok: true, sent });
+}
+
+/**
  * Model Context Protocol endpoint (Streamable HTTP, stateless).
  *
  *   POST /api/mcp
@@ -353,6 +376,10 @@ export const machine = new Hono()
     real((request) => cron(request)),
   )
   .get(
+    "/api/cron/live",
+    real((request) => liveCron(request)),
+  )
+  .get(
     "/api/cron/:kind{daily|weekly}",
     real((request, c) => cron(request, c.req.param("kind") as DigestKind)),
   )
@@ -371,7 +398,7 @@ export const machine = new Hono()
   .get("/api/ical/:token/:file", (c) => ical(c.req.param("token"), c.req.param("file")))
   .get("/extension/start", real(start))
   .all("/api/cron", notAllowed)
-  .all("/api/cron/:kind{daily|weekly}", notAllowed)
+  .all("/api/cron/:kind{daily|weekly|live}", notAllowed)
   .all("/api/mcp", notAllowed)
   .all("/api/extension/:route{tour|events}", notAllowed)
   .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)

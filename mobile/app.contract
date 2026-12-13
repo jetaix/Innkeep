@@ -2091,73 +2091,97 @@ component AheadWidget
           column flex=1
           text detail font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
 
-// The day on the Lock Screen and in the Dynamic Island: who leaves and who arrives. The Innkeep
-// starts it from a push in the morning and writes every word, in the phone's language
-// (src/features/notifications/live.ts): the fields here are its `TodayState`, in the same order.
-// It shows on a locked phone, as the notifications about bookings do.
+// The day on the Lock Screen and in the Dynamic Island: its check-outs and check-ins in time
+// order, each with its place and hour, ticked off as it passes; and the evening before a
+// departure, tomorrow's check-outs with where each cleaning stands. The Innkeep starts it from
+// a push and writes every word, in the phone's language (src/features/notifications/live.ts):
+// the fields here are its `TodayState` and `TodayMove`, in the same order. It shows on a
+// locked phone, so it names places and cleaners, never guests.
+shape TodayMove
+  key: string
+  time: string
+  at: number
+  out: bool
+  label: string
+  note: string
+  done: bool
+
 shape TodayState
   heading: string
   date: string
-  outs: string
-  ins: string
-  total: string
-  outsLabel: string
-  insLabel: string
-  first: string
-  second: string
-  third: string
+  summary: string
+  left: string
+  leftLabel: string
+  next: string
+  nextOut: bool
+  moves: TodayMove[]
+  more: string
+
+// One check-out or check-in: a tick once it has passed, else which way the guests go, then the
+// hour and the place; on the right how long until it, counting by itself, or the cleaning's word.
+component TodayMoveRow
+  props
+    move: TodayMove
+  view
+    row gap=8 align-items="center" opacity=(move.done ? 0.55 : 1)
+      image (move.done ? "symbol:sf/checkmark.circle.fill" : move.out ? "symbol:sf/arrow.up.right.circle" : "symbol:sf/arrow.down.left.circle")
+        color=(move.done ? "-exact-system-green" : "-exact-label") aria-hidden=true
+      text move.time font="-exact-subheadline" font-weight=600 font-variant-numeric="tabular-nums"
+      column flex=1 min-width=0
+        text move.label font="-exact-subheadline" line-clamp=1
+        if move.note != ""
+          text move.note font="-exact-caption1" color="-exact-secondary-label" line-clamp=1
+      if move.note == "" and not move.done
+        text font="-exact-footnote" color="-exact-secondary-label"
+          time datetime=move.at format="relative"
 
 // A tap opens Today, where each place's day is drawn in full.
 component TodayActivity
   props
     heading: string
     date: string
-    outs: string
-    ins: string
-    total: string
-    outsLabel: string
-    insLabel: string
-    first: string
-    second: string
-    third: string
+    summary: string
+    left: string
+    leftLabel: string
+    next: string
+    nextOut: bool
+    moves: TodayMove[]
+    more: string
   view
     view slot="lockScreen" data-privacy="public"
       link href="/"
-        column gap=4
+        column gap=6
           row gap=8 align-items="baseline"
             text heading font="-exact-headline" line-clamp=1
-            text date font="-exact-subheadline" color="-exact-secondary-label" line-clamp=1
-          text `${outsLabel} · ${insLabel}` font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
-          text first font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
-          if second != ""
-            text second font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
-          if third != ""
-            text third font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+            text date font="-exact-subheadline" color="-exact-secondary-label" line-clamp=1 flex=1
+            text leftLabel font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
+          for m in moves key=m.key
+            TodayMoveRow(move=m)
+          if more != ""
+            text more font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
     view slot="compactLeading" data-privacy="public"
       row gap=2 align-items="center"
-        image "symbol:sf/arrow.up.right" aria-label=outsLabel
-        text outs font-variant-numeric="tabular-nums"
+        image (next == "" ? "symbol:sf/checkmark.circle.fill" : nextOut ? "symbol:sf/arrow.up.right" : "symbol:sf/arrow.down.left")
+          aria-label=summary
+        text left font-variant-numeric="tabular-nums"
     view slot="compactTrailing" data-privacy="public"
-      row gap=2 align-items="center"
-        image "symbol:sf/arrow.down.left" aria-label=insLabel
-        text ins font-variant-numeric="tabular-nums"
+      text (next == "" ? "✓" : next) font-variant-numeric="tabular-nums" aria-label=leftLabel
     view slot="minimal" data-privacy="public"
-      text total font-variant-numeric="tabular-nums" aria-label=`${outsLabel} · ${insLabel}`
+      text left font-variant-numeric="tabular-nums" aria-label=leftLabel
     view slot="expanded"
       view slot="leading" data-privacy="public"
-        text outsLabel font="-exact-footnote" line-clamp=1
-      view slot="trailing" data-privacy="public"
-        text insLabel font="-exact-footnote" line-clamp=1
-      view slot="center" data-privacy="public"
         text heading font-weight=600 line-clamp=1
+      view slot="trailing" data-privacy="public"
+        text leftLabel font="-exact-footnote" line-clamp=1
+      view slot="center" data-privacy="public"
+        text date font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
       view slot="bottom" data-privacy="public"
         link href="/"
           column gap=4
-            text first font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
-            if second != ""
-              text second font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
-            if third != ""
-              text third font="-exact-subheadline" font-variant-numeric="tabular-nums" line-clamp=1
+            for m in moves key=m.key
+              TodayMoveRow(move=m)
+            if more != ""
+              text more font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
 
 // What a place's day asks of the host, in a word or two; the colour only repeats it.
 component Pill

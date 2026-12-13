@@ -28,9 +28,13 @@ const en = {
     title: "Notifications are on",
     body: "Innkeep will tell you here about new, changed and cancelled reservations.",
   },
-  /** The phone's Live Activity for the day: who leaves and who arrives. Every word of it is written here. */
+  /**
+   * The phone's Live Activity: the day's check-outs and check-ins, ticked off as they pass, and
+   * the evening before a departure, whether its cleaning is arranged. Every word of it is written here.
+   */
   live: {
     heading: "Today",
+    tomorrow: "Tomorrow",
     departures: (count: number) =>
       count === 0 ? "No departure" : count === 1 ? "1 departure" : `${count} departures`,
     arrivals: (count: number) =>
@@ -38,6 +42,21 @@ const en = {
     out: "Check-out",
     in: "Check-in",
     more: (count: number) => `and ${count} more`,
+    /** What is left of the day's moves. */
+    left: (count: number) => (count === 0 ? "All done" : `${count} to go`),
+    /** The evening before: the cleanings not yet agreed with a cleaner. */
+    toArrange: (count: number) =>
+      count === 0
+        ? "Cleaning all set"
+        : count === 1
+          ? "1 cleaning to arrange"
+          : `${count} cleanings to arrange`,
+    cleaning: {
+      confirmed: (cleaner: string) => `${cleaner} confirmed the cleaning`,
+      asked: (cleaner: string) => `${cleaner} asked, no reply yet`,
+      notAsked: (cleaner: string) => `Ask ${cleaner} to clean`,
+      nobody: "No cleaner yet",
+    },
   },
   /** The phone's morning summary and Sunday summary of new and cancelled reservations. */
   digest: {
@@ -114,11 +133,21 @@ const fr: typeof en = {
   },
   live: {
     heading: "Aujourd’hui",
+    tomorrow: "Demain",
     departures: (count) => (count === 0 ? "Aucun départ" : count === 1 ? "1 départ" : `${count} départs`),
     arrivals: (count) => (count === 0 ? "Aucune arrivée" : count === 1 ? "1 arrivée" : `${count} arrivées`),
     out: "Départ",
     in: "Arrivée",
     more: (count) => `et ${count} de plus`,
+    left: (count) => (count === 0 ? "Tout est passé" : `encore ${count}`),
+    toArrange: (count) =>
+      count === 0 ? "Ménage organisé" : count === 1 ? "1 ménage à organiser" : `${count} ménages à organiser`,
+    cleaning: {
+      confirmed: (cleaner) => `${cleaner} a confirmé le ménage`,
+      asked: (cleaner) => `Demandé à ${cleaner}, sans réponse`,
+      notAsked: (cleaner) => `Demander le ménage à ${cleaner}`,
+      nobody: "Personne pour le ménage",
+    },
   },
   digest: {
     title: { daily: "Depuis hier", weekly: "Votre semaine" },

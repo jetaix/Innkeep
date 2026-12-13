@@ -783,7 +783,7 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   clock data
   clock settle
   tap "tab-more"
-  expect text "live-note" == "On a day when a guest leaves or arrives, the day's departures and arrivals appear on the Lock Screen in the morning."
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's check-outs and check-ins appear on the Lock Screen in the morning and are ticked off as they pass. The evening before a departure, a reminder shows whether its cleaning is arranged."
   tap "live"
   clock data
   expect state live == true
@@ -793,7 +793,7 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   clock data
   clock settle
   tap "tab-more"
-  expect text "live-note" == "On a day when a guest leaves or arrives, the day's departures and arrivals appear on the Lock Screen in the morning."
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's check-outs and check-ins appear on the Lock Screen in the morning and are ticked off as they pass. The evening before a departure, a reminder shows whether its cleaning is arranged."
   tap "live"
   clock data
   expect state live == false
