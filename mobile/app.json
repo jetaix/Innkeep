@@ -3,6 +3,7 @@
     "web": {},
     "ios": {
       "minimumOS": "17.0",
+      "icon": "assets/Innkeep.icon",
       "deviceFamily": ["iphone"],
       "localNetworking": true,
       "backgroundModes": ["audio"]
