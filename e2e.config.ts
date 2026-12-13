@@ -29,6 +29,8 @@ const system =
   "You are a careful tester of a web app for holiday-rental hosts. Do one goal at a time and check every outcome on screen before finishing a step. Never delete a property, a booking or an account you did not create.";
 
 export default {
+  // Clerk's sign-in has its own app and config (`e2e.clerk.config.ts`).
+  tests: ["tests/**/*.e2e.ts", "!tests/clerk/**"],
   targets: [
     {
       name: "web",
