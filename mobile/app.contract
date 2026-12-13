@@ -319,7 +319,6 @@ shape Review
   source: string
   rating: string
   on: string
-  // on, written out in the language of the phone
   when: string
   title: string
   body: string
