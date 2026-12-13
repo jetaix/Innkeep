@@ -11,6 +11,14 @@ const en = {
   forgot: "Forgot your password? Ask an admin of your Innkeep for a reset link.",
   noAccount: "No account yet?",
   createAccount: "Create an account",
+  clerk: {
+    opening: "Opening your Innkeep…",
+    failed: "Signing in did not work. Try again.",
+    noAccess: "This address has no access yet. Request access, then sign up once it is approved.",
+    unverified: "That account has no verified email address. Use another one.",
+    another: "Use another account",
+    app: "Sign in to continue in the Innkeep app.",
+  },
   signUp: {
     title: "Create your account",
     intro: "You get an Innkeep of your own, empty and private. You can invite others once you are in.",
@@ -72,6 +80,15 @@ const fr: typeof en = {
   forgot: "Mot de passe oublié ? Demandez un lien de réinitialisation à un admin de votre Innkeep.",
   noAccount: "Pas encore de compte ?",
   createAccount: "Créer un compte",
+  clerk: {
+    opening: "Ouverture de votre Innkeep…",
+    failed: "La connexion n’a pas abouti. Réessayez.",
+    noAccess:
+      "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",
+    unverified: "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre.",
+    another: "Utiliser un autre compte",
+    app: "Connectez-vous pour continuer dans l’app Innkeep.",
+  },
   signUp: {
     title: "Créer votre compte",
     intro:

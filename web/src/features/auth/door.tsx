@@ -52,6 +52,8 @@ const styles = stylex.create({
 /** What the forms behind a door share. */
 export const doorStyles = stylex.create({
   form: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: "0.875rem" },
+  // A second way in, under the form.
+  after: { marginTop: "0.875rem" },
   field: { height: "2.75rem", borderRadius: radius.xl },
   wide: { width: "100%" },
   notice: { width: "100%", marginBottom: "1rem" },

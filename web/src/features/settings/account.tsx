@@ -71,7 +71,9 @@ export function Account() {
         <Button
           size="sm"
           disabled={leave.isPending}
-          onClick={() => leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login" }) })}
+          onClick={() =>
+            leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
+          }
         >
           {m.common.account.signOut}
         </Button>

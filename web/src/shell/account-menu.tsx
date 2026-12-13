@@ -157,7 +157,9 @@ export function AccountMenu({
           type="button"
           role="menuitem"
           disabled={leave.isPending}
-          onClick={() => leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login" }) })}
+          onClick={() =>
+            leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
+          }
           {...stylex.props(styles.item)}
         >
           <LogOut aria-hidden size={16} strokeWidth={1.75} />
