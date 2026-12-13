@@ -26,6 +26,30 @@ function stripeEvent(event: unknown, secret = "whsec_test") {
   });
 }
 
+/** Stripe as the webhook handler reads it back: the subscriptions it holds now. */
+const stripeHas = new Map<string, Record<string, unknown>>();
+const realFetch = globalThis.fetch;
+const stripeCalls: { url: string; headers: Record<string, string> }[] = [];
+function fakeStripe(input: string | URL | Request, init?: RequestInit) {
+  const url = String(input instanceof Request ? input.url : input);
+  if (!url.startsWith("https://api.stripe.com/")) return realFetch(input, init);
+  stripeCalls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+  const found = stripeHas.get(url.split("/").pop() ?? "");
+  return Promise.resolve(
+    found
+      ? Response.json(found)
+      : Response.json({ error: { message: "No such subscription" } }, { status: 404 }),
+  );
+}
+const seconds = (at: number) => Math.floor(at / 1000);
+const subscriptionOf = (space: number, id: string, status: string, start: number, end: number) => ({
+  id,
+  status,
+  customer: "cus_1",
+  metadata: { space_id: String(space) },
+  items: { data: [{ current_period_start: seconds(start), current_period_end: seconds(end) }] },
+});
+
 const revenueCat = (event: unknown, auth = "rc-secret") =>
   server.request("/api/revenuecat/webhook", {
     method: "POST",
@@ -43,8 +67,10 @@ describe("the hosted version's subscription", () => {
     host = (await signedUp("host@example.com")).cookie;
     const made = await signedUp("guest@example.com", "A guest");
     guest = { cookie: made.cookie, space: made.space.id };
+    vi.stubGlobal("fetch", fakeStripe);
   });
   afterAll(() => {
+    vi.unstubAllGlobals();
     for (const name of [
       "STRIPE_SECRET_KEY",
       "STRIPE_PRICE_ID",
@@ -121,13 +147,8 @@ describe("the hosted version's subscription", () => {
 
   it("opens the space again when Stripe says the subscription is paid, and refuses what Stripe did not sign", async () => {
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
-    const subscription = {
-      id: "sub_1",
-      status: "active",
-      customer: "cus_1",
-      metadata: { space_id: String(guest.space) },
-      items: { data: [{ current_period_end: Math.floor((Date.now() + 30 * DAY) / 1000) }] },
-    };
+    const subscription = subscriptionOf(guest.space, "sub_1", "active", Date.now(), Date.now() + 30 * DAY);
+    stripeHas.set("sub_1", subscription);
     const event = { type: "customer.subscription.updated", data: { object: subscription } };
     expect((await stripeEvent(event, "whsec_other")).status).toBe(400);
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(402);
@@ -139,12 +160,59 @@ describe("the hosted version's subscription", () => {
       manage: true,
     });
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
+    // Read at the version Innkeep is written for, whatever the account's default.
+    expect(stripeCalls.at(-1)?.headers["stripe-version"]).toBe("2026-11-18.endive");
 
-    const deleted = { ...subscription, ended_at: Math.floor((Date.now() - 5 * DAY) / 1000) };
+    stripeHas.set("sub_1", { ...subscription, status: "canceled", ended_at: seconds(Date.now() - 5 * DAY) });
     expect(
-      (await stripeEvent({ type: "customer.subscription.deleted", data: { object: deleted } })).status,
+      (await stripeEvent({ type: "customer.subscription.deleted", data: { object: subscription } })).status,
     ).toBe(200);
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(402);
+  });
+
+  it("keeps what Stripe has now, not what a late event carried", async () => {
+    const now = Date.now();
+    const current = subscriptionOf(guest.space, "sub_2", "active", now, now + 30 * DAY);
+    stripeHas.set("sub_2", current);
+    // An older event, sent again after the subscription was paid, still says "incomplete".
+    const stale = { ...current, status: "incomplete" };
+    await stripeEvent({ type: "customer.subscription.created", data: { object: stale } });
+    await stripeEvent({ type: "customer.subscription.created", data: { object: stale } });
+    expect(await (await call("GET", "/billing", guest.cookie)).json()).toMatchObject({ state: "paid" });
+  });
+
+  it("stops at the grace days when a renewal fails, not a month later", async () => {
+    const renewed = Date.now() - 4 * DAY;
+    const failing = subscriptionOf(guest.space, "sub_2", "past_due", renewed, renewed + 30 * DAY);
+    stripeHas.set("sub_2", failing);
+    const invoice = { object: "invoice", parent: { subscription_details: { subscription: "sub_2" } } };
+    expect((await stripeEvent({ type: "invoice.payment_failed", data: { object: invoice } })).status).toBe(
+      200,
+    );
+    expect((await call("GET", "/overview", guest.cookie)).status).toBe(402);
+
+    stripeHas.set("sub_2", { ...failing, status: "active" });
+    await stripeEvent({ type: "invoice.paid", data: { object: invoice } });
+    expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
+  });
+
+  it("lets an old subscription end without touching the one the space has now", async () => {
+    const old = subscriptionOf(
+      guest.space,
+      "sub_1",
+      "canceled",
+      Date.now() - 60 * DAY,
+      Date.now() - 30 * DAY,
+    );
+    stripeHas.set("sub_1", { ...old, ended_at: seconds(Date.now() - DAY) });
+    await stripeEvent({ type: "customer.subscription.deleted", data: { object: old } });
+    expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
+  });
+
+  it("answers an error, so Stripe sends again, when it cannot read the subscription", async () => {
+    const missing = subscriptionOf(guest.space, "sub_gone", "active", Date.now(), Date.now() + DAY);
+    const sent = await stripeEvent({ type: "customer.subscription.updated", data: { object: missing } });
+    expect(sent.status).toBeGreaterThanOrEqual(500);
   });
 
   it("follows what RevenueCat says about the App Store subscription", async () => {

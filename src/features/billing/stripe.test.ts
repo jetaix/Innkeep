@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { form, periodEnd, stripeSignatureValid } from "./stripe";
+import { form, periodEnd, stripeSignatureValid, subscriptionOfInvoice } from "./stripe";
 
 describe("form", () => {
   it("writes nested fields the way Stripe reads them", () => {
@@ -41,5 +41,15 @@ describe("periodEnd", () => {
     expect(
       periodEnd({ id: "s", status: "active", customer: "c", items: { data: [{ current_period_end: 20 }] } }),
     ).toBe(20_000);
+  });
+});
+
+describe("subscriptionOfInvoice", () => {
+  it("finds the subscription under parent, as since 2025, or on the invoice", () => {
+    expect(subscriptionOfInvoice({ parent: { subscription_details: { subscription: "sub_a" } } })).toBe(
+      "sub_a",
+    );
+    expect(subscriptionOfInvoice({ subscription: "sub_b" })).toBe("sub_b");
+    expect(subscriptionOfInvoice({})).toBeNull();
   });
 });
