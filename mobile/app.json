@@ -5,7 +5,8 @@
       "minimumOS": "17.0",
       "deviceFamily": ["iphone"],
       "localNetworking": true,
-      "backgroundModes": ["audio"]
+      "backgroundModes": ["audio"],
+      "icon": "assets/Innkeep.icon"
     }
   },
   "deploy": {
