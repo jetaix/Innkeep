@@ -203,7 +203,7 @@ per language. `bun run store:screenshots` draws eight, in
 4. Cleaning (`cleaning`)
 5. Private by design (`welcome`)
 6. Revenue (`revenue`: More, Revenue)
-7. Prices (`pricing`: More, Prices, on Canal Loft)
+7. Prices (`pricing`: More, Pricing, on Canal Loft)
 8. Reviews (`reviews`: More, Reviews)
 
 The demo data (`src/db/seed.ts`) has costs, prices for the free nights of the
