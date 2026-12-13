@@ -340,6 +340,7 @@ shape Review
   source: string
   rating: string
   on: string
+  when: string
   title: string
   body: string
   disliked: string
@@ -531,7 +532,7 @@ component App
   resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost") or open.includes("editCost") or open.includes("newLoan") or open.includes("editLoan")) as shape Revenue else empty()
   resource tips = loadTips(server, lang) when server != "" and open.includes("tips") as shape Tips else empty()
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
-  resource reviews = loadReviews(server) when server != "" and open.includes("reviews") as shape Reviews else empty()
+  resource reviews = loadReviews(server, lang) when server != "" and open.includes("reviews") as shape Reviews else empty()
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
   mutation connected as shape SignIn then afterConnect
@@ -1398,7 +1399,7 @@ component App
                             row align-items="center" gap=12 testId=`review-${r.id}`
                               column flex=1 min-width=0 gap=2 padding-top=4 padding-bottom=4
                                 text r.author
-                                text `${r.property} · ${sourceName(r.source)}${r.on == "" ? "" : ` · ${r.on}`}`
+                                text `${r.property} · ${sourceName(r.source)}${r.when == "" ? "" : ` · ${r.when}`}`
                                   font="-exact-subheadline" color="-exact-secondary-label"
                               if r.rating != ""
                                 text r.rating font-variant-numeric="tabular-nums" font="-exact-headline"

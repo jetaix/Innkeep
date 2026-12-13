@@ -45,12 +45,12 @@ const styles = stylex.create({
   },
   actions: { alignItems: "center", marginTop: "2.25rem" },
   note: { margin: "1rem 0 0", fontSize: "0.8125rem" },
-  // Two phones standing on the bottom edge of the field, which cuts them off.
+  // Three phones standing on the bottom edge of the field, which cuts them off.
   phones: {
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "center",
-    gap: { default: "0.75rem", [SM]: "1.25rem" },
+    gap: { default: "0.5rem", [SM]: "1rem" },
     height: { default: "17rem", [SM]: "30rem" },
   },
   // Side by side at any width: each takes half of what there is.
@@ -97,7 +97,8 @@ export function LandingMobile() {
         </div>
         <div {...stylex.props(styles.phones)}>
           <Phone screen="today" xstyle={styles.phone} />
-          <Phone screen="cleaning" xstyle={[styles.phone, styles.second]} />
+          <Phone screen="revenue" xstyle={[styles.phone, styles.second]} />
+          <Phone screen="cleaning" xstyle={styles.phone} />
         </div>
       </GlassField>
     </section>

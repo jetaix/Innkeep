@@ -11,8 +11,10 @@ import {
   dismissedSuggestions,
   getDb,
   listings,
+  nightlyPrices,
   properties,
   reservations,
+  reviews,
   similarListings,
   similarSearches,
 } from "./index";
@@ -91,6 +93,80 @@ const GUESTS: Record<string, string[]> = {
   "3/airbnb": ["Paula Gómez", "Sam Wright"],
   "3/booking": ["Ines Ferreira", "Olivier Roy"],
 };
+
+/**
+ * What guests wrote after their stay, as the extension reads it from each
+ * platform: property (1-based), platform, first name, rating, days ago, stay,
+ * title, words and, on Booking.com, what they liked less.
+ */
+const REVIEWS: [number, "airbnb" | "booking", string, number, number, string, string, string, string][] = [
+  [
+    1,
+    "airbnb",
+    "Léa",
+    5,
+    4,
+    "2 nuits · voyage en couple",
+    "",
+    "Loft lumineux, vue superbe sur le canal et lit très confortable. Tout était impeccable, on reviendra !",
+    "",
+  ],
+  [
+    2,
+    "booking",
+    "Hugo",
+    9.6,
+    9,
+    "4 nights · Family",
+    "Fantastic cabin",
+    "The wood stove, the view of Mont Blanc from the terrace and a ski room right by the door.",
+    "The road up is steep after snowfall.",
+  ],
+  [
+    3,
+    "airbnb",
+    "Paula",
+    5,
+    13,
+    "3 nights · Couple",
+    "",
+    "Tiny but perfectly planned studio, two steps from the harbour. The balcony at sunset is magic.",
+    "",
+  ],
+  [
+    1,
+    "booking",
+    "Amira",
+    9.2,
+    21,
+    "3 nuits · En solo",
+    "Très bon séjour",
+    "Emplacement idéal près de République, cuisine bien équipée, hôte très réactif.",
+    "Un peu de bruit le samedi soir côté quai.",
+  ],
+  [
+    2,
+    "airbnb",
+    "Emily",
+    4.8,
+    30,
+    "5 nights · Friends",
+    "",
+    "Cosy, warm and spotless. Ten minutes on foot to the lift, as promised.",
+    "",
+  ],
+  [
+    1,
+    "airbnb",
+    "Tom",
+    5,
+    38,
+    "2 nights · Business",
+    "",
+    "Fast Wi-Fi, quiet bedroom on the courtyard. Exactly what I needed for a work trip.",
+    "",
+  ],
+];
 
 /** True while any property still reads from a built-in sample calendar. */
 export async function hasSampleData(): Promise<boolean> {
@@ -253,6 +329,52 @@ export async function seedDemo(): Promise<void> {
         bedrooms,
         position: ((index * 5) % SIMILAR.length) + 1,
         seenAt: Date.now(),
+      })),
+    )
+    .run();
+
+  // What the extension reads from each platform's calendar: a price for each free night of the next three months.
+  const seen = Date.now();
+  const prices: (typeof nightlyPrices.$inferInsert)[] = [];
+  for (const [index, propertyId] of ids.entries()) {
+    const taken = await db
+      .select({ checkIn: reservations.checkIn, checkOut: reservations.checkOut })
+      .from(reservations)
+      .where(eq(reservations.propertyId, propertyId))
+      .all();
+    for (let offset = 0; offset < 90; offset++) {
+      const date = addDays(now, offset);
+      if (taken.some((stay) => stay.checkIn <= date && date < stay.checkOut)) continue;
+      const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+      const weekend = weekday === 5 || weekday === 6;
+      // Airbnb's Smart Pricing moves a little from night to night; Booking.com's rate plan only on weekends.
+      const base = PROPERTIES[index].basePrice;
+      const airbnb = Math.round(base * (weekend ? 1.18 : 1) + ((offset * 7) % 11) - 5);
+      const booking = Math.round((base * (weekend ? 1.25 : 1.1)) / 5) * 5;
+      prices.push(
+        { propertyId, source: "airbnb", plan: "", date, amount: airbnb * 100, seenAt: seen },
+        { propertyId, source: "booking", plan: "Standard Rate", date, amount: booking * 100, seenAt: seen },
+      );
+    }
+  }
+  if (prices.length) await db.insert(nightlyPrices).values(prices).run();
+
+  await db
+    .insert(reviews)
+    .values(
+      REVIEWS.map(([place, source, author, rating, daysAgo, stay, title, body, negative], index) => ({
+        propertyId: ids[place - 1],
+        source,
+        externalKey: `demo-${index + 1}`,
+        author,
+        rating,
+        scale: source === "booking" ? 10 : 5,
+        reviewedOn: addDays(now, -daysAgo),
+        stay,
+        title,
+        body,
+        negative,
+        seenAt: seen,
       })),
     )
     .run();

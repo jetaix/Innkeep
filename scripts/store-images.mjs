@@ -5,7 +5,7 @@
  * promotional image (440 × 280) and the large banner (1400 × 560). For the
  * App Store product page: in English and French, the universal image for
  * the header and the search results (5244 × 2950), the header alone
- * (3840 × 1646), the search results alone (3840 × 2560), and the five screenshots
+ * (3840 × 1646), the search results alone (3840 × 2560), and the eight screenshots
  * (1206 × 2622, the 6.3-inch iPhone App Store Connect asks for), each a headline over the app's own screen from
  * `mobile/docs/store/raw`. Chrome draws them, so it
  * needs Google Chrome (on a Mac, or named by CHROME, as on Linux:
@@ -37,7 +37,7 @@ const images = [
     [`v=header&lang=${lang}`, 5244, 2950, `mobile/docs/store/${lang}/header.png`, 2],
     [`v=header-wide&lang=${lang}`, 3840, 1646, `mobile/docs/store/${lang}/header-wide.png`, 2],
     [`v=search&lang=${lang}`, 3840, 2560, `mobile/docs/store/${lang}/search.png`, 2],
-    ...["today", "stays", "stay", "cleaning", "private"].map((name, i) => [
+    ...["today", "stays", "stay", "cleaning", "private", "revenue", "pricing", "reviews"].map((name, i) => [
       `v=panel&n=${i + 1}&lang=${lang}`,
       1206,
       2622,

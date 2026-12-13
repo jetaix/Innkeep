@@ -400,6 +400,19 @@ export function nights(checkIn: string, checkOut: string): number {
 }
 
 /** Minor units as money, in the language on screen. Whole amounts drop their cents. */
+/** "2026-12-07" as "7 déc. 2026", "2026-12" as "décembre 2026", in the phone's language. */
+export function reviewedOn(value: string, locale: string): string {
+  const [year, month, date] = value.split("-").map(Number);
+  if (!year || !month) return value;
+  const at = new Date(Date.UTC(year, month - 1, date || 1));
+  return new Intl.DateTimeFormat(
+    locale,
+    date
+      ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
+      : { month: "long", year: "numeric", timeZone: "UTC" },
+  ).format(at);
+}
+
 export function money(minor: number, currency: string, locale: string): string {
   const cents = minor % 100 !== 0;
   const digits = cents ? 2 : 0;
@@ -1206,7 +1219,7 @@ const sources: Sources = {
   },
 
   // What guests wrote, newest first.
-  loadReviews: async ([server], store): Promise<Result<"loadReviews">> => {
+  loadReviews: async ([server, locale], store): Promise<Result<"loadReviews">> => {
     const [body, places] = await Promise.all([
       read(server, store, "/reviews"),
       read(server, store, "/properties"),
@@ -1220,11 +1233,16 @@ const sources: Sources = {
           author: text(review.author),
           property: names.get(count(review.propertyId)) ?? "",
           source: text(review.source),
-          rating: typeof review.rating === "number" ? `${review.rating} / ${count(review.scale) || 5}` : "",
+          rating:
+            typeof review.rating === "number"
+              ? `${new Intl.NumberFormat(locale).format(review.rating)} / ${count(review.scale) || 5}`
+              : "",
           on: text(review.reviewedOn),
+          when: reviewedOn(text(review.reviewedOn), locale),
           title: text(review.title),
           body: text(review.body),
-          disliked: text(review.dislike),
+          // The server sends the row as stored, where it is `negative`.
+          disliked: text(review.negative) || text(review.dislike),
         }))
         .sort((a, b) => (a.on < b.on ? 1 : -1)),
     };
