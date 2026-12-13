@@ -897,3 +897,32 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
   reload
   clock data
   expect tree missing "trial"
+
+test "the app icon's menu opens a new stay, the stays, revenue and prices once a host is signed in"
+  expect state quickActions.length == 0
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state quickUrls == "/new-stay /stays /revenue /pricing"
+
+test "the app icon's menu has the cleanings alone for someone who cleans"
+  answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state quickUrls == "/cleaning"
