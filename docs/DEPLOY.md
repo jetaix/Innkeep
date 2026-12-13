@@ -20,7 +20,9 @@ There are two ways to do it. Both give the same Innkeep.
 1. **Database.** On [supabase.com](https://supabase.com) create a project in a
    region near you. Under _Connect_, copy the **transaction pooler** address
    (port 6543), with the database password in it. Innkeep creates its tables
-   on the first request. Any other Postgres works the same way.
+   on the first request. Any other Postgres works the same way. To check the
+   address before you deploy, run `DATABASE_URL='…' bun run db:check` from a
+   clone: it opens a throwaway account's space through it, then removes it.
 2. **Project.** Import the repository on [vercel.com](https://vercel.com) and
    set its function region to the one closest to the database.
 3. **Environment variables**, in the Vercel project's settings:

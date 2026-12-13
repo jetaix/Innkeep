@@ -14,6 +14,7 @@
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
     "review-account": "bun --conditions=react-server scripts/review-account.ts",
     "db:move": "bun --conditions=react-server scripts/db-move.ts",
+    "db:check": "bun --conditions=react-server scripts/db-check.ts",
     "lint": "biome lint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && bun scripts/check-awaits.ts",
