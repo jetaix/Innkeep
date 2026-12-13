@@ -428,6 +428,29 @@ export function money(minor: number, currency: string, locale: string): string {
   }
 }
 
+/**
+ * An amount in thousands, for the round Lock Screen widget: "€12k", "€1.2k", "12k €".
+ * Under a thousand it is the whole amount.
+ */
+export function compactMoney(minor: number, currency: string, locale: string): string {
+  const units = Math.round(minor / 100);
+  if (Math.abs(units) < 1000) return money(units * 100, currency, locale);
+  const thousands = units / 1000;
+  const digits = Math.abs(thousands) < 10 ? 1 : 0;
+  try {
+    const amount = new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: digits,
+    }).format(thousands);
+    // The k goes after the last digit, wherever the currency's sign sits.
+    return amount.replace(/(\d)(?!.*\d)/, "$1k");
+  } catch {
+    return `${thousands.toFixed(digits)}k ${currency}`;
+  }
+}
+
 /** The widget's words, in the phone's language: a widget reads no strings of its own. */
 const WIDGET = {
   en: {
@@ -508,6 +531,8 @@ const BOOKINGS = {
     nights: (nights: number) => (nights === 1 ? "1 night" : `${nights} nights`),
     ahead: "Next 12 months",
     alreadyBooked: "already booked",
+    months: "12 mo",
+    inline: (total: string) => `${total} booked · 12 mo`,
     stays: (nights: number, stays: number) =>
       `${nights === 1 ? "1 night" : `${nights} nights`} · ${stays === 1 ? "1 stay" : `${stays} stays`}`,
   },
@@ -524,6 +549,8 @@ const BOOKINGS = {
     nights: (nights: number) => (nights === 1 ? "1 nuit" : `${nights} nuits`),
     ahead: "12 prochains mois",
     alreadyBooked: "déjà réservés",
+    months: "12 mois",
+    inline: (total: string) => `${total} réservés · 12 mois`,
     stays: (nights: number, stays: number) =>
       `${nights === 1 ? "1 nuit" : `${nights} nuits`} · ${stays === 1 ? "1 séjour" : `${stays} séjours`}`,
   },
@@ -630,18 +657,26 @@ export async function aheadFigures(store: Store, locale = phoneLocale()) {
     total: "—",
     label: message,
     detail: "",
+    short: "—",
+    months: words.months,
+    inline: message,
     ready: false,
   });
   const server = store.get(SERVER);
   if (!server) return empty(WIDGET[lang].signIn);
   try {
     const body = await read(server, store, "/ahead");
+    const currency = text(body.currency) || "EUR";
+    // Whole units: a widget is read at a glance.
+    const total = money(Math.round(count(body.gross) / 100) * 100, currency, lang);
     return {
       heading: words.ahead,
-      // Whole units: a widget is read at a glance.
-      total: money(Math.round(count(body.gross) / 100) * 100, text(body.currency) || "EUR", lang),
+      total,
       label: words.alreadyBooked,
       detail: words.stays(count(body.nights), count(body.stays)),
+      short: compactMoney(count(body.gross), currency, lang),
+      months: words.months,
+      inline: words.inline(total),
       ready: true,
     };
   } catch (e) {

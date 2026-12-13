@@ -2034,9 +2034,13 @@ shape AheadWidgetProps
   total: string
   label: string
   detail: string
+  short: string
+  months: string
+  inline: string
   ready: bool
 
-// A tap opens Today.
+// A tap opens Today. On the Lock Screen it comes in three sizes: one line above the clock
+// (inline), a round one (circular) and a rectangle; on the Home Screen, a small square.
 component AheadWidget
   inject
     snapshot_viewport: WidgetViewport
@@ -2045,10 +2049,19 @@ component AheadWidget
     total: string
     label: string
     detail: string
+    short: string
+    months: string
+    inline: string
     ready: bool
   view
     link href="/"
-      if snapshot_viewport.height < 100
+      if snapshot_viewport.height < 40 && (snapshot_viewport.width >= 100 || snapshot_viewport.height < 20)
+        text inline font-variant-numeric="tabular-nums" line-clamp=1
+      else if snapshot_viewport.width < 100
+        column width=snapshot_viewport.width height=snapshot_viewport.height align-items="center" justify-content="center" gap=0
+          text months font-size=10 line-clamp=1
+          text short font-size=15 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
+      else if snapshot_viewport.height < 100
         column gap=0
           text heading font="-exact-headline" line-clamp=1
           text total font-variant-numeric="tabular-nums" line-clamp=1

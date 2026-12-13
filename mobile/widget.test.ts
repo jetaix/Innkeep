@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aheadFigures, monthFigures, nextFigures } from "./app";
+import { aheadFigures, compactMoney, monthFigures, nextFigures } from "./app";
 
 /** The phone's keychain, as the data module sees it. */
 function keychain(entries: Record<string, string>) {
@@ -152,8 +152,19 @@ describe("the Next 12 months widget", () => {
       total: "€12,346",
       label: "already booked",
       detail: "84 nights · 9 stays",
+      short: "€12k",
+      months: "12 mo",
+      inline: "€12,346 booked · 12 mo",
       ready: true,
     });
+  });
+
+  it("writes a short amount for the round Lock Screen widget", () => {
+    expect(compactMoney(1234567, "EUR", "en")).toBe("€12k");
+    expect(compactMoney(123456, "EUR", "en")).toBe("€1.2k");
+    expect(compactMoney(98000, "EUR", "en")).toBe("€980");
+    expect(compactMoney(12345678, "USD", "en")).toBe("US$123k");
+    expect(compactMoney(123456, "EUR", "fr").replace(/\s/g, " ")).toBe("1,2k €");
   });
 
   it("speaks French, and sends the host to the app when the Innkeep fails", async () => {
@@ -163,11 +174,15 @@ describe("the Next 12 months widget", () => {
       heading: "12 prochains mois",
       label: "déjà réservés",
       detail: "1 nuit · 1 séjour",
+      months: "12 mois",
     });
+    expect(props.inline.replace(/\s/g, " ")).toBe("1 000 € réservés · 12 mois");
     innkeep(500);
     expect(await aheadFigures(keychain({ server: "https://inn.test" }), "fr-FR")).toMatchObject({
       total: "—",
       label: "Ouvrez Innkeep pour le voir",
+      short: "—",
+      inline: "Ouvrez Innkeep pour le voir",
       ready: false,
     });
   });
