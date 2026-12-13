@@ -236,6 +236,9 @@ describe("GET /api/ical/:token/:file", () => {
   });
 
   it("takes the address without its ending, and in capitals", async () => {
+    // Stamped to the second, like the feed above: hold the clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
     const plain = await call("/api/ical/feed-token/all");
     expect(plain.status).toBe(200);
     expect(await (await call("/api/ical/feed-token/all.ICS")).text()).toBe(await plain.text());
