@@ -29,6 +29,7 @@
         "screenshots": {
           "APP_IPHONE_61": [
             "./docs/store/en/1-today.png",
+            "./docs/store/en/9-lockscreen.png",
             "./docs/store/en/2-stays.png",
             "./docs/store/en/3-stay.png",
             "./docs/store/en/4-cleaning.png",
@@ -62,6 +63,7 @@
         "screenshots": {
           "APP_IPHONE_61": [
             "./docs/store/fr/1-today.png",
+            "./docs/store/fr/9-lockscreen.png",
             "./docs/store/fr/2-stays.png",
             "./docs/store/fr/3-stay.png",
             "./docs/store/fr/4-cleaning.png",
