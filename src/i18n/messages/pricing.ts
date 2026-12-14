@@ -109,18 +109,30 @@ const en = {
     subtitle:
       "For a few 3-night stays: the total of your calendar prices, next to the total a guest is asked once platform fees, your cleaning fee and discounts are counted.",
     stay: "Stay of 3 nights",
-    nightly: "Your Airbnb calendar, 3 nights",
+    calendar: "Your calendar price",
+    paid: "Guest pays",
     /** Under a total: "€61 a night". */
     perNight: (amount: string): string => `${amount} a night`,
-    shown: (platform: string) => `Guest pays on ${platform}`,
-    difference: "Booking.com vs Airbnb",
-    check: (platform: string) => `Check ${platform}`,
+    /** Beside the dates: Booking.com's guest total against Airbnb's. */
+    gap: (amount: string, percent: string, less: boolean): string =>
+      `On Booking.com the guest pays ${amount} ${less ? "less" : "more"} (${percent})`,
+    gapLabel: "Booking.com against Airbnb, for the guest",
+    /** Under what the guest pays: how far it is from the calendar total, and why. */
+    extra: (amount: string): string => `+${amount} in fees and cleaning`,
+    less: (amount: string): string => `${amount} less than your calendar`,
+    /** The price before a discount, crossed out. */
+    was: (original: string) => `before discount: ${original}`,
+    check: "Check",
+    checkOn: (platform: string) => `Check on ${platform}`,
     hint: "Opens your public listing for these dates. The extension reads the total and closes the tab.",
     noBookingLink:
       "To check Booking.com, paste your public Booking.com page address in the listing page URL field of the property.",
+    noCalendar: "No price read",
     notChecked: "Not checked yet",
-    was: (original: string) => `before discount: ${original}`,
     read: (ago: string) => `read ${ago}`,
+    /** Below the table, when every guest total was read at about the same time. */
+    readOnce: (ago: string) => `Guest totals read ${ago}.`,
+    readSpan: (newest: string, oldest: string) => `Guest totals read between ${newest} and ${oldest}.`,
     none: "No free stretch of three priced nights in this period. Read more of your Airbnb calendar first.",
   },
   notes: {
@@ -234,17 +246,26 @@ const fr: typeof en = {
     subtitle:
       "Pour quelques séjours de 3 nuits : le total des prix de votre calendrier, à côté du total demandé au voyageur une fois comptés les frais de la plateforme, vos frais de ménage et les remises.",
     stay: "Séjour de 3 nuits",
-    nightly: "Votre calendrier Airbnb, 3 nuits",
-    perNight: (amount) => `soit ${amount} par nuit`,
-    shown: (platform) => `Le voyageur paie sur ${platform}`,
-    difference: "Booking.com par rapport à Airbnb",
-    check: (platform) => `Vérifier ${platform}`,
+    calendar: "Prix de votre calendrier",
+    paid: "Le voyageur paie",
+    perNight: (amount) => `${amount} par nuit`,
+    gap: (amount, percent, less) =>
+      `Sur Booking.com, le voyageur paie ${amount} de ${less ? "moins" : "plus"} (${percent})`,
+    gapLabel: "Booking.com par rapport à Airbnb, pour le voyageur",
+    extra: (amount) => `+${amount} de frais et ménage`,
+    less: (amount) => `${amount} de moins que votre calendrier`,
+    was: (original) => `avant remise : ${original}`,
+    check: "Vérifier",
+    checkOn: (platform) => `Vérifier sur ${platform}`,
     hint: "Ouvre votre annonce publique pour ces dates. L’extension lit le total puis ferme l’onglet.",
     noBookingLink:
       "Pour vérifier Booking.com, collez l’adresse de votre page Booking.com publique dans le champ URL de l’annonce, sur la page du logement.",
+    noCalendar: "Aucun prix lu",
     notChecked: "Pas encore vérifié",
-    was: (original) => `avant remise : ${original}`,
     read: (ago) => `lu ${ago}`,
+    readOnce: (ago) => `Prix payés relevés ${ago}.`,
+    readSpan: (newest, oldest) =>
+      `Prix payés relevés ${newest} pour le plus récent, ${oldest} pour le plus ancien.`,
     none: "Aucune période libre de trois nuits avec un prix sur cette durée. Faites d’abord lire plus de mois de votre calendrier Airbnb.",
   },
   notes: {
