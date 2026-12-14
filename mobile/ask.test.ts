@@ -13,7 +13,9 @@ describe("the request to the cleaner", () => {
   it("gives the window when the next guests arrive the same day, in English", () => {
     expect(
       cleaningAsk({ cleaner: "", place: "Loft", date: "2027-01-31", from: "11:00", until: "16:30" }, "en"),
-    ).toBe("Hello,\n\nCould you confirm that you can clean Loft on Sunday 31 January, between 11:00 and 16:30?\n\nThank you!");
+    ).toBe(
+      "Hello,\n\nCould you confirm that you can clean Loft on Sunday 31 January, between 11:00 and 16:30?\n\nThank you!",
+    );
   });
 
   it("writes 10:30 as 10 h 30 in French", () => {

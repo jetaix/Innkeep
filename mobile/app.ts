@@ -518,11 +518,17 @@ export function cleaningAsk(
   // "10:00" se dit "10 h", "10:30" se dit "10 h 30".
   const time = (clock: string) =>
     fr
-      ? clock.replace(/^0?(\d{1,2}):(\d{2})$/, (_, hour, minute) => (minute === "00" ? `${hour} h` : `${hour} h ${minute}`))
+      ? clock.replace(/^0?(\d{1,2}):(\d{2})$/, (_, hour, minute) =>
+          minute === "00" ? `${hour} h` : `${hour} h ${minute}`,
+        )
       : clock;
   const greeting = fr
-    ? input.cleaner ? `Bonjour ${input.cleaner},` : "Bonjour,"
-    : input.cleaner ? `Hello ${input.cleaner},` : "Hello,";
+    ? input.cleaner
+      ? `Bonjour ${input.cleaner},`
+      : "Bonjour,"
+    : input.cleaner
+      ? `Hello ${input.cleaner},`
+      : "Hello,";
   const question = fr
     ? input.until
       ? `Pouvez-vous me confirmer qu’il vous est possible de faire le ménage le ${day}, entre ${time(input.from)} et ${time(input.until)}, dans le logement ${input.place} ?`
