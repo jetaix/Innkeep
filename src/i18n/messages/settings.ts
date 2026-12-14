@@ -1,4 +1,4 @@
-/** The Settings page: appearance, the integrations switched on by environment variables, and keyboard shortcuts. */
+/** The Settings page: appearance, the integrations switched on by environment variables. */
 const en = {
   title: "Settings",
   description:
@@ -261,15 +261,6 @@ const en = {
       revoke: "Cancel",
     },
   },
-  shortcuts: {
-    title: "Keyboard shortcuts",
-    commandMenu: "Open the command menu",
-    goTo: (label: string) => `Go to ${label}`,
-    add: "Add a booking (Reservations)",
-    move: "Move the calendar by four weeks",
-    today: "Back to today in the calendar",
-    close: "Close the open panel",
-  },
 };
 
 const fr: typeof en = {
@@ -519,15 +510,6 @@ const fr: typeof en = {
       pending: (role, note, until) => `${role}${note ? `, pour ${note}` : ""}, jusqu’au ${until}`,
       revoke: "Annuler",
     },
-  },
-  shortcuts: {
-    title: "Raccourcis clavier",
-    commandMenu: "Ouvrir le menu de commandes",
-    goTo: (label) => `Aller à ${label}`,
-    add: "Ajouter une réservation (Réservations)",
-    move: "Déplacer le calendrier de quatre semaines",
-    today: "Revenir à aujourd’hui dans le calendrier",
-    close: "Fermer le panneau ouvert",
   },
 };
 

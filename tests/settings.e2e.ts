@@ -35,14 +35,14 @@ describe("settings", { session: "host" }, () => {
     await expect(screen.getByRole("region", "Your account")).toBeVisible();
     await expect(screen.getByRole("region", "Sign-in and security")).toBeVisible();
     await expect(screen.getByRole("region", "Members")).toHaveCount(0);
-    await expect(screen.getByRole("radiogroup", "Theme")).toHaveCount(0);
+    await expect(screen.getByRole("main").getByRole("radiogroup", "Theme")).toHaveCount(0);
 
     await tabs.getByRole("link", "Members").tap();
     await screen.getByRole("region", "Members").waitFor();
     await expect(browser).toHaveURL("/settings?tab=members");
 
     await tabs.getByRole("link", "Appearance").tap();
-    await expect(screen.getByRole("radiogroup", "Theme")).toBeVisible();
+    await expect(screen.getByRole("main").getByRole("radiogroup", "Theme")).toBeVisible();
 
     // A bookmark from before, when the first part was "General".
     await app.open("/settings?tab=general");
