@@ -122,7 +122,10 @@ persistent disk.
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
-  ratings, your replies, and filters for unanswered and lower-rated ones.
+  ratings, your replies, and filters for unanswered and lower-rated ones and
+  by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
+  and Booking.com's 10). The length and kind of stay are shown in your
+  language, whatever language the platform page was read in.
 - **Notifications.** On the iPhone app, a push for each new or cancelled
   booking, a morning summary at 9:00 (who leaves, who arrives, who is
   staying) and a Sunday summary at 10:00. On Telegram, a message when a
