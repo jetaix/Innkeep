@@ -1133,7 +1133,7 @@ component App
                 // Not connected: the welcome, in the app's place. The mark's two doorways are light
                 // (assets/welcome.wgsl) behind the words; the form sits on glass at the bottom.
                 if e.name == "today"
-                  column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area="none" position="absolute" inset=0
+                  column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area-ignore="container" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
                     status-bar-style="light-content"
                     canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), join=(still ? 1 : join), tilt=[tiltX, tiltY], lamp=[lampX, lampY], ember=(still ? 0 : ember), glow=glow, flood=flood, maxFps=60)
@@ -2926,12 +2926,12 @@ component CostForm
         // Switch Control and anyone who doesn't swipe.
         if not isNew
           section
-            button commandfor="delete-cost" command="show-modal" destructive=true disabled=busy testId="form-delete"
+            button commandfor=`delete-cost-${route}` command="show-modal" destructive=true disabled=busy testId="form-delete"
               text t("cost.delete")
-      dialog id="delete-cost" role="alertdialog" aria-label=t("cost.delete.ask")
-        button press=remove(id) destructive=true commandfor="delete-cost" command="close" testId="form-delete-confirm"
+      dialog id=`delete-cost-${route}` role="alertdialog" aria-label=t("cost.delete.ask")
+        button press=remove(id) destructive=true commandfor=`delete-cost-${route}` command="close" testId="form-delete-confirm"
           text t("cost.delete")
-        button commandfor="delete-cost" command="close" testId="form-delete-cancel"
+        button commandfor=`delete-cost-${route}` command="close" testId="form-delete-cancel"
           text t("cancel")
 
 // A loan: what was borrowed, at what rate, over how long, and what leaves the account each
@@ -3029,12 +3029,12 @@ component LoanForm
         // Switch Control and anyone who doesn't swipe.
         if not isNew
           section
-            button commandfor="delete-loan" command="show-modal" destructive=true disabled=busy testId="form-delete"
+            button commandfor=`delete-loan-${route}` command="show-modal" destructive=true disabled=busy testId="form-delete"
               text t("loan.delete")
-      dialog id="delete-loan" role="alertdialog" aria-label=t("loan.delete.ask")
-        button press=remove(id) destructive=true commandfor="delete-loan" command="close" testId="form-delete-confirm"
+      dialog id=`delete-loan-${route}` role="alertdialog" aria-label=t("loan.delete.ask")
+        button press=remove(id) destructive=true commandfor=`delete-loan-${route}` command="close" testId="form-delete-confirm"
           text t("loan.delete")
-        button commandfor="delete-loan" command="close" testId="form-delete-cancel"
+        button commandfor=`delete-loan-${route}` command="close" testId="form-delete-cancel"
           text t("cancel")
 
 // Inviting someone: a role, and a link the host sends them. Innkeep sends no email.
