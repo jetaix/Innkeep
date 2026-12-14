@@ -1,7 +1,8 @@
-# The phone app's CI, on Expo. A change to the app is compiled and tested first;
-# when that passes, the iPhone app is built so a broken build is seen before a
-# release, not during one. Nothing here needs an Apple account. Android is left
-# out for now.
+# The phone app's build check, on Expo, for main only. A change to the app is
+# compiled and tested first; when that passes, the iPhone app is built so a
+# broken build is seen before a release, not during one. Nothing here needs an
+# Apple account. Android is left out for now. Pull requests are checked on
+# GitHub instead (.github/workflows/mobile.yml), which spends no Expo minutes.
 name: Mobile
 
 # Store screenshots and other docs (mobile/docs) change nothing the job
@@ -9,8 +10,6 @@ name: Mobile
 on:
   push:
     branches: [main]
-    paths: ["mobile/**", "!mobile/docs/**"]
-  pull_request:
     paths: ["mobile/**", "!mobile/docs/**"]
 
 concurrency:
