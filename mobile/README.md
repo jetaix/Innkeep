@@ -178,9 +178,10 @@ calls its native half
 ([SafariWebExtensionHandler.swift](<../safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift>)),
 which writes the moment in the App Group the app shares with its extensions.
 The app's own Swift module ([modules/apple/Safari.swift](modules/apple/Safari.swift))
-reads it for the setup checklist, which then ticks "Or turn it on in Safari on
+reads it for the first steps, which then tick "Or turn it on in Safari on
 this iPhone". That row shows only in a build that carries the extension, and
-opens nothing by itself: the phone still waits for the first bookings. The
+opens nothing by itself, and the extension is an optional step: a calendar
+link is what lets the host in. The
 graft gives the extension what this takes: the App Group in its entitlements,
 the group's name in its `Info.plist`, and the `nativeMessaging` permission in
 its copy of the manifest (Chrome's copy does without it). The extension's
@@ -188,7 +189,7 @@ profile must grant the group: after this change, run each build from a
 computer once more, so that Expo makes the profile again. Until then the
 graft warns, and the row stays unticked.
 
-Where the app carries the extension, the checklist also offers "Add the
+Where the app carries the extension, the first steps also offer "Add the
 Extension". The same Swift module then plays a short film of the steps
 (`assets/guide-en.mp4`, `assets/guide-fr.mp4`) in picture in picture and opens
 Safari itself (`x-safari-https:`) on the Innkeep's extension page, so the
