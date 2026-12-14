@@ -244,9 +244,13 @@ export function GuestChecks({
                                   {money(quote.total)}
                                 </span>
                               </span>
-                              <span {...stylex.props(styles.below)}>
-                                {t.perNight(money(quote.total / 3))}
-                              </span>
+                              {calendar != null && (
+                                <span {...stylex.props(styles.below)}>
+                                  {quote.total >= calendar
+                                    ? t.extra(money(quote.total - calendar))
+                                    : t.less(money(calendar - quote.total))}
+                                </span>
+                              )}
                             </span>
                           ) : (
                             <span {...stylex.props(styles.muted, styles.small)}>{t.notChecked}</span>

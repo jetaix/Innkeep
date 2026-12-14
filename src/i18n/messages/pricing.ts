@@ -117,6 +117,9 @@ const en = {
     gap: (amount: string, percent: string, less: boolean): string =>
       `On Booking.com the guest pays ${amount} ${less ? "less" : "more"} (${percent})`,
     gapLabel: "Booking.com against Airbnb, for the guest",
+    /** Under what the guest pays: how far it is from the calendar total, and why. */
+    extra: (amount: string): string => `+${amount} in fees and cleaning`,
+    less: (amount: string): string => `${amount} less than your calendar`,
     /** The price before a discount, crossed out. */
     was: (original: string) => `before discount: ${original}`,
     check: "Check",
@@ -249,6 +252,8 @@ const fr: typeof en = {
     gap: (amount, percent, less) =>
       `Sur Booking.com, le voyageur paie ${amount} de ${less ? "moins" : "plus"} (${percent})`,
     gapLabel: "Booking.com par rapport à Airbnb, pour le voyageur",
+    extra: (amount) => `+${amount} de frais et ménage`,
+    less: (amount) => `${amount} de moins que votre calendrier`,
     was: (original) => `avant remise : ${original}`,
     check: "Vérifier",
     checkOn: (platform) => `Vérifier sur ${platform}`,
