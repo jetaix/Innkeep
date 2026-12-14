@@ -35,6 +35,10 @@ it does not exist yet and the page says so: visitors leave an email address to
 request early access. The self-hosted version exists today and is offered as
 the second option, with a link to GitHub.
 
+Reassurance claims (the laurel badge on the landing page and on the first App
+Store screenshot) are always true facts, such as "100% open source". Never a
+number of customers or users that Innkeep cannot prove.
+
 The self-hosted version:
 
 Free, MIT-licensed and run on the host's own machine, with all data in one
