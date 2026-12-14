@@ -29,3 +29,9 @@ command confused you, record it: `bun exact.mjs feedback note "<what happened>"`
 exact2's commit and the last exit code, never output or code. `bun exact.mjs feedback status` says
 whether notes are sent and whether to keep a diary; under `never`, skip all of this.
 <!-- exact:end -->
+
+## Innkeep
+
+[docs/EXACT.md](docs/EXACT.md) sums up Exact's documentation for this app: how screens are written,
+the checks before a pull request, what ships over the air and what needs a new build, and the status
+of Innkeep's own workarounds.
