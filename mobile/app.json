@@ -13,7 +13,8 @@
           "exactVersion": "5.109.0",
           "products": ["RevenueCat", "RevenueCatUI"]
         }
-      ]
+      ],
+      "urlSchemes": ["innkeep"]
     }
   },
   "deploy": {
