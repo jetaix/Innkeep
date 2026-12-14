@@ -37,7 +37,7 @@ inclusive team. 500 character maximum."
 New in 0.1.11:
 - ""Today's moves"" Live Activity: the day's check-outs and check-ins on the Lock Screen and in the Dynamic Island, with a live countdown, ticked off as they pass. Never shows guest names.
 - Evening cleaning reminder: the night before a departure, it shows whether the cleaner has confirmed.
-- Lock Screen widget with the next 12 months of booked revenue.
+- Home Screen and Lock Screen widgets: this month, the next booking and, new, the next 12 months of booked revenue.
 - Quick actions and App Shortcuts in Spotlight and Siri: add a stay, open stays, revenue or prices.
 - A new Liquid Glass icon made in Icon Composer.
 
