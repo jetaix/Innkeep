@@ -253,7 +253,7 @@ The Settings page shows what is switched on.
 | `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
 | `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
 | `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to                         |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications and access requests go to         |
 | `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
 | `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
 | `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
@@ -283,8 +283,10 @@ Innkeep needs none of them and stays free.
 | `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
 | `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
 | `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
-| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`                                       |
+| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: accounts and the early access list   |
 | `ADMIN_PASSWORD`          | The operator's password                                                                  |
+| `EMAIL_FROM`              | With the key below, emails people when approved (`Innkeep <hello@innkeep.club>`)         |
+| `RESEND_SEND_API_KEY`     | A Resend key allowed to send from that domain (else `RESEND_API_KEY` if full access)     |
 | `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
 
 ### Browser extension
@@ -458,7 +460,11 @@ Settings, an admin invites other people into theirs with a link: an admin sees
 and changes everything, a visitor sees the cleaning and the properties only,
 and can mark a cleaning as done. Beyond the first account, only the addresses
 you approve can sign up (`SIGN_UP=beta`, the default); `SIGN_UP=closed` takes
-nobody. See
+nobody. Requests from the website's early access form arrive in the Telegram
+chat (when set) and wait in Settings, or, on the hosted version, on the
+operator's page at `/admin`, where **Approve** lets the address in and emails
+the person when `EMAIL_FROM` is set; a **Test the Telegram alert** button there
+shows Telegram's answer when the alert does not arrive. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 

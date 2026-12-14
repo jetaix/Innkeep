@@ -84,7 +84,7 @@ const en = {
   },
   admin: {
     title: "Operator",
-    intro: "Every account on this Innkeep.",
+    intro: "The early access waitlist and every account on this Innkeep.",
     username: "Username",
     password: "Password",
     submit: "Sign in",
@@ -100,6 +100,24 @@ const en = {
     joined: "Joined",
     plans: { free: "Free", trial: "Trial", paid: "Paid", expired: "Expired" },
     empty: "No accounts yet.",
+    waitlist: {
+      title: "Early access waitlist",
+      /** "2 waiting" */
+      count: (n: number): string => `${n} waiting`,
+      emailOn: "Approving lets the address sign up and emails the person, in the language they asked in.",
+      emailOff:
+        "Approving lets the address sign up. No email is sent: set EMAIL_FROM and RESEND_SEND_API_KEY, or write to the person yourself.",
+      emailed: (email: string): string => `Approved. ${email} has been emailed.`,
+      writeYourself: (email: string): string => `Approved. Tell ${email} they can sign up now.`,
+      writeTo: "Write to them",
+      emailFailed: (email: string, error: string): string =>
+        `Approved, but the email to ${email} failed: ${error}`,
+      telegramTest: "Test the Telegram alert",
+      telegramSending: "Sending…",
+      telegramSent: "Sent. Check the Telegram chat.",
+      telegramFailed: (error: string): string => `Telegram refused it: ${error}`,
+      telegramOff: "No Telegram alert: TELEGRAM_BOT_TOKEN is not set.",
+    },
   },
 };
 
@@ -188,7 +206,7 @@ const fr: typeof en = {
   },
   admin: {
     title: "Opérateur",
-    intro: "Tous les comptes de cet Innkeep.",
+    intro: "La liste d’attente de l’accès anticipé et tous les comptes de cet Innkeep.",
     username: "Identifiant",
     password: "Mot de passe",
     submit: "Se connecter",
@@ -204,6 +222,23 @@ const fr: typeof en = {
     joined: "Inscrit le",
     plans: { free: "Gratuit", trial: "Essai", paid: "Payant", expired: "Expiré" },
     empty: "Aucun compte pour l’instant.",
+    waitlist: {
+      title: "Liste d’attente de l’accès anticipé",
+      count: (n) => `${n} en attente`,
+      emailOn:
+        "Approuver une adresse lui permet de s’inscrire, et la personne reçoit un e-mail dans la langue de sa demande.",
+      emailOff:
+        "Approuver une adresse lui permet de s’inscrire, mais aucun e-mail n’est envoyé : renseignez EMAIL_FROM et RESEND_SEND_API_KEY, ou écrivez vous-même à la personne.",
+      emailed: (email) => `Adresse approuvée. Un e-mail a été envoyé à ${email}.`,
+      writeYourself: (email) => `Adresse approuvée. Prévenez ${email} que l’inscription est ouverte.`,
+      writeTo: "Lui écrire",
+      emailFailed: (email, error) => `Adresse approuvée, mais l’e-mail à ${email} n’est pas parti : ${error}`,
+      telegramTest: "Tester l’alerte Telegram",
+      telegramSending: "Envoi…",
+      telegramSent: "Message envoyé. Vérifiez la conversation Telegram.",
+      telegramFailed: (error) => `Telegram a refusé le message : ${error}`,
+      telegramOff: "Pas d’alerte Telegram : TELEGRAM_BOT_TOKEN n’est pas renseigné.",
+    },
   },
 };
 

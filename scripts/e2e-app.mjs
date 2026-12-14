@@ -38,6 +38,9 @@ const env = {
   DATA_DIR: database,
   // No timer that fetches calendars while a test runs.
   SYNC_INTERVAL_MINUTES: "0",
+  // The operator's page (`tests/admin.e2e.ts`), with values that exist only here.
+  ADMIN_USERNAME: process.env.ADMIN_USERNAME || "operator",
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "innkeep-e2e-operator",
 };
 const children = [
   spawn("bun", ["--conditions=react-server", "server/dev.ts"], { cwd: web, env, stdio: "inherit" }),
