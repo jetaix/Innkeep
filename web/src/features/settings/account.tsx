@@ -1,15 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { ApiError } from "../../api/client";
-import { changePassword, signOut } from "../../api/mutations";
+import { changePassword } from "../../api/mutations";
 import { sessionQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
+import { signOutStyles, useSignOut } from "../auth/sign-out";
 import { color, text } from "../../tokens.stylex";
 import { SubmitButton } from "../../ui/actions";
 import { Button } from "../../ui/button";
 import { Field, Input } from "../../ui/form";
 import { Badge, Notice } from "../../ui/primitives";
+import { Spinner } from "../../ui/spinner";
 
 /** The shortest password the server takes (see `src/features/members/mutations.ts`). */
 const MIN_PASSWORD = 10;
@@ -45,8 +46,7 @@ export function Account() {
   const { m } = useI18n("settings");
   const t = m.settings.account;
   const { member, role } = useSuspenseQuery(sessionQuery).data;
-  const navigate = useNavigate();
-  const leave = useMutation(signOut);
+  const leave = useSignOut();
   const change = useMutation(changePassword);
   if (!member) return null;
   const refused = change.error instanceof ApiError ? change.error : null;
@@ -71,11 +71,12 @@ export function Account() {
         <Button
           size="sm"
           disabled={leave.isPending}
-          onClick={() =>
-            leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
-          }
+          aria-busy={leave.isPending}
+          onClick={() => leave.mutate()}
+          xstyle={leave.isPending && signOutStyles.busy}
         >
-          {m.common.account.signOut}
+          {leave.isPending && <Spinner size={14} />}
+          {leave.isPending ? m.common.account.signingOut : m.common.account.signOut}
         </Button>
       </div>
       <form
