@@ -487,7 +487,14 @@ shows Telegram's answer when the alert does not arrive. Settings, Account
 lists how each person signs in and how their account and data are
 protected: on the hosted version, the ways in Clerk has for them (email code,
 Google, Apple) and the region of the Supabase database, read from
-`DATABASE_URL`; on a self-hosted Innkeep, its own password form. See
+`DATABASE_URL`; on a self-hosted Innkeep, its own password form. **Delete
+my account** there removes an account after its address is typed again: alone
+in its Innkeep, the whole space goes (its database schema and login role, or
+its PGlite folder, every member and invitation, the Stripe subscription,
+cancelled at once, and the Clerk user); in a shared Innkeep, only that person.
+The main Innkeep's last admin, and the last admin of a space others share,
+cannot delete their account. An App Store subscription is cancelled by the
+person in their iPhone's Settings. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 
