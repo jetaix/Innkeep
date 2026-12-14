@@ -13,6 +13,16 @@ use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
+// The notification sounds the app carries: played here as a preview, and copied beside the app's
+// executable by .ci/graft-safari.sh, where iOS finds the one a push names (web: PUSH_SOUNDS).
+sound "assets/sounds/doorbell.wav"
+sound "assets/sounds/desk-bell.wav"
+sound "assets/sounds/keys.wav"
+sound "assets/sounds/cha-ching.wav"
+sound "assets/sounds/chime.wav"
+sound "assets/sounds/bubble.wav"
+sound "assets/sounds/morning.wav"
+sound "assets/sounds/wave.wav"
 
 // What the welcome's words and buttons do as the screen opens.
 keyframes rise
@@ -56,6 +66,7 @@ routes nav
     people "/members"
     invite "/invite"
     account "/account"
+    sound "/notification-sound"
 
 shape Time
   epochAtZero: number
@@ -478,10 +489,12 @@ fn placeTitle(items: Place[], id: string): string = match first(items.filter(p =
 fn dayTitle(items: Cleaning[], key: string): string = match first(items.filter(c => c.key == key)) { case some(c) => c.property, case none => t("tab.cleaning") }
 fn firstId(items: Choice[]): string = match first(items) { case some(c) => c.id, case none => "" }
 // A screen that is a form over the page: it closes itself once its write is taken.
+// A notification sound's name, in the phone's language.
+fn soundName(s: string): string = s == "doorbell" ? t("sound.doorbell") : s == "desk-bell" ? t("sound.desk-bell") : s == "keys" ? t("sound.keys") : s == "cha-ching" ? t("sound.cha-ching") : s == "chime" ? t("sound.chime") : s == "bubble" ? t("sound.bubble") : s == "morning" ? t("sound.morning") : s == "wave" ? t("sound.wave") : s == "none" ? t("sound.none") : t("sound.default")
 fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
 fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "editCost" or name == "newLoan" or name == "editLoan" or name == "invite"
 fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
-fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : t("more.account")
+fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : name == "sound" ? t("sound.title") : t("more.account")
 
 component App
   // The Innkeep this phone is signed in to, and as what; empty until someone signs in.
@@ -645,9 +658,12 @@ component App
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
   // Once allowed, the phone's push address is handed to the Innkeep on every launch, as it can change.
   state alerts = false persist
+  // The sound those notifications play, picked on this phone and told to the Innkeep with its address.
+  state alertSound = "doorbell" persist
+  derive soundChoices = ["doorbell", "desk-bell", "keys", "cha-ching", "chime", "bubble", "morning", "wave"]
   resource alertsAllowed = pushPermissionState() when server != "" and admin as shape PushPermissionStatus else empty()
   resource subscription = pushSubscription() when server != "" and admin and alerts as shape option<PushSubscription>
-  resource alertsOn = registerPush(server, subscription, lang) when server != "" and admin and alerts as shape Reply else empty()
+  resource alertsOn = registerPush(server, subscription, lang, alertSound) when server != "" and admin and alerts as shape Reply else empty()
   mutation subscribed as shape PushSubscription
   mutation alertsOff as shape Reply
   derive alertsDenied = alertsAllowed.state == "denied"
@@ -930,6 +946,12 @@ component App
       send subscribed = subscribePush()
     if not on
       send alertsOff = forgetPush(server)
+  // A tap picks the sound and plays it, so the list can be listened through.
+  action pickSound(s: string)
+    haptic("selection")
+    alertSound = s
+    if s != "default" and s != "none"
+      playSound(`assets/sounds/${s}.wav`, group="preview")
   action setLive(on: bool)
     haptic("selection")
     live = on
@@ -1456,6 +1478,11 @@ component App
                             text t("alerts.title")
                             input type="checkbox" switch checked=(alerts and not alertsDenied) disabled=alertsDenied change=setAlerts
                               aria-label=t("alerts.title") testId="alerts"
+                          if alerts and not alertsDenied
+                            link href=path("sound") testId="alert-sound"
+                              text t("sound.row") flex=1 min-width=0
+                              text soundName(alertSound) color="-exact-secondary-label" testId="alert-sound-name"
+                              image "symbol:forward-chevron"
                           footer
                             text (alertsError == "" ? t("alerts.note") : alertsError) testId="alerts-note"
                       if admin and me.signedIn and liveFacts.linked
@@ -1758,6 +1785,21 @@ component App
                                     text t("people.asks.approve")
                             footer
                               text t("people.asks.note")
+
+                  if e.name == "sound"
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
+                      section
+                        header
+                          text t("sound.innkeep")
+                        for s in soundChoices key=s
+                          SoundRow(name=s, label=soundName(s), picked=(alertSound == s), preview=true, pick=pickSound)
+                      section
+                        header
+                          text t("sound.other")
+                        SoundRow(name="default", label=soundName("default"), picked=(alertSound == "default"), preview=false, pick=pickSound)
+                        SoundRow(name="none", label=soundName("none"), picked=(alertSound == "none"), preview=false, pick=pickSound)
+                        footer
+                          text t("sound.note")
 
                   if e.name == "account"
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`, plan=plan, planShown=(planKnown and plan.enabled), admin=admin, price=(selling ? price : ""), buying=buying, buyNote=buyNote, buyError=buyError, subscribe=subscribe, restore=restore, subscribeOnWeb=subscribeOnWeb, manage=manageSubscription)
@@ -2414,6 +2456,23 @@ component MoreRow
       if count > 0
         Badge(label=`${count}`, tint=some("clash.text"))
       image "symbol:forward-chevron"
+
+// One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
+component SoundRow
+  props
+    name: string
+    label: string
+    picked: bool
+    preview: bool
+    pick: action
+  view
+    button role="radio" aria-checked=picked aria-label=label press=pick(name) testId=`sound-${name}`
+      display="flex" align-items="center" gap=12
+      if preview
+        image "symbol:speaker"
+      text label color="-exact-label" flex=1 min-width=0
+      if picked
+        image "symbol:checkmark"
 
 // The stays two ways: the list of who comes, or the months with their nights taken.
 component StaysView

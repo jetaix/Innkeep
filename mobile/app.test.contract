@@ -752,6 +752,43 @@ test "an admin turns on notifications for new and cancelled bookings, and the ph
   clock data
   expect state alerts == false
 
+test "an admin picks the notification sound: each tap plays it, and the pick is kept on the phone"
+  answer source pushPermissionState with {"available": true, "state": "granted"}
+  answer source pushSubscription with {"apple": {"deviceToken": "ab12", "appId": "club.innkeep.main", "installationId": "6f1d3a52-8c0e-4b7a-9e21-5d4c3b2a1f00"}, "android": null}
+  answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 200 {"ok": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  expect tree missing "alert-sound"
+  tap "alerts"
+  clock data
+  expect text "alert-sound-name" == "Doorbell"
+  tap "alert-sound"
+  clock settle
+  expect tree has "sound-doorbell"
+  tap "sound-keys"
+  expect state alertSound == "keys"
+  expect sound has "assets/sounds/keys.wav"
+  tap "sound-none"
+  expect state alertSound == "none"
+  expect sound missing "assets/sounds/none.wav"
+  tap "sound-cha-ching"
+  clock data
+  reload
+  clock data
+  clock settle
+  expect state alertSound == "cha-ching"
+  expect tree has "sound-cha-ching"
+
 test "notifications turned off in the phone's settings are said, and the switch cannot be turned on"
   answer source pushPermissionState with {"available": true, "state": "denied"}
   tap "slide-skip"

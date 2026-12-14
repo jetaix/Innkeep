@@ -78,12 +78,45 @@ export function notificationBody(
     .join(" · ");
 }
 
+/**
+ * The sounds the iPhone app carries (mobile/assets/sounds, copied into the
+ * app's bundle), then the phone's own sound and none at all. A phone keeps the
+ * one its owner picked; one that never picked (an app from before the choice)
+ * gets the phone's own.
+ */
+export const BUNDLED_SOUNDS = [
+  "doorbell",
+  "desk-bell",
+  "keys",
+  "cha-ching",
+  "chime",
+  "bubble",
+  "morning",
+  "wave",
+] as const;
+export const PUSH_SOUNDS = [...BUNDLED_SOUNDS, "default", "none"] as const;
+export type PushSound = (typeof PUSH_SOUNDS)[number];
+
+/**
+ * What Expo is told to play: a bundled file by its name with its extension, the
+ * phone's own sound, or nothing (no `sound` at all, so the alert arrives quietly).
+ * https://developer.apple.com/documentation/usernotifications/unnotificationsound
+ */
+export function soundFile(choice: string | null | undefined): string | undefined {
+  if (choice === "none") return undefined;
+  return (BUNDLED_SOUNDS as readonly string[]).includes(choice ?? "") ? `${choice}.wav` : "default";
+}
+
+/** A phone to tell, and the sound it plays. */
+export type Phone = { token: string; sound?: string | null };
+
 /** What Expo's push service takes for one phone: https://docs.expo.dev/push-notifications/sending-notifications/ */
 export type ExpoMessage = {
   to: string;
   title: string;
   body: string;
-  sound: "default";
+  /** Left out for a phone that wants no sound. */
+  sound?: string;
   /** Read by the app: a tap opens this screen. */
   data: { navigate: string };
 };
@@ -92,22 +125,24 @@ export type ExpoMessage = {
 export type ExpoTicket = { status: "ok" | "error"; details?: { error?: string } };
 
 /**
- * One message per notification for each phone. A tap opens the stay it is
+ * One message per notification for each phone, with its sound. A tap opens the stay it is
  * about, or the list of stays for the line that stands in for many.
  */
 export function expoMessages(
   notifications: { title: string; body: string; stayId: number }[],
-  tokens: string[],
+  phones: Phone[],
 ): ExpoMessage[] {
-  return tokens.flatMap((to) =>
-    notifications.map(({ title, body, stayId }) => ({
-      to,
-      title,
-      body,
-      sound: "default" as const,
-      data: { navigate: stayId > 0 ? `/stays/${stayId}` : "/stays" },
-    })),
+  return phones.flatMap((phone) =>
+    notifications.map(({ title, body, stayId }) =>
+      expoMessage(phone, title, body, stayId > 0 ? `/stays/${stayId}` : "/stays"),
+    ),
   );
+}
+
+/** One message for one phone, with the sound its owner picked. */
+export function expoMessage(phone: Phone, title: string, body: string, navigate: string): ExpoMessage {
+  const sound = soundFile(phone.sound);
+  return { to: phone.token, title, body, ...(sound ? { sound } : {}), data: { navigate } };
 }
 
 /** The phones Expo says will never take a push again: the app was removed, or its token replaced. */

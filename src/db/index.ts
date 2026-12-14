@@ -399,6 +399,10 @@ ALTER TABLE conversations ADD COLUMN IF NOT EXISTS check_out text;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS original text;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS author text NOT NULL DEFAULT '';
 `,
+  // 4: the sound each phone plays for a push, picked in the iPhone app; the phone's own until then.
+  `
+ALTER TABLE push_devices ADD COLUMN IF NOT EXISTS sound text NOT NULL DEFAULT 'default';
+`,
 ];
 
 /**

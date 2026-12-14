@@ -16,7 +16,7 @@ import { getProperties, getStays } from "@/features/reservations/queries";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
 import { addDays } from "@/lib/dates";
-import type { ExpoMessage } from "./compute";
+import { type ExpoMessage, expoMessage } from "./compute";
 import { type DigestKind, digestDue, digestMessage, digestTimeZone, localClock } from "./digest";
 import { forgetFormerAdmins, phonesByLocale, sendAndForgetGone } from "./push";
 
@@ -108,7 +108,7 @@ async function sendDigest(kind: DigestKind, now: number, today: string): Promise
           })
         : [];
     const messages: ExpoMessage[] = [];
-    for (const [locale, tokens] of phonesByLocale(devices)) {
+    for (const [locale, phones] of phonesByLocale(devices)) {
       const t = MESSAGES[locale].notifications;
       const { title, body } = digestMessage(
         kind,
@@ -117,8 +117,7 @@ async function sendDigest(kind: DigestKind, now: number, today: string): Promise
         createFormat(locale).date,
         plans,
       );
-      for (const to of tokens)
-        messages.push({ to, title, body, sound: "default", data: { navigate: "/stays" } });
+      for (const phone of phones) messages.push(expoMessage(phone, title, body, "/stays"));
     }
     await sendAndForgetGone(messages);
     return messages.length;
