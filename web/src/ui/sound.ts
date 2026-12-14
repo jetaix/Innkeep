@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Small sounds for the setup guide, made on the spot with Web Audio: no file
  * to download, nothing louder than a soft click. A tap when a step goes on,
  * two rising notes when a calendar reads, a short chord when the guide is
- * done, and a soft tock for each key in the keyboard shortcuts window. The host can turn them off; the choice stays in this browser.
+ * done, and a small bubble for each key in the keyboard shortcuts window. The host can turn them off; the choice stays in this browser.
  */
 export type Sound = "tap" | "read" | "done" | "key";
 
@@ -59,9 +59,9 @@ function note(audio: AudioContext, frequency: number, at: number, length: number
 }
 
 /**
- * A key going down: a rounded sine that slides a little down in pitch, very
- * quiet and gone in under a tenth of a second, with the top rolled off so it
- * stays soft. Each press is a touch higher or lower, so a run of them does not
+ * A key going down: a small bubble, a rounded sine that rises a little in
+ * pitch, very quiet and gone in under a tenth of a second, with the top
+ * rolled off so it stays soft. Each press is a touch higher or lower, so a run of them does not
  * sound machine-made.
  */
 function keyClick(audio: AudioContext, at: number) {
@@ -70,14 +70,14 @@ function keyClick(audio: AudioContext, at: number) {
   const filter = audio.createBiquadFilter();
   const gain = audio.createGain();
   oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(620 * pitch, at);
-  oscillator.frequency.exponentialRampToValueAtTime(520 * pitch, at + 0.06);
+  oscillator.frequency.setValueAtTime(420 * pitch, at);
+  oscillator.frequency.exponentialRampToValueAtTime(760 * pitch, at + 0.05);
   filter.type = "lowpass";
   filter.frequency.value = 1800;
   filter.Q.value = 0.5;
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(0.022, at + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+  gain.gain.exponentialRampToValueAtTime(0.02, at + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
   oscillator.connect(filter).connect(gain).connect(audio.destination);
   oscillator.start(at);
   oscillator.stop(at + 0.12);
