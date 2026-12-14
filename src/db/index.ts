@@ -476,10 +476,33 @@ function serverConnection(sql: postgres.Sql | postgres.TransactionSql): Connecti
   };
 }
 
-async function postgresAt(url: string, max: number): Promise<Connection> {
+/**
+ * How Innkeep talks to a Postgres server. Hosted, that server is Supabase's
+ * pooler (Supavisor) in transaction mode, which shapes two of these:
+ * - `prepare: false`: the pooler cannot keep a prepared statement.
+ * - `max_pipeline: 1`: one query at a time on each connection. postgres.js
+ *   otherwise sends the queries waiting for a busy connection down it all at
+ *   once (pipelining), and the pooler can leave such a batch half delivered:
+ *   the backend waits for the rest of it and every query behind it hangs until
+ *   the function times out (supabase/supavisor#1239). A page asks for several
+ *   things at once, so this happened on almost every page of a new account.
+ * - `max: 3`: a few connections per database, so those queries run side by side
+ *   instead of queuing behind each other.
+ * - `query_timeout: 20`: should the pooler stall anyway, the query is cancelled
+ *   and fails after 20 s, and the next one goes on, instead of the request
+ *   hanging until the host's 60 s limit.
+ */
+export const SERVER_OPTIONS = {
+  prepare: false,
+  max: 3,
+  max_pipeline: 1,
+  query_timeout: 20,
+  idle_timeout: 20,
+} as const;
+
+async function postgresAt(url: string): Promise<Connection> {
   const { default: connect } = await import("postgres");
-  // `prepare: false`: Supabase's pooler in transaction mode cannot keep a prepared statement.
-  return serverConnection(connect(url, { prepare: false, max, idle_timeout: 20, onnotice: () => {} }));
+  return serverConnection(connect(url, { ...SERVER_OPTIONS, onnotice: () => {} }));
 }
 
 async function pgliteAt(folder: string | null): Promise<Connection> {
@@ -526,7 +549,7 @@ async function connectStore(store: string): Promise<Connection> {
     const url = process.env.DATABASE_URL;
     // Tests delete whole tables. `vitest.setup.ts` already clears the address; this is the second lock.
     if (url && testing()) throw new Error("Tests must not use a Postgres server: unset DATABASE_URL");
-    if (url) return postgresAt(url, 3);
+    if (url) return postgresAt(url);
     const dir = dataDir() as string;
     return pgliteAt(dir === ":memory:" ? null : path.join(dir, "postgres"));
   }
@@ -541,7 +564,7 @@ async function connectStore(store: string): Promise<Connection> {
     const main = process.env.DATABASE_URL;
     if (!main) throw new Error(`${store.split(":")[1]} is on a Postgres server, and DATABASE_URL is not set`);
     const [, role, password] = store.split(":");
-    return postgresAt(spaceUrl(main, role, password), 1);
+    return postgresAt(spaceUrl(main, role, password));
   }
   throw new Error(
     `A space is still in an old store (${store.split(":")[0]}): run \`bun run db:move\` to copy it to Postgres`,
