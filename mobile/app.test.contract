@@ -541,6 +541,47 @@ test "a cost and a loan open their forms filled, to be changed"
   clock data
   expect tree missing "revenue-error"
 
+test "a cost and a loan are deleted from their own forms, after asking, without a swipe"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  tap "add-cost"
+  clock settle
+  expect tree missing "form-delete"
+  tap "form-cancel"
+  clock settle
+  tap "cost-4"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-cancel"
+  clock settle
+  expect tree has "form-save"
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+
 test "suggestions are listed, swiped away and brought back"
   tap "slide-skip"
   tap "choose-signin"

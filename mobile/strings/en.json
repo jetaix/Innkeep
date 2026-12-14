@@ -359,5 +359,10 @@
   "join.in": "Done: this iPhone is signed in to Innkeep.",
   "join.getApp": "Get the Full App",
   "join.getApp.note": "The app keeps you signed in, with every stay and cleaning.",
-  "join.enter": "Open Innkeep"
+  "join.enter": "Open Innkeep",
+  "cost.delete": "Delete Cost",
+  "cost.delete.ask": "Delete this cost?",
+  "loan.delete": "Delete Loan",
+  "loan.delete.ask": "Delete this loan?",
+  "reviews.rating": "{score} out of {scale}"
 }

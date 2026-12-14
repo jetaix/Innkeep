@@ -1357,6 +1357,8 @@ const sources: Sources = {
             typeof review.rating === "number"
               ? `${new Intl.NumberFormat(locale).format(review.rating)} / ${count(review.scale) || 5}`
               : "",
+          score: typeof review.rating === "number" ? new Intl.NumberFormat(locale).format(review.rating) : "",
+          scale: String(count(review.scale) || 5),
           on: text(review.reviewedOn),
           when: reviewedOn(text(review.reviewedOn), locale),
           title: text(review.title),
