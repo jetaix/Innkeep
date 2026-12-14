@@ -1510,12 +1510,25 @@ component App
                         section
                           header
                             text t("cleaning.status")
-                          // To do, done, or not needed this time: the same three the web app offers.
-                          row role="radiogroup" aria-label=t("cleaning.status")
+                          // To do, done, or not needed this time: the same three the web app offers. Three
+                          // buttons of the app's own, not iOS's segmented control: UIKit's control kept the
+                          // segment a finger chose (or the one it last drew) whatever the Innkeep said, so
+                          // the screen could show Fait for a cleaning still to do and refuse every tap. The
+                          // filled one is always what the Innkeep holds; they rest while a change is saved.
+                          row role="radiogroup" aria-label=t("cleaning.status") appearance="none" gap=8
+                            padding-top=6 padding-bottom=6
                             for st in ["pending", "done", "skipped"] key=st
                               button role="radio" aria-checked=(c.status == st) press=setStatus(c.propertyId, c.date, st)
-                                testId=`status-${st}` flex=1
-                                text statusName(st)
+                                buttonStyle=(c.status == st ? "bordered-prominent" : "bordered")
+                                disabled=pending(wrote) aria-busy=(pending(wrote) and wroteOn == "cleaningDay")
+                                testId=`status-${st}` flex="1 1 0" min-width=0
+                                text statusName(st) white-space="nowrap"
+                          // The Innkeep unreachable when the cleanings were read again: the status above
+                          // may be older than the Innkeep's, so the screen says so and offers to try again.
+                          if cleaningError != ""
+                            row
+                              view flex=1 min-width=0
+                                Trouble(error=cleaningError, retry=pull, name="day")
                           footer
                             text (wroteOn == "cleaningDay" ? wroteError : "") color="critical.text" role="alert" testId="day-error"
                         if c.notes != ""

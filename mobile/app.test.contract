@@ -437,6 +437,38 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
   clock settle
   expect tree missing "form-save"
 
+test "a cleaning's status changes back and forth from its own screen, and a failed reread is said there"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-2-2026-01-12"
+  clock settle
+  tap "status-done"
+  clock data
+  expect sent setCleaning.3 == "done"
+  expect text "day-error" == ""
+  // The Innkeep now holds it as done; back to to do from the same screen.
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "done", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+  tap "status-pending"
+  clock data
+  expect sent setCleaning.3 == "pending"
+  expect enabled "status-skipped"
+  // The cleanings can't be read again: the screen says so instead of showing an old status as the Innkeep's.
+  fail fetch "https://inn.test/api/app/cleaning"
+  tap "status-skipped"
+  clock data
+  expect sent setCleaning.3 == "skipped"
+  expect tree has "day-retry"
+
 test "a refused change is said, and signing out returns to the welcome"
   answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
   tap "slide-skip"
