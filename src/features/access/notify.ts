@@ -47,7 +47,7 @@ export async function testAccessAlert(): Promise<{ sent: boolean; error: string 
 
 /**
  * Approval emails go out through Resend when `EMAIL_FROM` (an address on a
- * domain verified for sending, e.g. `Innkeep <bonjour@innkeep.club>`) and a
+ * domain verified for sending, e.g. `Innkeep <hello@innkeep.club>`) and a
  * key allowed to send are set: `RESEND_SEND_API_KEY`, or else
  * `RESEND_API_KEY` when that one has full access. Off otherwise: the operator
  * then writes to the person themselves.
