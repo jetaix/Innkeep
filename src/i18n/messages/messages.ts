@@ -35,13 +35,15 @@ const en = {
     gmail: "In Gmail",
     step1:
       "Settings › See all settings › Forwarding and POP/IMAP › Add a forwarding address, and paste your Innkeep address.",
-    step2: "Gmail sends a confirmation code to that address. It appears just below: type it into Gmail.",
+    step2:
+      "Gmail sends a confirmation to that address. It appears just below: type the code into Gmail, or open the approval link.",
     step3: "Create a filter with From: express@airbnb.com, and choose Forward to your Innkeep address.",
     other:
       "Outlook, iCloud and other mailboxes have the same kind of rule: forward emails from express@airbnb.com.",
-    code: "Gmail's confirmation code",
+    code: "Gmail's confirmation",
+    approve: "Approve forwarding",
     codeFor: (mailbox: string) => `For ${mailbox}`,
-    noCode: "No code received yet.",
+    noCode: "Nothing received from Gmail yet.",
     off: "This Innkeep does not receive emails. Set INBOUND_EMAIL_DOMAIN and a way to receive mail (see docs/DEPLOY.md, “Guest messages”).",
     show: "How to forward",
   },
@@ -84,13 +86,14 @@ const fr: typeof en = {
     step1:
       "Paramètres › Voir tous les paramètres › Transfert et POP/IMAP › Ajouter une adresse de transfert, puis collez votre adresse Innkeep.",
     step2:
-      "Gmail envoie un code de confirmation à cette adresse. Il s’affiche juste en dessous : saisissez-le dans Gmail.",
+      "Gmail envoie une confirmation à cette adresse. Elle s’affiche juste en dessous : saisissez le code dans Gmail, ou ouvrez le lien d’approbation.",
     step3: "Créez un filtre avec De : express@airbnb.com, et choisissez Transférer à votre adresse Innkeep.",
     other:
       "Outlook, iCloud et les autres messageries ont le même genre de règle : transférer les e-mails de express@airbnb.com.",
-    code: "Code de confirmation de Gmail",
+    code: "Confirmation de Gmail",
+    approve: "Approuver le transfert",
     codeFor: (mailbox) => `Pour ${mailbox}`,
-    noCode: "Aucun code reçu pour l’instant.",
+    noCode: "Rien reçu de Gmail pour l’instant.",
     off: "Cet Innkeep ne reçoit pas d’e-mails. Renseignez INBOUND_EMAIL_DOMAIN et un moyen de recevoir le courrier (voir docs/DEPLOY.md, « Messages des voyageurs »).",
     show: "Comment transférer",
   },

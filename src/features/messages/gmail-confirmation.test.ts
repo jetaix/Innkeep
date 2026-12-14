@@ -25,6 +25,30 @@ describe("readForwardingConfirmation", () => {
     ).toBe("987654321");
   });
 
+  it("keeps the approval link when Gmail sends no code, and never the cancel link", () => {
+    const text = [
+      "etaixhost@gmail.com a demandé à transférer automatiquement ses",
+      "messages vers votre adresse e-mail",
+      "(m1-abc@in.example.com).",
+      "",
+      "https://mail-settings.google.com/mail/vf-%5BANGjdJ9Ag%5D-BvLpkg",
+      "",
+      "cliquez sur le lien suivant pour annuler la validation",
+      ": https://mail-settings.google.com/mail/uf-%5BANGjdJ-L6%5D-BvLpkg",
+    ].join("\n");
+    expect(
+      readForwardingConfirmation({
+        from: '"L\'équipe Gmail" <forwarding-noreply@google.com>',
+        subject: "(Gmail) Confirmation de transfert – Recevez les messages de host@gmail.com",
+        text,
+      }),
+    ).toEqual({
+      code: null,
+      link: "https://mail-settings.google.com/mail/vf-%5BANGjdJ9Ag%5D-BvLpkg",
+      mailbox: "host@gmail.com",
+    });
+  });
+
   it("ignores everything else", () => {
     expect(
       readForwardingConfirmation({ from: "someone@example.com", subject: "(#123456789)", text: "" }),

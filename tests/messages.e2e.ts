@@ -62,7 +62,7 @@ describe("messages", { session: "host" }, () => {
         setup: {
           enabled: true,
           address: ADDRESS,
-          confirmation: { code: "123456789", mailbox: "host@gmail.com", at: NOW },
+          confirmation: { code: "123456789", link: null, mailbox: "host@gmail.com", at: NOW },
         },
       }),
     );
@@ -71,6 +71,33 @@ describe("messages", { session: "host" }, () => {
     await expect(screen.getByText(ADDRESS)).toBeVisible();
     await expect(screen.getByText("123456789")).toBeVisible();
     await expect(screen.getByRole("heading", "No messages yet")).toBeVisible();
+  });
+
+  test("when Gmail sends only an approval link, the setup shows it as a button", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    await browser.route(
+      "**/api/app/messages",
+      inbox({
+        conversations: [],
+        setup: {
+          enabled: true,
+          address: ADDRESS,
+          confirmation: {
+            code: null,
+            link: "https://mail-settings.google.com/mail/vf-abc",
+            mailbox: "host@gmail.com",
+            at: NOW,
+          },
+        },
+      }),
+    );
+    await app.open("/messages");
+
+    await expect(screen.getByRole("link", "Approve forwarding")).toBeVisible();
+    await expect(screen.getByText("For host@gmail.com")).toBeVisible();
   });
 
   test("a conversation opens with the stay, Airbnb's original, and a reply box", async ({
