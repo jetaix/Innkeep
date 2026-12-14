@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Pause, Play } from "lucide-react";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { INTL_LOCALE } from "@/i18n/config";
 import { useI18n } from "../../i18n";
 import { color, font } from "../../tokens.stylex";
 import { Badge } from "../../ui/primitives";
@@ -13,7 +14,7 @@ const SM = "@media (min-width: 40rem)";
 /**
  * The landing page's demo: the product played as a short film, in code.
  *
- * Four scenes run on a loop over one calendar. Bookings are slabs of tinted
+ * Six scenes run on a loop over one calendar. Bookings are slabs of tinted
  * glass that blend with what is under them, so the two that share nights at
  * Harbour Studio darken where they overlap: the double booking is visible
  * before the flag names it. Everything shown is example data.
@@ -45,6 +46,18 @@ const ROWS: { name: string; bars: Bar[] }[] = [
     ],
   },
 ];
+
+// The pricing scene: average price per free night on each platform, as the Pricing page reads it.
+const PRICES = [
+  { tone: "airbnb", average: 112 },
+  { tone: "booking", average: 124 },
+] as const;
+
+// The reviews scene: each platform's average on its own scale, as the Reviews page shows it.
+const RATINGS = [
+  { tone: "airbnb", average: 4.9, scale: 5 },
+  { tone: "booking", average: 9.2, scale: 10 },
+] as const;
 
 const percent = (days: number) => `${(days / DAYS) * 100}%`;
 
@@ -301,6 +314,31 @@ const styles = stylex.create({
     borderTopColor: color.line,
   },
   net: { fontSize: "1rem", fontWeight: 600 },
+  // Small line over a figure, saying what its numbers are.
+  over: { margin: "0 0 0.75rem", color: color.muted },
+  // One platform's average rating, and under it a bar of its own glass.
+  rated: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "center",
+    columnGap: "1rem",
+    rowGap: "0.375rem",
+  },
+  rating: { fontVariantNumeric: "tabular-nums" },
+  meter: {
+    gridColumn: "1 / -1",
+    height: "0.5rem",
+    overflow: "hidden",
+    borderRadius: "999px",
+    backgroundColor: color.sunken,
+  },
+  meterFill: {
+    display: "block",
+    height: "100%",
+    borderRadius: "999px",
+    backgroundColor: `color-mix(in oklab, var(--g) 70%, ${color.panel})`,
+  },
+  share: (share: number) => ({ width: `${share * 100}%` }),
   controls: {
     display: "flex",
     flexWrap: "wrap",
@@ -382,7 +420,7 @@ const tones = stylex.create({
 });
 
 export function DemoFilm() {
-  const { m, fmt } = useI18n("marketing");
+  const { m, fmt, locale } = useI18n("marketing");
   const t = m.marketing;
   const scenes = t.demo.scenesList;
   const count = scenes.length;
@@ -418,6 +456,8 @@ export function DemoFilm() {
     });
   const euros = (amount: number) => fmt.money(amount * 100, "EUR", { cents: false });
   const month = fmt.date(FIRST_DATE, { month: "long" });
+  const decimal = (value: number) =>
+    new Intl.NumberFormat(INTL_LOCALE[locale], { maximumFractionDigits: 1 }).format(value);
 
   return (
     <figure id="demo" aria-label={t.demo.label} data-scene={shown} {...stylex.props(kit.panel, styles.film)}>
@@ -529,6 +569,37 @@ export function DemoFilm() {
               </dl>
             </Reading>
             <Reading show={shown === 3}>
+              <p {...stylex.props(styles.over)}>{t.demo.prices.average}</p>
+              <ul {...stylex.props(styles.list)}>
+                {PRICES.map(({ tone, average }) => (
+                  <li key={tone} {...stylex.props(styles.item)}>
+                    <span aria-hidden {...stylex.props(styles.dot, tones[tone])} />
+                    <span {...stylex.props(styles.name)}>{m.common.sources[tone]}</span>
+                    <span {...stylex.props(styles.strong, styles.rating)}>{euros(average)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p {...stylex.props(styles.nights)}>
+                {t.demo.prices.gap(euros(PRICES[1].average - PRICES[0].average))}
+              </p>
+            </Reading>
+            <Reading show={shown === 4}>
+              <ul {...stylex.props(styles.list)}>
+                {RATINGS.map(({ tone, average, scale }) => (
+                  <li key={tone} {...stylex.props(styles.rated, tones[tone])}>
+                    <span {...stylex.props(styles.strong)}>{m.common.sources[tone]}</span>
+                    <span {...stylex.props(styles.muted, styles.rating)}>
+                      {t.demo.reviews.rating(decimal(average), scale)}
+                    </span>
+                    <span aria-hidden {...stylex.props(styles.meter)}>
+                      <span {...stylex.props(styles.meterFill, styles.share(average / scale))} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p {...stylex.props(styles.nights)}>{t.demo.reviews.unanswered(2)}</p>
+            </Reading>
+            <Reading show={shown === 5}>
               <ul {...stylex.props(styles.list)}>
                 {t.features.suggestions.rows.map((row) => (
                   <li key={row.text} {...stylex.props(styles.item, styles.tight)}>
