@@ -61,8 +61,12 @@ From `mobile/`:
 bun exact.mjs contract build app.contract --json --errors-only   # [] = no errors
 bun exact.mjs test web                                           # the tests in app.test.contract
 bun exact.mjs verify web                                         # tests + light/dark, two widths, largest text, accessibility tree
-bun test tools/                                                  # the helpers' unit tests
+
 ```
+
+From the repository's root, `bun run test` also runs the unit tests in
+`mobile/tools/` and `mobile/widget.test.ts` (Vitest, with stubs for
+Exact's packages).
 
 Read the whole `verify` report: findings can come with exit 0. On a Mac,
 `bun exact.mjs verify ios` once at the end of a native change. Say in the
@@ -91,9 +95,9 @@ which need a binary. Every pull request says which of the two it needs.
 | `native/lproj/` copied into the app by `graft-safari.sh` (French App Shortcuts) | Still needed: Exact writes `InfoPlist.strings` per language and copies no `.lproj` of the app's.                                                                                                         |
 | App Shortcuts in Swift (`modules/apple/AppShortcuts.swift`)                     | Still needed to open a screen: Exact's `tool` lines (App Intents) run an action and speak a result, but don't open a route.                                                                              |
 | Icon menu built with `setAppShortcuts` (`@exact/quick-actions`)                 | What the docs recommend for localised titles.                                                                                                                                                            |
-| `HERMES_LEAN_SYS_MIRROR` set to expo/ibex2                                      | Only for the pinned commit: newer Exact downloads from ibex2 itself. Drop it with the next `EXACT_REF` bump.                                                                                             |
-| `.ci/exact-patches/app-roots-outside-app-group.patch`                           | Still applied to the pinned commit. It no longer applies to the current Exact and must be redone with the next bump (Exact moved the update store out of the App Group, not `app:/`).                    |
-| `-exact-safe-area="none"` on the welcome                                        | Refused since 6 December 2026: `bun exact.mjs contract migrate app.contract` rewrites it as `-exact-safe-area-ignore="container"` with the next bump.                                                    |
+| `HERMES_LEAN_SYS_MIRROR` set to expo/ibex2                                      | Only for the old commit: newer Exact downloads from ibex2 itself. Removed in #188.                                                                                                                       |
+| `.ci/exact-patches/app-roots-outside-app-group.patch`                           | Still needed: Exact moved its update store out of the App Group, not `app:/`. Made again for `d1f55bc` in the upgrade PR (#188).                                                                         |
+| `-exact-safe-area="none"` on the welcome                                        | Refused since 6 December 2026: `bun exact.mjs contract migrate app.contract` rewrites it as `-exact-safe-area-ignore="container"` (done in #188).                                                        |
 | `sms:` links                                                                    | Declared in `app.json` `open_url.schemes`, as the docs say.                                                                                                                                              |
 | Store review prompt                                                             | `@exact/store-review`, as the docs say.                                                                                                                                                                  |
 | Every store build uses `EXACT_UPDATE_GENESIS=1`                                 | The docs' way for a stream that already has releases is `EXACT_UPDATE_RECEIPT=<release record>`; with genesis, publish from the build's own commit right after it (README, "Updates without the store"). |
