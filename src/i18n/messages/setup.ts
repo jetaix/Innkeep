@@ -5,26 +5,44 @@ const en = {
   back: "Back",
   continue: "Continue",
   skip: "Skip for now",
+  optional: "Optional",
+  signOut: "Sign out",
+  /** The same guide as a new host's first run: the calendar is the one step that cannot be skipped. */
+  first: {
+    title: "Welcome to Innkeep",
+    intro:
+      "First, connect the calendar of one place, from Airbnb, Booking.com or both: it brings your reservations in. Guest names, payouts and prices can follow if you like.",
+    sample: "Just looking around?",
+    sampleLink: "Load sample data",
+    calendarsIntro:
+      "Paste at least one link: Innkeep needs a calendar to bring your reservations in. If you only use one platform, leave the other field empty.",
+    needLink: "Paste at least one calendar link, from Airbnb or Booking.com, to continue.",
+    finish: "Open my calendar",
+  },
   how: {
     title: "How adding a property works",
     intro:
       "It takes a few steps and about ten minutes. Your Airbnb and Booking.com passwords stay with them: Innkeep never sees them.",
     expect: "What to expect",
     items: [
-      { title: "Name your place", body: "A name only you see." },
+      { optional: false, title: "Name your place", body: "A name only you see." },
       {
+        optional: false,
         title: "Paste your calendar links",
         body: "Airbnb and Booking.com each give you a link. It brings your booked dates into Innkeep.",
       },
       {
+        optional: true,
         title: "Add the browser extension",
         body: "Calendar links only carry dates. The extension reads guest names, payouts and prices from your own pages, in your own browser.",
       },
       {
+        optional: true,
         title: "Sign in to Airbnb and Booking.com",
         body: "The extension only reads what you see. In that browser, you must be signed in to your host account on each platform you use.",
       },
       {
+        optional: true,
         title: "Read your pages",
         body: "One button takes a tab through your own Airbnb and Booking.com pages and fills Innkeep.",
       },
@@ -106,26 +124,43 @@ const fr: typeof en = {
   back: "Retour",
   continue: "Continuer",
   skip: "Passer pour l’instant",
+  optional: "Facultatif",
+  signOut: "Se déconnecter",
+  first: {
+    title: "Bienvenue sur Innkeep",
+    intro:
+      "Commencez par relier le calendrier d’un logement, sur Airbnb, sur Booking.com ou les deux : c’est lui qui fait entrer vos réservations. Les noms des voyageurs, les versements et les prix peuvent suivre, si vous le souhaitez.",
+    sample: "Vous voulez d’abord faire le tour ?",
+    sampleLink: "Charger des données d’exemple",
+    calendarsIntro:
+      "Collez au moins un lien : sans calendrier, Innkeep ne peut pas récupérer vos réservations. Si vous n’utilisez qu’une plateforme, laissez l’autre champ vide.",
+    needLink: "Collez au moins un lien de calendrier, Airbnb ou Booking.com, pour continuer.",
+    finish: "Ouvrir mon calendrier",
+  },
   how: {
     title: "Comment se passe l’ajout d’un logement",
     intro:
       "Quelques étapes et une dizaine de minutes. Vos mots de passe Airbnb et Booking.com restent chez eux : Innkeep ne les voit jamais.",
     expect: "Ce qui vous attend",
     items: [
-      { title: "Nommez votre logement", body: "Un nom que vous êtes seul à voir." },
+      { optional: false, title: "Nommez votre logement", body: "Un nom que vous êtes seul à voir." },
       {
+        optional: false,
         title: "Collez vos liens de calendrier",
         body: "Airbnb et Booking.com vous donnent chacun un lien. Il fait entrer vos dates réservées dans Innkeep.",
       },
       {
+        optional: true,
         title: "Ajoutez l’extension de navigateur",
         body: "Les liens de calendrier ne contiennent que des dates. L’extension lit les noms des voyageurs, les versements et les prix sur vos propres pages, dans votre navigateur.",
       },
       {
+        optional: true,
         title: "Connectez-vous à Airbnb et à Booking.com",
         body: "L’extension ne lit que ce que vous voyez. Dans ce navigateur, connectez-vous à votre compte d’hôte sur chaque plateforme que vous utilisez.",
       },
       {
+        optional: true,
         title: "Lisez vos pages",
         body: "D’un seul bouton, un onglet parcourt vos pages Airbnb et Booking.com et remplit Innkeep.",
       },

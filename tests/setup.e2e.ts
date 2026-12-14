@@ -45,3 +45,17 @@ describe("adding a property", { session: "host" }, () => {
     await expect(screen.getByRole("heading", "Read your pages", { level: 1 })).toBeVisible();
   });
 });
+
+describe("the first run", { session: "host" }, () => {
+  test("the calendar step cannot be skipped while the space has no calendar", async ({ app, screen }) => {
+    // The host's space has the sample calendars, so this checks the guide's own rule on a new property.
+    await app.open("/properties/new?step=name");
+    await screen.getByLabel("Name").fill(fresh("Fig Tree House"));
+    await screen.getByRole("button", "Continue").tap();
+    await screen.getByRole("button", "Save and continue").tap();
+
+    await expect(screen.getByRole("alert")).toHaveText(
+      "Paste at least one calendar link, from Airbnb or Booking.com, to continue.",
+    );
+  });
+});

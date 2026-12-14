@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { getDb, listings, OTA_CHANNELS, type OtaChannel, properties, reservations } from "@/db";
 import { getExtensionStatus, getLastUpdate } from "@/features/extension/status";
 import { today } from "@/lib/dates";
@@ -46,4 +46,27 @@ export async function getSetupProgress() {
     OTA_CHANNELS.map((channel, index) => [channel, last[index]?.at ?? 0]),
   ) as Record<OtaChannel, number>;
   return { extension: state === "ready", readAt: Math.max(0, ...Object.values(read)), read };
+}
+
+/**
+ * Whether this space still has to connect its first calendar. A new host
+ * is held in the guide until one Airbnb or Booking.com calendar link is
+ * saved: without one, nothing comes in. A space that already has stays
+ * (read by the extension, or the sample data) is never held back.
+ * `property` is the place the guide was left on, to start again at its
+ * calendars rather than at a second name.
+ */
+export async function getOnboarding(): Promise<{ property: number | null } | null> {
+  const db = getDb();
+  const [linked, stay] = await Promise.all([
+    db.select({ id: listings.id }).from(listings).where(ne(listings.icalUrl, "")).limit(1),
+    db.select({ id: reservations.id }).from(reservations).limit(1),
+  ]);
+  if (linked.length || stay.length) return null;
+  const [last] = await db
+    .select({ id: properties.id })
+    .from(properties)
+    .orderBy(desc(properties.id))
+    .limit(1);
+  return { property: last?.id ?? null };
 }

@@ -2,12 +2,19 @@ import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import type { OtaChannel } from "@/db/schema";
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { connectCalendars, createProperty } from "../../api/mutations";
-import { extensionQuery, sessionQuery, setupProgressQuery, setupQuery } from "../../api/queries";
+import { connectCalendars, createProperty, loadSampleData } from "../../api/mutations";
+import {
+  extensionQuery,
+  propertiesQuery,
+  sessionQuery,
+  setupProgressQuery,
+  setupQuery,
+} from "../../api/queries";
 import { Logo } from "../../brand/logo";
+import { signOutStyles, useSignOut } from "../../features/auth/sign-out";
 import { ChromeSteps, RunButtons, Steps } from "../../features/extension/guide-parts";
 import { PLATFORMS } from "../../features/properties/shared";
 import { loadMessages, useI18n } from "../../i18n";
@@ -16,6 +23,7 @@ import { SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Field, Input } from "../../ui/form";
 import { Badge, Hidden, Loading, Notice } from "../../ui/primitives";
+import { Spinner } from "../../ui/spinner";
 
 const STEPS = ["how", "name", "calendars", "extension", "accounts", "read", "done"] as const;
 type StepName = (typeof STEPS)[number];
@@ -25,6 +33,11 @@ type Search = { step?: StepName; id?: number; problem?: 1; check?: "outdated" | 
  * The "Add a property" guide: one screen per step, from the name to the
  * first read of the host's pages. It takes the whole screen, without the
  * menu, and is the host's own: a visitor of the demo is sent back to it.
+ *
+ * It is also a new host's first run: while their space has no calendar link
+ * (`session.setup`, see `getOnboarding`), every page of the app leads here,
+ * the calendar step cannot be skipped, and the way out is signing out. The
+ * steps after it (the extension, signing in, reading the pages) stay optional.
  */
 export const Route = createFileRoute("/properties/new")({
   validateSearch: (search: Record<string, unknown>): Search => {
@@ -67,6 +80,16 @@ export const Route = createFileRoute("/properties/new")({
   ),
 });
 
+/** Whether this is the new host's first run, which ends once a calendar link is saved. */
+function useFirstRun(): boolean {
+  return useSuspenseQuery(sessionQuery).data.setup != null;
+}
+
+/** At the end of the guide: the first property of the space, which ends a first run, leads to the calendar. */
+function useFirstRunEnded(): boolean {
+  return useSuspenseQuery(propertiesQuery).data.properties.length <= 1;
+}
+
 const WIDE = "@media (min-width: 48rem)";
 
 /*
@@ -95,6 +118,23 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   close: { width: "2rem", paddingInline: 0 },
+  leave: { gap: "0.375rem" },
+  optional: { marginInlineStart: "0.5rem", verticalAlign: "0.0625rem" },
+  sample: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", margin: "1.5rem 0 0" },
+  sampleText: { color: color.muted, fontSize: text.base },
+  sampleButton: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    color: color.ink,
+    font: "inherit",
+    fontSize: text.base,
+    fontWeight: 500,
+    textDecorationLine: "underline",
+    textDecorationColor: color.lineStrong,
+    textUnderlineOffset: 4,
+    cursor: "pointer",
+  },
   track: { height: 2, backgroundColor: color.line },
   bar: { height: "100%", backgroundColor: color.ink },
   reached: (width: string) => ({ width }),
@@ -271,6 +311,7 @@ function Screen({
   const { m } = useI18n("setup");
   const t = m.setup;
   const position = STEPS.indexOf(step) + 1;
+  const first = useFirstRun();
   // A new step starts at its top, as a new page would.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes, not on every draw
   useEffect(() => window.scrollTo(0, 0), [step]);
@@ -297,18 +338,22 @@ function Screen({
 
   return (
     <div {...stylex.props(styles.screen)}>
-      <title>{`${t.title} · Innkeep`}</title>
+      <title>{`${first ? t.first.title : t.title} · Innkeep`}</title>
       <meta name="robots" content="noindex, nofollow" />
       <header {...stylex.props(styles.header)}>
         <Logo tone="color" />
         <p {...stylex.props(styles.where)}>{t.progress(position, STEPS.length)}</p>
-        <Link
-          to="/properties"
-          aria-label={m.common.actions.close}
-          {...stylex.props(buttonStyle({ size: "sm" }), styles.close)}
-        >
-          <X aria-hidden size={16} />
-        </Link>
+        {first ? (
+          <SignOut />
+        ) : (
+          <Link
+            to="/properties"
+            aria-label={m.common.actions.close}
+            {...stylex.props(buttonStyle({ size: "sm" }), styles.close)}
+          >
+            <X aria-hidden size={16} />
+          </Link>
+        )}
       </header>
       <div
         role="progressbar"
@@ -344,13 +389,35 @@ function Guide() {
 
 const primary = buttonStyle({ variant: "primary" });
 
-function How() {
+/** The way out of the first run: there is nothing to close to before a calendar is in. */
+function SignOut() {
   const t = useI18n("setup").m.setup;
+  const leave = useSignOut();
+  return (
+    <button
+      type="button"
+      disabled={leave.isPending}
+      aria-busy={leave.isPending}
+      onClick={() => leave.mutate()}
+      {...stylex.props(buttonStyle({ size: "sm" }), styles.leave, leave.isPending && signOutStyles.busy)}
+    >
+      {leave.isPending ? <Spinner /> : <LogOut aria-hidden size={14} strokeWidth={1.75} />}
+      {t.signOut}
+    </button>
+  );
+}
+
+function How() {
+  const { m } = useI18n("setup");
+  const t = m.setup;
+  const first = useFirstRun();
+  const navigate = useNavigate();
+  const sample = useMutation(loadSampleData);
   return (
     <Screen
       step="how"
-      title={t.how.title}
-      intro={t.how.intro}
+      title={first ? t.first.title : t.how.title}
+      intro={first ? t.first.intro : t.how.intro}
       next={
         <Link to="/properties/new" search={{ step: "name" }} {...stylex.props(primary)}>
           {t.continue}
@@ -365,12 +432,33 @@ function How() {
               {index + 1}
             </span>
             <div>
-              <h3 {...stylex.props(styles.itemTitle)}>{item.title}</h3>
+              <h3 {...stylex.props(styles.itemTitle)}>
+                {item.title}
+                {item.optional && <Badge xstyle={styles.optional}>{t.optional}</Badge>}
+              </h3>
               <p {...stylex.props(styles.itemBody)}>{item.body}</p>
             </div>
           </li>
         ))}
       </ol>
+      {first && (
+        <p {...stylex.props(styles.sample)}>
+          <span {...stylex.props(styles.sampleText)}>{t.first.sample}</span>
+          <button
+            type="button"
+            disabled={sample.isPending}
+            onClick={() => sample.mutate(undefined, { onSuccess: () => navigate({ to: "/overview" }) })}
+            {...stylex.props(styles.sampleButton)}
+          >
+            {sample.isPending ? m.common.loading : t.first.sampleLink}
+          </button>
+        </p>
+      )}
+      {sample.error && (
+        <Notice tone="critical" role="alert" xstyle={styles.below}>
+          {sample.error.message}
+        </Notice>
+      )}
     </Screen>
   );
 }
@@ -427,36 +515,50 @@ function Calendars({ id }: { id: number }) {
   const t = m.setup;
   const { problem } = Route.useSearch();
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const first = useFirstRun();
   const found = useSuspenseQuery(setupQuery(id)).data;
   const save = useMutation(connectCalendars);
+  const [empty, setEmpty] = useState(false);
+  // On the first run the calendar is required: it can be skipped only once one link reads.
+  const readable = found.listings.some((listing) => listing.icalUrl && !listing.lastSyncError);
+  let leaveBy: string | null = problem ? t.calendars.anyway : t.skip;
+  if (first && !(problem && readable)) leaveBy = null;
   return (
     <Screen
       step="calendars"
       title={t.calendars.title(found.property.name)}
-      intro={t.calendars.intro}
+      intro={first ? t.first.calendarsIntro : t.calendars.intro}
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         const links = {
-          airbnb: String(form.get("airbnb") ?? ""),
-          booking: String(form.get("booking") ?? ""),
+          airbnb: String(form.get("airbnb") ?? "").trim(),
+          booking: String(form.get("booking") ?? "").trim(),
         };
+        const saved = found.listings.some((listing) => listing.icalUrl);
+        if (!links.airbnb && !links.booking && !saved) return setEmpty(true);
         save.mutate(
           { property: id, links },
           {
-            onSuccess: ({ unreadable }) =>
-              navigate({
+            onSuccess: async ({ unreadable }) => {
+              // The first run ends with the first link: the app's pages open again.
+              if (first) await client.fetchQuery({ ...sessionQuery, staleTime: 0 });
+              await navigate({
                 to: "/properties/new",
                 search: unreadable ? { step: "calendars", id, problem: 1 } : { step: "extension", id },
-              }),
+              });
+            },
           },
         );
       }}
       next={
         <>
-          <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(buttonStyle())}>
-            {problem ? t.calendars.anyway : t.skip}
-          </Link>
+          {leaveBy && (
+            <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(buttonStyle())}>
+              {leaveBy}
+            </Link>
+          )}
           <SubmitButton variant="primary" pending={save.isPending} pendingLabel={t.calendars.pending}>
             {t.calendars.submit}
           </SubmitButton>
@@ -479,6 +581,9 @@ function Calendars({ id }: { id: number }) {
                   type="url"
                   defaultValue={listing?.icalUrl ?? ""}
                   placeholder="https://…"
+                  onChange={() => setEmpty(false)}
+                  aria-invalid={empty || undefined}
+                  aria-describedby={empty ? "calendars-empty" : undefined}
                   spellCheck={false}
                   autoComplete="off"
                   xstyle={[styles.field, styles.link]}
@@ -492,6 +597,11 @@ function Calendars({ id }: { id: number }) {
             </div>
           );
         })}
+        {empty && (
+          <Notice tone="critical" role="alert" id="calendars-empty">
+            {t.first.needLink}
+          </Notice>
+        )}
         {save.error && (
           <Notice tone="critical" role="alert">
             {save.error.message}
@@ -806,6 +916,7 @@ function Read({ id }: { id: number }) {
 /** The last step: what Innkeep knows about the property so far. */
 function Done({ id }: { id: number }) {
   const t = useI18n("setup").m.setup;
+  const first = useFirstRunEnded();
   // Read again on arriving: the run of the step before has just added to it.
   const { property, summary } = useSuspenseQuery({ ...setupQuery(id), staleTime: 0 }).data;
   return (
@@ -815,9 +926,15 @@ function Done({ id }: { id: number }) {
       intro={t.done.intro}
       back={{ step: "read", id }}
       next={
-        <Link to="/properties/$id" params={{ id }} {...stylex.props(primary)}>
-          {t.read.finish}
-        </Link>
+        first ? (
+          <Link to="/calendar" {...stylex.props(primary)}>
+            {t.first.finish}
+          </Link>
+        ) : (
+          <Link to="/properties/$id" params={{ id }} {...stylex.props(primary)}>
+            {t.read.finish}
+          </Link>
+        )
       }
     >
       <div {...stylex.props(styles.result)}>

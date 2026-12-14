@@ -49,9 +49,9 @@ describe("the write API", () => {
   });
 
   it("saves the calendar links of the setup guide, and says when one cannot be read", async () => {
-    // Nothing filled in: nothing saved, nothing to read.
+    // Nothing filled in and nothing saved before: the calendar step does not go on.
     const none = await host("PUT", `/setup/${flat}/calendars`, { airbnb: "", booking: "  " });
-    expect(await none.json()).toEqual({ unreadable: false });
+    expect(none.status).toBe(400);
     expect(await count(listings)).toBe(0);
 
     // A link that is not a calendar is kept, with what went wrong reading it.

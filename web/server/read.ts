@@ -49,7 +49,12 @@ import {
   unreadMessages,
 } from "../../src/features/messages/queries";
 import { getSimilar } from "../../src/features/similar/queries";
-import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
+import {
+  getOnboarding,
+  getSetupProgress,
+  getSetupProperty,
+  getSetupSummary,
+} from "../../src/features/setup/queries";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { getCharges, getCosts, getRevenue, getRevenueYears } from "../../src/features/revenue/queries";
@@ -113,13 +118,15 @@ async function propertyOr404(propertyId: number) {
  */
 export const read = new Hono<Env>()
   // Who is asking: signed in, or looking at the demo.
-  .get("/session", (c) =>
+  .get("/session", async (c) =>
     c.json({
       signedIn: c.get("signedIn"),
       demo: !c.get("signedIn") && publicDemo(),
       // What the person may do, and who they are.
       role: c.get("role"),
       member: c.get("member"),
+      // A host whose space has no calendar yet is held in the first-run guide (web/src/routes/_app.tsx).
+      setup: c.get("signedIn") && c.get("role") === "admin" ? await getOnboarding() : null,
     }),
   )
 

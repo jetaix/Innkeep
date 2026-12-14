@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { NAV, type NavId } from "@/config/navigation";
 import { clearSampleData } from "../api/mutations";
@@ -33,6 +33,15 @@ export const Route = createFileRoute("/_app")({
     if (session.signedIn) {
       const billing = await queryClient.ensureQueryData(billingQuery).catch(() => null);
       if (billing?.state === "expired") throw redirect({ to: "/subscribe" });
+      // A new host connects a first calendar before anything else: without one, no reservation comes in.
+      if (session.role === "admin" && session.setup) {
+        const at = session.setup.property;
+        throw redirect({
+          to: "/properties/new",
+          search: at ? { step: "calendars", id: at } : { step: "how" },
+          replace: true,
+        });
+      }
     }
     // A visitor has two pages: any other address leads back to the first.
     if (!mayOpen(session.role, location.pathname)) throw redirect({ to: VISITOR_HOME });
@@ -237,6 +246,7 @@ function SampleDataBanner() {
   const { m, locale } = useI18n();
   const { data } = useQuery(navQuery(locale));
   const remove = useMutation(clearSampleData);
+  const navigate = useNavigate();
   if (!data?.sample) return null;
   return (
     <div role="status" {...stylex.props(styles.banner, styles.sample)}>
@@ -247,7 +257,8 @@ function SampleDataBanner() {
         size="sm"
         message={m.common.sample.confirm}
         pending={remove.isPending}
-        onConfirm={() => remove.mutate()}
+        // With the sample gone, a space without a calendar goes back to its first run.
+        onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: "/overview" }) })}
       >
         {m.common.sample.remove}
       </ConfirmButton>
