@@ -57,6 +57,7 @@ import {
 } from "../../src/features/setup/queries";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
+import { accountSecurity } from "../../src/features/members/security";
 import { getCharges, getCosts, getRevenue, getRevenueYears } from "../../src/features/revenue/queries";
 import { LOCALES } from "../../src/i18n/config";
 import { addDays, today } from "../../src/lib/dates";
@@ -135,6 +136,13 @@ export const read = new Hono<Env>()
     const space = c.get("space");
     if (!space) throw hostOnly();
     return c.json({ members: await getMembers(space.id), invitations: await getInvitations(space.id) });
+  })
+
+  // How one signs in and where the data is kept, for the Account tab: the person's own, never another's.
+  .get("/account/security", async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    return c.json(await accountSecurity(member.id));
   })
 
   // Who asked for an account while sign-up is in beta: the host's own space alone decides.
