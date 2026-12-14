@@ -221,6 +221,36 @@ The addresses that machines call keep their own secrets and do not use the
 session: the calendar links you give Airbnb and Booking.com, the browser
 extension and the MCP server.
 
+## Guest messages
+
+Airbnb emails the host each guest message, and passes an email reply on to
+the guest. Innkeep reads those emails when the host forwards them to an
+address of their own, shows the conversations on the Messages page, and opens
+the host's mail app to reply. It is off until a domain receives mail for it:
+
+```sh
+INBOUND_EMAIL_DOMAIN=in.example.com   # each space's address is m<number>-<signature>@ this domain
+```
+
+Then pick one way for the mail to reach Innkeep:
+
+- **Resend** (the hosted Innkeep): add the domain to Resend for receiving (an
+  MX record), create a webhook for `email.received` that points to
+  `https://<your Innkeep>/api/inbound/resend`, and set
+  `RESEND_WEBHOOK_SECRET` (the webhook's signing secret) and `RESEND_API_KEY`
+  (to read the email, since the event carries no body).
+- **Anything else** (a mail server, a Cloudflare Email Worker, a script): post
+  the raw email with a secret of your choice in `INBOUND_EMAIL_SECRET`:
+
+  ```sh
+  curl -X POST "https://<your Innkeep>/api/inbound/email?to=<the space's address>" \
+    -H "Authorization: Bearer $INBOUND_EMAIL_SECRET" \
+    -H "Content-Type: message/rfc822" --data-binary @message.eml
+  ```
+
+The host finds their address, and the code Gmail sends to confirm forwarding,
+on the Messages page. Messages stay in the space's own data.
+
 ## Telegram notifications
 
 Innkeep sends a message each time a cleaning has to be arranged: when a new

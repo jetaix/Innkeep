@@ -191,7 +191,12 @@ function Menu({ only }: { only?: readonly NavId[] }) {
   const { locale } = useI18n();
   const { data } = useQuery(navQuery(locale));
   return (
-    <SidebarNav only={only} badges={data && { "/suggestions": data.urgent, "/settings": data.toRefresh }} />
+    <SidebarNav
+      only={only}
+      badges={
+        data && { "/suggestions": data.urgent, "/settings": data.toRefresh, "/messages": data.unreadMessages }
+      }
+    />
   );
 }
 

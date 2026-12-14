@@ -135,15 +135,15 @@ Airbnb and Booking.com give every host calendar links. Everything else
 (reservation details, listing content, messaging, rates) is reserved for
 approved software partners, and Innkeep is not one.
 
-| Capability                     | Status      | How                                                              |
-| ------------------------------ | ----------- | ---------------------------------------------------------------- |
-| Calendar sync, both directions | Works       | iCal import and export                                           |
-| Double-booking detection       | Works       | Overlap check across channels                                    |
-| Guest names, payouts, history  | Extension   | The browser extension reads them from your reservations pages    |
-| Listing details on platforms   | Semi-manual | Edit once, copy into each platform, mark as published            |
-| Guest messages                 | No          | Read and answered on each platform; Innkeep does not handle them |
-| Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there         |
-| Login and multiple users       | Yes         | An account each; members you invite, admin or visitor            |
+| Capability                     | Status      | How                                                                       |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------- |
+| Calendar sync, both directions | Works       | iCal import and export                                                    |
+| Double-booking detection       | Works       | Overlap check across channels                                             |
+| Guest names, payouts, history  | Extension   | The browser extension reads them from your reservations pages             |
+| Listing details on platforms   | Semi-manual | Edit once, copy into each platform, mark as published                     |
+| Guest messages (Airbnb)        | Email       | Forward Airbnb's emails to your Innkeep address; replies go back by email |
+| Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there                  |
+| Login and multiple users       | Yes         | An account each; members you invite, admin or visitor                     |
 
 iCal is not instant: platforms re-read links on their own schedule, so a
 double booking is still possible in the gap. Innkeep flags it; it cannot

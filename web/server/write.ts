@@ -4,6 +4,7 @@ import { z } from "zod";
 import { inHostSpace } from "../../src/db";
 import * as access from "../../src/features/access/requests";
 import * as assistant from "../../src/features/assistant/mutations";
+import * as guestMessages from "../../src/features/messages/mutations";
 import * as cleaning from "../../src/features/cleaning/mutations";
 import * as insights from "../../src/features/insights/mutations";
 import * as members from "../../src/features/members/mutations";
@@ -21,7 +22,7 @@ import * as similar from "../../src/features/similar/mutations";
 import * as setup from "../../src/features/setup/mutations";
 import { LOCALES } from "../../src/i18n/config";
 import { openSession, sessionOf } from "./auth";
-import { adminOnly, badRequest, type Env, hostOnly } from "./env";
+import { adminOnly, badRequest, type Env, hostOnly, notFound } from "./env";
 
 const done = { ok: true as const };
 
@@ -265,6 +266,17 @@ export const write = new Hono<Env>()
   .delete("/stays/:id", async (c) => {
     await stay.deleteReservation(num(c.req.param("id")));
     return c.json(done);
+  })
+
+  // Guest messages: read, and a reply handed to the host's mail app.
+  .put("/messages/:id/read", async (c) => {
+    await guestMessages.markRead(num(c.req.param("id")));
+    return c.json(done);
+  })
+  .post("/messages/:id/replies", json, async (c) => {
+    const reply = await guestMessages.addReply(num(c.req.param("id")), c.req.valid("json"));
+    if (!reply) throw notFound("That conversation");
+    return c.json(reply);
   })
 
   // Cleaners and cleanings

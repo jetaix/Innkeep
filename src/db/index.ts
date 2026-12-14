@@ -390,6 +390,15 @@ CREATE TABLE IF NOT EXISTS identities (
 CREATE UNIQUE INDEX IF NOT EXISTS identities_subject ON identities (provider, subject);
 ALTER TABLE identities ENABLE ROW LEVEL SECURITY;
 `,
+  // 3: guest messages read from the platforms' emails: the reply address, the stay, and the translation.
+  `
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS reply_to text;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS reservation_id integer REFERENCES reservations(id) ON DELETE SET NULL;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS check_in text;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS check_out text;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS original text;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS author text NOT NULL DEFAULT '';
+`,
 ];
 
 /**

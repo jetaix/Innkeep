@@ -165,9 +165,9 @@ export const liveActivityDevices = pgTable(
 );
 
 /**
- * Guest conversations and their messages. Innkeep no longer reads or shows
- * guest messages; the two tables stay so that what an earlier version stored
- * is not lost.
+ * Guest conversations and their messages, read from the emails a platform
+ * sends the host (see `features/messages`). Rows an earlier version stored
+ * from the extension are kept as they were.
  */
 export const conversations = pgTable(
   "conversations",
@@ -182,6 +182,13 @@ export const conversations = pgTable(
     externalThreadId: text("external_thread_id"),
     unread: integer("unread").notNull().default(0),
     lastMessageAt: bigint("last_message_at", { mode: "number" }).notNull(),
+    /** Where an email reply goes so the platform passes it on: Airbnb's "…@reply.airbnb.com". */
+    replyTo: text("reply_to"),
+    /** The stay the conversation is about, when Innkeep could tell. */
+    reservationId: integer("reservation_id").references(() => reservations.id, { onDelete: "set null" }),
+    /** The stay's dates as the email gave them, to find the reservation once it is imported. */
+    checkIn: text("check_in"),
+    checkOut: text("check_out"),
   },
   (t) => [uniqueIndex("conversations_thread").on(t.source, t.externalThreadId)],
 );
@@ -195,11 +202,16 @@ export const messages = pgTable(
       .references(() => conversations.id, { onDelete: "cascade" }),
     direction: text("direction").$type<"in" | "out">().notNull(),
     body: text("body").notNull(),
+    /** What the guest wrote, when the platform translated it into `body`. */
+    original: text("original"),
+    /** Who wrote it, as the platform names them ("Clara", a co-host's name…). */
+    author: text("author").notNull().default(""),
     /**
      * delivered: the channel accepted it. local: saved in Innkeep only because
      * the channel has no connected messaging API, so the host must paste it.
+     * email: the host's reply, handed to their mail app to send to the platform's reply address.
      */
-    delivery: text("delivery").$type<"delivered" | "local">().notNull().default("delivered"),
+    delivery: text("delivery").$type<"delivered" | "local" | "email">().notNull().default("delivered"),
     sentAt: bigint("sent_at", { mode: "number" }).notNull(),
     /** Tells a message read from a platform's inbox apart from its neighbours, so reading it twice keeps one. */
     externalKey: text("external_key"),

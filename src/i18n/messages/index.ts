@@ -28,6 +28,7 @@ import { mobile } from "./mobile";
 import { similar } from "./similar";
 import { handoff } from "./handoff";
 import { billing } from "./billing";
+import { messages } from "./messages";
 
 /**
  * One file per area of the app, each holding English and French side by side
@@ -63,6 +64,7 @@ const AREAS = {
   similar,
   handoff,
   billing,
+  messages,
 };
 
 type Area = keyof typeof AREAS;

@@ -160,6 +160,17 @@ export const reviewsQuery = queryOptions({
   queryFn: () => unwrap(rpc.reviews.$get()),
 });
 
+export const messagesQuery = queryOptions({
+  queryKey: ["messages"],
+  queryFn: () => unwrap(rpc.messages.$get()),
+});
+
+export const conversationQuery = (id: number) =>
+  queryOptions({
+    queryKey: ["messages", id],
+    queryFn: () => unwrap(rpc.messages[":id"].$get({ param: { id: String(id) } })),
+  });
+
 export const suggestionsQuery = (locale: Locale) =>
   queryOptions({
     queryKey: ["suggestions", locale],

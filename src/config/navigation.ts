@@ -4,6 +4,7 @@ import {
   Home,
   type LucideIcon,
   Lightbulb,
+  MessagesSquare,
   Building2,
   Settings,
   SprayCan,
@@ -19,6 +20,7 @@ export type NavId =
   | "reservations"
   | "cleaning"
   | "reviews"
+  | "messages"
   | "revenue"
   | "pricing"
   | "suggestions"
@@ -40,6 +42,7 @@ export const NAV: NavItem[] = [
   { href: "/reservations", id: "reservations", icon: ClipboardList, key: "r" },
   { href: "/properties", id: "properties", icon: Building2, key: "p" },
   { href: "/cleaning", id: "cleaning", icon: SprayCan, key: "m" },
+  { href: "/messages", id: "messages", icon: MessagesSquare, key: "i" },
   { href: "/reviews", id: "reviews", icon: Star, key: "w" },
   { href: "/revenue", id: "revenue", icon: Wallet, key: "v" },
   { href: "/pricing", id: "pricing", icon: Tags, key: "t" },
