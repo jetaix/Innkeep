@@ -69,9 +69,13 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000, create your account (the first one owns this
-Innkeep), then click **Load sample data** on the overview, or add your first
-property. Data lives in `data/postgres` (PGlite, Postgres running inside
+Open http://localhost:3000 and create your account (the first one owns this
+Innkeep). A new account opens on a short guide: name your place and paste
+its Airbnb and/or Booking.com calendar link. That step is required, since
+the calendar is what brings your reservations in; the browser extension
+steps after it are optional. Every page of the app leads back to the guide
+until one calendar link is saved. Just looking? **Load sample data** on its
+first screen. Data lives in `data/postgres` (PGlite, Postgres running inside
 Innkeep); there is nothing else to set up, and no paid service is needed.
 
 For production: `bun run build && bun run start`, behind HTTPS, on a machine with a

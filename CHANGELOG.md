@@ -9,6 +9,10 @@ minor version may change how things work.
 
 ### Changed
 
+- A new account now opens on the setup guide on the web, and every page leads
+  back to it until one Airbnb or Booking.com calendar link is saved: without a
+  calendar, no reservation comes in. The extension steps after it are marked
+  optional, and the guide's first screen can still load sample data.
 - The iPhone app's welcome now asks you to link Innkeep with your Airbnb and
   Booking.com calendars: one stroke from the light through both, with a tap in
   the hand at each and a success buzz at the end. Sign In and Ask for Access are
