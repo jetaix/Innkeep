@@ -4,7 +4,10 @@ import { expect } from "e2e";
 /** Runs in the page: asks for early access the way the landing form does. */
 function askForAccess(email: string) {
   const page = globalThis as unknown as {
-    fetch(url: string, init: { method: string; headers: Record<string, string>; body: string }): Promise<unknown>;
+    fetch(
+      url: string,
+      init: { method: string; headers: Record<string, string>; body: string },
+    ): Promise<unknown>;
   };
   return page
     .fetch("/api/app/access", {
@@ -30,7 +33,10 @@ describe("the operator's page", () => {
     await screen.getByRole("button", `Approve, ${email}`).tap();
 
     // No email is set up here: the page says so and offers to write to them.
-    await screen.getByRole("status").getByText(/they can sign up now/).waitFor();
+    await screen
+      .getByRole("status")
+      .getByText(/they can sign up now/)
+      .waitFor();
     await expect(screen.getByRole("link", "Write to them")).toHaveCount(1);
     await expect(screen.getByRole("button", `Approve, ${email}`)).toHaveCount(0);
     await expect(screen.getByRole("button", `Remove, ${email}`)).toHaveCount(1);
