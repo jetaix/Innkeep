@@ -496,7 +496,7 @@ const WIDGET = {
     unavailable: "Open Innkeep to see it",
   },
   fr: {
-    after: "après frais",
+    after: "après charges",
     booked: (share: string) => `${share} des nuits réservées`,
     signIn: "Ouvrez Innkeep pour le connecter",
     unavailable: "Ouvrez Innkeep pour le voir",

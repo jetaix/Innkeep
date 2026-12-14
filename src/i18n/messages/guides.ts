@@ -1,3 +1,4 @@
+import { french } from "../typography";
 import type { GuideSlug } from "@/features/marketing/guides";
 
 /**
@@ -495,4 +496,4 @@ const fr: Shape = {
   },
 };
 
-export const guides = { en, fr };
+export const guides = { en, fr: french(fr) };

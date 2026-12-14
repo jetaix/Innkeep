@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Overview page: today's line, the four figures, the two lists and the welcome shown before any property exists. */
 const en = {
   title: "Overview",
@@ -65,10 +66,10 @@ const fr: typeof en = {
     row: (property, parts) => `${property} : ${parts.join(" ; ")}.`,
     stay: (guest, source, from, to) => `${guest}, ${source}, du ${from} au ${to}`,
     guest: "Un voyageur",
-    blocked: (from, to) => `fermé du ${from} au ${to}`,
+    blocked: (from, to) => `bloqué du ${from} au ${to}`,
     free: "libre pendant les quatorze nuits",
     clash: (nights) => `${nights} nuit${nights > 1 ? "s" : ""} réservée${nights > 1 ? "s" : ""} deux fois`,
-    legendBlocked: "Fermé",
+    legendBlocked: "Bloqué",
     legendClash: "Réservé deux fois",
   },
   stats: {
@@ -76,8 +77,8 @@ const fr: typeof en = {
     beforeCosts: (gross, charges) => `${gross} avant ${charges} de charges`,
     arrivalsBooked: (count) =>
       `${count} arrivée${count > 1 ? "s" : ""} réservée${count > 1 ? "s" : ""} à ce jour`,
-    booked: "Réservé, 30 prochains jours",
-    acrossProperties: (count) => `Sur ${count} logement${count > 1 ? "s" : ""}`,
+    booked: "Réservé sur les 30 prochains jours",
+    acrossProperties: (count) => `Pour ${count} logement${count > 1 ? "s" : ""}`,
     needsAttention: "À traiter",
     moreIdeas: (count) => `${count} autre${count > 1 ? "s" : ""} idée${count > 1 ? "s" : ""} à étudier`,
   },
@@ -96,8 +97,8 @@ const fr: typeof en = {
     title: "Bienvenue dans Innkeep",
     addProperty: "Ajouter un logement",
     loadSample: "Charger des données d’exemple",
-    body: "Ajoutez un logement et collez ses liens de calendrier Airbnb et Booking.com. Innkeep importe vos réservations, garde les deux plateformes à jour et commence à estimer vos revenus. Ou chargez trois logements d’exemple pour découvrir l’outil.",
+    body: "Ajoutez un logement et collez ses liens de calendrier Airbnb et Booking.com. Innkeep importe vos réservations, garde les deux plateformes à jour et commence à estimer vos revenus. Vous pouvez aussi charger trois logements d’exemple pour faire le tour.",
   },
 };
 
-export const overview = { en, fr };
+export const overview = { en, fr: french(fr) };

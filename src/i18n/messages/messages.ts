@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Messages page: guests' messages, forwarded from the host's mailbox, and the replies sent back by email. */
 const en = {
   title: "Messages",
@@ -74,7 +75,7 @@ const fr: typeof en = {
     placeholder: (name) => `Répondre à ${name}…`,
     send: "Envoyer par e-mail",
     hint: (name) =>
-      `Votre messagerie s’ouvre avec cette réponse. Envoyez-la depuis là : Airbnb la transmet à ${name}.`,
+      `Votre messagerie s’ouvre avec cette réponse. Envoyez-la de là : Airbnb la transmet à ${name}.`,
     noAddress: "Airbnb n’a pas donné d’adresse de réponse pour cette conversation. Répondez sur Airbnb.",
   },
   setup: {
@@ -99,4 +100,4 @@ const fr: typeof en = {
   },
 };
 
-export const messages = { en, fr };
+export const messages = { en, fr: french(fr) };

@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The browser notifications the extension shows when a stay appears, moves or is cancelled. */
 const en = {
   title: {
@@ -129,7 +130,7 @@ const fr: typeof en = {
   },
   test: {
     title: "Les notifications sont activées",
-    body: "Innkeep vous préviendra ici des réservations nouvelles, modifiées et annulées.",
+    body: "Innkeep vous préviendra ici à chaque réservation nouvelle, modifiée ou annulée.",
   },
   live: {
     heading: "Aujourd’hui",
@@ -138,7 +139,7 @@ const fr: typeof en = {
     arrivals: (count) => (count === 0 ? "Aucune arrivée" : count === 1 ? "1 arrivée" : `${count} arrivées`),
     out: "Départ",
     in: "Arrivée",
-    more: (count) => `et ${count} de plus`,
+    more: (count) => `et ${count} autres`,
     left: (count) => (count === 0 ? "Tout est passé" : `encore ${count}`),
     toArrange: (count) =>
       count === 0 ? "Ménage organisé" : count === 1 ? "1 ménage à organiser" : `${count} ménages à organiser`,
@@ -186,8 +187,8 @@ const fr: typeof en = {
     nights: (count) => (count === 1 ? "1 nuit" : `${count} nuits`),
     sentence: (said) =>
       `${said.title} : ${said.guest ? `${said.guest}, ` : ""}${said.nights} à ${said.place}, ${said.dates}.`,
-    test: "Ceci est un test d’Innkeep. Les nouvelles réservations seront annoncées ici.",
+    test: "Test d’Innkeep : les nouvelles réservations s’afficheront ici.",
   },
 };
 
-export const notifications = { en, fr };
+export const notifications = { en, fr: french(fr) };

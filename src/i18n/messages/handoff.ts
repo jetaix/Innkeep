@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /**
  * Requests a host hands to an AI assistant, written to be pasted as they are.
  * The assistant reads them, so they are plain text: capitals for the parts,
@@ -87,4 +88,4 @@ const fr: typeof en = {
   },
 };
 
-export const handoff = { en, fr };
+export const handoff = { en, fr: french(fr) };

@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** Signing in, creating an account, and the pages an admin's links open. */
 const en = {
   title: "Sign in",
@@ -70,7 +71,7 @@ const en = {
 
 const fr: typeof en = {
   title: "Connexion",
-  intro: "Bon retour. Connectez-vous pour ouvrir votre Innkeep.",
+  intro: "Content de vous revoir. Connectez-vous pour ouvrir votre Innkeep.",
   email: "E-mail",
   password: "Mot de passe",
   submit: "Se connecter",
@@ -84,7 +85,7 @@ const fr: typeof en = {
     opening: "Ouverture de votre Innkeep…",
     failed: "La connexion n’a pas abouti. Réessayez.",
     noAccess:
-      "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois approuvé.",
+      "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois la demande acceptée.",
     unverified: "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre.",
     another: "Utiliser un autre compte",
     app: "Connectez-vous pour continuer dans l’app Innkeep.",
@@ -92,7 +93,7 @@ const fr: typeof en = {
   signUp: {
     title: "Créer votre compte",
     intro:
-      "Vous obtenez un Innkeep à vous, vide et privé. Vous pourrez inviter d’autres personnes une fois dedans.",
+      "Vous aurez votre propre Innkeep, vide et privé. Vous pourrez ensuite y inviter d’autres personnes.",
     name: "Votre nom",
     email: "Votre e-mail",
     emailHint: "Il vous servira à vous connecter.",
@@ -107,16 +108,17 @@ const fr: typeof en = {
     beta: "Innkeep est en bêta : un compte ne peut être créé qu’avec une adresse e-mail qui a reçu un accès.",
     request: "Demander un accès",
     noAccess:
-      "Cette adresse e-mail n’a pas encore d’accès. Demandez un accès, puis créez votre compte quand on vous dira qu’il est ouvert.",
+      "Cette adresse e-mail n’a pas encore d’accès. Demandez un accès, puis créez votre compte une fois l’accès ouvert.",
     haveAccount: "Vous avez déjà un compte ?",
     signIn: "Se connecter",
   },
   join: {
     title: "Rejoindre cet Innkeep",
-    invited: (role) => `Vous êtes invité en tant que ${role}.`,
+    invited: (role) => `Cette invitation vous donne le rôle ${role}.`,
     can: {
-      admin: "Vous verrez et pourrez modifier tout : réservations, revenus, réglages et membres.",
-      visitor: "Vous verrez les logements et le planning de ménage, et pourrez marquer un ménage comme fait.",
+      admin: "Vous pourrez tout voir et tout modifier : réservations, revenus, réglages et membres.",
+      visitor:
+        "Vous verrez les logements et le planning des ménages, et pourrez marquer un ménage comme fait.",
     },
     name: "Votre nom",
     email: "Votre e-mail",
@@ -131,10 +133,10 @@ const fr: typeof en = {
     signIn: "Se connecter",
     reset: {
       title: "Choisir un nouveau mot de passe",
-      intro: (name) => `Pour le compte de ${name}. Vous serez connecté aussitôt.`,
+      intro: (name) => `Pour le compte de ${name}. La connexion se fait aussitôt.`,
       submit: "Enregistrer le mot de passe",
     },
   },
 };
 
-export const auth = { en, fr };
+export const auth = { en, fr: french(fr) };

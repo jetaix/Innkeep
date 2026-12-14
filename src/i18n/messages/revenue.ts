@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Revenue page: the month chart and table, the month's costs, and the charges list and form. */
 const en = {
   title: "Revenue",
@@ -241,7 +242,7 @@ const fr: typeof en = {
     body: "Ajoutez un logement pour commencer à estimer vos revenus.",
   },
   profit: {
-    title: "Est-il rentable ?",
+    title: "Ce logement est-il rentable ?",
     yes: "Rentable",
     no: "À perte",
     leaves: "par mois, c’est ce qu’il vous laisse",
@@ -283,9 +284,9 @@ const fr: typeof en = {
   },
   view: { label: "Vue", months: "Par mois", years: "Par an" },
   years: {
-    title: "Revenu net par an",
+    title: "Revenus nets par an",
     summary: (year, revenue, costs, estimated) =>
-      `${year} : ${revenue} de revenus, ${costs} de coûts${
+      `${year} : ${revenue} de revenus, ${costs} de charges${
         estimated ? `, dont ${estimated} estimés d’après le prix par nuit` : ""
       }.`,
     year: "Année",
@@ -296,7 +297,7 @@ const fr: typeof en = {
     title: (period) => `Revenus par plateforme ${period}`,
     inPeriod: (name) => `en ${name}`,
     lastMonths: (months) => (months === 1 ? "ce mois-ci" : `sur les ${months} derniers mois`),
-    hint: "D’où viennent les revenus, et ce qu’ont coûté les séjours de chaque plateforme : sa commission, ainsi que les ménages et frais liés à ses séjours. Les charges dues quoi qu’il soit réservé, comme un prêt, n’appartiennent à aucune plateforme et sont laissées de côté.",
+    hint: "D’où viennent les revenus, et ce qu’ont coûté les séjours de chaque plateforme : sa commission, ainsi que les ménages et frais liés à ses séjours. Les charges dues quelles que soient les réservations, comme un crédit, n’appartiennent à aucune plateforme et sont laissées de côté.",
     none: (period) => `Aucun séjour ${period}.`,
     platform: "Plateforme",
     revenue: "Revenus",
@@ -314,7 +315,7 @@ const fr: typeof en = {
   costsIn: (month) => `Charges de ${month}`,
   charges: {
     title: "Charges, frais et abonnements",
-    hint: "Saisis une seule fois, appliqués à chaque mois concerné.",
+    hint: "Saisies une seule fois, appliquées à chaque mois concerné.",
     empty:
       "Aucune charge pour l’instant : le net est donc égal aux revenus. Commencez par le ménage par séjour et la commission de la plateforme.",
     allProperties: "Tous les logements",
@@ -438,4 +439,4 @@ const fr: typeof en = {
   },
 };
 
-export const revenue = { en, fr };
+export const revenue = { en, fr: french(fr) };

@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Pricing page: nightly prices per platform, what each leaves the host, and suggestions. */
 const en = {
   title: "Pricing",
@@ -170,7 +171,7 @@ const fr: typeof en = {
     freeNights: (n) => `par nuit, sur ${n} nuit${n > 1 ? "s" : ""} libre${n > 1 ? "s" : ""}`,
     noPrices: "Aucun prix lu pour l’instant",
     toAdjust: "Nuits à ajuster",
-    toAdjustHint: (amount) => `Environ ${amount} de plus pour vous si Booking.com était aligné sur Airbnb`,
+    toAdjustHint: (amount) => `Environ ${amount} de plus si Booking.com était aligné sur Airbnb`,
     aligned: "Les deux plateformes vous laissent autant",
   },
   chart: {
@@ -198,7 +199,7 @@ const fr: typeof en = {
     subtitle:
       "Seulement les nuits libres où un changement vaut la peine. Vous modifiez les prix vous-même sur chaque plateforme.",
     none: "Rien à ajuster : vos prix sont cohérents sur les nuits libres lues jusqu’ici.",
-    more: (n) => `Et ${n} de plus dans la liste complète ci-dessous.`,
+    more: (n) => `Et ${n} autres dans la liste complète ci-dessous.`,
     when: "Nuits",
     what: "Que faire",
   },
@@ -214,17 +215,17 @@ const fr: typeof en = {
     taken: {
       airbnb: "Réservé sur Airbnb",
       booking: "Réservé sur Booking.com",
-      direct: "Réservation directe",
+      direct: "Réservation en direct",
       blocked: "Bloqué",
     },
     range: (from, to) => `${from} au ${to}`,
   },
   suggestion: {
-    raise: (target) => `Montez Booking.com à ${target}`,
+    raise: (target) => `Passez Booking.com à ${target}`,
     raiseWhy: (kept) => `pour garder ${kept}, comme sur Airbnb`,
     lower: (target) => `Baissez Booking.com à ${target}`,
-    lowerWhy: "il est plus cher qu’Airbnb pour la même nuit et se vendra moins",
-    lastMinute: (percent) => `Encore libre à moins d’une semaine : essayez ${percent} de remise`,
+    lowerWhy: "il est plus cher qu’Airbnb pour la même nuit et partira moins vite",
+    lastMinute: (percent) => `Encore libre dans moins d’une semaine : essayez une remise de ${percent}`,
     orphan: (n) =>
       `${n === 1 ? "Une nuit isolée" : "Deux nuits"} entre deux réservations : baissez le séjour minimum ou le prix`,
     belowHistory: (earned) => `Bien en dessous des ${earned} par nuit que ce mois a déjà rapportés`,
@@ -245,7 +246,7 @@ const fr: typeof en = {
     notChecked: "Pas encore vérifié",
     was: (original) => `avant remise : ${original}`,
     read: (ago) => `lu ${ago}`,
-    none: "Aucune période libre de trois nuits avec un prix sur cette durée. Lisez d’abord davantage votre calendrier Airbnb.",
+    none: "Aucune période libre de trois nuits avec un prix sur cette durée. Faites d’abord lire plus de mois de votre calendrier Airbnb.",
   },
   notes: {
     fees: (airbnb, booking, measured) =>
@@ -253,8 +254,8 @@ const fr: typeof en = {
     market:
       "Innkeep n’a aucune donnée de marché propre et ne regarde pas les annonces des autres hôtes. Sa référence est le prix qu’Airbnb affiche pour chaque nuit.",
     smart:
-      "Vos prix Airbnb changent d’une nuit à l’autre : c’est le fonctionnement de la tarification intelligente, où Airbnb les fixe selon la demande et les logements similaires. Aligner Booking.com dessus reprend ce signal.",
-    flat: "Vos prix Airbnb changent très peu d’une nuit à l’autre. Activer la tarification intelligente dans les paramètres du calendrier Airbnb les fait suivre la demande et les logements similaires ; c’est alors la référence utilisée ici.",
+      "Vos prix Airbnb changent d’une nuit à l’autre : c’est le fonctionnement de la tarification intelligente, où Airbnb les fixe selon la demande et les logements similaires. En alignant Booking.com, vous profitez du même signal.",
+    flat: "Vos prix Airbnb changent très peu d’une nuit à l’autre. Si vous activez la tarification intelligente dans le calendrier Airbnb, ils suivront la demande et les logements similaires ; c’est alors la référence utilisée ici.",
     history:
       "Les gains passés par nuit viennent de vos séjours terminés et incluent les frais de ménage : ils sont donc un peu au-dessus du prix par nuit.",
     rules:
@@ -262,4 +263,4 @@ const fr: typeof en = {
   },
 };
 
-export const pricing = { en, fr };
+export const pricing = { en, fr: french(fr) };

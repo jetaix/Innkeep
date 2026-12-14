@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Properties list and a property's page: listing details, channel connections and calendar links. */
 const en = {
   title: "Properties",
@@ -237,7 +238,7 @@ const fr: typeof en = {
   create: {
     open: "Ajouter un logement",
     label: "Nom",
-    placeholder: "Un nom que vous seul voyez, par ex. Loft du canal",
+    placeholder: "Un nom visible par vous seul, par ex. Loft du canal",
   },
   property: {
     title: "Logement",
@@ -288,7 +289,7 @@ const fr: typeof en = {
         `Pour éviter les doubles réservations, enregistrez d’abord votre lien de calendrier ${other} sur cette page ; il apparaîtra ici, prêt à coller.`,
     },
     shownOn: (channel) => `Détails affichés sur ${channel}`,
-    listingUrl: "URL de la page de l’annonce",
+    listingUrl: "Adresse de la page de l’annonce",
     titleOverride: "Titre spécifique",
     titleOverridePlaceholder: "Identique au titre de référence",
     descriptionOverride: "Description spécifique",
@@ -330,4 +331,4 @@ const fr: typeof en = {
   },
 };
 
-export const properties = { en, fr };
+export const properties = { en, fr: french(fr) };

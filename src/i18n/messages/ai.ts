@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /**
  * The public AI page: what an assistant can do with Innkeep through its MCP
  * server, how to connect one, and where it stops. Every tool named here
@@ -324,7 +325,7 @@ const fr: typeof en = {
       {
         name: "get_data_freshness",
         kind: "read",
-        body: "Quand chaque donnée lue sur les plateformes l’a été pour la dernière fois, et ce qui a vieilli.",
+        body: "La date de dernière lecture de chaque donnée des plateformes, et ce qui doit être relu.",
       },
       {
         name: "block_dates",
@@ -349,7 +350,7 @@ const fr: typeof en = {
       {
         name: "set_cleaning_status",
         kind: "write",
-        body: "Marque un ménage fait, annulé, ou à refaire.",
+        body: "Marque un ménage comme fait, comme inutile, ou à refaire.",
       },
       {
         name: "add_cleaning",
@@ -425,7 +426,7 @@ const fr: typeof en = {
         body: "Quiconque le détient peut lire vos réservations. Ne le laissez pas apparaître dans une capture d’écran, et changez-le s’il fuit.",
       },
       {
-        term: "Il est éteint tant que vous ne l’allumez pas",
+        term: "Désactivé tant que vous ne l’activez pas",
         body: "Sans MCP_TOKEN, le serveur refuse toute demande.",
       },
     ],
@@ -449,4 +450,4 @@ const fr: typeof en = {
   },
 };
 
-export const ai = { en, fr };
+export const ai = { en, fr: french(fr) };

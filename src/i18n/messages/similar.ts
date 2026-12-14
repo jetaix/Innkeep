@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** A property's price set against rentals like it, read from a platform's search. */
 const en = {
   heading: "Similar rentals",
@@ -123,7 +124,7 @@ const fr: typeof en = {
     toExtension: "Installer l’extension",
     problems: {
       past: "Choisissez une arrivée à partir d’aujourd’hui.",
-      order: "Le départ vient après l’arrivée.",
+      order: "La date de départ doit suivre l’arrivée.",
       long: "Choisissez un séjour de 30 nuits au plus.",
     },
   },
@@ -150,25 +151,25 @@ const fr: typeof en = {
         : `Tel que la recherche a affiché votre annonce, en position ${position}.`,
     quote: "D’après ce qu’un voyageur a vu sur votre page Airbnb pour ce séjour.",
     calendar: "D’après votre calendrier Airbnb pour ces nuits, avant d’éventuels frais voyageur.",
-    base: "D’après le prix par nuit saisi sur ce logement. Lisez votre calendrier Airbnb pour le prix réellement en vente.",
+    base: "D’après le prix par nuit saisi sur ce logement. Lisez votre calendrier Airbnb pour connaître le prix réellement proposé.",
   },
   standing: {
     below: (cheaper, counted, room) =>
-      `Vous êtes sous la plupart : seules ${cheaper} sur ${counted} coûtent moins. Une nuit pourrait monter d’environ ${room} et rester à la médiane.`,
+      `Votre prix est plus bas que la plupart : seules ${cheaper} sur ${counted} coûtent moins. Vous pourriez augmenter la nuit d’environ ${room} tout en restant à la médiane.`,
     within: (cheaper, counted) =>
       `Votre prix est dans la moyenne : ${cheaper} sur ${counted} coûtent moins. Pas de marge nette pour augmenter, ni de raison de baisser.`,
     above: (cheaper, counted) =>
-      `Vous êtes au-dessus de la plupart : ${cheaper} sur ${counted} coûtent moins. Augmenter encore est risqué, sauf si votre logement offre davantage.`,
+      `Votre prix est au-dessus de la plupart : ${cheaper} sur ${counted} coûtent moins. Augmenter encore est risqué, sauf si votre logement offre davantage.`,
     few: (counted, needed) =>
       `Seulement ${counted} location${counted > 1 ? "s" : ""} similaire${counted > 1 ? "s" : ""} lue${counted > 1 ? "s" : ""} : il en faut au moins ${needed} pour situer votre prix. Ouvrez la page de résultats suivante.`,
-    unpriced: "Innkeep n’a aucun prix de votre part pour ce séjour.",
+    unpriced: "Innkeep ne connaît pas votre prix pour ce séjour.",
   },
   label: {
     below: "Marge pour augmenter",
     within: "Dans la moyenne",
     above: "Au-dessus de la plupart",
     few: "Trop peu pour conclure",
-    unpriced: "Aucun prix de votre part",
+    unpriced: "Votre prix est inconnu",
   },
   chart: {
     title: "Où se situe une nuit",
@@ -199,7 +200,7 @@ const fr: typeof en = {
       : "1 location plus grande ou plus petite est listée mais écartée des chiffres.",
   readAt: (ago) => `Lu ${ago}.`,
   caveat:
-    "Les prix sont ceux qu’Airbnb a affichés à un voyageur pour ces dates. Seuls les logements encore libres sont listés : les dates chargées en montrent moins, et de plus chers.",
+    "Les prix sont ceux qu’Airbnb a affichés à un voyageur pour ces dates. Seuls les logements encore libres sont listés : aux dates très demandées, il en reste moins, et de plus chers.",
   forget: "Oublier ce séjour",
   forgetConfirm: "Oublier cette comparaison et les locations lues pour elle ?",
   teaser: (stay, price, label) => `${stay} : ${price} par nuit. ${label}.`,
@@ -207,4 +208,4 @@ const fr: typeof en = {
   teaserLink: "Comparer les prix",
 };
 
-export const similar = { en, fr };
+export const similar = { en, fr: french(fr) };

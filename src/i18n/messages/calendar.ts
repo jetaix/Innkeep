@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Calendar page: its header and grid, and the side panels that open a stay or add a booking or block. */
 const en = {
   title: "Calendar",
@@ -153,7 +154,7 @@ const fr: typeof en = {
     payoutHint: (estimate) => `Laissez vide pour estimer ${estimate} à partir du tarif par nuit.`,
     checkIn: "Arrivée",
     checkOut: "Départ",
-    datesOrder: "Le départ doit être après l’arrivée.",
+    datesOrder: "La date de départ doit suivre l’arrivée.",
     notes: "Notes",
     save: "Enregistrer",
     saving: "Enregistrement…",
@@ -166,15 +167,15 @@ const fr: typeof en = {
     title: "Ajouter une réservation ou un blocage",
     property: "Logement",
     type: "Type",
-    directBooking: "Réservation directe",
+    directBooking: "Réservation en direct",
     blockDates: "Bloquer des dates",
     bookingsOnly: "Réservations uniquement.",
     payout: "Versement",
-    payoutHint: "Réservations uniquement. Vide : le tarif par nuit s’applique.",
+    payoutHint: "Réservations uniquement. Si vide, le tarif par nuit est utilisé.",
     submit: "Ajouter au calendrier",
     adding: "Ajout…",
     note: "Airbnb et Booking.com ferment ces dates à leur prochaine lecture de votre lien d’export.",
   },
 };
 
-export const calendar = { en, fr };
+export const calendar = { en, fr: french(fr) };

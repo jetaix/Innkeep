@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /**
  * Innkeep for iPhone, wherever the website and the dashboard speak of it: the
  * landing page's section, the page at `/app`, and the Apps part of Settings.
@@ -141,17 +142,17 @@ const fr: typeof en = {
     today: {
       alt: "L’écran Aujourd’hui d’Innkeep sur un iPhone : la part des 30 prochaines nuits réservée, les arrivées du jour et les prochaines arrivées.",
       title: "Aujourd’hui",
-      body: "Qui arrive aujourd’hui et qui arrive ensuite, la part des 30 prochaines nuits déjà réservée, et ce que rapporte le mois après frais.",
+      body: "Qui arrive aujourd’hui et ensuite, la part des 30 prochaines nuits déjà réservée, et ce que rapporte le mois après charges.",
     },
     stays: {
       alt: "L’écran Séjours d’Innkeep sur un iPhone : les voyageurs présents et ceux à venir, avec leurs dates.",
       title: "Séjours",
-      body: "Les voyageurs présents et ceux à venir, pour tous vos logements : dates, nuits, versement et code de confirmation. Deux réservations qui se chevauchent ressortent.",
+      body: "Les voyageurs présents et ceux à venir, pour tous vos logements : dates, nuits, versement et code de confirmation. Deux réservations qui se chevauchent sont signalées.",
     },
     cleaning: {
       alt: "L’écran Ménage d’Innkeep sur un iPhone : un ménage à chaque départ, avec un bouton pour le marquer comme fait.",
       title: "Ménages",
-      body: "Un ménage à chaque départ, avec l’heure à laquelle le logement est libre. Les enchaînements le même jour et les retards ressortent. Marquez un ménage comme fait depuis le pas de la porte.",
+      body: "Un ménage à chaque départ, avec l’heure à laquelle le logement se libère. Les départs et arrivées le même jour et les retards sont mis en avant. Marquez un ménage comme fait depuis le pas de la porte.",
     },
     reviews: {
       alt: "L’écran Avis d’Innkeep sur un iPhone : ce que les voyageurs ont écrit sur Airbnb et Booking.com, les plus récents d’abord, avec leur note.",
@@ -166,12 +167,12 @@ const fr: typeof en = {
     pricing: {
       alt: "L’écran Tarifs d’Innkeep sur un iPhone : le prix de chaque nuit libre sur Airbnb et sur Booking.com, avec l’écart entre les deux.",
       title: "Tarifs",
-      body: "Le prix de chaque nuit libre sur Airbnb et sur Booking.com, côte à côte. Une nuit où une plateforme vous rapporte moins ressort.",
+      body: "Le prix de chaque nuit libre sur Airbnb et sur Booking.com, côte à côte. Les nuits où une plateforme vous rapporte moins sont signalées.",
     },
   },
   landing: {
     title: "Maintenant sur votre iPhone.",
-    body: "Le tableau de bord est fait pour le bureau. L’app est faite pour le pas de la porte : les arrivées du jour, le prochain ménage et ce que rapporte le mois, à portée de main.",
+    body: "Le tableau de bord est fait pour le bureau, l’app pour le pas de la porte : les arrivées du jour, le prochain ménage et ce que rapporte le mois, à portée de main.",
     points: [
       "Les arrivées du jour et le net du mois d’un coup d’œil",
       "Chaque séjour, avec ses dates, son versement et son code",
@@ -186,18 +187,18 @@ const fr: typeof en = {
       "Innkeep pour iPhone : qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois, depuis votre propre Innkeep. Gratuite, sans suivi, dans l’App Store.",
     heading: "Vos locations, dans votre poche.",
     lead: "Innkeep pour iPhone montre qui arrive aujourd’hui, quel ménage vient ensuite et ce que rapporte le mois. L’app lit l’Innkeep que vous utilisez déjà, et rien d’autre.",
-    screens: "Six écrans, pour ce qu’un hôte vérifie en déplacement",
+    screens: "Six écrans pour tout vérifier en déplacement",
     connect: {
       title: "Connectée en une minute.",
-      intro: "L’app n’a pas de compte à elle. Elle ouvre votre Innkeep, où qu’il tourne.",
+      intro: "L’app n’a pas de compte à part. Elle ouvre votre Innkeep, où qu’il soit installé.",
       steps: [
         {
           term: "Téléchargez-la",
-          body: "Innkeep est gratuite dans l’App Store. Elle fonctionne sur tout iPhone récent.",
+          body: "Innkeep est gratuite dans l’App Store. Elle fonctionne sur tous les iPhone récents.",
         },
         {
           term: "Saisissez l’adresse de votre Innkeep",
-          body: "La même adresse que dans votre navigateur. Elle est écrite dans les Réglages, sous Applications, prête à copier.",
+          body: "La même adresse que dans votre navigateur. Vous la trouverez dans les Réglages, sous Applications, prête à copier.",
         },
         {
           term: "Connectez-vous",
@@ -208,7 +209,7 @@ const fr: typeof en = {
     extension: {
       title: "L’extension Safari, incluse.",
       intro:
-        "Les liens de calendrier ne contiennent que des dates. L’app embarque l’extension d’Innkeep pour Safari sur l’iPhone : elle lit vos propres pages Airbnb et Booking.com et les envoie à votre Innkeep, sans ordinateur.",
+        "Les liens de calendrier ne contiennent que des dates. L’app inclut l’extension Innkeep pour Safari sur iPhone : elle lit vos propres pages Airbnb et Booking.com et les envoie à votre Innkeep, sans ordinateur.",
       steps: [
         {
           term: "Activez-la",
@@ -224,7 +225,7 @@ const fr: typeof en = {
         },
         {
           term: "Ouvrez vos réservations",
-          body: "Sur votre page de réservations, un petit cadre Innkeep envoie ce qu’elle affiche : voyageurs, versements et prix. Rien n’est lu tant que vous n’ouvrez pas la page.",
+          body: "Sur votre page de réservations, un petit encadré Innkeep envoie ce qu’elle affiche : voyageurs, versements et prix. Rien n’est lu tant que vous n’ouvrez pas la page.",
         },
       ],
     },
@@ -233,7 +234,7 @@ const fr: typeof en = {
       items: [
         {
           term: "Un seul serveur",
-          body: "L’app parle à votre Innkeep, à l’adresse que vous saisissez, et à personne d’autre.",
+          body: "L’app ne communique qu’avec votre Innkeep, à l’adresse que vous saisissez.",
         },
         {
           term: "Rien n’est collecté",
@@ -263,4 +264,4 @@ const fr: typeof en = {
   },
 };
 
-export const mobile = { en, fr };
+export const mobile = { en, fr: french(fr) };

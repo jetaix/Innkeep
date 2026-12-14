@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Data section of Settings: every outside source of data, how old it is and how to refresh it. */
 const en = {
   title: "Data",
@@ -83,7 +84,7 @@ const en = {
 const fr: typeof en = {
   title: "Données",
   description:
-    "Tout ce qu’Innkeep détient venant d’Airbnb, de Booking.com et de Claude, son ancienneté, et le bouton qui le met à jour.",
+    "Tout ce qu’Innkeep tient d’Airbnb, de Booking.com et de Claude : de quand ça date, et comment le mettre à jour.",
   summary: {
     allFresh: "Tout est à jour.",
     toRefresh: (n) => `${n} source${n > 1 ? "s" : ""} à mettre à jour.`,
@@ -140,7 +141,7 @@ const fr: typeof en = {
     fresh: "À jour",
     stale: "À mettre à jour",
     never: "Pas encore lu",
-    failed: "Dernier essai en échec",
+    failed: "Échec de la dernière tentative",
   },
   automatic: "Se met à jour tout seul toutes les 15 minutes et à l’ouverture d’Innkeep.",
   progress: (done, total) =>
@@ -153,7 +154,7 @@ const fr: typeof en = {
     assistant: "Aller aux Suggestions",
     popup: "Utilisez « Read everything » dans l’extension",
     tried:
-      "Un passage complet n’a pas réussi à les lire. La plateforme vous a peut-être demandé de vous reconnecter : connectez-vous-y, puis relancez.",
+      "La lecture complète n’a pas pu les récupérer. La plateforme vous a peut-être demandé de vous reconnecter : connectez-vous-y, puis relancez.",
     pages: (n) => `${n} page${n > 1 ? "s" : ""} conservée${n > 1 ? "s" : ""}`,
     hint: "Ouvre votre propre page. L’extension la lit ; cet onglet se met à jour à votre retour.",
   },
@@ -168,7 +169,7 @@ const fr: typeof en = {
     claude: { text: "Claude n’est pas connecté.", link: "Le connecter" },
   },
   limits: {
-    title: "Combien de temps une donnée reste à jour",
+    title: "Durée de validité des données",
     rows: [
       "Calendrier : 30 minutes. Mis à jour automatiquement.",
       "Réservations : 12 heures.",
@@ -177,9 +178,9 @@ const fr: typeof en = {
       "Réglages de l’annonce et pages d’administration : 30 jours.",
       "Conseils : 7 jours.",
     ],
-    why: "Airbnb et Booking.com ne laissent que les logiciels partenaires récupérer les données à votre place. Innkeep n’en est pas un : leurs données sont donc lues sur les pages que vous ouvrez. Innkeep ne peut pas les mettre à jour en votre absence, et vous indique ici quand elles ont vieilli.",
+    why: "Airbnb et Booking.com ne laissent que les logiciels partenaires récupérer les données à votre place. Innkeep n’en est pas un : leurs données sont donc lues sur les pages que vous ouvrez. Innkeep ne peut pas les mettre à jour en votre absence, et vous signale ici quand elles datent.",
   },
   more: (n) => `${n} autre${n > 1 ? "s" : ""} source${n > 1 ? "s" : ""} à mettre à jour`,
 };
 
-export const data = { en, fr };
+export const data = { en, fr: french(fr) };

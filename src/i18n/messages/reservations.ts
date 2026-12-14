@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Reservations page, the stay rows it shares with the Overview, and the "update from" buttons. */
 const en = {
   title: "Reservations",
@@ -99,7 +100,7 @@ const fr: typeof en = {
   addBooking: "Ajouter une réservation",
   empty: {
     title: "Aucune réservation à venir",
-    body: "Les réservations apparaissent ici dès qu’un calendrier est connecté et synchronisé. Vous pouvez aussi ajouter vous-même une réservation directe.",
+    body: "Les réservations apparaissent ici dès qu’un calendrier est connecté et synchronisé. Vous pouvez aussi ajouter vous-même une réservation en direct.",
   },
   overview: {
     title: "En un coup d’œil",
@@ -112,8 +113,8 @@ const fr: typeof en = {
     fees: "Frais des plateformes",
     feesNote: "déjà déduits des revenus",
     feesUnknown: "Pas encore connus",
-    costs: "Vos coûts",
-    noCosts: "Aucun saisi.",
+    costs: "Vos charges",
+    noCosts: "Aucune saisie.",
     addCosts: "Ajoutez-les dans Revenus",
     net: "Net",
     profitable: "Rentable",
@@ -141,10 +142,10 @@ const fr: typeof en = {
     point: (month, count) => `${month} : ${count} réservation${count > 1 ? "s" : ""}`,
     nightsPoint: (month, nights) =>
       `${month} : ${nights} nuit${nights > 1 ? "s" : ""} réservée${nights > 1 ? "s" : ""}`,
-    upcoming: "Ce mois-ci et après : des réservations arrivent encore",
+    upcoming: "Ce mois-ci et après : d’autres réservations peuvent encore arriver",
   },
   details: {
-    close: "Fermer la réservation",
+    close: "Fermer",
     calendar: "Voir dans le calendrier",
   },
   groups: {
@@ -158,7 +159,7 @@ const fr: typeof en = {
   estimateNote:
     "Les montants marqués ≈ sont estimés à partir du tarif par nuit, car les calendriers ne contiennent aucun prix. Ouvrez une réservation pour saisir le versement réel.",
   row: {
-    ended: "Terminé",
+    ended: "Terminée",
     cancelled: "Annulée",
     arrivesToday: "Arrive aujourd’hui",
     stayingNow: "En cours",
@@ -177,4 +178,4 @@ const fr: typeof en = {
   },
 };
 
-export const reservations = { en, fr };
+export const reservations = { en, fr: french(fr) };

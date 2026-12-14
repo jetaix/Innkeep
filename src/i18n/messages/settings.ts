@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The Settings page: appearance, the integrations switched on by environment variables, and keyboard shortcuts. */
 const en = {
   title: "Settings",
@@ -252,7 +253,7 @@ const fr: typeof en = {
     },
     webhook: {
       name: "Webhook des nouvelles réservations",
-      body: "Envoie une phrase à une adresse de votre choix à chaque réservation qui arrive, par exemple « Nouvelle réservation sur Airbnb : Inès, 10 nuits à Maison Colibri ». Une domotique peut la dire sur une enceinte, ou la transmettre où vous voulez.",
+      body: "Envoie une phrase à une adresse de votre choix à chaque réservation qui arrive, par exemple « Nouvelle réservation sur Airbnb : Inès, 10 nuits à Maison Colibri ». Votre domotique peut l’annoncer sur une enceinte, ou la transmettre où vous voulez.",
       address: "Adresse à appeler",
       hint: "Pour Home Assistant : l’adresse d’un déclencheur webhook. La phrase arrive sous « text », dans la langue de cette page au moment de l’enregistrement.",
       save: "Enregistrer",
@@ -267,7 +268,7 @@ const fr: typeof en = {
           "Ce n’est pas une adresse qu’Innkeep peut appeler. Elle commence par https:// ou http://, sans identifiant ni mot de passe.",
         private:
           "Cette adresse est sur un réseau privé, qu’Innkeep n’appelle pas ici. Donnez-lui une adresse joignable depuis Internet.",
-        unreachable: "Rien n’a répondu à cette adresse. Vérifiez-la, et que la machine derrière est allumée.",
+        unreachable: "Rien n’a répondu à cette adresse. Vérifiez-la, ainsi que l’appareil censé répondre.",
         status: (status) => `L’adresse a répondu par une erreur (${status}).`,
       },
     },
@@ -306,22 +307,22 @@ const fr: typeof en = {
   },
   account: {
     title: "Votre compte",
-    note: "Sous quel nom vous êtes connecté, et votre mot de passe.",
+    note: "Votre nom de connexion et votre mot de passe.",
     change: "Changer votre mot de passe",
     current: "Mot de passe actuel",
     next: "Nouveau mot de passe",
     hint: (min) => `Au moins ${min} caractères.`,
     save: "Changer le mot de passe",
     saving: "Enregistrement…",
-    saved: "Votre mot de passe est changé. Les autres navigateurs où vous étiez connecté sont déconnectés.",
+    saved: "Mot de passe changé. Les autres navigateurs où vous étiez connecté sont déconnectés.",
     wrongCurrent: "Ce n’est pas votre mot de passe actuel.",
     tooShort: (min) => `Le nouveau mot de passe doit compter au moins ${min} caractères.`,
   },
   access: {
     title: "Accès bêta",
-    note: "L’inscription est en bêta : seules les adresses que vous approuvez peuvent créer un compte. Chacune obtient un Innkeep vide à elle, jamais le vôtre.",
+    note: "L’inscription est en bêta : seules les adresses que vous approuvez peuvent créer un compte. Chaque adresse reçoit son propre Innkeep vide, jamais le vôtre.",
     noEmail:
-      "Innkeep n’envoie aucun e-mail : une fois quelqu’un approuvé, dites-lui vous-même qu’il peut créer son compte.",
+      "Innkeep n’envoie aucun e-mail : après avoir approuvé une adresse, prévenez vous-même la personne qu’elle peut créer son compte.",
     waiting: "En attente",
     approved: "Approuvées",
     none: "Personne n’a encore demandé.",
@@ -337,11 +338,11 @@ const fr: typeof en = {
     title: "Membres",
     note: "Qui peut ouvrir cet Innkeep, et ce que chacun peut y faire.",
     you: "vous",
-    lastAdmin: "Un Innkeep garde au moins un admin.",
+    lastAdmin: "Un Innkeep doit garder au moins un administrateur.",
     reset: {
       action: "Réinitialiser le mot de passe",
       ready: (name) =>
-        `Envoyez ce lien à ${name}, qui choisira un nouveau mot de passe. Il fonctionne une seule fois, pendant deux jours, et ne pourra plus être affiché.`,
+        `Envoyez ce lien à ${name}, qui choisira un nouveau mot de passe. Valable une seule fois, pendant deux jours ; il ne sera plus affiché ensuite.`,
     },
     role: "Rôle",
     can: {
@@ -357,7 +358,7 @@ const fr: typeof en = {
       submit: "Créer le lien d’invitation",
       creating: "Création…",
       ready:
-        "Envoyez ce lien à la personne. Il fonctionne une seule fois, pendant sept jours, et ne pourra plus être affiché.",
+        "Envoyez ce lien à la personne. Valable une seule fois, pendant sept jours ; il ne sera plus affiché ensuite.",
       waiting: "Invitations en attente",
       pending: (role, note, until) => `${role}${note ? `, pour ${note}` : ""}, jusqu’au ${until}`,
       revoke: "Annuler",
@@ -374,4 +375,4 @@ const fr: typeof en = {
   },
 };
 
-export const settings = { en, fr };
+export const settings = { en, fr: french(fr) };

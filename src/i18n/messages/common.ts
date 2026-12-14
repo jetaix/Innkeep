@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /**
  * Words shared by the whole interface: navigation, the command menu, buttons
  * and the names of things that appear on several pages.
@@ -123,7 +124,7 @@ const fr: typeof en = {
     toOpen: "pour ouvrir",
     toClose: "pour fermer",
   },
-  sources: { airbnb: "Airbnb", booking: "Booking.com", direct: "Direct" },
+  sources: { airbnb: "Airbnb", booking: "Booking.com", direct: "En direct" },
   actions: {
     copy: "Copier",
     copied: "Copié",
@@ -149,7 +150,7 @@ const fr: typeof en = {
   },
   notFound: {
     title: "Cette page n’existe pas",
-    body: "L’adresse est peut-être mal saisie, ou la page a été déplacée.",
+    body: "L’adresse contient peut-être une faute de frappe, ou la page a été déplacée.",
     home: "Aller à l’accueil",
   },
   preferences: {
@@ -172,4 +173,4 @@ const fr: typeof en = {
   },
 };
 
-export const common = { en, fr };
+export const common = { en, fr: french(fr) };

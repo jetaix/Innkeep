@@ -1,3 +1,4 @@
+import { french } from "../typography";
 /** The public landing page: hero, feature cards with their sample figures, limits, install block, footer and the calendar preview. */
 const en = {
   /** Translated twins of `site.tagline` and `site.description`, for the landing page's metadata. */
@@ -240,7 +241,7 @@ const en = {
 const fr: typeof en = {
   tagline: "Le channel manager open source pour les hôtes qui ont un ou deux logements",
   description:
-    "Innkeep synchronise vos calendriers Airbnb et Booking.com, montre ce que vous gagnerez une fois les charges déduites et vous dit quoi corriger. Hébergé en accès anticipé, ou gratuit et auto-hébergé.",
+    "Innkeep synchronise vos calendriers Airbnb et Booking.com, montre ce que vous gagnerez une fois les charges déduites et vous signale ce qu’il faut corriger. Hébergé en accès anticipé, ou gratuit et auto-hébergé.",
   nav: {
     label: "Site",
     features: "Fonctionnalités",
@@ -254,7 +255,7 @@ const fr: typeof en = {
   },
   hero: {
     title: "Un seul calendrier pour tous vos logements.",
-    body: "Innkeep garde Airbnb et Booking.com synchronisés, montre ce que chaque mois rapporte une fois les charges déduites et vous signale ce qu’il faut corriger. Hébergé pour vous, ou gratuit et auto-hébergé.",
+    body: "Innkeep garde Airbnb et Booking.com synchronisés, montre ce que chaque mois rapporte une fois les charges déduites et vous signale ce qu’il faut corriger. En version hébergée, ou gratuit en auto-hébergement.",
     selfHosted:
       "Vous préférez le faire tourner vous-même ? La version auto-hébergée est gratuite et déjà sur GitHub.",
     watch: "Voir la démo",
@@ -262,7 +263,7 @@ const fr: typeof en = {
     github: "Obtenir Innkeep sur GitHub",
     dashboard: "Ouvrir le tableau de bord",
     extension:
-      "Fonctionne avec une extension pour Chrome et Safari, fournie. Les liens de calendrier ne contiennent que des dates ; l’extension lit le reste (voyageurs, versements, prix, avis) sur vos propres pages Airbnb et Booking.com.",
+      "Fonctionne avec l’extension Innkeep pour Chrome et Safari, incluse. Les liens de calendrier ne contiennent que des dates ; l’extension lit le reste (voyageurs, versements, prix, avis) sur vos propres pages Airbnb et Booking.com.",
     addToChrome: "Ajouter à Chrome gratuitement",
     addToSafari: "Ajouter à Safari gratuitement",
   },
@@ -287,7 +288,7 @@ const fr: typeof en = {
     hosted: {
       title: "Hébergé",
       state: "Accès anticipé",
-      body: "Nous faisons tourner Innkeep pour vous. Rien à installer, rien à laisser allumé. Il s’ouvre d’abord à un premier groupe d’hôtes ; laissez votre adresse pour en faire partie.",
+      body: "Nous faisons tourner Innkeep pour vous. Rien à installer, rien à laisser allumé. L’accès s’ouvre d’abord à un petit groupe d’hôtes ; laissez votre adresse pour en faire partie.",
     },
     self: {
       title: "Auto-hébergé",
@@ -318,7 +319,7 @@ const fr: typeof en = {
         caption: "Le ménage, la commission et les factures sont déduits des revenus. Le reste est à vous.",
       },
       {
-        title: "Ce qu’il faut corriger ensuite",
+        title: "Ce qu’il reste à corriger",
         caption: "Une courte liste tirée de vos propres données, le plus urgent en premier.",
       },
     ],
@@ -327,8 +328,8 @@ const fr: typeof en = {
     label: "Fonctionne avec",
     airbnb: "Lien de calendrier, et vos propres pages grâce à l’extension",
     booking: "Lien de calendrier, et vos propres pages grâce à l’extension",
-    chrome: "Extension Innkeep, fournie",
-    safari: "Sur Mac, iPhone et iPad, à construire avec Xcode",
+    chrome: "Extension Innkeep incluse",
+    safari: "Sur Mac, iPhone et iPad, à compiler avec Xcode",
     ai: "Et avec votre assistant IA",
     claude:
       "Lit votre calendrier, vos ménages et vos revenus et fait les modifications que vous demandez grâce au serveur MCP, et rédige des conseils avec votre propre clé",
@@ -338,7 +339,7 @@ const fr: typeof en = {
   trust: {
     title: "En auto-hébergé, vos réservations restent à vous.",
     intro:
-      "La version auto-hébergée est un programme que vous lancez, pas un service auquel vous vous inscrivez. Cela change ce qu’il peut savoir de vous.",
+      "La version auto-hébergée est un programme que vous lancez, pas un service auquel vous vous inscrivez. Cela limite ce qu’il peut savoir de vous.",
     items: [
       {
         term: "Aucune inscription",
@@ -357,7 +358,7 @@ const fr: typeof en = {
         body: "Les conseils par IA sont facultatifs. Quand vous demandez des conseils, un résumé part chez Anthropic ; les noms des voyageurs, les messages et les numéros de téléphone ne sont jamais envoyés.",
       },
       {
-        term: "Chaque ligne peut être lue",
+        term: "Tout le code est lisible",
         body: "L’application et l’extension sont publiques sur GitHub, y compris la liste de ce que lit l’extension et le risque que vous prenez en l’utilisant.",
       },
       {
@@ -373,16 +374,16 @@ const fr: typeof en = {
       "Les logiciels de gestion locative sont conçus et tarifés pour les agences. Innkeep se charge des quelques tâches qu’un petit hôte répète chaque semaine, et le fait avec soin.",
     sync: {
       title: "Des calendriers qui s’accordent entre eux",
-      body: "Collez le lien de calendrier de chaque annonce. Innkeep importe les deux toutes les 15 minutes et fournit à chaque plateforme un lien qui bloque les nuits vendues par l’autre. Si deux réservations tombent un jour sur la même nuit, vous êtes le premier à le savoir.",
+      body: "Collez le lien de calendrier de chaque annonce. Innkeep importe les deux toutes les 15 minutes et fournit à chaque plateforme un lien qui bloque les nuits vendues par l’autre. Si deux réservations tombent un jour sur la même nuit, vous le savez aussitôt.",
       direct: "Réservations directes",
       synced: (ago) => `Synchronisé ${ago}`,
       shared: "Partagées avec les deux",
     },
     cleaning: {
       title: "Chaque départ devient un ménage",
-      body: "Innkeep prévoit un ménage après chaque séjour et indique le temps disponible avant l’arrivée suivante, et qui s’en charge. Avec Telegram configuré, un message vous prévient chaque fois qu’un ménage est à organiser, suivi d’une demande rédigée pour la personne qui fait le ménage, prête à transférer. Sans aucun nom de voyageur.",
+      body: "Innkeep prévoit un ménage après chaque séjour et indique le temps disponible avant l’arrivée suivante, et qui s’en charge. Avec Telegram configuré, un message vous prévient chaque fois qu’un ménage est à organiser, suivi d’une demande rédigée pour votre agent de ménage, prête à transférer. Sans aucun nom de voyageur.",
       cleaner: "Marie",
-      message: "Message pour le ménage",
+      message: "Message pour l’agent de ménage",
       request: (place, day, from, until) =>
         `Bonjour Marie, pouvez-vous faire le ménage au ${place} le ${day} entre ${from} et ${until} ?`,
     },
@@ -396,7 +397,7 @@ const fr: typeof en = {
       net: "Net de novembre",
     },
     suggestions: {
-      title: "Il vous dit quoi corriger",
+      title: "Il vous signale quoi corriger",
       body: "Les suggestions viennent de vos propres données : un calendrier qui ne se synchronise plus, une nuit isolée invendue entre deux séjours. Ajoutez une clé d’API Anthropic et Claude rédige des conseils pour vos annonces.",
       rows: [
         { tone: "critical", label: "Urgent", text: "Double réservation à Harbour Studio" },
@@ -478,4 +479,4 @@ const fr: typeof en = {
   },
 };
 
-export const marketing = { en, fr };
+export const marketing = { en, fr: french(fr) };
