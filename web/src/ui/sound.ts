@@ -4,9 +4,9 @@ import { useSyncExternalStore } from "react";
  * Small sounds for the setup guide, made on the spot with Web Audio: no file
  * to download, nothing louder than a soft click. A tap when a step goes on,
  * two rising notes when a calendar reads, a short chord when the guide is
- * done. The host can turn them off; the choice stays in this browser.
+ * done, and the soft click of a key in the keyboard shortcuts window. The host can turn them off; the choice stays in this browser.
  */
-export type Sound = "tap" | "read" | "done";
+export type Sound = "tap" | "read" | "done" | "key";
 
 const KEY = "innkeep-sounds";
 const listeners = new Set<() => void>();
@@ -58,6 +58,32 @@ function note(audio: AudioContext, frequency: number, at: number, length: number
   oscillator.stop(at + length + 0.02);
 }
 
+let noise: AudioBuffer | null = null;
+
+/**
+ * A key going down: a few milliseconds of filtered noise over a low knock,
+ * each press a little different so a run of them does not sound machine-made.
+ */
+function keyClick(audio: AudioContext, at: number) {
+  if (!noise) {
+    noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.03), audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = noise;
+  source.playbackRate.value = 0.9 + Math.random() * 0.25;
+  const filter = audio.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 2600 + Math.random() * 900;
+  filter.Q.value = 1.4;
+  const gain = audio.createGain();
+  gain.gain.value = 0.09;
+  source.connect(filter).connect(gain).connect(audio.destination);
+  source.start(at);
+  note(audio, 150 + Math.random() * 30, at, 0.04, 0.03);
+}
+
 /** Plays a sound if sounds are on and the browser allows it; never throws. */
 export function play(sound: Sound) {
   if (typeof window === "undefined" || !on() || !("AudioContext" in window)) return;
@@ -67,7 +93,9 @@ export function play(sound: Sound) {
     // A browser starts audio suspended until the page has been touched.
     if (audio.state === "suspended") void audio.resume();
     const now = audio.currentTime + 0.01;
-    if (sound === "tap") {
+    if (sound === "key") {
+      keyClick(audio, now);
+    } else if (sound === "tap") {
       note(audio, 880, now, 0.07, 0.035);
     } else if (sound === "read") {
       // A fifth up: E5 then B5.

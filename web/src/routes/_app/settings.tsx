@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense } from "react";
-import { NAV } from "@/config/navigation";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
 import { Subscription } from "../../features/settings/subscription";
@@ -26,7 +25,7 @@ import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
 import { HandOff } from "../../ui/hand-off";
 import { buttonStyle } from "../../ui/button";
-import { Badge, Kbd, PageHeader } from "../../ui/primitives";
+import { Badge, PageHeader } from "../../ui/primitives";
 
 /**
  * The page in five parts, one on screen at a time, from what is closest to the
@@ -233,24 +232,6 @@ const styles = stylex.create({
     fontSize: text.sm,
     lineHeight: 1.625,
   },
-  shortcuts: {
-    display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 1fr)", [WIDE]: "repeat(2, minmax(0, 1fr))" },
-    columnGap: "2.5rem",
-    margin: 0,
-  },
-  shortcut: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "1rem",
-    paddingBlock: "0.5rem",
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.line,
-  },
-  term: { color: color.muted },
-  keys: { display: "flex", flexShrink: 0, gap: "0.25rem", margin: 0 },
 });
 
 function SettingsPage() {
@@ -315,20 +296,6 @@ function General() {
             <LanguageSwitch withLabels />
           </Preference>
         </div>
-      </Section>
-      <Section id="shortcuts-heading" title={t.shortcuts.title}>
-        <dl {...stylex.props(styles.shortcuts)}>
-          <Shortcut keys={["⌘", "K"]}>{t.shortcuts.commandMenu}</Shortcut>
-          {NAV.map((item) => (
-            <Shortcut key={item.href} keys={["G", item.key.toUpperCase()]}>
-              {t.shortcuts.goTo(m.common.nav[item.id])}
-            </Shortcut>
-          ))}
-          <Shortcut keys={["N"]}>{t.shortcuts.add}</Shortcut>
-          <Shortcut keys={["←", "→"]}>{t.shortcuts.move}</Shortcut>
-          <Shortcut keys={["T"]}>{t.shortcuts.today}</Shortcut>
-          <Shortcut keys={["Esc"]}>{t.shortcuts.close}</Shortcut>
-        </dl>
       </Section>
     </div>
   );
@@ -755,18 +722,5 @@ function Snippet({ code }: { code: string }) {
       <pre {...stylex.props(styles.code)}>{code}</pre>
       <CopyButton value={code} />
     </span>
-  );
-}
-
-function Shortcut({ keys, children }: { keys: string[]; children: ReactNode }) {
-  return (
-    <div {...stylex.props(styles.shortcut)}>
-      <dt {...stylex.props(styles.term)}>{children}</dt>
-      <dd {...stylex.props(styles.keys)}>
-        {keys.map((key) => (
-          <Kbd key={key}>{key}</Kbd>
-        ))}
-      </dd>
-    </div>
   );
 }
