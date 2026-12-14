@@ -6,7 +6,8 @@
   what it shows: ?v=shot&n=1 to 5, ?v=small and ?v=marquee for the Chrome Web Store,
   ?v=header and ?v=header-wide (with &lang=en or &lang=fr) for the App Store
   product page header, ?v=search (with &lang) for its search results,
-  ?v=panel&n=1 to 8 (with &lang) for its screenshots.
+  ?v=panel&n=1 to 9 (with &lang) for its screenshots, and ?v=feature
+  (with &lang) for the Live Activity's feature image.
 -->
 <html lang="en">
   <head>
@@ -830,6 +831,225 @@
         rotate: 3deg;
         padding: 4vw 5vw;
       }
+      /*
+        9 The Lock Screen: no simulator takes a Live Activity, so the Lock Screen is drawn,
+        in iPhone points (--u), with the activity as app.contract lays it out.
+      */
+      .panel.n9 {
+        --accent: var(--blue);
+        --second: var(--coral);
+      }
+      .panel.n9 .phone {
+        --w: 76vw;
+        top: 60vw;
+      }
+      .panel.n9 .call {
+        left: 4vw;
+        top: 160vw;
+        rotate: -3deg;
+        padding: 3.4vw 4.2vw;
+        white-space: normal;
+        width: 74vw;
+      }
+      .lock {
+        --u: calc(var(--w) * 0.946 / 440);
+        position: relative;
+        aspect-ratio: 440 / 956;
+        border-radius: calc(var(--w) * 0.142);
+        outline: calc(var(--w) * 0.012) solid #000;
+        overflow: hidden;
+        color: #fff;
+        font-family: Geist, system-ui, sans-serif;
+        background:
+          radial-gradient(calc(var(--u) * 360) calc(var(--u) * 420) at 20% 30%, color-mix(in oklab, var(--coral) 70%, transparent), transparent 70%),
+          radial-gradient(calc(var(--u) * 380) calc(var(--u) * 460) at 85% 62%, color-mix(in oklab, var(--blue) 80%, transparent), transparent 70%),
+          linear-gradient(180deg, #1b2450, #0d1022 60%, #07080d);
+      }
+      .lock .island {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--u) * 11);
+        width: calc(var(--u) * 124);
+        height: calc(var(--u) * 36);
+        translate: -50% 0;
+        border-radius: 99px;
+        background: #000;
+      }
+      .lock .when {
+        position: absolute;
+        inset: calc(var(--u) * 74) 0 auto;
+        text-align: center;
+        font-size: calc(var(--u) * 21);
+        font-weight: 600;
+        opacity: 0.86;
+      }
+      .lock .clock {
+        position: absolute;
+        inset: calc(var(--u) * 96) 0 auto;
+        text-align: center;
+        font-family: "Funnel Display", Geist, sans-serif;
+        font-size: calc(var(--u) * 104);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        opacity: 0.94;
+      }
+      .activity {
+        --u: inherit;
+        padding: calc(var(--u) * 14);
+        border-radius: calc(var(--u) * 24);
+        background: rgb(28 30 36 / 0.62);
+        backdrop-filter: blur(20px);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 7);
+        color: #fff;
+      }
+      /* Under the clock, as a Live Activity sits when no notification is above it, a little larger to be read. */
+      .lock .activity {
+        --u: calc(var(--w) * 0.946 / 440 * 1.12);
+        position: absolute;
+        inset: calc(var(--w) * 0.946 / 440 * 238) calc(var(--w) * 0.946 / 440 * 12) auto;
+      }
+      .activity .top {
+        display: flex;
+        align-items: baseline;
+        gap: calc(var(--u) * 8);
+        font-size: calc(var(--u) * 17);
+        font-weight: 600;
+      }
+      .activity .top .date {
+        flex: 1;
+        font-size: calc(var(--u) * 15);
+        font-weight: 400;
+        color: rgb(235 235 245 / 0.6);
+      }
+      .activity .top .left {
+        font-size: calc(var(--u) * 13);
+        font-weight: 400;
+        color: rgb(235 235 245 / 0.6);
+      }
+      .activity .row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 8);
+        font-size: calc(var(--u) * 15);
+      }
+      .activity .row.done {
+        opacity: 0.55;
+      }
+      .activity .row svg {
+        width: calc(var(--u) * 19);
+        height: calc(var(--u) * 19);
+        flex: none;
+      }
+      .activity .row b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .activity .row .label {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .activity .row .label small {
+        display: block;
+        font-size: calc(var(--u) * 12);
+        color: rgb(235 235 245 / 0.6);
+      }
+      .activity .row .soon {
+        font-size: calc(var(--u) * 13);
+        color: rgb(235 235 245 / 0.6);
+      }
+      .panel .call .activity {
+        --u: calc(74vw / 400);
+        width: 100%;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        padding: 0;
+      }
+      /* The feature image for the Live Activity: 1920 × 1080, the words on the left, the phone on the right. */
+      .feature {
+        background:
+          radial-gradient(60vw 60vw at 72% 60%, color-mix(in oklab, var(--blue) 26%, transparent), transparent 70%),
+          var(--bg);
+      }
+      .feature .glass.a {
+        --g: var(--coral);
+        left: 50vw;
+        top: 30vh;
+        width: 16vw;
+        height: 34vw;
+        rotate: -10deg;
+      }
+      .feature .glass.b {
+        --g: var(--blue);
+        right: -4vw;
+        top: 18vh;
+        width: 18vw;
+        height: 38vw;
+        rotate: 9deg;
+      }
+      .feature .copy {
+        position: absolute;
+        left: 7vw;
+        top: 50%;
+        translate: 0 -50%;
+        width: 38vw;
+      }
+      .feature .name {
+        font-size: 1.7vw;
+        margin-bottom: 2.4vw;
+      }
+      .feature .name svg {
+        width: 1.3em;
+        height: 1.3em;
+      }
+      .feature h1 {
+        font-size: 5.4vw;
+      }
+      .feature .lead {
+        margin-top: 2vw;
+        font-size: 1.6vw;
+        line-height: 1.35;
+        color: color-mix(in oklab, var(--ink) 72%, transparent);
+      }
+      .feature .phone {
+        --w: 22vw;
+        position: absolute;
+        left: 66vw;
+        top: 7.5vh;
+        width: var(--w);
+        padding: calc(var(--w) * 0.027);
+        border-radius: calc(var(--w) * 0.168);
+        background: linear-gradient(145deg, #5d616b, #1b1d22 28%, #0c0d10 70%, #454952);
+        box-shadow:
+          inset 0 0 0 1px rgb(255 255 255 / 0.18),
+          0 3vw 6vw -2vw rgb(0 0 0 / 0.75);
+      }
+      .feature .call {
+        position: absolute;
+        left: 48vw;
+        top: 66vh;
+        width: 24vw;
+        padding: 1.3vw 1.5vw;
+        rotate: -3deg;
+        border-radius: 1.8vw;
+        background: var(--panel);
+        border: 1px solid rgb(255 255 255 / 0.14);
+        box-shadow: 0 2vw 4vw -1vw rgb(0 0 0 / 0.7);
+      }
+      .feature .call .activity {
+        --u: calc(24vw / 400);
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        padding: 0;
+      }
       [hidden] {
         display: none !important;
       }
@@ -1111,6 +1331,31 @@
       <p class="call" data-lang="fr"><span><small>Airbnb</small><span class="big">5 / 5</span></span></p>
     </div>
 
+    <div class="stage panel n9" data-v="panel" data-n="9" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <h1 data-lang="en">Your day,<br />at a glance.</h1>
+        <h1 data-lang="fr">Votre journée,<br />d’un coup d’œil.</h1>
+        <p class="lead" data-lang="en">Check-outs and check-ins on the Lock Screen, ticked off as they pass.</p>
+        <p class="lead" data-lang="fr">Départs et arrivées sur l’écran verrouillé, cochés à leur heure.</p>
+      </div>
+      <div class="phone"><div class="lock" data-lock></div></div>
+      <div class="call"><div class="activity" data-eve></div></div>
+    </div>
+
+    <div class="stage feature" data-v="feature" hidden>
+      <span class="glass a"></span><span class="glass b"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1 data-lang="en">Your day,<br />at a glance.</h1>
+        <h1 data-lang="fr">Votre journée,<br />d’un coup d’œil.</h1>
+        <p class="lead" data-lang="en">Today’s check-outs and check-ins on the Lock Screen and in the Dynamic Island, ticked off as they pass. And the evening before a departure, whether the cleaning is arranged.</p>
+        <p class="lead" data-lang="fr">Les départs et arrivées du jour sur l’écran verrouillé et dans la Dynamic Island, cochés à leur heure. Et la veille d’un départ, si le ménage est organisé.</p>
+      </div>
+      <div class="phone"><div class="lock" data-lock></div></div>
+      <div class="call"><div class="activity" data-eve></div></div>
+    </div>
+
     <script>
       const query = new URLSearchParams(location.search);
       const v = query.get("v") ?? "shot";
@@ -1119,6 +1364,46 @@
       for (const el of document.querySelectorAll("[data-lang]")) el.hidden = el.dataset.lang !== lang;
       for (const img of document.querySelectorAll("[data-shot]"))
         img.src = `../../mobile/docs/store/raw/${lang}/${img.dataset.shot}.png`;
+      // The Live Activity as the Innkeep writes it (src/features/notifications/live.ts), drawn.
+      const icon = {
+        done: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#30d158"/><path d="M5.6 10.3l3 3 5.8-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        out: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7.2 12.8l5.6-5.6M8 7.2h4.8V12" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        in: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M12.8 7.2l-5.6 5.6M12 12.8H7.2V8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      };
+      const words = {
+        en: {
+          when: "Monday 14 December", clock: "11:24", heading: "Today", date: "Mon 14 Dec", left: "2 to go",
+          moves: [
+            ["done", "10:00", "Check-out · Studio du Port"],
+            ["done", "11:00", "Check-out · Maison Colibri"],
+            ["in", "15:00", "Check-in · Studio du Port", "in 4 hr"],
+            ["in", "16:00", "Check-in · Maison Colibri", "in 5 hr"],
+          ],
+          eve: ["Tomorrow", "Tue 15 Dec", "All set", "11:00", "Check-out · Maison Colibri", "Marie confirmed the cleaning"],
+        },
+        fr: {
+          when: "lundi 14 décembre", clock: "11:24", heading: "Aujourd’hui", date: "lun. 14 déc.", left: "encore 2",
+          moves: [
+            ["done", "10:00", "Départ · Studio du Port"],
+            ["done", "11:00", "Départ · Maison Colibri"],
+            ["in", "15:00", "Arrivée · Studio du Port", "dans 4 h"],
+            ["in", "16:00", "Arrivée · Maison Colibri", "dans 5 h"],
+          ],
+          eve: ["Demain", "mar. 15 déc.", "Ménage organisé", "11:00", "Départ · Maison Colibri", "Marie a confirmé le ménage"],
+        },
+      }[lang];
+      const heading = (title, date, left) =>
+        `<p class="top"><span>${title}</span><span class="date">${date}</span><span class="left">${left}</span></p>`;
+      const row = ([kind, time, label, soon = "", note = ""]) =>
+        `<p class="row${kind === "done" ? " done" : ""}">${icon[kind]}<b>${time}</b><span class="label">${label}${
+          note ? `<small>${note}</small>` : ""
+        }</span>${soon ? `<span class="soon">${soon}</span>` : ""}</p>`;
+      for (const el of document.querySelectorAll("[data-lock]"))
+        el.innerHTML = `<span class="island"></span><p class="when">${words.when}</p><p class="clock">${words.clock}</p>
+          <div class="activity">${heading(words.heading, words.date, words.left)}${words.moves.map(row).join("")}</div>`;
+      const [h, d, l, t, label, note] = words.eve;
+      for (const el of document.querySelectorAll("[data-eve]"))
+        el.innerHTML = heading(h, d, l) + row(["done", t, label, "", note]);
       for (const stage of document.querySelectorAll(".stage")) {
         if (!stage.dataset.v.split(" ").includes(v)) continue;
         if (stage.dataset.n && stage.dataset.n !== (query.get("n") ?? "1")) continue;
