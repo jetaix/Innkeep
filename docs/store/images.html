@@ -6,7 +6,8 @@
   what it shows: ?v=shot&n=1 to 5, ?v=small and ?v=marquee for the Chrome Web Store,
   ?v=header and ?v=header-wide (with &lang=en or &lang=fr) for the App Store
   product page header, ?v=search (with &lang) for its search results,
-  ?v=panel&n=1 to 9 (with &lang) for its screenshots, and ?v=feature
+  ?v=panel&n=1 to 9 (with &lang) for its screenshots, ?v=panel&n=a1 and n=b1
+  for the first screenshot of each product page test treatment, and ?v=feature
   (with &lang) for the Live Activity's feature image.
 -->
 <html lang="en">
@@ -972,6 +973,45 @@
         backdrop-filter: none;
         padding: 0;
       }
+      /*
+        Product page optimization treatments (mobile/docs/store/PRODUCT-PAGES.md): a first
+        screenshot for each, ?v=panel&n=a1 (money first) and ?v=panel&n=b1 (Lock Screen first).
+      */
+      .panel.na1 {
+        --accent: var(--green);
+        --second: var(--blue);
+      }
+      /* The phone set low and the cards over the months below December: the demo has stays in December and January only. */
+      .panel.na1 .phone {
+        --w: 84vw;
+        top: 86vw;
+      }
+      .panel.na1 .call.money {
+        left: 5vw;
+        top: 163vw;
+        width: 88vw;
+        rotate: -4deg;
+        padding: 4.4vw 5.4vw;
+      }
+      .panel.na1 .call.money .big {
+        font-size: 9.5vw;
+      }
+      .panel.nb1 {
+        --accent: var(--blue);
+        --second: var(--coral);
+      }
+      .panel.nb1 .phone {
+        --w: 84vw;
+        top: 66vw;
+      }
+      .panel.nb1 .call {
+        left: 3vw;
+        top: 186vw;
+        rotate: -3deg;
+        padding: 3.4vw 4.2vw;
+        white-space: normal;
+        width: 78vw;
+      }
       /* The feature image for the Live Activity: 1920 × 1080, the words on the left, the phone on the right. */
       .feature {
         background:
@@ -1338,6 +1378,33 @@
         <h1 data-lang="fr">Votre journée,<br />d’un coup d’œil.</h1>
         <p class="lead" data-lang="en">Check-outs and check-ins on the Lock Screen, ticked off as they pass.</p>
         <p class="lead" data-lang="fr">Départs et arrivées sur l’écran verrouillé, cochés à leur heure.</p>
+      </div>
+      <div class="phone"><div class="lock" data-lock></div></div>
+      <div class="call"><div class="activity" data-eve></div></div>
+    </div>
+
+    <div class="stage panel na1" data-v="panel" data-n="a1" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1 data-lang="en">Know what your<br />rentals earn.</h1>
+        <h1 data-lang="fr">Sachez ce que vos<br />locations rapportent.</h1>
+        <p class="lead" data-lang="en">Airbnb and Booking.com together, after costs.</p>
+        <p class="lead" data-lang="fr">Airbnb et Booking.com réunis, charges déduites.</p>
+      </div>
+      <div class="phone"><img data-shot="revenue" alt="" /></div>
+      <p class="call money" data-lang="en"><span><small>December, after costs</small><span class="big">€6,103</span></span></p>
+      <p class="call money" data-lang="fr"><span><small>Décembre, après charges</small><span class="big">6 103 €</span></span></p>
+    </div>
+
+    <div class="stage panel nb1" data-v="panel" data-n="b1" hidden>
+      <span class="glass a"></span><span class="glass b"></span><span class="glass c"></span>
+      <div class="copy">
+        <p class="name"><svg><use href="#mark" /></svg>Innkeep</p>
+        <h1 data-lang="en">Your day, without<br />unlocking.</h1>
+        <h1 data-lang="fr">Votre journée,<br />sans déverrouiller.</h1>
+        <p class="lead" data-lang="en">Today’s moves on the Lock Screen, ticked off as they pass.</p>
+        <p class="lead" data-lang="fr">Les mouvements du jour sur l’écran verrouillé, cochés à leur heure.</p>
       </div>
       <div class="phone"><div class="lock" data-lock></div></div>
       <div class="call"><div class="activity" data-eve></div></div>
