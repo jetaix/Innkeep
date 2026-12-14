@@ -228,7 +228,14 @@ describe("the hosted version's subscription", () => {
       state: "paid",
       paidThrough: "apple",
       manage: false,
+      appStore: null,
     });
+    // With the app's public key set, the phone gets what opens RevenueCat's Customer Center.
+    process.env.REVENUECAT_API_KEY = "appl_test";
+    expect(await (await call("GET", "/billing", guest.cookie)).json()).toMatchObject({
+      appStore: { key: "appl_test", customer: `innkeep-space-${guest.space}` },
+    });
+    delete process.env.REVENUECAT_API_KEY;
 
     await revenueCat({ ...event, type: "EXPIRATION", expiration_at_ms: Date.now() - 5 * DAY });
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(402);

@@ -287,6 +287,8 @@
   "plan.subscribe.price": "Subscribe, {price} a month",
   "plan.subscribe.web": "Subscribe on the Web",
   "plan.restore": "Restore Purchases",
+  "premium": "Premium",
+  "premium.label": "Premium: subscribe from the App Store",
   "plan.note": "The hosted Innkeep is $10 a month after a 7-day free trial. Running your own Innkeep stays free.",
   "plan.note.member": "The host of this Innkeep manages its subscription.",
   "plan.buying": "Waiting for the App Store…",

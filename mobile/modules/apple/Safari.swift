@@ -10,7 +10,8 @@ import UIKit
 /// (safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift); iOS
 /// itself does not say whether an extension is turned on.
 ///
-/// It also runs the delete wave (DeleteWave.swift).
+/// It also runs the delete wave (DeleteWave.swift), and opens RevenueCat's
+/// Customer Center (CustomerCenter.swift).
 ///
 /// It also shows the way: `{ask: "guide"}` floats the short film of the steps
 /// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
@@ -46,6 +47,19 @@ final class Safari: ExactModule {
             return DispatchQueue.main.async {
                 if ask == "wave" { DeleteWave.play() } else { DeleteWave.remember() }
                 reply.send(["ok": DeleteWave.available])
+            }
+        }
+        // RevenueCat's Customer Center (CustomerCenter.swift), answered once it is closed.
+        if request["ask"] as? String == "customer-center" {
+            guard !context.agent else { return reply.send(["ok": false, "error": ""]) }
+            let key = request["key"] as? String ?? "", customer = request["customer"] as? String ?? ""
+            let locale = request["locale"] as? String ?? "en"
+            return DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    CustomerCenter.show(key: key, customer: customer, locale: locale) { shown in
+                        reply.send(["ok": shown, "error": ""])
+                    }
+                }
             }
         }
         guard request["ask"] as? String == "guide" else { return reply.send(call(request)) }

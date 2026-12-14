@@ -102,6 +102,23 @@ const reason = (status: number) =>
   status === 401 ? "signed-out" : status === 400 ? "input" : status === 403 ? "demo" : "server";
 
 /**
+ * RevenueCat's Customer Center over the app, signed in as the space (modules/apple/CustomerCenter.swift):
+ * answers once it is closed. Not shown (the web, a build without it), the view opens Apple's page.
+ */
+export async function customerCenterShown(native: Native, key: string, customer: string, locale: string) {
+  if (!native?.available || !key || !customer) return false;
+  try {
+    const shown = record(
+      await native.later({ ask: "customer-center", key, customer, locale: locale === "fr" ? "fr" : "en" }),
+    );
+    return shown.ok === true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return false;
+  }
+}
+
+/**
  * Floats the film of the Safari steps and opens Safari on `url` under it: the phone's own module
  * does both (modules/apple/Safari.swift). Whether Safari opened; elsewhere there is none to open.
  */
@@ -921,6 +938,17 @@ const sources: Sources = {
     }
   },
 
+  // RevenueCat's Customer Center; where it did not open, the view opens Apple's subscriptions page.
+  customerCenter: async (
+    [key, customer, locale],
+    _store,
+    _storage,
+    native,
+  ): Promise<Result<"customerCenter">> => ({
+    ok: await customerCenterShown(native, key, customer, locale),
+    error: "",
+  }),
+
   // The phone stops being told about bookings first, while the session still opens the Innkeep.
   // The film of the Safari steps, then Safari. Where nothing opened, the view opens the guide as a link.
   showGuide: async ([url, locale], _store, _storage, native): Promise<Result<"showGuide">> => ({
@@ -1500,6 +1528,8 @@ const sources: Sources = {
       paidUntil: count(body.paidUntil) > 0 ? dayKey(count(body.paidUntil)) : "",
       through: text(body.paidThrough),
       ending: body.ending === true,
+      storeKey: text(record(body.appStore).key),
+      customer: text(record(body.appStore).customer),
     };
   },
 

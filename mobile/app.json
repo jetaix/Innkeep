@@ -6,7 +6,14 @@
       "icon": "assets/Innkeep.icon",
       "deviceFamily": ["iphone"],
       "localNetworking": true,
-      "backgroundModes": ["audio"]
+      "backgroundModes": ["audio"],
+      "swiftPackages": [
+        {
+          "url": "https://github.com/RevenueCat/purchases-ios-spm.git",
+          "exactVersion": "5.109.0",
+          "products": ["RevenueCat", "RevenueCatUI"]
+        }
+      ]
     }
   },
   "deploy": {

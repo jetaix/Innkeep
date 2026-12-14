@@ -821,6 +821,31 @@ test "on the hosted Innkeep, Account says how long the trial has left and offers
   expect text "plan-state" == "Free trial, 5 days left"
   expect tree has "plan-web"
   expect tree missing "plan-manage"
+  // Premium is the App Store's: the web build, which sells nothing, shows no button for it.
+  back
+  clock settle
+  expect tree missing "premium"
+
+test "a host who pays through the App Store can manage the subscription from Account"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "paid", "daysLeft": 0, "trialEndsAt": null, "paidUntil": 1769904000000, "paidThrough": "apple", "ending": false, "manage": false, "appStore": {"key": "appl_test", "customer": "innkeep-space-7"}}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree missing "paywall"
+  expect tree missing "trial"
+  tap "tab-more"
+  expect tree missing "premium"
+  tap "more-account"
+  clock data
+  expect tree has "plan-manage"
+  expect tree missing "plan-subscribe"
 
 test "after the trial, nothing opens until the host subscribes, and signing out stays possible"
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}

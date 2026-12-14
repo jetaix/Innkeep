@@ -92,6 +92,10 @@ shape Plan
   paidUntil: string
   through: string
   ending: bool
+  // RevenueCat's public key for the app and the id it knows the space by: what opens its
+  // Customer Center. Empty where the Innkeep sells nothing through the App Store.
+  storeKey: string
+  customer: string
 
 // What the App Store sold, handed to the Innkeep.
 shape Delivered
@@ -521,6 +525,12 @@ component App
   // The last step of a host's first steps, on the hosted Innkeep only: its free week, from the App
   // Store on the phone. An Innkeep that runs its own is free, and offers nothing.
   derive offering = server != "" and admin and offerFor == server and setupFor == server and planKnown and plan.enabled and plan.state == "trial"
+  // The same offer, any time, from Premium at the top of More: for the host during the trial,
+  // where the App Store sells it.
+  derive premium = admin and me.signedIn and selling and plan.state == "trial"
+  // RevenueCat's Customer Center, over the app: the App Store subscription managed, cancelled,
+  // refunded or restored. Where it cannot open (the web, a build without it), Apple's page does.
+  mutation centered as shape Reply refreshes plan then afterCenter
   resource setup = loadSetup(server) when gated as shape Setup else empty()
   derive setupKnown = setup.server == server
   derive setupDone = (setup.places ? 1 : 0) + (setup.extension ? 1 : 0) + (setup.synced ? 1 : 0)
@@ -772,7 +782,23 @@ component App
   action subscribeOnWeb
     openURL(`${server}/subscribe`)
   action manageSubscription
-    openURL(plan.through == "apple" ? "https://apps.apple.com/account/subscriptions" : `${server}/settings?tab=account#subscription`)
+    if plan.through == "apple" and host.native and plan.storeKey != ""
+      if not pending(centered)
+        haptic("impact-light")
+        send centered = customerCenter(plan.storeKey, plan.customer, lang)
+    else
+      openURL(plan.through == "apple" ? "https://apps.apple.com/account/subscriptions" : `${server}/settings?tab=account#subscription`)
+  action afterCenter
+    match centered
+      case some(r)
+        if not r.ok
+          openURL("https://apps.apple.com/account/subscriptions")
+      case none
+        openURL("https://apps.apple.com/account/subscriptions")
+  // Premium: the free week's offer again, over the app, until the host subscribes or says Not Now.
+  action showOffer
+    haptic("impact-light")
+    offerFor = server
   action ask(address: string, email: string)
     if not busy
       haptic("impact-light")
@@ -1057,6 +1083,10 @@ component App
                     if e.name == "people"
                       button press=show(path("invite")) aria-label=t("people.invite") testId="add-invite"
                         image "symbol:add"
+                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of More.
+                    if e.name == "more" and premium
+                      button press=showOffer buttonStyle="prominent-glass" aria-label=t("premium.label") testId="premium"
+                        text t("premium")
 
                   if e.name == "today"
                     if overview.server != server
@@ -2795,7 +2825,7 @@ component Account
             text t("plan.state") flex="1 1 6rem" min-width=0
             text planText(plan) testId="plan-state"
           if admin and plan.state == "paid"
-            button press=manage testId="plan-manage"
+            button press=manage disabled=buying testId="plan-manage"
               text t("plan.manage")
           if admin and plan.state != "paid"
             if price != ""
