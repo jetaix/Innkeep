@@ -209,7 +209,14 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
 - **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
   `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
   one's plan. It sees no one's data. Changing either value signs the operator
-  out.
+  out. It also holds the early access waitlist (while `SIGN_UP=beta`):
+  **Approve** lets an address sign up. With `EMAIL_FROM` (for example
+  `Innkeep <hello@innkeep.club>`) and `RESEND_SEND_API_KEY`, a Resend key
+  allowed to send from that domain (or a full-access `RESEND_API_KEY`), the person is emailed in the language they asked in; without
+  them, the page says to write to them yourself. New requests are also sent to
+  the Telegram chat of `TELEGRAM_CHAT_ID`; **Test the Telegram alert** sends a
+  real message and shows Telegram's reason when it is refused, and every
+  failed alert is logged as `[access] Telegram alert failed: …`.
 
 ### A public demo
 
