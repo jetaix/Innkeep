@@ -98,6 +98,76 @@ line does not follow it, and
 for a pull request's title; both run `scripts/commit-message.mjs`. Merges,
 reverts and `fixup!` commits, which git names itself, pass as they are.
 
+## Stacked pull requests
+
+When a change needs another change that is not merged yet, open it as a
+**stacked pull request**, GitHub's own feature
+([docs](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs)).
+It is on for every repository: there is nothing to switch on.
+
+A stack is a chain of pull requests in this repository. The bottom one targets
+`main`; each one above targets the branch of the one below. GitHub shows the
+chain on every pull request in it, runs CI on each, and when a lower one is
+merged it rebases the ones above and points the next one at `main`.
+
+**When to stack**
+
+- Stack when B builds on A: it calls A's code, or changes the same lines, so B
+  cannot be reviewed or tested on `main` alone. Examples: a Live Activity
+  that reads a widget's new endpoint, the iPhone purchase screen after the web
+  billing it calls, a version bump on top of the features it ships.
+- Don't stack changes that only touch the same area. Two independent features
+  stay two pull requests on `main`, so either can merge first.
+- Each pull request in a stack is still one feature: its own conventional
+  commit title, its own tests and screenshots, reviewable alone. Keep a stack
+  short, about four at most.
+
+**With the `gh stack` extension (on your machine)**
+
+```bash
+gh extension install github/gh-stack   # once; needs gh 2.0+ and git 2.36+
+gh stack init feat/widget-endpoint      # first branch, on top of main
+# …commit…
+gh stack add feat/live-activity         # next branch, on top of the last
+# …commit…
+gh stack submit                         # push all, open the PRs, link them
+gh stack sync                           # after main moves or a PR merges
+gh stack view                           # where am I
+```
+
+**With git and the REST API (cloud agents, scripts)**
+
+```bash
+git checkout -b feat/live-activity feat/widget-endpoint   # branch from A, not main
+git push -u origin feat/live-activity
+gh api repos/jetaix/Innkeep/pulls -f base=feat/widget-endpoint \
+  -f head=feat/live-activity -f title='feat(mobile): …' -f body='…'
+# Link A (#170) and B (#171), bottom first:
+gh api -X POST repos/jetaix/Innkeep/stacks -F 'pull_requests[]=170' -F 'pull_requests[]=171'
+# Put C (#172) on top of an existing stack:
+gh api -X POST repos/jetaix/Innkeep/stacks/<stack>/add -F 'pull_requests[]=172'
+# Find a pull request's stack:
+gh api 'repos/jetaix/Innkeep/stacks?pull_request=171'
+```
+
+On the website, open the second pull request with the first one's branch as
+its base and choose **Create stack**, or use **Add to stack** in a stack's
+header. Pull requests that already form a chain get a banner offering to link
+them.
+
+**Keeping it up to date.** After a change to a lower branch, or when `main`
+moves, rebase the branches above it: the rebase GitHub offers on the pull
+request, `gh stack rebase`, or by hand (`git rebase <branch below>` then
+`git push --force-with-lease` on your own branch only). Never rebase someone
+else's branch.
+
+**Merging.** Pull requests merge from the bottom up, squashed as usual.
+Merging one also merges every one below it, so **Squash and merge** on the top
+pull request lands the whole stack, each as its own commit on `main`. Each one
+must pass the same checks as any pull request to `main`. A merge through the
+API has to use the asynchronous merge endpoint. A stack's branches must all be
+in this repository; stacks across forks are not supported.
+
 ## How the code is organised
 
 Innkeep is the app in `web/`: pages in `web/src/routes`, their parts in
