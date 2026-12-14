@@ -740,7 +740,52 @@
       }
       .panel.n1 .phone {
         --w: 80vw;
-        top: 67vw;
+        top: 88vw;
+        /* A tighter glow: Chrome cut the wider one off in a hard line under the badge. */
+        box-shadow:
+          inset 0 0 0 0.25vw rgb(255 255 255 / 0.18),
+          0 9vw 17vw -5vw rgb(0 0 0 / 0.75),
+          0 0 18vw -4vw color-mix(in oklab, var(--accent) 55%, transparent);
+      }
+      /*
+        The reassurance badge under panel 1's headline, as on the landing page
+        (web/src/features/marketing/laurel-badge.tsx): a true line between two
+        laurel branches. BADGE in the script below picks the wording.
+      */
+      .panel .laurel {
+        display: flex;
+        align-items: center;
+        gap: 3.2vw;
+        margin-top: 5vw;
+        color: var(--ink); /* not coral: colour means Airbnb, Booking.com or a status */
+      }
+      .panel .laurel svg {
+        width: 9.5vw;
+        height: 18vw;
+      }
+      .panel .laurel svg + span + svg {
+        scale: -1 1;
+      }
+      .panel .laurel span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: "Funnel Display", Geist, sans-serif;
+        line-height: 1;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .panel .laurel small {
+        color: color-mix(in oklab, var(--ink) 72%, transparent);
+        font-size: 3.3vw;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+      }
+      .panel .laurel b {
+        margin: 1.2vw 0;
+        font-size: 9.6vw;
+        font-weight: 600;
+        letter-spacing: -0.01em;
       }
       .panel.n2 {
         --accent: var(--blue);
@@ -1272,6 +1317,7 @@
         <h1 data-lang="fr">Vos logements,<br />où que vous soyez.</h1>
         <p class="lead" data-lang="en">Arrivals and cleanings today</p>
         <p class="lead" data-lang="fr">Arrivées et ménages du jour</p>
+        <p class="laurel" data-laurel></p>
       </div>
       <div class="phone"><img data-shot="today" alt="" /></div>
     </div>
@@ -1471,6 +1517,30 @@
       const [h, d, l, t, label, note] = words.eve;
       for (const el of document.querySelectorAll("[data-eve]"))
         el.innerHTML = heading(h, d, l) + row(["done", t, label, "", note]);
+      /*
+        The badge's wording: "trial", "sync", "commission" or "open" (or ?badge= to try one).
+        The same three as the landing page (src/i18n/messages/marketing.ts,
+        badge). Each is true: never a number of customers Innkeep cannot prove.
+      */
+      const BADGE = query.get("badge") ?? "trial";
+      const badges = {
+        en: {
+          trial: ["Free trial", "7 days", "no commitment"],
+          sync: ["Airbnb + Booking.com", "1 calendar", "always in sync"],
+          commission: ["Innkeep takes", "0%", "commission"],
+          open: ["Code", "100%", "open source"],
+        },
+        fr: {
+          trial: ["Essai gratuit", "7 jours", "sans engagement"],
+          sync: ["Airbnb + Booking.com", "1 agenda", "toujours synchronisé"],
+          commission: ["Innkeep prend", "0\u202f%", "de commission"],
+          open: ["Code", "100\u202f%", "open source"],
+        },
+      }[lang][BADGE];
+      const branch =
+        '<svg viewBox="0 6 49 93" aria-hidden="true"><path d="M34.6 96A46 46 0 0 1 33.3 18.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M30.9 93.4C25.6 89 18.1 89.3 14.1 94.1C18.5 98.5 26 98.2 30.9 93.4ZM30.9 93.4C34 88.5 32.8 82.2 28.3 79.3C25.1 83.6 26.2 89.9 30.9 93.4ZM21.8 84C18.2 78.6 11.1 76.8 6.1 80.1C9 85.4 16 87.2 21.8 84ZM21.8 84C26 80.3 26.6 74.2 23.2 70.4C19.1 73.4 18.5 79.6 21.8 84ZM15.7 72.5C13.8 66.5 7.8 63 2.3 64.7C3.5 70.3 9.5 73.9 15.7 72.5ZM15.7 72.5C20.6 70.2 22.8 64.7 20.7 60.3C16.1 62 13.8 67.5 15.7 72.5ZM13.1 59.8C13 53.7 8.4 48.8 2.9 49C2.4 54.5 7 59.3 13.1 59.8ZM13.1 59.8C18.2 59 21.7 54.5 21 49.9C16.3 50.2 12.7 54.6 13.1 59.8ZM14.2 46.8C15.7 41.2 12.8 35.5 7.7 34.1C5.8 39.1 8.7 44.8 14.2 46.8ZM14.2 46.8C19 47.4 23.5 44.3 24 39.8C19.7 38.8 15.2 42 14.2 46.8ZM18.8 34.6C21.7 29.9 20.6 23.9 16.3 21.3C13.2 25.3 14.4 31.3 18.8 34.6ZM18.8 34.6C23.1 36.5 28 34.8 29.8 30.9C26 28.8 21.1 30.5 18.8 34.6ZM26.7 24.2C30.6 20.7 31.2 14.9 27.9 11.3C24.1 14.2 23.5 20 26.7 24.2ZM26.7 24.2C30.1 27.1 35.1 26.9 37.7 23.7C34.8 20.8 29.9 21.1 26.7 24.2ZM33.3 18.9C39.4 19.8 45.1 16 45.9 10.4C40.4 9 34.7 12.8 33.3 18.9Z" fill="currentColor"/></svg>';
+      for (const el of document.querySelectorAll("[data-laurel]"))
+        el.innerHTML = `${branch}<span><small>${badges[0]}</small><b>${badges[1]}</b><small>${badges[2]}</small></span>${branch}`;
       for (const stage of document.querySelectorAll(".stage")) {
         if (!stage.dataset.v.split(" ").includes(v)) continue;
         if (stage.dataset.n && stage.dataset.n !== (query.get("n") ?? "1")) continue;

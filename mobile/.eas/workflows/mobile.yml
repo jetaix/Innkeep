@@ -4,12 +4,14 @@
 # out for now.
 name: Mobile
 
+# Store screenshots and other docs (mobile/docs) change nothing the job
+# compiles or tests, so they don't start it.
 on:
   push:
     branches: [main]
-    paths: ["mobile/**"]
+    paths: ["mobile/**", "!mobile/docs/**"]
   pull_request:
-    paths: ["mobile/**"]
+    paths: ["mobile/**", "!mobile/docs/**"]
 
 concurrency:
   group: mobile-${{ github.ref }}

@@ -11,6 +11,7 @@ import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
 import { GlassTitle } from "./glass-title";
 import { kit } from "./landing-kit";
+import { LaurelBadge } from "./laurel-badge";
 import { useSettle } from "./settle";
 import { ChromeLogo, SafariLogo, SourceLogo, type SourceLogoName } from "./source-logos";
 
@@ -186,6 +187,8 @@ const styles = stylex.create({
     gap: "0.75rem",
     margin: "1.25rem 0 0",
   },
+  // Reassurance, under the actions: true facts only (see laurel-badge.tsx).
+  badge: { marginTop: "2rem" },
   chrome: { gap: "0.625rem" },
   chromeMark: { width: "1.25rem", height: "1.25rem" },
   note: {
@@ -253,6 +256,9 @@ export function LandingHero() {
             <AddToBrowser />
           </p>
         )}
+        <div {...stylex.props(styles.badge, styles.settles, styles.fourth)}>
+          <LaurelBadge />
+        </div>
       </div>
 
       <div {...stylex.props(styles.film, styles.settles, styles.last)}>
