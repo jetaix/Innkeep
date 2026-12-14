@@ -225,8 +225,11 @@ export function summarise(nights: Night[]): PricingSummary {
 export type SampleStay = {
   checkIn: ISODate;
   checkOut: ISODate;
-  /** The Airbnb calendar's nightly prices for the stay, added up. */
-  nightly: Minor;
+  /**
+   * Each calendar's nightly prices for the stay, added up. Booking.com's is
+   * for the chosen rate, and null when one of the nights shows no price there.
+   */
+  calendar: { airbnb: Minor; booking: Minor | null };
 };
 
 /**
@@ -247,7 +250,12 @@ export function sampleStays(nights: Night[], length = 3, limit = 6): SampleStay[
     samples.push({
       checkIn: stay[0].date,
       checkOut: addDays(stay[0].date, length),
-      nightly: stay.reduce((sum, night) => sum + night.airbnb!, 0),
+      calendar: {
+        airbnb: stay.reduce((sum, night) => sum + night.airbnb!, 0),
+        booking: stay.every((night) => night.booking != null)
+          ? stay.reduce((sum, night) => sum + night.booking!, 0)
+          : null,
+      },
     });
   }
   return samples;

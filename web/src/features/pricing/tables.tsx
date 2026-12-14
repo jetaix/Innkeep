@@ -48,9 +48,36 @@ const styles = stylex.create({
   th: { color: color.muted, fontSize: text.sm, fontWeight: 500, textAlign: "start", verticalAlign: "bottom" },
   row: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
   takenRow: { color: color.muted },
-  // Wide enough for its five columns: on a phone it scrolls inside its frame.
-  roomy: { minWidth: "46rem" },
   edge: { padding: "0.5rem 1.25rem" },
+  // The sample stays: one group of lines per stay, a rule between stays only.
+  stays: { minWidth: "21rem" },
+  stay: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+  stayHead: { textAlign: "start", fontWeight: 400, paddingTop: "0.75rem", paddingBottom: 0 },
+  platform: { textAlign: "start", fontWeight: 400, verticalAlign: "top", whiteSpace: "nowrap" },
+  top: { verticalAlign: "top" },
+  // On a phone the "lower" word sits above the price, and a check button is its icon alone.
+  lowerAbove: {
+    display: { default: "block", [WIDE]: "inline" },
+    marginInlineEnd: { default: 0, [WIDE]: "0.5rem" },
+  },
+  tight: { paddingInline: { default: "0.375rem", [WIDE]: "0.75rem" } },
+  nowrapWide: { whiteSpace: { default: "normal", [WIDE]: "nowrap" } },
+  wideCell: { display: { default: "none", [WIDE]: "table-cell" } },
+  phoneCheck: {
+    display: { default: "flex", [WIDE]: "none" },
+    alignItems: "center",
+    gap: "0.25rem",
+    marginTop: "0.25rem",
+    color: color.muted,
+    fontSize: text.sm,
+    textDecoration: "underline",
+    textUnderlineOffset: "0.2em",
+  },
+  gapNote: {
+    display: { default: "block", [WIDE]: "inline" },
+    marginInlineStart: { default: 0, [WIDE]: "0.5rem" },
+  },
+  was: { marginInlineEnd: "0.375rem", color: color.faint, fontSize: text.sm },
   cell: { padding: "0.5rem 0.75rem" },
   end: { textAlign: "end" },
   nowrap: { whiteSpace: "nowrap" },
@@ -66,7 +93,6 @@ const styles = stylex.create({
   note: { marginInlineStart: "0.5rem", color: color.muted, fontSize: text.sm },
   misaligned: { color: color.warn, fontWeight: 500 },
   advice: { fontSize: text.base },
-  checks: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.375rem" },
   // The nights to adjust
   list: { margin: 0, padding: 0, listStyle: "none" },
   item: {
@@ -87,8 +113,9 @@ const CHANNELS = ["airbnb", "booking"] as const;
 
 /**
  * A few sample stays, comparing the calendar's nightly prices with the total
- * each platform shows a guest. Each check is one page the host opens; Innkeep
- * never loads Airbnb or Booking.com by itself.
+ * each platform shows a guest. One line per platform under each stay, so
+ * Airbnb and Booking.com read the same way. Each check is one page the host
+ * opens; Innkeep never loads Airbnb or Booking.com by itself.
  */
 export function GuestChecks({
   pricing,
@@ -109,6 +136,13 @@ export function GuestChecks({
   const money = (amount: number) => fmt.money(amount, currency, { cents: false });
   const rows = pricing.guestChecks.map((check, index) => ({ ...check, links: links[index] ?? {} }));
 
+  // When the guest totals were read, said once below the table rather than in every cell.
+  const reads = rows.flatMap((row) => CHANNELS.flatMap((channel) => row.quotes[channel]?.seenAt ?? []));
+  const newest = reads.length ? fmt.timeAgo(Math.max(...reads)) : null;
+  const oldest = reads.length ? fmt.timeAgo(Math.min(...reads)) : null;
+  const readNote =
+    newest && oldest ? (newest === oldest ? t.readOnce(newest) : t.readSpan(newest, oldest)) : null;
+
   return (
     <Card>
       <div {...stylex.props(styles.head)}>
@@ -119,107 +153,134 @@ export function GuestChecks({
         <p {...stylex.props(styles.none)}>{t.none}</p>
       ) : (
         <div {...stylex.props(styles.scroll)}>
-          <table {...stylex.props(styles.table, styles.roomy)}>
+          <table {...stylex.props(styles.table, styles.stays)}>
             <thead>
               <tr>
                 <th scope="col" {...stylex.props(styles.th, styles.edge)}>
                   {t.stay}
                 </th>
-                <th scope="col" {...stylex.props(styles.th, styles.cell, styles.end)}>
-                  {t.nightly}
+                <th scope="col" {...stylex.props(styles.th, styles.cell, styles.tight, styles.end)}>
+                  {t.calendar}
                 </th>
-                {CHANNELS.map((channel) => (
-                  <th key={channel} scope="col" {...stylex.props(styles.th, styles.cell, styles.end)}>
-                    <span {...stylex.props(styles.channel)}>
-                      <SourceDot source={channel} />
-                      {t.shown(m.common.sources[channel])}
-                    </span>
-                  </th>
-                ))}
-                <th scope="col" {...stylex.props(styles.th, styles.cell, styles.end)}>
-                  {t.difference}
+                <th scope="col" {...stylex.props(styles.th, styles.cell, styles.tight, styles.end)}>
+                  {t.paid}
                 </th>
-                <td {...stylex.props(styles.edge)} />
+                <td {...stylex.props(styles.edge, styles.wideCell)} />
               </tr>
             </thead>
-            <tbody>
-              {rows.map((check) => {
-                const { airbnb, booking } = check.quotes;
-                const gap = airbnb && booking ? booking.total - airbnb.total : null;
-                const cheaper = cheaperOf(airbnb?.total ?? null, booking?.total ?? null);
-                return (
-                  <tr key={check.checkIn} {...stylex.props(styles.row)}>
-                    <td {...stylex.props(styles.edge, styles.nowrap)}>
-                      {m.pricing.table.range(fmt.date(check.checkIn), fmt.date(check.checkOut))}
-                    </td>
-                    <td {...stylex.props(styles.cell, styles.end)}>
-                      <span {...stylex.props(styles.strong)}>{money(check.nightly)}</span>
-                      <span {...stylex.props(styles.below)}>{t.perNight(money(check.nightly / 3))}</span>
-                    </td>
-                    {CHANNELS.map((channel) => {
-                      const quote = check.quotes[channel];
-                      return (
-                        <td key={channel} {...stylex.props(styles.cell, styles.end)}>
-                          {quote ? (
+            {rows.map((check) => {
+              const { airbnb, booking } = check.quotes;
+              const gap = airbnb && booking ? booking.total - airbnb.total : null;
+              const cheaper = cheaperOf(airbnb?.total ?? null, booking?.total ?? null);
+              const dates = m.pricing.table.range(fmt.date(check.checkIn), fmt.date(check.checkOut));
+              const checkLabel = (channel: OtaChannel) =>
+                `${t.checkOn(m.common.sources[channel])}, ${dates} (${m.common.actions.newTab})`;
+              return (
+                <tbody key={check.checkIn} {...stylex.props(styles.stay)}>
+                  <tr>
+                    <th scope="rowgroup" colSpan={4} {...stylex.props(styles.edge, styles.stayHead)}>
+                      <span {...stylex.props(styles.strong)}>{dates}</span>
+                      {gap != null && airbnb && (
+                        <span {...stylex.props(styles.note, styles.gapNote)} title={t.gapLabel}>
+                          {t.gap(money(Math.abs(gap)), fmt.percent(Math.abs(gap) / airbnb.total), gap < 0)}
+                        </span>
+                      )}
+                    </th>
+                  </tr>
+                  {CHANNELS.map((channel) => {
+                    const quote = check.quotes[channel];
+                    const calendar = check.calendar[channel];
+                    const link = check.links[channel];
+                    return (
+                      <tr key={channel}>
+                        <th scope="row" {...stylex.props(styles.edge, styles.platform)}>
+                          <span {...stylex.props(styles.channel)}>
+                            <SourceDot source={channel} />
+                            {m.common.sources[channel]}
+                          </span>
+                          {/* On a phone the check link sits under the platform, where there is room for it. */}
+                          {link ? (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener"
+                              title={t.hint}
+                              aria-label={checkLabel(channel)}
+                              {...stylex.props(styles.phoneCheck)}
+                            >
+                              {t.check}
+                              <ExternalLink aria-hidden size={12} />
+                            </a>
+                          ) : null}
+                        </th>
+                        <td {...stylex.props(styles.cell, styles.tight, styles.end, styles.top)}>
+                          {calendar == null ? (
+                            <span {...stylex.props(styles.muted, styles.small)}>{t.noCalendar}</span>
+                          ) : (
                             <>
-                              {cheaper === channel && (
-                                <span {...stylex.props(styles.lowerLabel)}>{m.pricing.gap.lower}</span>
-                              )}
-                              <span {...stylex.props(cheaper === channel ? styles.lower : styles.strong)}>
-                                {money(quote.total)}
-                              </span>
-                              <span {...stylex.props(styles.below)}>
-                                {t.perNight(money(quote.total / 3))}
-                              </span>
-                              <span {...stylex.props(styles.below)}>
-                                {quote.original ? `${t.was(money(quote.original))}, ` : ""}
-                                {t.read(fmt.timeAgo(quote.seenAt))}
+                              <span {...stylex.props(styles.nowrap)}>{money(calendar)}</span>
+                              <span {...stylex.props(styles.below, styles.nowrap)}>
+                                {t.perNight(money(calendar / 3))}
                               </span>
                             </>
+                          )}
+                        </td>
+                        <td {...stylex.props(styles.cell, styles.tight, styles.end, styles.top)}>
+                          {quote ? (
+                            <span title={t.read(fmt.timeAgo(quote.seenAt))}>
+                              <span {...stylex.props(styles.nowrapWide)}>
+                                {cheaper === channel && (
+                                  <span {...stylex.props(styles.lowerLabel, styles.lowerAbove)}>
+                                    {m.pricing.gap.lower}
+                                  </span>
+                                )}
+                                {quote.original ? (
+                                  <s {...stylex.props(styles.was)}>
+                                    <Hidden>{t.was(money(quote.original))}</Hidden>
+                                    <span aria-hidden>{money(quote.original)}</span>
+                                  </s>
+                                ) : null}
+                                <span {...stylex.props(cheaper === channel ? styles.lower : styles.strong)}>
+                                  {money(quote.total)}
+                                </span>
+                              </span>
+                              {calendar != null && (
+                                <span {...stylex.props(styles.below)}>
+                                  {quote.total >= calendar
+                                    ? t.extra(money(quote.total - calendar))
+                                    : t.less(money(calendar - quote.total))}
+                                </span>
+                              )}
+                            </span>
                           ) : (
                             <span {...stylex.props(styles.muted, styles.small)}>{t.notChecked}</span>
                           )}
                         </td>
-                      );
-                    })}
-                    <td {...stylex.props(styles.cell, styles.end, styles.nowrap, styles.muted)}>
-                      {gap == null || !airbnb ? (
-                        <span {...stylex.props(styles.faint)}>–</span>
-                      ) : (
-                        <>
-                          {gap >= 0 ? "+" : "−"}
-                          {money(Math.abs(gap))} ({gap >= 0 ? "+" : "−"}
-                          {fmt.percent(Math.abs(gap) / airbnb.total)})
-                        </>
-                      )}
-                    </td>
-                    <td {...stylex.props(styles.edge)}>
-                      <span {...stylex.props(styles.checks)}>
-                        {CHANNELS.map((channel) =>
-                          check.links[channel] ? (
+                        <td {...stylex.props(styles.edge, styles.end, styles.top, styles.wideCell)}>
+                          {link ? (
                             <a
-                              key={channel}
-                              href={check.links[channel]}
+                              href={link}
                               target="_blank"
                               rel="noopener"
                               title={t.hint}
+                              aria-label={checkLabel(channel)}
                               {...stylex.props(buttonStyle({ size: "sm" }))}
                             >
-                              {t.check(m.common.sources[channel])}
+                              {t.check}
                               <ExternalLink aria-hidden size={14} />
-                              <Hidden>{m.common.actions.newTab}</Hidden>
                             </a>
-                          ) : null,
-                        )}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              );
+            })}
           </table>
         </div>
       )}
+      {rows.length > 0 && readNote && <p {...stylex.props(styles.foot)}>{readNote}</p>}
       {canOpen && rows.length > 0 && !rows[0].links.booking && (
         <p {...stylex.props(styles.foot)}>{t.noBookingLink}</p>
       )}
