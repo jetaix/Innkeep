@@ -40,6 +40,9 @@
   "short_name": "Innkeep",
   "id": "club.innkeep.main",
   "start_url": "/",
+  "open_url": {
+    "schemes": ["sms"]
+  },
   "display": "standalone",
   "app": {
     "id": "club.innkeep.main",

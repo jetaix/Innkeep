@@ -388,15 +388,20 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-Its name arrives a letter at a time, and three small glass tiles (an arrival,
-a cleaning, the month) drift around the doorways at different depths: out of
+Its name arrives a letter at a time, and two small glass tiles (an arrival,
+a cleaning) drift above the doorways at different depths: out of
 focus and apart at first, they gather and sharpen as the doorways join, and
 shift with the phone's tilt. It opens on a small game: the two doorways of the mark stand apart, and
-a light rests on the doorstep between them. Carrying it away with a finger brings
-them together, with a tick in the hand at each fifth of the way and a ring in
-their colours opening round it; let go far enough and the light floods the
-screen, let go nearer and it comes home. Once they meet, the ways in are offered:
-Sign In and Ask for Access, and a demo to look around. A Continue button does
+a light rests on the doorstep between them, with a calendar below each side,
+named Airbnb and Booking.com in plain words (no logos: Airbnb's trademark
+guidelines forbid its logo without written permission, and Booking.com's is
+treated the same). Drawing from the light through both calendars in one stroke
+links them: a firm tap in the hand and a glowing line at each one, the doorways
+coming halfway together with each, and the phone's success haptic when the
+second is reached, as the light floods the screen. Let go before, and the links
+undo and the light comes home. Once they meet, the ways in are offered as two
+large cards: Sign In, lit in the mark's colours, and Ask for Access on glass,
+each with a line on who it is for, and a demo to look around. A Continue button does
 the same for a keyboard or a screen reader, and Reduce Motion skips the game. Each way
 in opens as a sheet with a grouped form, as iOS presents a sign-in; the
 fields name what they hold, so the phone offers its saved passwords. Its light

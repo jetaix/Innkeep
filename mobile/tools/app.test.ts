@@ -4,6 +4,7 @@ import {
   along,
   cleaningSegs,
   costShare,
+  goodMonth,
   guideShown,
   joinRefusal,
   liveRegistration,
@@ -482,5 +483,22 @@ describe("countdown", () => {
 
   it("has no count without stays", () => {
     expect(countdown([], "2026-01-01").soon).toBe(-1);
+  });
+});
+
+describe("goodMonth", () => {
+  const months = [
+    { month: "2025-11", net: -5_000, arrivals: 1 },
+    { month: "2025-12", net: 70_000, arrivals: 3 },
+    { month: "2026-01", net: 90_000, arrivals: 2 },
+    { month: "2026-02", net: 10_000, arrivals: 1 },
+  ];
+  it("is the last finished month when it made money with guests", () => {
+    expect(goodMonth(months, "2026-01")).toBe("2025-12");
+  });
+  it("is empty when the last finished month lost money or had nobody", () => {
+    expect(goodMonth(months, "2025-12")).toBe("");
+    expect(goodMonth([{ month: "2025-12", net: 70_000, arrivals: 0 }], "2026-01")).toBe("");
+    expect(goodMonth([], "2026-01")).toBe("");
   });
 });
