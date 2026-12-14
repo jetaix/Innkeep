@@ -134,12 +134,15 @@ persistent disk.
 - **Accounts and members.** Everyone signs in with their own account; an
   admin invites others by link, as admin or visitor ([details](#security)).
 - **Keyboard.** Command menu (`⌘K`), `G` then a letter to jump between pages,
-  per-page shortcuts.
+  per-page shortcuts. `?` (or the keyboard button at the foot of the menu)
+  opens every shortcut on a keyboard you can play with: press or click a key
+  to see what it does, with a soft sound you can turn off.
 - **MCP server.** Lets an AI assistant read what the dashboard shows
   (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and
   make the everyday changes you ask for: add a stay, block dates, tick off a
   cleaning, add a cost.
-- **Light and dark mode**: follow your system or pick one.
+- **Light and dark mode**: follow your system or pick one, from the switch at
+  the foot of the menu or in Settings, Appearance.
 - **English and French**, switchable from the sidebar or Settings, Appearance.
 
 ![Calendar](docs/screenshots/calendar.png)

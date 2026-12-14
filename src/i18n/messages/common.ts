@@ -32,6 +32,7 @@ const en = {
     actions: "Actions",
     addBooking: "Add a booking or block dates",
     syncAll: "Sync all calendars now",
+    shortcuts: "Show keyboard shortcuts",
     toMove: "to move",
     toOpen: "to open",
     toClose: "to close",
@@ -45,6 +46,8 @@ const en = {
     newTab: "(opens a new tab)",
   },
   loading: "Loading…",
+  /** The round button at the foot of the menu that opens the keyboard shortcuts. */
+  shortcutsButton: "Keyboard shortcuts",
   /** Handing a written request to an AI assistant: the dialog and its buttons. */
   handOff: {
     title: "Hand it to your AI assistant",
@@ -121,6 +124,7 @@ const fr: typeof en = {
     actions: "Actions",
     addBooking: "Ajouter une réservation ou bloquer des dates",
     syncAll: "Synchroniser tous les calendriers",
+    shortcuts: "Afficher les raccourcis clavier",
     toMove: "pour naviguer",
     toOpen: "pour ouvrir",
     toClose: "pour fermer",
@@ -134,6 +138,7 @@ const fr: typeof en = {
     newTab: "(ouvre un nouvel onglet)",
   },
   loading: "Chargement…",
+  shortcutsButton: "Raccourcis clavier",
   handOff: {
     title: "Confiez-le à votre assistant IA",
     request: "Demande pour votre assistant",

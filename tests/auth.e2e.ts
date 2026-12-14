@@ -77,7 +77,8 @@ describe("account menu", { session: "host" }, () => {
 
     await expect(browser).toHaveURL("/settings");
     await screen.getByRole("navigation", "Settings sections").getByRole("link", "Appearance").tap();
-    await expect(screen.getByRole("radiogroup", "Theme")).toBeVisible();
-    await expect(screen.getByRole("radiogroup", "Language")).toBeVisible();
+    // The menu has its own theme switch at its foot; Settings has the other.
+    await expect(screen.getByRole("main").getByRole("radiogroup", "Theme")).toBeVisible();
+    await expect(screen.getByRole("main").getByRole("radiogroup", "Language")).toBeVisible();
   });
 });
