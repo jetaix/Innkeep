@@ -18,7 +18,9 @@ const en = {
       "The month’s revenue and nights at a glance",
     ],
     price: (days: number, price: string) =>
-      days === 1 ? `Last day free, then ${price} a month. Cancel anytime.` : `${days} days free, then ${price} a month. Cancel anytime.`,
+      days === 1
+        ? `Last day free, then ${price} a month. Cancel anytime.`
+        : `${days} days free, then ${price} a month. Cancel anytime.`,
     subscribe: "Subscribe now",
     opening: "Opening…",
     later: "Not now, open my calendar",
