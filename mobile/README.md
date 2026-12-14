@@ -354,6 +354,20 @@ bun run ios:local              # builds build/innkeep-<time>.ipa, then sends it 
 bun run ios:local --no-submit  # builds it only
 ```
 
+It signs in to Apple with the App Store Connect API key, never your Apple ID
+password (eas-cli's Apple ID login fails with "Could not find password"). Keep
+the key's file, `AuthKey_<key ID>.p8`, outside the repository in
+`~/.appstoreconnect/private_keys/` (or `~/.appstoreconnect/`), or point
+`EXPO_ASC_API_KEY_PATH` at it. The team ID, key ID and issuer ID are filled in
+for Innkeep's key; `EXPO_APPLE_TEAM_ID`, `EXPO_ASC_KEY_ID` and
+`EXPO_ASC_ISSUER_ID` override them. With a key it also skips capability sync
+(`EXPO_NO_CAPABILITY_SYNC=1`); without one, EAS asks for the Apple ID as before.
+
+```bash
+mkdir -p ~/.appstoreconnect/private_keys
+mv AuthKey_3M95A8H4L8.p8 ~/.appstoreconnect/private_keys/
+```
+
 The same build runs on one of GitHub's Macs, with no computer of ours awake
 and no Expo quota: Actions, **iPhone build**, Run workflow, on the commit to
 ship ([.github/workflows/ios-build.yml](../.github/workflows/ios-build.yml)).
