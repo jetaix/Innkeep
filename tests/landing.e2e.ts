@@ -60,4 +60,23 @@ describe("the landing page on a phone", () => {
     await expect(screen.getByText("9.2 out of 10")).toBeVisible();
     await expect(screen.getByText("2 reviews without a reply")).toBeVisible();
   });
+
+  test("loans are on the landing page, in the film and in their own panel", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    await browser.setViewport({ width: 390, height: 844 });
+    await app.open("/");
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+
+    await screen.getByRole("tab", { name: "What the month pays" }).click();
+    await expect(screen.getByText("Loan repayment")).toBeVisible();
+    await expect(screen.getByText("€2,575").first()).toBeVisible();
+
+    const panel = screen.getByRole("heading", { name: "Your loan, in the same sums" });
+    await expect(panel).toBeVisible();
+    await expect(screen.getByText("€965 a month")).toBeVisible();
+    await expect(screen.getByText("Left in November, loan repaid")).toBeVisible();
+  });
 });

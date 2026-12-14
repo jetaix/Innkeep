@@ -103,6 +103,10 @@ persistent disk.
   domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
+- **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
+  or import the bank's amortisation table from its PDF, CSV or text. Each
+  monthly payment counts as a cost until the last one, next to what is still
+  owed and what the loan costs in interest.
 - **Pricing.** The price of each night on Airbnb and Booking.com side by side,
   what each platform leaves you after its cut, and suggestions to bring them
   in line. Prices are read from your own calendars by the browser extension.
@@ -559,6 +563,10 @@ tell which ones.
 - **You speak French and something sounds translated:** the French is written
   natively, following [docs/FRENCH.md](docs/FRENCH.md) (voice, typography,
   glossary). Open an issue or a pull request with the better wording.
+- **You polish a screen:** the interface follows
+  [Impeccable](https://impeccable.style)'s design rules. Its skill is committed in
+  `.claude/skills/impeccable`, so Claude Code offers `/impeccable` (for example
+  `/impeccable polish`, `/impeccable audit`) in this repository.
 - **You found a security problem:** do not open an issue; see [SECURITY.md](SECURITY.md).
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
