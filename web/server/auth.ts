@@ -13,6 +13,8 @@ import {
   NoAccessError,
   signUp,
 } from "../../src/features/members/mutations";
+import { invitationStays } from "../../src/features/members/preview";
+import { today } from "../../src/lib/dates";
 import { passwordFits } from "../../src/features/members/password";
 import { clerkPublishableKey } from "../../src/features/members/clerk";
 import { findAccount, findMemberByEmail, signUpState } from "../../src/features/members/queries";
@@ -191,12 +193,34 @@ export const auth = new Hono<Env>()
       reset: account ? { name: account.user.name } : null,
     });
   })
+  /*
+   * What the link shows before it is followed, in the iPhone App Clip it opens: the space's next
+   * two guest stays, as the rental and the dates (`invitationStays` says why no more). Refused,
+   * like a sign-in, while too many wrong passwords were typed lately.
+   */
+  .get("/invitations/:token/stays", async (c) => {
+    await attempts(Date.now());
+    // The day the stays were read on, so the clip counts the days to the next one from it.
+    const on = today();
+    const stays = await invitationStays(c.req.param("token"), on);
+    if (!stays) throw new HTTPException(404, { message: "This link is no longer valid." });
+    return c.json({ today: on, stays });
+  })
   // Following it: the invitation becomes a member, or the member has a new password; signed in at once.
   .post("/invitations/:token", json, async (c) => {
     await attempts(Date.now());
     const member = await acceptInvitation(c.req.param("token"), c.req.valid("json"));
     await openSession(c, member);
     return c.json({ ok: true as const, role: member.role });
+  })
+  /*
+   * The same from the phone (the app, or its App Clip opened by the link): the
+   * session comes back in the answer for the keychain, as `/session/native` does.
+   */
+  .post("/invitations/:token/native", json, async (c) => {
+    await attempts(Date.now());
+    const member = await acceptInvitation(c.req.param("token"), c.req.valid("json"));
+    return c.json({ ok: true as const, role: member.role, token: await sessionOf(member) });
   })
   // Early access to the hosted version: open to anyone, touches no data, sends one message.
   .post("/access", async (c) => {

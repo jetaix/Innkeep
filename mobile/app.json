@@ -14,7 +14,9 @@
           "products": ["RevenueCat", "RevenueCatUI"]
         }
       ],
-      "urlSchemes": ["innkeep"]
+      "urlSchemes": ["innkeep"],
+      "associatedDomains": ["applinks:www.innkeep.club"],
+      "appClip": {}
     }
   },
   "deploy": {

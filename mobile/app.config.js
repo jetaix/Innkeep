@@ -28,7 +28,30 @@ const KEEP = { "com.apple.developer.applesignin": ["Default"] };
  * next profile lacks it and the archive is refused. Expo reads only that the key
  * is there; the build writes the value it signs with.
  */
-const APP = { ...SHARED, "aps-environment": "production", ...KEEP };
+/**
+ * Member invitations (https://www.innkeep.club/join?token=…) open the app, and
+ * on a phone without it, its App Clip. The site says which in its
+ * apple-app-site-association (web/server/apple-links.ts).
+ */
+const LINKS = "www.innkeep.club";
+const APP = {
+  ...SHARED,
+  "aps-environment": "production",
+  ...KEEP,
+  "com.apple.developer.associated-domains": [`applinks:${LINKS}`, `appclips:${LINKS}`],
+};
+/**
+ * The App Clip Exact builds beside the app (app.json `host.ios.appClip`): the
+ * same app under `<id>.Clip`, opened by an invitation link. Its App ID is an
+ * App Clip's (on-demand install, the app as its parent), and it shares the
+ * app's group, so the session it keeps is the full app's once installed.
+ */
+const CLIP = {
+  ...SHARED,
+  "com.apple.developer.on-demand-install-capable": true,
+  "com.apple.developer.parent-application-identifiers": [`$(AppIdentifierPrefix)${ID}`],
+  "com.apple.developer.associated-domains": [`appclips:${LINKS}`],
+};
 
 module.exports = {
   name: "Innkeep",
@@ -50,6 +73,8 @@ module.exports = {
               // The Safari extension, which Exact does not build: .ci/graft-safari.sh adds it to the
               // signed builds, with the profile Expo makes for this target.
               { targetName: "InnkeepSafari", bundleIdentifier: `${ID}.safari`, entitlements: SHARED },
+              // The App Clip Exact builds from the same app (app.json `host.ios.appClip`).
+              { targetName: "InnkeepClip", bundleIdentifier: `${ID}.Clip`, entitlements: CLIP },
             ],
           },
         },

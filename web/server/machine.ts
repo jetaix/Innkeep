@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { type Context, Hono } from "hono";
+import { appleAssociationResponse } from "./apple-links";
 import { getCookie } from "hono/cookie";
 import { z } from "zod";
 import { CHANNELS } from "../../src/channels";
@@ -484,6 +485,8 @@ export const machine = new Hono()
   .post("/api/inbound/resend", real(inboundResend))
   .get("/api/ical/:token/:file", (c) => ical(c.req.param("token"), c.req.param("file")))
   .get("/extension/start", real(start))
+  // The iPhone app and its App Clip open member invitations (apple-links.ts).
+  .get("/.well-known/apple-app-site-association", () => appleAssociationResponse())
   .all("/api/cron", notAllowed)
   .all("/api/cron/:kind{daily|weekly|live}", notAllowed)
   .all("/api/mcp", notAllowed)
@@ -491,4 +494,5 @@ export const machine = new Hono()
   .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)
   .all("/api/inbound/:kind{email|resend}", notAllowed)
   .all("/api/ical/:token/:file", notAllowed)
-  .all("/extension/start", notAllowed);
+  .all("/extension/start", notAllowed)
+  .all("/.well-known/apple-app-site-association", notAllowed);
