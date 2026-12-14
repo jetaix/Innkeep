@@ -20,6 +20,8 @@ xcuserdata/
 *.pem
 # Apple signing keys and certificates (App Store Connect API keys, push keys, profiles)
 *.p8
+*.p8.*
+AuthKey_*
 *.p12
 *.mobileprovision
 npm-debug.log*
