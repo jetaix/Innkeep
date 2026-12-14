@@ -488,7 +488,12 @@ function serverConnection(sql: postgres.Sql | postgres.TransactionSql): Connecti
  * - `query_timeout`: should the pooler stop answering anyway, the query fails
  *   after 20 s and the pool connects again, instead of hanging the request.
  */
-export const POOLER_OPTIONS = { prepare: false, max_pipeline: 1, query_timeout: 20, idle_timeout: 20 } as const;
+export const POOLER_OPTIONS = {
+  prepare: false,
+  max_pipeline: 1,
+  query_timeout: 20,
+  idle_timeout: 20,
+} as const;
 
 async function postgresAt(url: string, max: number): Promise<Connection> {
   const { default: connect } = await import("postgres");
