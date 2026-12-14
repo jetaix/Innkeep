@@ -5,7 +5,9 @@ import { revenueCatEntitlement, revenueCatKey } from "./config";
  * StoreKit (Exact's `@exact/purchases`) and hands the signed transaction to
  * the server, which passes it to RevenueCat; RevenueCat checks it with Apple,
  * then tells the server about every renewal, cancellation and expiry through
- * its webhook. No RevenueCat code runs on the phone.
+ * its webhook. On the phone RevenueCat only shows its Customer Center (manage,
+ * cancel, refund, restore), signed in as the same space; it never finishes a
+ * purchase, which stays Exact's.
  */
 const API = "https://api.revenuecat.com/v1";
 

@@ -287,6 +287,8 @@
   "plan.subscribe.price": "S’abonner, {price} par mois",
   "plan.subscribe.web": "S’abonner sur le web",
   "plan.restore": "Restaurer les achats",
+  "premium": "Premium",
+  "premium.label": "Premium : s’abonner depuis l’App Store",
   "plan.note": "L’Innkeep hébergé coûte 10 $ par mois après 7 jours d’essai gratuit. Votre propre Innkeep reste gratuit.",
   "plan.note.member": "L’hôte de cet Innkeep gère son abonnement.",
   "plan.buying": "En attente de l’App Store…",

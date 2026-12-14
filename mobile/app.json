@@ -7,6 +7,13 @@
       "deviceFamily": ["iphone"],
       "localNetworking": true,
       "backgroundModes": ["audio"],
+      "swiftPackages": [
+        {
+          "url": "https://github.com/RevenueCat/purchases-ios-spm.git",
+          "exactVersion": "5.109.0",
+          "products": ["RevenueCat", "RevenueCatUI"]
+        }
+      ],
       "urlSchemes": ["innkeep"]
     }
   },
