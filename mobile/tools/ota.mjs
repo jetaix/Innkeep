@@ -18,7 +18,7 @@ const run = (args) => spawnSync(process.execPath, args, { stdio: "inherit" }).st
 
 const changed = spawnSync("git", ["status", "--porcelain", "--", "."], { encoding: "utf8" }).stdout.trim();
 if (changed) {
-  console.warn("Uncommitted changes in mobile/ are included in this update:\n" + changed + "\n");
+  console.warn(`Uncommitted changes in mobile/ are included in this update:\n${changed}\n`);
 }
 
 console.log("What installed apps would take:\n");
