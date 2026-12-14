@@ -55,6 +55,9 @@ Fixed in the accessibility pull request:
 - The welcome's floating tiles were reachable by VoiceOver with no label; now hidden.
 - Costs and loans could only be deleted by a swipe; their forms now have a Delete button
   that asks first.
+- The App Clip's join form: its error uses `critical.text` too. The rest of the clip was
+  already labelled, and its countdown strip is hidden from VoiceOver with the same days
+  given in words. Its countdown's pop and slides now stop under Reduce Motion.
 
 Already right: icon-only buttons are labelled, the day's bar and the cleaning bar are read
 as sentences, the tab bar, radio groups and switches have their roles, toolbar and

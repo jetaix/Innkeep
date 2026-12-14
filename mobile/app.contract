@@ -1157,11 +1157,11 @@ component App
                 else if e.name == "signin"
                   SignInSheet(route=e.id, send=connect, sendClerk=connectClerk, clerk=host.native, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "join"
-                  JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
+                  JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, still=still, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
                 else if e.name == "access"
                   AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
               else if e.name == "join"
-                JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
+                JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, still=still, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "newStay"
                 StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
               else if e.name == "editStay"
@@ -3148,6 +3148,8 @@ component JoinPage
     loading: bool
     signedIn: bool
     clip: bool
+    // Reduce Motion: the countdown shows at once, without its pop and slides.
+    still: bool
     busy: bool
     error: string
     send: action
@@ -3200,12 +3202,12 @@ component JoinPage
               row padding-top=14 padding-bottom=14
                 column flex=1 min-width=0 testId="join-countdown"
                   text countLead(offer.soon, offer.leaving) font="-exact-subheadline" color="-exact-secondary-label"
-                    animation="rise 500ms both"
+                    animation=(still ? "none" : "rise 500ms both")
                   text countFigure(offer.soon) font-family="Funnel Display" font-size="min(22vw, 96px)" font-weight=700
                     line-height=1 letter-spacing="-0.04em" margin-top=4 padding-bottom=4
                     background-image="linear-gradient(120deg, #ff5d73, #8a5cf0 55%, #3d6df2)" background-clip="text" color="transparent"
-                    transform-origin="0% 60%" animation="pop 650ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both" testId="join-count"
-                  text offer.soonAt font="-exact-title3" font-weight=600 animation="rise 500ms 250ms both"
+                    transform-origin="0% 60%" animation=(still ? "none" : "pop 650ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both") testId="join-count"
+                  text offer.soonAt font="-exact-title3" font-weight=600 animation=(still ? "none" : "rise 500ms 250ms both")
                   view position="relative" margin-top=18 aria-hidden=true
                     view display="flex" gap=3
                       for d, i in offer.strip key=d.key
@@ -3216,7 +3218,7 @@ component JoinPage
                       if s.to > s.from
                         view position="absolute" top=7 height=18 border-radius=9 background-color=inviteTone(i)
                           left=`${s.from * 100 / 14}%` width=`${(s.to - s.from) * 100 / 14}%`
-                          box-shadow="0 4px 12px rgba(0, 0, 0, 0.12)" animation=`slide 600ms ${450 + i * 180}ms both`
+                          box-shadow="0 4px 12px rgba(0, 0, 0, 0.12)" animation=(still ? "none" : `slide 600ms ${450 + i * 180}ms both`)
           section
             header
               text t("join.stays")
@@ -3263,7 +3265,7 @@ component JoinPage
                   aria-label=t("join.password") autocomplete="new-password" enterkeyhint="go"
                   testId="join-password" flex=1 min-width=0
               footer
-                text (tried and not busy and error != "" ? error : t("join.password.note")) color=(tried and not busy and error != "" ? "-exact-system-red" : "-exact-secondary-label") role=(tried and not busy and error != "" ? "alert" : "none") testId="join-error"
+                text (tried and not busy and error != "" ? error : t("join.password.note")) color=(tried and not busy and error != "" ? "critical.text" : "-exact-secondary-label") role=(tried and not busy and error != "" ? "alert" : "none") testId="join-error"
             section
               button press=submit disabled=(not ready or busy) testId="join-submit"
                 text (busy ? t("connect.connecting") : reset ? t("join.reset.save") : t("join.submit"))
