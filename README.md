@@ -488,7 +488,7 @@ goes through Bun.
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
-| `bun run ios:local`                | `mobile/` | Builds the App Store archive on a Mac and sends it to TestFlight          |
+| `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
 | `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                 |
 
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
