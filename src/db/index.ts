@@ -723,6 +723,41 @@ export function connection(store: string): Promise<Connection> {
 }
 
 /**
+ * Deletes the place a space's data lived in, for good: its PGlite folder, or
+ * its schema (with every table in it) and its login role on a Postgres
+ * server. Its open connection is closed first. The main database is never
+ * removed: it holds every space's accounts.
+ */
+export async function removeStore(store: string): Promise<void> {
+  if (store === MAIN_STORE) throw new Error("The main database is never removed");
+  const open = opened.get(store);
+  opened.delete(store);
+  if (open !== undefined) await open.then((found) => found.close?.()).catch(() => undefined);
+  if (store.startsWith("memory:")) return;
+  if (store.startsWith("pglite:")) {
+    const dir = dataDir();
+    if (!dir || dir === ":memory:") return;
+    const folder = path.resolve(dir, store.slice("pglite:".length));
+    // Only ever a folder inside the data folder.
+    if (!folder.startsWith(`${path.resolve(dir)}${path.sep}`)) throw new Error(`Refused to remove ${folder}`);
+    fs.rmSync(folder, { recursive: true, force: true });
+    return;
+  }
+  if (store.startsWith("postgres:")) {
+    const role = store.split(":")[1] ?? "";
+    // The names `newStore` makes, and nothing else, so no other schema or role can be named here.
+    if (!/^space_\d+(?:_[0-9a-f]+)?$/.test(role)) throw new Error(`Refused to remove the role ${role}`);
+    const main = await connection(MAIN_STORE);
+    await main.transaction(async (tx) => {
+      await tx.exec(`DROP SCHEMA IF EXISTS ${role} CASCADE`);
+      await tx.exec(`DROP ROLE IF EXISTS ${role}`);
+    });
+    return;
+  }
+  throw new Error(`Unknown store ${store.split(":")[0]}`);
+}
+
+/**
  * An Innkeep that kept its data in SQLite (`data/innkeep.db`, or
  * `DATABASE_PATH`) moves it into its new PGlite folder the first time it
  * starts, with every space's file. The SQLite files stay where they were.

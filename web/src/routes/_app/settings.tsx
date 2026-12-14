@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense } from "react";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
+import { DeleteAccount } from "../../features/settings/delete-account";
 import { Security } from "../../features/settings/security";
 import { Subscription } from "../../features/settings/subscription";
 import {
@@ -12,6 +13,7 @@ import {
   membersQuery,
   propertiesQuery,
   sessionQuery,
+  deletionQuery,
   securityQuery,
   settingsQuery,
 } from "../../api/queries";
@@ -338,7 +340,20 @@ function AccountTab() {
       <Section id="security-heading" title={t.security.title} note={t.security.note}>
         <Security />
       </Section>
+      <DeletionSection />
     </div>
+  );
+}
+
+/** The way out, last on the Account tab, with what it would remove said beside it. */
+function DeletionSection() {
+  const t = useI18n("settings").m.settings.deletion;
+  const plan = useQuery(deletionQuery).data;
+  if (!plan) return null;
+  return (
+    <Section id="delete-heading" title={t.title} note={plan.allowed ? t.note[plan.scope] : undefined}>
+      <DeleteAccount />
+    </Section>
   );
 }
 

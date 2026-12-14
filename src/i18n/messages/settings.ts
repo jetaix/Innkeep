@@ -178,6 +178,39 @@ const en = {
     } as Record<string, string>,
     links: { clerk: "Clerk’s security", supabase: "Supabase’s security", code: "Innkeep’s code" },
   },
+  deletion: {
+    title: "Delete your account",
+    /** The note beside the part, by what deleting would do. */
+    note: {
+      space: "Removes your account and everything in your Innkeep, for good.",
+      member: "Removes your account. This Innkeep and its data stay with the others who share it.",
+      main: "This account runs the main Innkeep of this server, which holds every account: it cannot be deleted from here.",
+      lastAdmin:
+        "You are the only admin. Make someone else admin in Members, or remove the others, before you delete your account.",
+    },
+    action: "Delete my account…",
+    dialog: "Delete your account?",
+    gone: "What is deleted, for good",
+    items: {
+      data: "Your properties, reservations, calendars, revenue, costs, loans, cleanings, messages and reviews",
+      members: "The invitations you made and the other members’ access, if any",
+      login: "Your sign-in: your account, and your Clerk sign-in on the hosted version",
+      stripe: "Your subscription, cancelled at once: nothing more is charged",
+      self: "Your account and your sign-in. The data of this Innkeep stays with the others",
+    },
+    apple:
+      "You subscribed on the iPhone: Apple charges it, so cancel it yourself in your iPhone’s Settings, then your name, Subscriptions.",
+    confirm: (email: string): string => `Type ${email} to confirm`,
+    submit: "Delete my account",
+    deleting: "Deleting…",
+    refused: {
+      confirm: "That is not the address of this account.",
+      billing:
+        "Your subscription could not be cancelled, so nothing was deleted. Cancel it in Subscription, then try again.",
+      main: "This account cannot be deleted.",
+      lastAdmin: "Make someone else admin first.",
+    } as Record<string, string>,
+  },
   access: {
     title: "Beta access",
     note: "Sign-up is in beta: only the addresses you approve can create an account. Each gets an empty Innkeep of their own, never yours.",
@@ -407,6 +440,39 @@ const fr: typeof en = {
       "us-west-1": "Californie (États-Unis)",
     } as Record<string, string>,
     links: { clerk: "Sécurité de Clerk", supabase: "Sécurité de Supabase", code: "Code d’Innkeep" },
+  },
+  deletion: {
+    title: "Supprimer votre compte",
+    note: {
+      space: "Supprime votre compte et tout ce que contient votre Innkeep, définitivement.",
+      member:
+        "Supprime votre compte. Cet Innkeep et ses données restent aux autres personnes qui le partagent.",
+      main: "Ce compte fait tourner l’Innkeep principal de ce serveur, qui contient tous les comptes : il ne peut pas être supprimé d’ici.",
+      lastAdmin:
+        "Il n’y a pas d’autre administrateur. Nommez quelqu’un d’autre administrateur dans Membres, ou retirez les autres, avant de supprimer votre compte.",
+    },
+    action: "Supprimer mon compte…",
+    dialog: "Supprimer votre compte ?",
+    gone: "Ce qui est supprimé, définitivement",
+    items: {
+      data: "Vos logements, réservations, calendriers, revenus, charges, crédits, ménages, messages et avis",
+      members: "Les invitations que vous avez faites et l’accès des autres membres, s’il y en a",
+      login: "Votre connexion : votre compte, et votre identifiant Clerk sur la version hébergée",
+      stripe: "Votre abonnement, résilié aussitôt : plus rien n’est prélevé",
+      self: "Votre compte et votre connexion. Les données de cet Innkeep restent aux autres",
+    },
+    apple:
+      "L’abonnement a été pris sur l’iPhone : c’est Apple qui le prélève. Résiliez-le vous-même dans Réglages, votre nom, Abonnements.",
+    confirm: (email: string): string => `Saisissez ${email} pour confirmer`,
+    submit: "Supprimer mon compte",
+    deleting: "Suppression…",
+    refused: {
+      confirm: "Ce n’est pas l’adresse de ce compte.",
+      billing:
+        "Votre abonnement n’a pas pu être résilié, donc rien n’a été supprimé. Résiliez-le dans Abonnement, puis réessayez.",
+      main: "Ce compte ne peut pas être supprimé.",
+      lastAdmin: "Nommez d’abord quelqu’un d’autre administrateur.",
+    } as Record<string, string>,
   },
   access: {
     title: "Accès bêta",
