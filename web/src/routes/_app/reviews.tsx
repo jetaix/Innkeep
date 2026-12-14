@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ExternalLink, Star } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import type { OtaChannel } from "@/db/schema";
 import { OTA_CHANNELS } from "../../lists";
-import { isLow, newestFirst, reviewStats, STARS, stars } from "@/features/reviews/compute";
+import { BANDS, type Band, band, isLow, newestFirst, reviewStats } from "@/features/reviews/compute";
 import { INTL_LOCALE } from "@/i18n/config";
 import { propertiesQuery, reviewsQuery } from "../../api/queries";
 import { ReviewCard } from "../../features/reviews/review-card";
@@ -17,16 +17,15 @@ import { figureStyle, slabStyle } from "../../ui/slab";
 
 const SHOW = ["all", "unanswered", "low"] as const;
 type Show = (typeof SHOW)[number];
-type Stars = (typeof STARS)[number];
 
 /** Which reviews are listed. Everything is the default, so it is left out of the address. */
-export type ReviewsSearch = { show?: Exclude<Show, "all">; platform?: OtaChannel; stars?: Stars };
+export type ReviewsSearch = { show?: Exclude<Show, "all">; platform?: OtaChannel; rating?: Band };
 
 export const Route = createFileRoute("/_app/reviews")({
   validateSearch: (search: Record<string, unknown>): ReviewsSearch => ({
     show: search.show === "unanswered" || search.show === "low" ? search.show : undefined,
     platform: OTA_CHANNELS.find((channel) => channel === search.platform),
-    stars: STARS.find((value) => value === Number(search.stars)),
+    rating: BANDS.find((value) => value === search.rating),
   }),
   // Started while this route's code downloads; the components read the same queries.
   loader: ({ context: { queryClient } }) => {
@@ -106,6 +105,7 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   nothing: { margin: 0, color: color.muted, fontSize: text.base },
+  bandHint: { flexBasis: "100%", margin: 0, color: color.muted, fontSize: text.sm },
   list: {
     display: "flex",
     flexDirection: "column",
@@ -161,22 +161,22 @@ function Reviews() {
 
   const show = search.show ?? "all";
   const platform = search.platform ?? null;
-  const star = search.stars ?? null;
+  const rating = search.rating ?? null;
   const shown = newestFirst(all).filter(
     (review) =>
       (!platform || review.source === platform) &&
-      (star == null || stars(review) === star) &&
+      (rating == null || band(review) === rating) &&
       (show === "all" || (show === "unanswered" ? !review.reply : isLow(review))),
   );
   // The address of the list with one filter changed and the others kept.
-  const to = (next: { show?: Show; platform?: OtaChannel | null; stars?: Stars | null }): ReviewsSearch => {
+  const to = (next: { show?: Show; platform?: OtaChannel | null; rating?: Band | null }): ReviewsSearch => {
     const nextShow = next.show ?? show;
     const nextPlatform = next.platform === undefined ? platform : next.platform;
-    const nextStars = next.stars === undefined ? star : next.stars;
+    const nextRating = next.rating === undefined ? rating : next.rating;
     return {
       show: nextShow === "all" ? undefined : nextShow,
       platform: nextPlatform ?? undefined,
-      stars: nextStars ?? undefined,
+      rating: nextRating ?? undefined,
     };
   };
   const number = (value: number) =>
@@ -336,19 +336,24 @@ function Reviews() {
               ]}
             />
             <Choice
-              label={t.filters.stars}
+              label={t.filters.rating}
               options={[
-                { label: t.filters.anyStars, search: to({ stars: null }), current: star == null },
-                ...STARS.map((value) => ({
-                  label: String(value),
-                  star: true,
-                  title: t.filters.starsLabel(value),
-                  search: to({ stars: value }),
-                  current: value === star,
+                { label: t.filters.anyRating, search: to({ rating: null }), current: rating == null },
+                ...BANDS.map((value) => ({
+                  label: t.filters.bands[value],
+                  title: t.filters.bandHint[value],
+                  search: to({ rating: value }),
+                  current: value === rating,
                 })),
               ]}
             />
             <p {...stylex.props(styles.count)}>{t.count(shown.length, all.length)}</p>
+            {rating && (
+              // What the chosen band means on each platform's own scale.
+              <p {...stylex.props(styles.bandHint)}>
+                {t.filters.chosenBand(t.filters.bands[rating], t.filters.bandHint[rating])}
+              </p>
+            )}
           </div>
 
           {shown.length === 0 ? (
@@ -379,7 +384,7 @@ function Choice({
   options,
 }: {
   label: string;
-  options: { label: string; star?: boolean; title?: string; search: ReviewsSearch; current: boolean }[];
+  options: { label: string; title?: string; search: ReviewsSearch; current: boolean }[];
 }) {
   return (
     <nav aria-label={label} {...stylex.props(styles.choice)}>
@@ -390,12 +395,11 @@ function Choice({
           to="/reviews"
           search={option.search}
           aria-current={option.current ? "true" : undefined}
-          aria-label={option.title}
           title={option.title}
           {...stylex.props(styles.option, option.current && styles.chosen)}
         >
           {option.label}
-          {option.star && <Star aria-hidden size={12} fill="currentColor" strokeWidth={0} />}
+          {option.title && <Hidden>{` (${option.title})`}</Hidden>}
         </Link>
       ))}
     </nav>

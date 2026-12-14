@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Review } from "@/db/schema";
-import { isLow, newestFirst, reviewStats, stars } from "./compute";
+import { band, isLow, newestFirst, reviewStats } from "./compute";
 
 let nextId = 1;
 const review = (extra: Partial<Review>): Review => ({
@@ -57,11 +57,28 @@ describe("newestFirst", () => {
   });
 });
 
-describe("stars", () => {
-  it("brings every scale to five stars", () => {
-    expect(stars({ rating: 5, scale: 5 })).toBe(5);
-    expect(stars({ rating: 8.4, scale: 10 })).toBe(4);
-    expect(stars({ rating: 1, scale: 10 })).toBe(1);
-    expect(stars({ rating: null, scale: 5 })).toBeNull();
+describe("band", () => {
+  it("puts each platform's scale into the same four bands", () => {
+    expect(band({ rating: 5, scale: 5 })).toBe("excellent");
+    expect(band({ rating: 4, scale: 5 })).toBe("good");
+    expect(band({ rating: 3, scale: 5 })).toBe("mixed");
+    expect(band({ rating: 2, scale: 5 })).toBe("poor");
+    expect(band({ rating: 1, scale: 5 })).toBe("poor");
+    expect(band({ rating: 10, scale: 10 })).toBe("excellent");
+    expect(band({ rating: 9, scale: 10 })).toBe("excellent");
+    expect(band({ rating: 8.9, scale: 10 })).toBe("good");
+    expect(band({ rating: 8, scale: 10 })).toBe("good");
+    expect(band({ rating: 7.9, scale: 10 })).toBe("mixed");
+    expect(band({ rating: 6, scale: 10 })).toBe("mixed");
+    expect(band({ rating: 5.9, scale: 10 })).toBe("poor");
+    expect(band({ rating: null, scale: 5 })).toBeNull();
+  });
+
+  it("calls mixed and poor the lower ratings, as isLow does", () => {
+    for (const rating of [1, 2, 3, 4, 5, 5.9, 6, 7.9, 8, 9, 10]) {
+      const scale = rating > 5 || !Number.isInteger(rating) ? 10 : 5;
+      const b = band({ rating, scale });
+      expect(b === "mixed" || b === "poor").toBe(isLow({ rating, scale }));
+    }
   });
 });
