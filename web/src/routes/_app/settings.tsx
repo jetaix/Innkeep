@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { NAV } from "@/config/navigation";
-import { Access } from "../../features/settings/access";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
 import { Subscription } from "../../features/settings/subscription";
@@ -430,6 +429,11 @@ function PhoneApp({ address }: { address: string }) {
     </Section>
   );
 }
+
+// Seen only by a self-hosted host in beta: loaded when shown, to keep the page light.
+const Access = lazy(() =>
+  import("../../features/settings/access").then((module) => ({ default: module.Access })),
+);
 
 /** Who may create an account while sign-up is in beta: shown in the host's own space only. */
 function BetaAccess() {

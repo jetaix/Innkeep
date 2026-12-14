@@ -43,6 +43,27 @@ const en = {
     invalid: "That does not look like an email address. Check it and try again.",
     failed: "The request could not be sent. Try again in a moment.",
     note: "Used only to tell you when early access opens.",
+    /** The Telegram message the operator gets for each request. */
+    alert: (email: string, language: string, link: string | null): string =>
+      ["New early access request", email, `Language: ${language}`, link ? `Approve it: ${link}` : null]
+        .filter(Boolean)
+        .join("\n"),
+    test: "Test alert: early access requests reach this chat.",
+    /** The email sent to someone once they are approved. */
+    email: {
+      subject: "Your Innkeep account is ready to create",
+      body: (link: string): string =>
+        [
+          "Hello,",
+          "",
+          "You asked for early access to Innkeep. It is open: you can create your account now.",
+          link,
+          "",
+          "Use this email address to sign up. The first 7 days are free.",
+          "",
+          "Innkeep",
+        ].join("\n"),
+    },
   },
   ways: {
     title: "Two ways to use Innkeep.",
@@ -281,6 +302,30 @@ const fr: typeof en = {
     invalid: "Cela ne ressemble pas à une adresse e-mail. Vérifiez-la et réessayez.",
     failed: "La demande n’a pas pu être envoyée. Réessayez dans un instant.",
     note: "Utilisée uniquement pour vous prévenir de l’ouverture de l’accès anticipé.",
+    alert: (email, language, link) =>
+      [
+        "Nouvelle demande d’accès anticipé",
+        email,
+        `Langue : ${language}`,
+        link ? `Pour l’approuver : ${link}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    test: "Alerte de test : les demandes d’accès anticipé arrivent bien ici.",
+    email: {
+      subject: "Votre compte Innkeep vous attend",
+      body: (link) =>
+        [
+          "Bonjour,",
+          "",
+          "Vous avez demandé un accès anticipé à Innkeep : c’est ouvert, vous pouvez créer votre compte dès maintenant.",
+          link,
+          "",
+          "Inscrivez-vous avec cette adresse e-mail. Les 7 premiers jours sont gratuits.",
+          "",
+          "Innkeep",
+        ].join("\n"),
+    },
   },
   ways: {
     title: "Deux façons d’utiliser Innkeep.",

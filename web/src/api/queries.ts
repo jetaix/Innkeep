@@ -227,3 +227,8 @@ export const operatorAccountsQuery = queryOptions({
   queryKey: ["operator", "accounts"],
   queryFn: () => unwrap(rpc.admin.accounts.$get()),
 });
+/** The early access waitlist, on the operator's page. */
+export const operatorAccessQuery = queryOptions({
+  queryKey: ["operator", "access-requests"],
+  queryFn: () => unwrap(rpc.admin["access-requests"].$get()),
+});

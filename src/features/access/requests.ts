@@ -6,8 +6,9 @@ import { parse } from "@/lib/form";
 
 /**
  * Access while sign-up is in beta: who asked for an account, and who the host
- * let in. Kept in the main database (`central`), whoever is asking. Innkeep
- * sends no email: the host tells the person themselves once they are approved.
+ * let in. Kept in the main database (`central`), whoever is asking. Approving
+ * from the admin page also emails the person when email is set up
+ * (`notify.ts`); otherwise the operator tells them themselves.
  */
 const email = z
   .email()
@@ -51,19 +52,24 @@ export const getRequests = () =>
       .select({
         id: accessRequests.id,
         email: accessRequests.email,
+        locale: accessRequests.locale,
         status: accessRequests.status,
         createdAt: accessRequests.createdAt,
+        approvedAt: accessRequests.approvedAt,
       })
       .from(accessRequests)
       .orderBy(asc(accessRequests.createdAt)),
   );
 
+/** Approves a request; answers the address and its language, or null when there is no such request. */
 export const approveRequest = (id: number) =>
   central(() =>
     getDb()
       .update(accessRequests)
       .set({ status: "approved", approvedAt: Date.now() })
-      .where(eq(accessRequests.id, id)),
+      .where(eq(accessRequests.id, id))
+      .returning({ email: accessRequests.email, locale: accessRequests.locale })
+      .then((rows) => rows[0] ?? null),
   );
 
 /** Lets an address in without waiting for its request. */
