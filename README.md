@@ -177,7 +177,7 @@ and build it; the [commands](#commands) below list the release ones.
 
 |                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
 | -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then $10 a month on the web ($9.99 in the App Store)                          |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
 | Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
 | Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                                           |
 | Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
@@ -275,7 +275,7 @@ Innkeep needs none of them and stays free.
 | Variable                  | Purpose                                                                                  |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
 | `STRIPE_SECRET_KEY`       | With the price below, the 7-day trial and the monthly plan on the web                    |
-| `STRIPE_PRICE_ID`         | The monthly price                                                                        |
+| `STRIPE_PRICE_ID`         | The monthly price (10 € in EUR); signed-in pages show its amount and currency            |
 | `STRIPE_WEBHOOK_SECRET`   | Signing secret of the webhook at `/api/stripe/webhook`                                   |
 | `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
 | `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |

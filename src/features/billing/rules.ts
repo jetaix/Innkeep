@@ -4,10 +4,27 @@
  *
  * - Billing off (a self-hosted Innkeep, no Stripe key): everything is free.
  * - The main database is the host's own: free too.
- * - Otherwise a space has a free trial, then pays $10 a month on the web
- *   (Stripe) or in the iPhone app (Apple, through RevenueCat).
+ * - Otherwise a space has a free trial, then pays 10 € a month on the web
+ *   (Stripe) or in the iPhone app (Apple, through RevenueCat, priced per country).
  */
-export const PRICE_USD = 10;
+
+/** An amount in minor units (cents) and its ISO currency, as Stripe keeps a price. */
+export type Price = { amount: number; currency: string };
+
+/**
+ * The web price, VAT included. Stripe's `STRIPE_PRICE_ID` is what is really
+ * charged: signed-in pages read it from Stripe, and fall back to this where
+ * Stripe cannot be asked (the public pricing page, a self-hosted Innkeep).
+ * Keep the two the same.
+ */
+export const WEB_PRICE: Price = { amount: 1000, currency: "EUR" };
+
+/** A Stripe price as Innkeep shows it, or null when it has no fixed amount. */
+export function priceOf(stripePrice: { unit_amount?: number | null; currency?: string }): Price | null {
+  const { unit_amount: amount, currency } = stripePrice;
+  if (typeof amount !== "number" || !currency) return null;
+  return { amount, currency: currency.toUpperCase() };
+}
 export const TRIAL_DAYS = 7;
 const DAY = 86_400_000;
 /** A failed renewal is retried by the store for days: the space keeps working meanwhile. */
