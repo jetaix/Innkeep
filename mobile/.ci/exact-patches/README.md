@@ -20,3 +20,7 @@ suspended while it holds a lock in a shared container: RunningBoard's
 `0xdead10cc`, on every move to the background in 0.1.7 and 0.1.8 on TestFlight.
 Innkeep reads and writes no `app:/` files, and its widget reads none either,
 so nothing moves.
+
+Made again for Exact `d1f55bc` (14 December 2026): Exact moved its own update
+store out of the App Group (its issue 20261113, `0xdead10cc`), but still puts
+`app:/` there, so the patch stays.
