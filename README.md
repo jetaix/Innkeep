@@ -36,7 +36,7 @@
 </p>
 
 > **Status: early, and built in public.** Innkeep is at version 0.2 (the
-> iPhone app at 0.1.11) with one maintainer, and it still changes every week.
+> iPhone app at 0.1.12) with one maintainer, and it still changes every week.
 > Expect rough edges, read [what it does not do](#what-it-does-not-do), and say
 > so when something breaks. The hosted version at [innkeep.club](https://innkeep.club)
 > is in early access: you can [ask for it](https://innkeep.club/#access) on the website.
@@ -136,11 +136,16 @@ persistent disk.
 Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club)
 signs in to innkeep.club or to your own Innkeep. It shows:
 
+- **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
+  then large cards to sign in, ask for access or look at a demo.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures and what needs attention.
-- **Stays:** a list or a month calendar, adding a stay or blocking dates.
-- **Cleanings** to tick off, and under **More** the properties, reviews,
-  revenue and costs, prices, suggestions, members and the account.
+- **Stays:** a list or a month calendar (this month through the same month
+  next year), adding a stay or blocking dates.
+- **Cleanings** to tick off or set back to do, with a button that opens
+  Messages to ask the cleaner to confirm, and the request's status. Under
+  **More**: the properties, reviews, revenue and costs, prices, suggestions,
+  members and the account.
 - **Widgets** on the Home Screen and the Lock Screen: this month, the next
   booking, the next 12 months.
 - **A Live Activity** with today's check-outs and check-ins on the Lock Screen
@@ -156,6 +161,10 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 - **The subscription** (hosted version only): a 7-day free trial offered at
   the end of setting up, then managed in RevenueCat's Customer Center from the
   account screen.
+
+After a good month on Revenue, the app asks once for an App Store rating
+with Apple's own prompt. It reads well with VoiceOver, very large text and
+for people with low vision.
 
 No guest name ever shows on the Lock Screen (widgets, Live Activity or
 notification previews). Every word is in English and French.
@@ -505,6 +514,7 @@ are usually kept private:
 - **What changed, release by release:** [CHANGELOG.md](CHANGELOG.md).
 - **Why each technical choice was made:** [docs/TECH-BENCHMARK.md](docs/TECH-BENCHMARK.md).
 - **Who it is for and what it promises:** [PRODUCT.md](PRODUCT.md).
+- **How the French should read:** [docs/FRENCH.md](docs/FRENCH.md).
 - **How it should look:** [DESIGN.md](DESIGN.md), also published on the
   [website](https://innkeep.club/design).
 - **How it compares with paid products, with prices and sources:**
