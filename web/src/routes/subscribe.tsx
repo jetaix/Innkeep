@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { WEB_PRICE } from "@/features/billing/rules";
 import { startCheckout } from "../api/mutations";
 import { billingQuery, sessionQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
@@ -36,9 +37,12 @@ export const Route = createFileRoute("/subscribe")({
 });
 
 function SubscribePage() {
-  const { m } = useI18n("billing");
+  const { m, fmt } = useI18n("billing");
   const t = m.billing;
   const { role } = useSuspenseQuery(sessionQuery).data;
+  // What Checkout will charge, from Stripe; the usual price until the server has answered.
+  const price = useQuery(billingQuery).data?.price ?? WEB_PRICE;
+  const amount = fmt.money(price.amount, price.currency);
   const checkout = useMutation({ ...startCheckout, onSuccess: ({ url }) => window.location.assign(url) });
   const leave = useSignOut();
   return (
@@ -55,7 +59,7 @@ function SubscribePage() {
                 aria-busy={checkout.isPending}
                 onClick={() => checkout.mutate()}
               >
-                {checkout.isPending ? t.subscription.opening : t.subscription.subscribe}
+                {checkout.isPending ? t.subscription.opening : t.subscription.subscribe(amount)}
               </Button>
               {checkout.isError && (
                 <Notice tone="critical" role="alert" xstyle={doorStyles.wide}>
@@ -80,7 +84,7 @@ function SubscribePage() {
           </Button>
         </div>
         <p {...stylex.props(doorStyles.other)}>
-          {t.paywall.price}{" "}
+          {t.paywall.price(amount)}{" "}
           <Link to="/plans" {...stylex.props(doorStyles.link)}>
             {t.paywall.pricing}
           </Link>
