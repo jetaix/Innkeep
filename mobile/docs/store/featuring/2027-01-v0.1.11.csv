@@ -1,0 +1,44 @@
+* Nomination ID,Related Apps,Nomination Name,Nomination Type,Nomination Description,Publish Date (Start),Publish Date (End),Relevant Countries or Regions,Do you plan to launch in certain markets first?,Do you intend to submit a new in-app event for this nomination?,Related In-App Events,Platforms,Localization,Supplemental Materials,Does this app or game include a pre-order?,Helpful Details
+"* Only required for nomination updates. If you are submitting a new 
+nomination, leave this blank.","Enter the Apple ID of the app this nomination is associated with. 
+You may also enter the Apple IDs of up to 9 additional apps related 
+to this nomination, separated by commas.","Enter a name to help you recognize this nomination later. 
+60 character maximum.","Enter the type of nomination exactly as it appears below:
+
+New Content
+App Enhancements
+App Launch
+","Enter a description for your nomination. 1,000 character maximum.","Enter either the date you plan to publish on the App Store or the 
+start date of a time frame in which you expect to publish. Use the 
+format YYYY-MM-DD. It's recommended you provide this date at least 
+3 weeks before your launch.","If providing a time frame for when you expect to publish on the 
+App Store, enter the last date of that time frame here. Use the 
+format YYYY-MM-DD.","Enter all relevant countries or regions, separated by commas and using 
+their 3-letter ISO code (https://developer.apple.com/help/app-store-connect/reference/app-store-localizations).",Enter Yes or No,Enter Yes or No,"Enter a maximum of 25 in-app event IDs, separated by commas.","Enter the name of all platforms supported in this nomination exactly 
+as they appear below. Separate each by a comma.
+
+iOS (iPhone)
+iOS (iPad)
+macOS
+tvOS
+watchOS
+visionOS
+","Enter all localized languages, separated by commas. 
+(https://developer.apple.com/documentation/appstoreconnectapi/
+app_store/app_metadata/app_info_localizations/managing_metadata_
+in_your_app_by_using_locale_shortcodes)","Enter up to 5 URL links to any additional materials you'd like to 
+include.",Enter Yes or No,"We want to know what makes you stand out from the crowd. For example, 
+a unique approach to helping users or a behind-the-scenes look at an 
+inclusive team. 500 character maximum."
+* Optional,Required,Required,Required,Required,Required,Optional,Optional,Optional,Optional,Optional,Optional,Optional,Optional,Optional,Optional
+"* Enter the details of your nominations below. Each nomination should have its own row. Keep in mind that any information you provide is not considered confidential. To learn more, go to https://developer.apple.com/help/app-store-connect/reference/nominations-template.",* ,* ,* ,* ,* ,* ,* ,* ,* ,* ,* ,* ,* ,* ,* 
+,6839398035,Innkeep 0.1.11: your rental day on the Lock Screen,App Enhancements,"Innkeep 0.1.11 brings a rental host's whole day to the Lock Screen. Innkeep is a free, open-source iPhone app for people who rent one or two places on Airbnb and Booking.com, in English and French.
+
+New in 0.1.11:
+- ""Today's moves"" Live Activity: the day's check-outs and check-ins on the Lock Screen and in the Dynamic Island, with a live countdown, ticked off as they pass. Never shows guest names.
+- Evening cleaning reminder: the night before a departure, it shows whether the cleaner has confirmed.
+- Lock Screen widget with the next 12 months of booked revenue.
+- Quick actions and App Shortcuts in Spotlight and Siri: add a stay, open stays, revenue or prices.
+- A new Liquid Glass icon made in Icon Composer.
+
+Priority: our most important update so far. It turns Innkeep from an app you open into one that comes to you at the key moments of a host's day. Goal: reach individual hosts in France and the US as they plan the 2027 season.",2027-01-11,2027-01-31,,No,Yes,,iOS (iPhone),"en-US, fr-FR","https://innkeep.club, https://github.com/jetaix/Innkeep, https://raw.githubusercontent.com/jetaix/Innkeep/main/mobile/docs/store/en/live-activity.png",No,"Built by one independent developer in France, open source under MIT: free to self-host, or hosted at innkeep.club with a 7-day trial then $9.99/month. No tracking, analytics or ads; no guest names on the Lock Screen. Every screen, widget and Live Activity is written in English and French, not machine-translated. Native Swift widgets, Live Activity (updated by push) and Safari extension. Demo mode on the welcome screen, no account needed."
