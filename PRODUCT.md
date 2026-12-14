@@ -36,7 +36,7 @@ request early access. The self-hosted version exists today and is offered as
 the second option, with a link to GitHub.
 
 Reassurance claims (the laurel badge on the landing page and on the first App
-Store screenshot) are always true facts, such as "100% open source". Never a
+Store screenshot) are always true facts, such as "Free trial / 7 days / no commitment". Never a
 number of customers or users that Innkeep cannot prove.
 
 The self-hosted version:

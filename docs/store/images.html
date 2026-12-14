@@ -773,6 +773,7 @@
         font-family: "Funnel Display", Geist, sans-serif;
         line-height: 1;
         text-transform: uppercase;
+        white-space: nowrap;
       }
       .panel .laurel small {
         color: color-mix(in oklab, var(--ink) 72%, transparent);
@@ -1517,21 +1518,23 @@
       for (const el of document.querySelectorAll("[data-eve]"))
         el.innerHTML = heading(h, d, l) + row(["done", t, label, "", note]);
       /*
-        The badge's wording: "open", "free" or "trial" (or ?badge= to try one).
+        The badge's wording: "trial", "sync", "commission" or "open" (or ?badge= to try one).
         The same three as the landing page (src/i18n/messages/marketing.ts,
         badge). Each is true: never a number of customers Innkeep cannot prove.
       */
-      const BADGE = query.get("badge") ?? "open";
+      const BADGE = query.get("badge") ?? "trial";
       const badges = {
         en: {
+          trial: ["Free trial", "7 days", "no commitment"],
+          sync: ["Airbnb + Booking.com", "1 calendar", "always in sync"],
+          commission: ["Innkeep takes", "0%", "commission"],
           open: ["Code", "100%", "open source"],
-          free: ["Self-hosted", "Free", "open source, on GitHub"],
-          trial: ["Hosted", "7 days", "free, no commitment"],
         },
         fr: {
-          open: ["Code", "100 %", "open source"],
-          free: ["Auto-hébergé", "Gratuit", "open source, sur GitHub"],
-          trial: ["Hébergé", "7 jours", "offerts, sans engagement"],
+          trial: ["Essai gratuit", "7 jours", "sans engagement"],
+          sync: ["Airbnb + Booking.com", "1 agenda", "toujours synchronisé"],
+          commission: ["Innkeep prend", "0\u202f%", "de commission"],
+          open: ["Code", "100\u202f%", "open source"],
         },
       }[lang][BADGE];
       const branch =

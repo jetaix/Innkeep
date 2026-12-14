@@ -9,9 +9,9 @@ import { color, font } from "../../tokens.stylex";
  * The App Store's first screenshot picks the same way, in
  * `docs/store/images.html` (BADGE).
  */
-export const BADGE: BadgeWording = "open";
+export const BADGE: BadgeWording = "trial";
 
-export type BadgeWording = "open" | "free" | "trial";
+export type BadgeWording = "trial" | "sync" | "commission" | "open";
 
 // One laurel branch, the left one; the right one is the same, mirrored.
 const STEM = "M34.6 96A46 46 0 0 1 33.3 18.9";

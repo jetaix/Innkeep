@@ -41,12 +41,12 @@ describe("the landing page on a phone", () => {
     await expect(screen.getByRole("banner").getByRole("link", { name: "GitHub" })).toHaveCount(0);
   });
 
-  test("the hero says, between laurels, that the code is open source", async ({ app, screen, browser }) => {
+  test("the hero offers a free trial between laurels", async ({ app, screen, browser }) => {
     await browser.setViewport({ width: 320, height: 844 });
     await app.open("/");
     await screen.getByRole("heading", { level: 1 }).waitFor();
 
-    await expect(screen.getByText("100%", { exact: true })).toBeVisible();
-    await expect(screen.getByText("open source", { exact: true })).toBeVisible();
+    await expect(screen.getByText("7 days", { exact: true })).toBeVisible();
+    await expect(screen.getByText("no commitment", { exact: true })).toBeVisible();
   });
 });

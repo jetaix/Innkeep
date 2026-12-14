@@ -29,9 +29,10 @@ const en = {
     addToSafari: "Add to Safari, free",
   },
   badge: {
+    trial: { above: "Free trial", big: "7 days", below: "no commitment" },
+    sync: { above: "Airbnb + Booking.com", big: "1 calendar", below: "always in sync" },
+    commission: { above: "Innkeep takes", big: "0%", below: "commission" },
     open: { above: "Code", big: "100%", below: "open source" },
-    free: { above: "Self-hosted", big: "Free", below: "open source, on GitHub" },
-    trial: { above: "Hosted", big: "7 days", below: "free, no commitment" },
   },
   access: {
     label: "Your email address",
@@ -266,9 +267,10 @@ const fr: typeof en = {
     addToSafari: "Ajouter à Safari gratuitement",
   },
   badge: {
+    trial: { above: "Essai gratuit", big: "7 jours", below: "sans engagement" },
+    sync: { above: "Airbnb + Booking.com", big: "1 agenda", below: "toujours synchronisé" },
+    commission: { above: "Innkeep prend", big: "0 %", below: "de commission" },
     open: { above: "Code", big: "100 %", below: "open source" },
-    free: { above: "Auto-hébergé", big: "Gratuit", below: "open source, sur GitHub" },
-    trial: { above: "Hébergé", big: "7 jours", below: "offerts, sans engagement" },
   },
   access: {
     label: "Votre adresse e-mail",
