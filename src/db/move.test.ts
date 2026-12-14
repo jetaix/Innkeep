@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
 import { describe, expect, it } from "vitest";
-import { connection, getDb, properties, reservations, reviews, spaceUrl } from "@/db";
+import postgres from "postgres";
+import { connection, getDb, properties, reservations, reviews, SERVER_OPTIONS, spaceUrl } from "@/db";
 import { migrateLegacy } from "./legacy";
 import { copyDatabase } from "./move";
 
@@ -50,5 +51,15 @@ describe("moving from SQLite to Postgres", () => {
     expect(spaceUrl("postgres://admin:x@localhost/innkeep", "space_4", "pw")).toBe(
       "postgres://space_4:pw@localhost/innkeep",
     );
+  });
+
+  it("sends one query at a time down each server connection, as Supabase's pooler needs", async () => {
+    // Pipelined queries can hang forever in Supavisor's transaction mode (supabase/supavisor#1239).
+    const sql = postgres("postgres://space_3.abcd:pw@localhost:1/postgres", SERVER_OPTIONS);
+    expect(sql.options.max_pipeline).toBe(1);
+    expect(sql.options.prepare).toBe(false);
+    expect(sql.options.max).toBeGreaterThan(1);
+    expect(sql.options.query_timeout).toBeLessThan(60);
+    await sql.end();
   });
 });
