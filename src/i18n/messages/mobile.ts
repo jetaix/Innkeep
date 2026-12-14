@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /**
  * Innkeep for iPhone, wherever the website and the dashboard speak of it: the
  * landing page's section, the page at `/app`, and the Apps part of Settings.
@@ -264,4 +263,4 @@ const fr: typeof en = {
   },
 };
 
-export const mobile = { en, fr: french(fr) };
+export const mobile = { en, fr };

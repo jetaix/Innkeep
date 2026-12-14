@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The browser extension: its setup guide, the corner button that leads to it and the "update your reservations" prompt. */
 const en = {
   title: "Browser extension",
@@ -491,4 +490,4 @@ const fr: typeof en = {
   },
 };
 
-export const extension = { en, fr: french(fr) };
+export const extension = { en, fr };

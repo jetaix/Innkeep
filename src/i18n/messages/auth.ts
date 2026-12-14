@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** Signing in, creating an account, and the pages an admin's links open. */
 const en = {
   title: "Sign in",
@@ -139,4 +138,4 @@ const fr: typeof en = {
   },
 };
 
-export const auth = { en, fr: french(fr) };
+export const auth = { en, fr };

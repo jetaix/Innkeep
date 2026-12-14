@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Claude section of the Suggestions page: connecting Claude with an API key, what it is sent, and other assistants over MCP. */
 const en = {
   title: "Claude",
@@ -170,4 +169,4 @@ const fr: typeof en = {
   },
 };
 
-export const assistant = { en, fr: french(fr) };
+export const assistant = { en, fr };

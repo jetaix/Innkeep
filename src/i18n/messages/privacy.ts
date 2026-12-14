@@ -1,4 +1,3 @@
-import { french } from "../typography";
 import type { PolicySlug } from "@/features/marketing/privacy";
 
 /**
@@ -465,4 +464,4 @@ const fr: Shape = {
   },
 };
 
-export const privacy = { en, fr: french(fr) };
+export const privacy = { en, fr };

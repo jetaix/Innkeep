@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The public landing page: hero, feature cards with their sample figures, limits, install block, footer and the calendar preview. */
 const en = {
   /** Translated twins of `site.tagline` and `site.description`, for the landing page's metadata. */
@@ -479,4 +478,4 @@ const fr: typeof en = {
   },
 };
 
-export const marketing = { en, fr: french(fr) };
+export const marketing = { en, fr };

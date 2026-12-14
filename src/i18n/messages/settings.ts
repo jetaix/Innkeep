@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Settings page: appearance, the integrations switched on by environment variables, and keyboard shortcuts. */
 const en = {
   title: "Settings",
@@ -375,4 +374,4 @@ const fr: typeof en = {
   },
 };
 
-export const settings = { en, fr: french(fr) };
+export const settings = { en, fr };

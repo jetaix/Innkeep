@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Pricing page: nightly prices per platform, what each leaves the host, and suggestions. */
 const en = {
   title: "Pricing",
@@ -263,4 +262,4 @@ const fr: typeof en = {
   },
 };
 
-export const pricing = { en, fr: french(fr) };
+export const pricing = { en, fr };

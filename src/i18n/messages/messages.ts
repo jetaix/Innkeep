@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Messages page: guests' messages, forwarded from the host's mailbox, and the replies sent back by email. */
 const en = {
   title: "Messages",
@@ -100,4 +99,4 @@ const fr: typeof en = {
   },
 };
 
-export const messages = { en, fr: french(fr) };
+export const messages = { en, fr };

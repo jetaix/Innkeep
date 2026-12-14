@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { notifications } from "@/i18n/messages/notifications";
+import { notifications as raw } from "@/i18n/messages/notifications";
+import { withFrenchSpaces } from "@/i18n/typography";
+
+const notifications = withFrenchSpaces(raw);
 import {
   privateAddress,
   readAddress,

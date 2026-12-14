@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Data section of Settings: every outside source of data, how old it is and how to refresh it. */
 const en = {
   title: "Data",
@@ -183,4 +182,4 @@ const fr: typeof en = {
   more: (n) => `${n} autre${n > 1 ? "s" : ""} source${n > 1 ? "s" : ""} à mettre à jour`,
 };
 
-export const data = { en, fr: french(fr) };
+export const data = { en, fr };

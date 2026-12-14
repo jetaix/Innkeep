@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Suggestions page: the wording of every rule-based suggestion, the list, and the AI advice panel. */
 const en = {
   title: "Suggestions",
@@ -382,4 +381,4 @@ const fr: typeof en = {
   },
 };
 
-export const insights = { en, fr: french(fr) };
+export const insights = { en, fr };

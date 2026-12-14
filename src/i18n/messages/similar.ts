@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** A property's price set against rentals like it, read from a platform's search. */
 const en = {
   heading: "Similar rentals",
@@ -208,4 +207,4 @@ const fr: typeof en = {
   teaserLink: "Comparer les prix",
 };
 
-export const similar = { en, fr: french(fr) };
+export const similar = { en, fr };

@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /**
  * Words shared by the whole interface: navigation, the command menu, buttons
  * and the names of things that appear on several pages.
@@ -173,4 +172,4 @@ const fr: typeof en = {
   },
 };
 
-export const common = { en, fr: french(fr) };
+export const common = { en, fr };

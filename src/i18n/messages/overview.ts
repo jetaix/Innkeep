@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Overview page: today's line, the four figures, the two lists and the welcome shown before any property exists. */
 const en = {
   title: "Overview",
@@ -101,4 +100,4 @@ const fr: typeof en = {
   },
 };
 
-export const overview = { en, fr: french(fr) };
+export const overview = { en, fr };

@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The browser notifications the extension shows when a stay appears, moves or is cancelled. */
 const en = {
   title: {
@@ -191,4 +190,4 @@ const fr: typeof en = {
   },
 };
 
-export const notifications = { en, fr: french(fr) };
+export const notifications = { en, fr };

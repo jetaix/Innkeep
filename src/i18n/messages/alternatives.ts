@@ -1,4 +1,3 @@
-import { french } from "../typography";
 import type { AlternativeSlug } from "@/features/marketing/alternatives";
 
 /**
@@ -621,4 +620,4 @@ const fr: typeof en = {
   },
 };
 
-export const alternatives = { en, fr: french(fr) };
+export const alternatives = { en, fr };

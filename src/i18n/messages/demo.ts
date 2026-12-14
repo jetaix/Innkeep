@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The public demo: the banner over the dashboard and what a visitor is told when they try to change something. */
 const en = {
   banner: "This is a demo with example bookings. Look around; nothing you change is saved.",
@@ -33,4 +32,4 @@ const fr: typeof en = {
   landing: "Ou regardez d’abord la démo",
 };
 
-export const demo = { en, fr: french(fr) };
+export const demo = { en, fr };

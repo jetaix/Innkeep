@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The "Add a property" guide: one screen per step, from the name to the first read of the host's pages. */
 const en = {
   title: "Add a property",
@@ -208,4 +207,4 @@ const fr: typeof en = {
   },
 };
 
-export const setup = { en, fr: french(fr) };
+export const setup = { en, fr };

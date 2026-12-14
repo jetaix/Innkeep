@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Cleaning page: the schedule worked out from check-outs, the cleaners and who cleans where. */
 const en = {
   title: "Cleaning",
@@ -295,4 +294,4 @@ const fr: typeof en = {
   },
 };
 
-export const cleaning = { en, fr: french(fr) };
+export const cleaning = { en, fr };

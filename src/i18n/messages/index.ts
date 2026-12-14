@@ -1,4 +1,5 @@
 import type { Locale } from "../config";
+import { withFrenchSpaces } from "../typography";
 import { common } from "./common";
 import { overview } from "./overview";
 import { calendar } from "./calendar";
@@ -71,6 +72,8 @@ type Area = keyof typeof AREAS;
 export type Messages = { [K in Area]: (typeof AREAS)[K]["en"] };
 
 const pick = (locale: Locale) =>
-  Object.fromEntries(Object.entries(AREAS).map(([name, area]) => [name, area[locale]])) as Messages;
+  Object.fromEntries(
+    Object.entries(AREAS).map(([name, area]) => [name, withFrenchSpaces(area)[locale]]),
+  ) as Messages;
 
 export const MESSAGES: Record<Locale, Messages> = { en: pick("en"), fr: pick("fr") };

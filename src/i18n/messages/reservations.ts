@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Reservations page, the stay rows it shares with the Overview, and the "update from" buttons. */
 const en = {
   title: "Reservations",
@@ -178,4 +177,4 @@ const fr: typeof en = {
   },
 };
 
-export const reservations = { en, fr: french(fr) };
+export const reservations = { en, fr };

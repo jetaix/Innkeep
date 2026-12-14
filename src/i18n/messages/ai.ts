@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /**
  * The public AI page: what an assistant can do with Innkeep through its MCP
  * server, how to connect one, and where it stops. Every tool named here
@@ -450,4 +449,4 @@ const fr: typeof en = {
   },
 };
 
-export const ai = { en, fr: french(fr) };
+export const ai = { en, fr };

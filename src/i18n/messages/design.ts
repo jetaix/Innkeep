@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The public page that shows `DESIGN.md`, the record of how Innkeep's public pages look. */
 const en = {
   nav: "Design",
@@ -30,4 +29,4 @@ const fr: typeof en = {
   sample: "Un seul calendrier pour tous vos logements.",
 };
 
-export const design = { en, fr: french(fr) };
+export const design = { en, fr };

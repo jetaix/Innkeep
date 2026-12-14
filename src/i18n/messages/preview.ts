@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The listing preview page: each platform's public listing as guests see it, side by side. */
 const en = {
   title: "Listing preview",
@@ -104,4 +103,4 @@ const fr: typeof en = {
   note: "Innkeep lit vos pages publiques, il ne recopie pas leur mise en page. Les photos sont chargées depuis les serveurs de chaque plateforme. Les avis et les informations sur l’hôte ne sont pas lus.",
 };
 
-export const preview = { en, fr: french(fr) };
+export const preview = { en, fr };

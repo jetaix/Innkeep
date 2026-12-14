@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Reviews page: what guests wrote on each platform, their ratings and the host's replies. */
 const en = {
   title: "Reviews",
@@ -111,4 +110,4 @@ const fr: typeof en = {
   note: "Les avis sont lus sur vos pages d’annonce publiques. Les réponses s’écrivent sur chaque plateforme ; Innkeep ne peut pas les publier. Les noms sont ceux affichés publiquement et ne sont jamais envoyés à Claude.",
 };
 
-export const reviews = { en, fr: french(fr) };
+export const reviews = { en, fr };

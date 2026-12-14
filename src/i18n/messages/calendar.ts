@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Calendar page: its header and grid, and the side panels that open a stay or add a booking or block. */
 const en = {
   title: "Calendar",
@@ -178,4 +177,4 @@ const fr: typeof en = {
   },
 };
 
-export const calendar = { en, fr: french(fr) };
+export const calendar = { en, fr };

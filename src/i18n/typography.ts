@@ -32,3 +32,8 @@ export function french<T>(value: T): T {
   }
   return value;
 }
+
+/** One area of the interface with its French spaced: what `src/i18n/messages` files export. */
+export function withFrenchSpaces<T extends { en: unknown; fr: unknown }>(area: T): T {
+  return { ...area, fr: french(area.fr) };
+}

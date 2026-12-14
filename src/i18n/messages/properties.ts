@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Properties list and a property's page: listing details, channel connections and calendar links. */
 const en = {
   title: "Properties",
@@ -331,4 +330,4 @@ const fr: typeof en = {
   },
 };
 
-export const properties = { en, fr: french(fr) };
+export const properties = { en, fr };

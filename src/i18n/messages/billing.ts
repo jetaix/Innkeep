@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The hosted version's price: the pricing page, the subscription in Settings, the page after the trial, the operator's page. */
 const en = {
   plans: {
@@ -193,4 +192,4 @@ const fr: typeof en = {
   },
 };
 
-export const billing = { en, fr: french(fr) };
+export const billing = { en, fr };

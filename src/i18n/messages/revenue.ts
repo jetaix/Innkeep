@@ -1,4 +1,3 @@
-import { french } from "../typography";
 /** The Revenue page: the month chart and table, the month's costs, and the charges list and form. */
 const en = {
   title: "Revenue",
@@ -439,4 +438,4 @@ const fr: typeof en = {
   },
 };
 
-export const revenue = { en, fr: french(fr) };
+export const revenue = { en, fr };
