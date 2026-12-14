@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
-import { useMutation } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { LogOut, Settings } from "lucide-react";
 import { useId } from "react";
-import { signOut } from "../api/mutations";
+import { signOutStyles, useSignOut } from "../features/auth/sign-out";
 import { useI18n } from "../i18n";
 import { color, radius, shadow, text } from "../tokens.stylex";
+import { Spinner } from "../ui/spinner";
 import { LanguageSwitch, ThemeSwitch } from "./preferences";
 
 const COARSE = "@media (pointer: coarse)";
@@ -116,8 +116,7 @@ export function AccountMenu({
 }) {
   const { m } = useI18n();
   const id = useId();
-  const navigate = useNavigate();
-  const leave = useMutation(signOut);
+  const leave = useSignOut();
   const shown = name || email || "";
   const hide = () => document.getElementById(id)?.hidePopover();
 
@@ -157,13 +156,12 @@ export function AccountMenu({
           type="button"
           role="menuitem"
           disabled={leave.isPending}
-          onClick={() =>
-            leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
-          }
-          {...stylex.props(styles.item)}
+          aria-busy={leave.isPending}
+          onClick={() => leave.mutate()}
+          {...stylex.props(styles.item, leave.isPending && signOutStyles.busy)}
         >
-          <LogOut aria-hidden size={16} strokeWidth={1.75} />
-          {m.common.account.signOut}
+          {leave.isPending ? <Spinner /> : <LogOut aria-hidden size={16} strokeWidth={1.75} />}
+          {leave.isPending ? m.common.account.signingOut : m.common.account.signOut}
         </button>
       </div>
     </>

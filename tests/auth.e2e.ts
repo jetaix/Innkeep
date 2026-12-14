@@ -38,6 +38,31 @@ describe("signing out", { session: "host" }, () => {
 
     await expect(screen.getByRole("button", "Sign in")).toBeVisible();
   });
+
+  test("the menu says it is signing out until the sign-in page opens", async ({ app, screen, browser }) => {
+    // The server's answer is held back, so the moment between the press and the sign-in page can be seen.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await browser.route({ method: "DELETE", url: "**/api/app/session" }, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await app.open("/overview");
+    await screen.getByRole("button", /^Account/).tap();
+    await screen.getByRole("menuitem", "Sign out").tap();
+    const leaving = screen.getByRole("menuitem", "Signing out…");
+    await leaving.waitFor();
+    const disabled = await browser.evaluate<boolean>(
+      "document.querySelector('[role=menuitem][aria-busy=true]')?.disabled === true",
+    );
+    answer();
+    await screen.getByRole("button", "Sign in").waitFor();
+
+    expect(disabled).toBe(true);
+    await expect(browser).toHaveURL("/login?out=true");
+  });
 });
 
 describe("account menu", { session: "host" }, () => {

@@ -57,6 +57,7 @@
   "settings.signOut": "Se déconnecter",
   "settings.signOut.ask": "Se déconnecter d’Innkeep ?",
   "settings.signOut.detail": "Vos données restent sur votre Innkeep. Vous pouvez vous reconnecter à tout moment.",
+  "settings.signingOut": "Déconnexion…",
   "cancel": "Annuler",
   "welcome.signIn": "Se connecter",
   "welcome.access": "Demander un accès",

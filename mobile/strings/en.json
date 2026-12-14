@@ -57,6 +57,7 @@
   "settings.signOut": "Sign Out",
   "settings.signOut.ask": "Sign out of Innkeep?",
   "settings.signOut.detail": "Your data stays on your Innkeep. You can sign in again at any time.",
+  "settings.signingOut": "Signing Out…",
   "cancel": "Cancel",
   "welcome.signIn": "Sign In",
   "welcome.access": "Ask for Access",
