@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { signIn as signInOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { SigningOut } from "../features/auth/sign-out";
 import { loadMessages, useI18n } from "../i18n";
 import { VISITOR_HOME } from "../roles";
 import { Button } from "../ui/button";
@@ -47,12 +48,20 @@ function LoginPage() {
         ? t.wrong
         : signIn.error.message;
   const clerk = account.data?.clerk;
+  // Just signed out: which door to show is not known yet, so the page keeps saying what is happening.
+  if (out && account.isPending) {
+    return (
+      <Door title={t.title} intro={t.intro}>
+        <SigningOut />
+      </Door>
+    );
+  }
   if (clerk) {
     return (
       <>
         <title>{`${t.title} · Innkeep`}</title>
         <Door title={t.title} intro={t.intro}>
-          <Suspense fallback={<Loading />}>
+          <Suspense fallback={out ? <SigningOut /> : <Loading />}>
             <ClerkDoor publishableKey={clerk} mode="sign-in" out={out} />
           </Suspense>
         </Door>

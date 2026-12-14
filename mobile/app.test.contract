@@ -522,6 +522,7 @@ test "a refused change is said, and signing out returns to the welcome"
   clock data
   expect state server == ""
   expect tree has "slide-skip"
+  expect tree missing "signing-out"
 
 test "revenue shows each month after costs, and a cost is added and removed"
   tap "slide-skip"

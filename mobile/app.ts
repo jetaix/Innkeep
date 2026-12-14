@@ -1070,8 +1070,8 @@ const sources: Sources = {
 
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
-    if (server && store.get(PUSH)) await forgetPushToken(server, store);
-    if (server && store.get(LIVE)) await forgetLiveToken(server, store);
+    // Both are best effort and independent: asked together, the wait is one request, not two.
+    if (server) await Promise.all([forgetPushToken(server, store), forgetLiveToken(server, store)]);
     store.forget(PUSH);
     store.forget(LIVE);
     store.forget(SESSION);

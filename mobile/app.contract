@@ -2031,6 +2031,12 @@ component App
         column position="absolute" inset=0 background-color="-exact-background" testId="paywall"
           Paywall(admin=admin, price=(selling ? price : ""), native=host.native, busy=buying, note=buyNote, error=buyError, subscribe=subscribe, restore=restore, web=subscribeOnWeb)
 
+      // Signing out: from the press until the welcome, over every screen, so it cannot be pressed twice.
+      if pending(left)
+        column position="absolute" inset=0 background-color="-exact-background" justify-content="center" align-items="center" gap=12 role="status" testId="signing-out"
+          progress aria-label=t("settings.signingOut")
+          text t("settings.signingOut") color="-exact-secondary-label"
+
       // Asked from a stay the host added: the stay on top is the one it is about.
       dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
         button press=deleteStay(top(nav).params.id) destructive=true commandfor="delete-stay" command="close" testId="delete-stay-confirm"

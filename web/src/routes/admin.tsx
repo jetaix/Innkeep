@@ -7,12 +7,14 @@ import { ApiError } from "../api/client";
 import { operatorSignIn, operatorSignOut } from "../api/mutations";
 import { operatorAccountsQuery, operatorQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { signOutStyles } from "../features/auth/sign-out";
 import { NotFound } from "../shell/not-found";
 import { loadMessages, useI18n } from "../i18n";
 import { color, font, radius, shadow, text } from "../tokens.stylex";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/form";
 import { Badge, Loading, Notice } from "../ui/primitives";
+import { Spinner } from "../ui/spinner";
 
 /**
  * The operator's page of the hosted Innkeep (`web/server/admin.ts`): how many
@@ -175,8 +177,15 @@ function Accounts() {
           <h1 {...stylex.props(styles.title)}>{t.title}</h1>
           <p {...stylex.props(styles.intro)}>{t.intro}</p>
         </div>
-        <Button size="sm" disabled={leave.isPending} onClick={() => leave.mutate()}>
-          {t.signOut}
+        <Button
+          size="sm"
+          disabled={leave.isPending}
+          aria-busy={leave.isPending}
+          onClick={() => leave.mutate()}
+          xstyle={leave.isPending && signOutStyles.busy}
+        >
+          {leave.isPending && <Spinner size={14} />}
+          {leave.isPending ? m.common.account.signingOut : t.signOut}
         </Button>
       </div>
       {list.isPending ? (
