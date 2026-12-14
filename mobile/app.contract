@@ -639,7 +639,7 @@ component App
   // RevenueCat's Customer Center, over the app: the App Store subscription managed, cancelled,
   // refunded or restored. Where it cannot open (the web, a build without it), Apple's page does.
   mutation centered as shape Reply refreshes plan then afterCenter
-  resource setup = loadSetup(server, today) when gated and time.epochAtZero > 0 as shape Setup else empty()
+  resource setup = loadSetup(server, today, lang) when gated and time.epochAtZero > 0 as shape Setup else empty()
   derive setupKnown = setup.server == server
   // The calendar is in: a link saved, or bookings the extension has already read.
   derive setupReady = setup.linked or setup.synced
@@ -2154,7 +2154,7 @@ component App
                     text t("setup.finish")
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
-                row justify-content="center" flex-wrap="wrap" gap=4
+                row justify-content="center" flex-wrap="wrap" gap="4px 20px" padding-top=4
                   // Done on a computer meanwhile: the phone looks again.
                   if setupStage < 3
                     button press=checkSetup disabled=pending(setup) testId="setup-check"
@@ -2234,14 +2234,9 @@ component LiveCalendar
       column gap=4
         text t("setup.live.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
           font-size="min(-exact-title1, 34px)" testId="setup-title" animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-        row align-items="baseline" gap=10 flex-wrap="wrap"
-          text `${setup.nights}` font-family="Funnel Display" font-size="min(22vw, 88px)" font-weight=700
-            line-height=1 letter-spacing="-0.04em" padding-bottom=4
-            background-image="linear-gradient(120deg, #ff5d73, #8a5cf0 55%, #3d6df2)" background-clip="text" color="transparent" // no-tells: the welcome's own gradient, fixed in both schemes
-            transform-origin="0% 60%" animation=(still ? "none" : "pop 650ms 150ms cubic-bezier(0.2, 1.4, 0.4, 1) both")
-            aria-label=t("setup.live.said", count=`${setup.nights}`) testId="setup-nights"
-          text (setup.nights == 1 ? t("setup.live.night") : t("setup.live.nights")) font="-exact-subheadline" color="-exact-secondary-label"
-            flex="1 1 8rem" aria-hidden=true animation=(still ? "none" : "rise 500ms 250ms both")
+        // One sentence: what the link brought in, said plainly.
+        text (setup.nights == 1 ? t("setup.live.said.one") : t("setup.live.said", count=`${setup.nights}`)) font="-exact-title3" color="-exact-secondary-label"
+          testId="setup-nights" animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
       column gap=10 background-color="panel" border-radius=16 padding=16 box-shadow="panel.cast"
         animation=(still ? "none" : "rise 600ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both")
         // Under the finger: the day, and whether it is taken.
