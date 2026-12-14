@@ -59,6 +59,7 @@ describe("moving from SQLite to Postgres", () => {
     expect(sql.options.max_pipeline).toBe(1);
     expect(sql.options.prepare).toBe(false);
     expect(sql.options.max).toBeGreaterThan(1);
+    expect(sql.options.query_timeout).toBeLessThan(60);
     await sql.end();
   });
 });

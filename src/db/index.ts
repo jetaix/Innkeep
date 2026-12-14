@@ -488,8 +488,17 @@ function serverConnection(sql: postgres.Sql | postgres.TransactionSql): Connecti
  *   things at once, so this happened on almost every page of a new account.
  * - `max: 3`: a few connections per database, so those queries run side by side
  *   instead of queuing behind each other.
+ * - `query_timeout: 20`: should the pooler stall anyway, the query is cancelled
+ *   and fails after 20 s, and the next one goes on, instead of the request
+ *   hanging until the host's 60 s limit.
  */
-export const SERVER_OPTIONS = { prepare: false, max: 3, max_pipeline: 1, idle_timeout: 20 } as const;
+export const SERVER_OPTIONS = {
+  prepare: false,
+  max: 3,
+  max_pipeline: 1,
+  query_timeout: 20,
+  idle_timeout: 20,
+} as const;
 
 async function postgresAt(url: string): Promise<Connection> {
   const { default: connect } = await import("postgres");
