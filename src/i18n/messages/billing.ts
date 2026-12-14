@@ -66,6 +66,13 @@ const en = {
     thanks: "Thank you! Your subscription is active.",
     failed: "Stripe could not be reached. Try again in a moment.",
   },
+  trialButton: {
+    prefix: "Free trial",
+    left: (days: number): string => (days <= 1 ? "Last day" : `${days} days left`),
+    subscribe: "Subscribe",
+    opening: "Opening…",
+    hint: "Subscribe for $10 a month. Your data stays as it is.",
+  },
   paywall: {
     title: "Your free trial is over",
     intro: "Subscribe to keep using Innkeep. Your bookings, costs and settings are all still here.",
@@ -161,6 +168,13 @@ const fr: typeof en = {
     opening: "Ouverture…",
     thanks: "Merci ! Votre abonnement est actif.",
     failed: "Impossible de joindre Stripe. Réessayez dans un instant.",
+  },
+  trialButton: {
+    prefix: "Essai gratuit",
+    left: (days) => (days <= 1 ? "Dernier jour" : `${days} jours restants`),
+    subscribe: "S’abonner",
+    opening: "Ouverture…",
+    hint: "Abonnez-vous pour 10 $ par mois. Vos données restent telles quelles.",
   },
   paywall: {
     title: "Votre essai gratuit est terminé",
