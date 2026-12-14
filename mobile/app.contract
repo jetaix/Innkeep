@@ -456,6 +456,9 @@ fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.da
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 fn clamp1(n: number): number = max(-1, min(1, n))
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
+// Whether the welcome's light, this far from a calendar, has reached it: within 46 points. A
+// calendar sits 105 points to a side of the light's home and 100 below.
+fn reaches(dx: number, dy: number): bool = dx * dx + dy * dy < 2116
 fn glideTo(from: number, to: number, share: number): number = max(to - from, from - to) < 0.004 ? to : from + (to - from) * share
 // The invitation's countdown: the words above the figure, and the figure.
 fn countLead(soon: number, leaving: bool): string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
@@ -515,11 +518,14 @@ component App
   state offerFor = "" persist
   state opened = false
   // The welcome's game: the two doorways start apart, and a light rests on the doorstep between
-  // them. Carrying it away brings them together (`join`, 0 to 1). Let go far enough, the light
-  // floods the screen (`flood`) and they have met: the ways in are offered. Let go nearer, it
-  // comes home and they part again.
+  // them, with a calendar below each side, one named Airbnb and one Booking.com. Carrying the
+  // light through both links them (`linkA`, `linkB`) and brings the doorways together (`join`,
+  // 0 to 1). With both linked the light floods the screen (`flood`) and they have met: the ways
+  // in are offered. Let go before, it comes home, the links undo and the doorways part again.
   state join = 0
   state met = false
+  state linkA = false
+  state linkB = false
   // How far a finger has carried the light from its place, where on it the finger holds, how
   // brightly it burns while held (`glow`), and how much of it is left once its work is done (`ember`).
   state carried = false
@@ -531,7 +537,6 @@ component App
   state ember = 1
   state entering = false
   state flood = 0
-  state notch = 0
   // Whether the shader has ever drawn. It reports "not presented" for an instant after each
   // change to what it is given, which happens every frame here: only the first time counts.
   state lit = false
@@ -548,8 +553,10 @@ component App
   // How the phone is held, read only while the welcome shows and motion is wanted.
   resource gravity = gravitySensor(interval=50) when server == "" and not media.prefersReducedMotion as shape GravitySensor else empty()
   derive still = media.prefersReducedMotion
-  // How far the light is from home, 1 at 120 points: far enough to let go.
+  // How far the light is from home, 1 at 120 points.
   derive far = min(1, (lampX * lampX + lampY * lampY) / 14400)
+  // How many of the two calendars the light has linked (see `reaches`).
+  derive links = (linkA ? 1 : 0) + (linkB ? 1 : 0)
   // The words give way to the light as it leaves.
   derive veil = max(far, flood)
   derive held = gravity.x != 0 or gravity.y != 0 or gravity.z != 0
@@ -783,45 +790,56 @@ component App
     else
       if flood > 0
         flood = max(0, flood - passed / 900)
-      // Let go nearer, the light glides home and the doorways part; once met, they stay together.
+      // Let go before both are linked, the light glides home and the doorways part; once met,
+      // they stay together. While it is carried, each calendar it links brings them halfway.
       if not carried
         lampX = glideTo(lampX, 0, min(1, passed / 140))
         lampY = glideTo(lampY, 0, min(1, passed / 140))
-        join = glideTo(join, met ? 1 : 0, min(1, passed / 140))
+      join = glideTo(join, met ? 1 : links / 2, min(1, passed / 140))
   // The light moves as far as the finger does from where it was taken, so it never jumps under it.
   action grab(event: PointerEvent)
     if not met and not entering
       carried = true
       gripX = event.clientX - lampX
       gripY = event.clientY - lampY
-      notch = 0
       haptic("impact-light")
+  // Each calendar the light reaches is linked with a firm tap in the hand; the second one
+  // completes the link, with the success the phone plays, and the light floods the screen.
   action carry(event: PointerEvent)
     if carried
       let x = event.clientX - gripX
       let y = event.clientY - gripY
-      let to = min(1, (x * x + y * y) / 14400)
       lampX = x
       lampY = y
-      join = to
-      // A tick in the hand at each fifth of the way, and a firmer one where letting go will open.
-      let reached = floor(to * 5)
-      if reached != notch
-        notch = reached
-        haptic(reached >= 5 ? "impact-medium" : "selection")
+      let reachedA = not linkA and reaches(x + 105, y - 100)
+      let reachedB = not linkB and reaches(x - 105, y - 100)
+      let nowA = linkA or reachedA
+      let nowB = linkB or reachedB
+      linkA = nowA
+      linkB = nowB
+      if reachedA or reachedB
+        if nowA and nowB
+          carried = false
+          entering = true
+          haptic("success")
+        else
+          haptic("impact-medium")
+  // Let go before both are linked, the links undo.
   action drop(event: PointerEvent)
     if carried
       carried = false
-      if far >= 1
-        entering = true
-        haptic("success")
-      else
-        haptic("impact-soft")
+      linkA = false
+      linkB = false
+      haptic("impact-soft")
   action slip(event: PointerEvent)
     carried = false
-  // The same, without the slide: for a keyboard, a screen reader, or anyone who would rather tap.
+    linkA = false
+    linkB = false
+  // The same, without the gesture: for a keyboard, a screen reader, or anyone who would rather tap.
   action meet
     met = true
+    linkA = true
+    linkB = true
     haptic("success")
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
   action enter(url: string)
@@ -1127,14 +1145,13 @@ component App
                           border-radius="18vw 18vw 3vw 3vw" background-color="welcome.coral" opacity=0.85
                         view position="absolute" top="20vh" left="46vw" width="36vw" height="50vw"
                           border-radius="18vw 18vw 3vw 3vw" background-color="welcome.blue" opacity=0.8
-                    // What the app keeps in one place (arrivals, cleanings, the month's figures), as three
-                    // tiles adrift around the doorways: far and out of focus at first, they gather and
+                    // What the app keeps in one place (arrivals, cleanings), as two
+                    // tiles adrift above the doorways: far and out of focus at first, they gather and
                     // sharpen as the doorways come together.
                     if not still
                       view position="absolute" inset=0 aria-hidden=true pointer-events="none" overflow="hidden"
                         WelcomeTile(symbol="symbol:person", top="11vh", left="7vw", depth=1, away=-26, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
                         WelcomeTile(symbol="symbol:sparkles", top="7vh", left="54vw", depth=2, away=30, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
-                        WelcomeTile(symbol="symbol:chart", top="47vh", left="30vw", depth=3, away=-14, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
                     scroll flex=1 min-height=0 position="relative" keyboardDismissMode="interactive"
                       column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=24
                         opacity=(1 - 0.9 * veil) filter=(veil > 0 ? `blur(${veil * 12}px)` : "none")
@@ -1153,13 +1170,13 @@ component App
                           text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
                             animation=(still ? "none" : "rise 700ms 800ms both")
                         if met or still
-                          // Two ways in: an account, or asking for one. The demo is for looking.
+                          // Two ways in, each a large card that says what it is for: an account (lit in
+                          // the mark's colours, the way most will take) or asking for one, on glass. The
+                          // demo is for looking.
                           column gap=12 animation=(still ? "none" : "rise 500ms 150ms both")
-                            button press=enter(path("signin")) buttonStyle="prominent-glass" testId="choose-signin"
-                              text t("welcome.signIn")
-                            button press=enter(path("access")) buttonStyle="glass" testId="choose-access"
-                              text t("welcome.access")
-                            button press=look disabled=busy testId="choose-demo"
+                            WayIn(press=enter(path("signin")), symbol="symbol:person", title=t("welcome.signIn"), detail=t("welcome.signIn.detail"), main=true, id="choose-signin")
+                            WayIn(press=enter(path("access")), symbol="symbol:mail", title=t("welcome.access"), detail=t("welcome.access.detail"), main=false, id="choose-access")
+                            button press=look disabled=busy testId="choose-demo" color="welcome.soft"
                               text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
                             if connectError != "" and isRoot(top(nav).name)
                               text errorText(connectError) font="-exact-footnote" color="critical.text"
@@ -1168,9 +1185,36 @@ component App
                           // The way in is a small game, played above: these words say how, and the button
                           // does the same for a keyboard, a screen reader, or anyone who would rather tap.
                           column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
-                            text t("welcome.slide") text-align="center" color="welcome.soft" aria-hidden=true
+                            text t("welcome.link") text-align="center" color="welcome.soft" aria-hidden=true
                             button press=meet testId="slide-skip"
                               text t("welcome.continue")
+                    // Innkeep and the two calendars it reads, as three points of one shape: the light at
+                    // the top, a calendar below each side, named in the same words as the text around
+                    // them (plain names, no marks: theirs are not Innkeep's to show). A line lights
+                    // between two points once the light has linked them. A picture: Continue does what
+                    // the gesture does. It has no size where the light has none (a screen wider than upright).
+                    view position="absolute" left="calc(50vw - 160px)" top="calc(30vh + 26vw - 60px)"
+                      width="clamp(0px, calc((100vh - 130vw) * 100), 320px)"
+                      // On a short screen (an iPhone SE) the ways in take its place: the flood was the moment.
+                      height=(met or still ? "clamp(0px, calc((100vh - 760px) * 100), 240px)" : "clamp(0px, calc((100vh - 130vw) * 100), 240px)")
+                      overflow="hidden" aria-hidden=true pointer-events="none" testId="welcome-constellation"
+                      opacity=(still ? 1 : intro) transition="opacity 300ms ease, scale 500ms ease"
+                      // Once the ways in are offered they need the room: the shape draws in towards the
+                      // light and the names give way to the ticks.
+                      scale=(met or still ? 0.7 : 1) transform-origin="160px 60px"
+                      WelcomeLink(left=35, top=108, length=145, angle="-43.6deg", lit=linkA)
+                      WelcomeLink(left=140, top=108, length=145, angle="43.6deg", lit=linkB)
+                      WelcomeLink(left=55, top=158, length=210, angle="0deg", lit=(linkA and linkB))
+                      WelcomeCalendar(name="Airbnb", left=0, lit=linkA, named=not (met or still), id="welcome-airbnb")
+                      WelcomeCalendar(name="Booking.com", left=210, lit=linkB, named=not (met or still), id="welcome-booking")
+                      // Once met (or held still), the mark stays at home, where the light was.
+                      if met or still
+                        view position="absolute" left=124 top=24 width=72 height=72 border-radius=36
+                          backgroundMaterial="glass" box-shadow="0 0 32px 8px rgba(255, 214, 170, 0.45)"
+                          view position="absolute" top=24 left=21 width=18 height=24 border-radius="9px 9px 2px 2px"
+                            background-color="welcome.coral"
+                          view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
+                            background-color="welcome.blue" opacity=0.85
                     // The light, on the doorstep between the doorways (the shader draws its glow at the same
                     // place): the mark's two shapes on glass, to pick up and carry. It is a picture, not a
                     // control: Continue does what letting it go does. It is for a screen held upright: on one
@@ -1987,6 +2031,71 @@ component WelcomeTile
       translate=`${(1 - join) * away - tiltX * depth * 7}px ${(1 - join) * depth * 8 + tiltY * depth * 5}px`
       filter=`blur(${(1 - join) * depth * 1.6}px)`
       image symbol width=24 height=24
+
+// A line of the welcome's shape, between two of its points: faint until the light links them.
+component WelcomeLink
+  props
+    left: number
+    top: number
+    length: number
+    angle: string
+    lit: bool
+  view
+    view position="absolute" left=left top=top width=length height=3 border-radius=2 rotate=angle
+      background-color="welcome.ink" opacity=(lit ? 0.95 : 0.16)
+      box-shadow=(lit ? "0 0 10px 2px rgba(255, 255, 255, 0.6)" : "none")
+      transition="opacity 250ms ease"
+
+// A calendar on the welcome, named in plain words under a glass tile; once linked it glows and
+// shows a tick, so a link is told by shape as well as light.
+component WelcomeCalendar
+  props
+    name: string
+    left: number
+    lit: bool
+    named: bool
+    id: string
+  view
+    // Placed to the point, as the lines that meet it are; a name larger than its box overflows
+    // both sides evenly, centred under the tile.
+    // exact-accept lower-text-px-width
+    column position="absolute" left=left top=128 width=110 align-items="center" gap=6 testId=id
+      row width=64 height=64 border-radius=20 align-items="center" justify-content="center" position="relative"
+        backgroundMaterial="glass" color="welcome.ink"
+        border=(lit ? "1.5px solid rgba(255, 255, 255, 0.85)" : "1px solid rgba(255, 255, 255, 0.22)")
+        box-shadow=(lit ? "0 0 26px 6px rgba(255, 255, 255, 0.35)" : "none")
+        scale=(lit ? 1.08 : 1) transition="scale 220ms ease"
+        image "symbol:calendar" width=26 height=26
+        if lit
+          row position="absolute" top=-6 right=-6 width=22 height=22 border-radius=11
+            align-items="center" justify-content="center" background-color="-exact-system-green" color="welcome.ink"
+            image "symbol:checkmark" width=12 height=12
+      text name color="welcome.soft" white-space="nowrap" opacity=(named ? 1 : 0) transition="opacity 300ms ease"
+
+// One way into the app, as a large card: what it does, a line on who it is for, and a chevron.
+// The main one is lit in the mark's colours (darkened so white text keeps its contrast); the
+// other is glass. It grows with the text size.
+component WayIn
+  props
+    press: action
+    symbol: string
+    title: string
+    detail: string
+    main: bool
+    id: string
+  view
+    button press=press testId=id -exact-press-haptic="impact-light"
+      display="flex" flex-direction="row" align-items="center" gap=14 min-height=64
+      padding="14px 18px" border-radius=24 text-align="left" color="welcome.ink"
+      backgroundMaterial=(main ? "none" : "glass")
+      background-image=(main ? "linear-gradient(120deg, #c92c45, #2a50c8)" : "none")
+      border=(main ? "1px solid rgba(255, 255, 255, 0.35)" : "1px solid rgba(255, 255, 255, 0.28)")
+      box-shadow=(main ? "0 10px 30px rgba(110, 90, 230, 0.45)" : "none")
+      image symbol width=24 height=24 aria-hidden=true
+      column flex=1 gap=2
+        text title font="-exact-headline"
+        text detail font="-exact-subheadline" opacity=0.85
+      image "symbol:forward-chevron" width=14 height=14 opacity=0.7 aria-hidden=true
 
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet
