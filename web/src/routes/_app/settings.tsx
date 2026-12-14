@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, type ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { NAV } from "@/config/navigation";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
@@ -16,7 +16,7 @@ import {
 } from "../../api/queries";
 import { TelegramFind } from "../../features/cleaning/telegram-find";
 import { TelegramTest } from "../../features/cleaning/telegram-test";
-import { SourceLogo, type SourceLogoName } from "../../features/marketing/source-logos";
+import type { SourceLogoName } from "../../features/marketing/source-logos";
 import { DataSection } from "../../features/settings/data-section";
 import { Webhook } from "../../features/settings/webhook";
 import { loadMessages, useI18n } from "../../i18n";
@@ -688,13 +688,20 @@ function Section({
   );
 }
 
+// The brands' marks are 6 kB of paths, drawn a moment after the page: kept off its first view.
+const SourceLogo = lazy(() =>
+  import("../../features/marketing/source-logos").then((module) => ({ default: module.SourceLogo })),
+);
+
 function Marks({ marks }: { marks: { name: SourceLogoName; label: string }[] }) {
   const { m } = useI18n("settings");
   return (
     <ul aria-label={m.settings.apps.worksWith} {...stylex.props(styles.marks)}>
       {marks.map(({ name, label }) => (
         <li key={name} {...stylex.props(styles.mark)}>
-          <SourceLogo name={name} xstyle={styles.markLogo} />
+          <Suspense fallback={<span aria-hidden {...stylex.props(styles.markLogo)} />}>
+            <SourceLogo name={name} xstyle={styles.markLogo} />
+          </Suspense>
           {label}
         </li>
       ))}

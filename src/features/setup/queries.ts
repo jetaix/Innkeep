@@ -2,7 +2,10 @@ import "server-only";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { getDb, listings, OTA_CHANNELS, type OtaChannel, properties, reservations } from "@/db";
 import { getExtensionStatus, getLastUpdate } from "@/features/extension/status";
-import { today } from "@/lib/dates";
+import { addDays, today } from "@/lib/dates";
+
+/** How many days the calendar beside the calendar step shows. */
+export const PREVIEW_DAYS = 28;
 
 /** The property being set up, with the calendar links saved so far. */
 export async function getSetupProperty(id: number) {
@@ -18,18 +21,41 @@ export async function getSetupProperty(id: number) {
 
 /** What Innkeep knows about the property at the end of the guide: its coming stays, and how many have a name. */
 export async function getSetupSummary(id: number) {
-  const stays = await getDb()
-    .select({ guestName: reservations.guestName })
+  const rows = await getDb()
+    .select({
+      kind: reservations.kind,
+      guestName: reservations.guestName,
+      source: reservations.source,
+      checkIn: reservations.checkIn,
+      checkOut: reservations.checkOut,
+    })
     .from(reservations)
     .where(
       and(
         eq(reservations.propertyId, id),
-        eq(reservations.kind, "reservation"),
         eq(reservations.status, "confirmed"),
         gt(reservations.checkOut, today()),
       ),
     );
-  return { stays: stays.length, named: stays.filter((stay) => stay.guestName).length };
+  const stays = rows.filter((row) => row.kind === "reservation");
+  /*
+   * What each calendar link brought in, said under its field once it reads.
+   * Airbnb's link tells bookings from closed dates; Booking.com's only says
+   * "closed", for a booking and for dates the host closed alike, so its
+   * closed periods are what it brought in.
+   */
+  const taken = (channel: OtaChannel) =>
+    rows.filter((row) => row.source === channel && (channel === "booking" || row.kind === "reservation"));
+  const found = Object.fromEntries(OTA_CHANNELS.map((channel) => [channel, taken(channel).length])) as Record<
+    OtaChannel,
+    number
+  >;
+  // The next four weeks, for the calendar drawn beside the step: dates and platform only, never a name.
+  const end = addDays(today(), PREVIEW_DAYS);
+  const upcoming = OTA_CHANNELS.flatMap(taken)
+    .filter((row) => row.checkIn < end)
+    .map(({ source, checkIn, checkOut }) => ({ source, checkIn, checkOut }));
+  return { stays: stays.length, named: stays.filter((stay) => stay.guestName).length, found, upcoming };
 }
 
 /**

@@ -75,7 +75,7 @@ describe("the read API", () => {
     expect(await (await get("/setup/1", session)).json()).toEqual({
       property: { id: 1, name: "The host's flat" },
       listings: [],
-      summary: { stays: 0, named: 0 },
+      summary: { stays: 0, named: 0, found: { airbnb: 0, booking: 0 }, upcoming: [] },
     });
     expect(await (await get("/setup/progress", session)).json()).toEqual({
       extension: false,
