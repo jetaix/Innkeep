@@ -34,54 +34,41 @@ const styles = stylex.create({
   },
   heading: { margin: 0, fontSize: text.md, fontWeight: 600 },
   waiting: { margin: "0.25rem 0 0", color: color.muted, fontSize: text.base },
-  figure: { display: "flex", alignItems: "baseline", gap: "0.5rem", margin: 0 },
-  count: {
-    fontFamily: font.display,
-    fontSize: "2.5rem",
-    fontWeight: 400,
-    letterSpacing: "-0.03em",
-    lineHeight: 1,
-    fontVariantNumeric: "tabular-nums",
-  },
-  zero: { color: color.faint },
-  unit: { color: color.muted, fontSize: text.base },
-  card: {
-    padding: "0.875rem 0.875rem 0.5rem",
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.line,
-    borderRadius: radius.lg,
-    backgroundColor: color.panel,
-  },
-  weeks: { margin: "0 0 0.5rem", color: color.muted, fontSize: text.sm, fontWeight: 500 },
-  // The day numbers, one column per day; only the first of each week is written.
+  // One sentence, the number in it carried by weight, not by size.
+  figure: { margin: 0, color: color.muted, fontSize: text.lg, lineHeight: 1.35, textWrap: "balance" },
+  count: { color: color.ink, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+  zero: { color: color.muted },
+  // The weeks: a date at the start of each, one column per day under them.
   days: {
     display: "grid",
     gridTemplateColumns: `repeat(${DAYS}, 1fr)`,
-    color: color.faint,
-    fontSize: "0.6875rem",
+    color: color.muted,
+    fontSize: text.xs,
     fontVariantNumeric: "tabular-nums",
   },
   dayLabel: { whiteSpace: "nowrap" },
-  lane: {
-    display: "grid",
-    gridTemplateColumns: `repeat(${DAYS}, 1fr)`,
-    alignItems: "center",
-    height: "1.75rem",
-    marginTop: "0.25rem",
-    borderTopWidth: 1,
-    borderTopStyle: "solid",
-    borderTopColor: color.line,
-  },
+  lanes: { display: "flex", flexDirection: "column", gap: "0.75rem" },
   laneName: {
     display: "flex",
     alignItems: "center",
     gap: "0.375rem",
-    margin: "0.625rem 0 0",
-    color: color.muted,
+    margin: "0 0 0.375rem",
+    color: color.ink,
     fontSize: text.sm,
+    fontWeight: 500,
   },
+  laneState: { color: color.muted, fontWeight: 400 },
   swatch: { width: "0.5rem", height: "0.5rem", borderRadius: radius.full, flexShrink: 0 },
+  // A platform's four weeks: a track the stays fill.
+  lane: {
+    display: "grid",
+    gridTemplateColumns: `repeat(${DAYS}, 1fr)`,
+    alignItems: "center",
+    height: "1.375rem",
+    paddingInline: 2,
+    borderRadius: radius.full,
+    backgroundColor: { default: color.sunken, [WIDE]: color.panel },
+  },
   // A stay: a pill over its nights, half a day in from each end, as in the calendar.
   bar: {
     height: "0.875rem",
@@ -137,16 +124,12 @@ export function CalendarPreview({
       </div>
       <p {...stylex.props(styles.figure)}>
         {/* The number runs up on screen; a screen reader hears the result once. */}
-        <span aria-hidden {...stylex.props(styles.count, count === 0 && styles.zero)}>
-          {shown}
-        </span>
-        <span aria-hidden {...stylex.props(styles.unit)}>
-          {t.nights(count)}
+        <span aria-hidden>
+          <span {...stylex.props(styles.count, count === 0 && styles.zero)}>{shown}</span> {t.nights(count)}
         </span>
         <Hidden>{`${count} ${t.nights(count)}`}</Hidden>
       </p>
-      <div {...stylex.props(styles.card)}>
-        <p {...stylex.props(styles.weeks)}>{t.weeks}</p>
+      <div {...stylex.props(styles.lanes)}>
         <div aria-hidden {...stylex.props(styles.days)}>
           {Array.from({ length: DAYS }, (_, day) => (
             <span key={day} {...stylex.props(styles.dayLabel)}>
@@ -159,12 +142,14 @@ export function CalendarPreview({
           const own = shownStays.filter((stay) => stay.source === platform);
           const on = linked.has(platform);
           return (
-            <div key={platform} {...stylex.props(!on && styles.empty)}>
+            <div key={platform}>
               <p {...stylex.props(styles.laneName)}>
-                <span aria-hidden {...stylex.props(styles.swatch, styles[platform])} />
-                {on ? t.lane(name, own.length) : t.notLinked(name)}
+                <span aria-hidden {...stylex.props(styles.swatch, styles[platform], !on && styles.empty)} />
+                {name}
+                {!on && <span {...stylex.props(styles.laneState)}>· {t.notLinked}</span>}
+                <Hidden>{on ? t.lane(own.length) : ""}</Hidden>
               </p>
-              <div aria-hidden {...stylex.props(styles.lane)}>
+              <div aria-hidden {...stylex.props(styles.lane, !on && styles.empty)}>
                 {own.map((stay, index) => {
                   const from = Math.max(0, diffDays(start, stay.checkIn));
                   const to = Math.min(DAYS, diffDays(start, stay.checkOut));

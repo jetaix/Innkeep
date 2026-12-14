@@ -32,12 +32,10 @@ const en = {
     waiting: "Fills as soon as a link reads.",
     nights: (count: number): string =>
       count === 1 ? "night taken in the next 4 weeks" : "nights taken in the next 4 weeks",
-    weeks: "Next 4 weeks",
-    lane: (platform: string, count: number) =>
-      count === 1
-        ? `${platform}: 1 period in the next 4 weeks.`
-        : `${platform}: ${count} periods in the next 4 weeks.`,
-    notLinked: (platform: string) => `${platform}: not linked.`,
+    // Read after the platform's name, for a screen reader: the bars are not.
+    lane: (count: number) =>
+      count === 1 ? ": 1 period in the next 4 weeks." : `: ${count} periods in the next 4 weeks.`,
+    notLinked: "not linked",
   },
   /** The same guide as a new host's first run: the calendar is the one step that cannot be skipped. */
   first: {
@@ -199,12 +197,11 @@ const fr: typeof en = {
       count > 1
         ? "nuits déjà prises sur les 4 prochaines semaines"
         : "nuit déjà prise sur les 4 prochaines semaines",
-    weeks: "4 prochaines semaines",
-    lane: (platform, count) =>
+    lane: (count) =>
       count > 1
-        ? `${platform} : ${count} périodes sur les 4 prochaines semaines.`
-        : `${platform} : ${count} période sur les 4 prochaines semaines.`,
-    notLinked: (platform) => `${platform} : pas relié.`,
+        ? ` : ${count} périodes sur les 4 prochaines semaines.`
+        : ` : ${count} période sur les 4 prochaines semaines.`,
+    notLinked: "pas relié",
   },
   first: {
     title: "Bienvenue sur Innkeep",
