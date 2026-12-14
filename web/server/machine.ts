@@ -179,8 +179,16 @@ async function liveCron(request: Request) {
  *   Authorization: Bearer $MCP_TOKEN
  *
  * Disabled until MCP_TOKEN is set, because it exposes the calendar and revenue.
+ *
+ * Every answer comes back on its POST. An assistant also opens a GET to hear
+ * from the server unasked, and a stateless server has nothing to say there:
+ * the stream it would open stays silent until the host cuts it, which on
+ * Vercel is the function's 60-second limit, every minute for as long as the
+ * assistant is connected. The protocol lets a server without that stream
+ * answer the GET with 405, and there is no session for a DELETE to end.
  */
 async function mcp(request: Request) {
+  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

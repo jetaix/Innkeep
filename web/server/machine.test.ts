@@ -456,6 +456,21 @@ describe("POST /api/mcp", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ jsonrpc: "2.0", id: 1, result: { serverInfo: {} } });
   });
+
+  // An open stream would keep the function running until the host's limit, every time an assistant connects.
+  it.each(["GET", "DELETE"])(
+    "answers %s at once with 405 rather than holding a stream open",
+    async (method) => {
+      const response = await call("/api/mcp", {
+        method,
+        headers: { ...bearer(MCP), accept: "text/event-stream" },
+      });
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("POST");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(await response.text()).toBe("");
+    },
+  );
 });
 
 describe("the MCP server's tools", () => {
