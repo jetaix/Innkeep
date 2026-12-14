@@ -336,13 +336,19 @@ function General() {
 
 /** The hosted version's subscription: only where billing is on, and only for a space that pays. */
 function SubscriptionSection() {
-  const t = useI18n("billing").m.billing.subscription;
+  const { m, fmt } = useI18n("billing");
+  const t = m.billing.subscription;
   const { role } = useSuspenseQuery(sessionQuery).data;
   const billing = useQuery(billingQuery).data;
   const thanks = Route.useSearch().subscribed === true;
   if (role !== "admin" || !billing?.enabled || billing.state === "free") return null;
   return (
-    <Section id="subscription" title={t.title} note={t.note} stacked>
+    <Section
+      id="subscription"
+      title={t.title}
+      note={t.note(fmt.money(billing.price.amount, billing.price.currency))}
+      stacked
+    >
       <Subscription thanks={thanks} />
     </Section>
   );

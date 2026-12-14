@@ -14,10 +14,11 @@ import { AccountMenu } from "../shell/account-menu";
 import { CommandMenu } from "../shell/command-menu";
 import { KeepFresh } from "../shell/keep-fresh";
 import { RefusedNotice } from "../shell/refused";
+import { TrialButton } from "../shell/trial-button";
 import { SidebarNav } from "../shell/sidebar";
 import { color, radius, text } from "../tokens.stylex";
 import { ConfirmButton } from "../ui/actions";
-import { Loading } from "../ui/primitives";
+import { Loading, PageHeaderExtra } from "../ui/primitives";
 
 /**
  * The frame around every page of the dashboard: the menu, the command menu,
@@ -126,6 +127,13 @@ const styles = stylex.create({
   account: { display: { default: "none", [WIDE]: "block" }, marginTop: "auto" },
 });
 
+/** The same element on every render, so the headers that show it are not drawn again for nothing. */
+const TRIAL = (
+  <Suspense>
+    <TrialButton />
+  </Suspense>
+);
+
 function AppFrame() {
   const { m } = useI18n();
   const { data: session } = useSuspenseQuery(sessionQuery);
@@ -171,9 +179,12 @@ function AppFrame() {
         )}
         <main id="main" {...stylex.props(styles.main)}>
           {/* A page's own text and data arrive inside the frame, which is already on screen. */}
-          <Suspense fallback={<Loading />}>
-            <Outlet />
-          </Suspense>
+          {/* An admin of a space on its free trial sees the days left atop every page. */}
+          <PageHeaderExtra value={session.signedIn && session.role === "admin" ? TRIAL : null}>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+          </PageHeaderExtra>
         </main>
         {admin && (
           <Suspense>

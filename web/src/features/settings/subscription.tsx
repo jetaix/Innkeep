@@ -62,7 +62,9 @@ export function Subscription({ thanks = false }: { thanks?: boolean }) {
           aria-busy={checkout.isPending}
           onClick={() => checkout.mutate()}
         >
-          {checkout.isPending ? t.opening : t.subscribe}
+          {checkout.isPending
+            ? t.opening
+            : t.subscribe(fmt.money(billing.price.amount, billing.price.currency))}
         </Button>
       )}
       {billing.manage && (

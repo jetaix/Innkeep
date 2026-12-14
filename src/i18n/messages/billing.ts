@@ -2,9 +2,9 @@
 const en = {
   plans: {
     title: "Pricing",
-    description:
-      "Innkeep is free to run yourself. The hosted version is $10 a month, with a 7-day free trial.",
-    heading: "Free on your own server. $10 a month when we host it.",
+    description: (price: string): string =>
+      `Innkeep is free to run yourself. The hosted version is ${price} a month, with a 7-day free trial.`,
+    heading: (price: string): string => `Free on your own server. ${price} a month when we host it.`,
     intro:
       "Innkeep is open source. Run it yourself for nothing, forever, or let us run it for you: same app, nothing to install, updates and backups included.",
     perMonth: "/ month",
@@ -30,7 +30,8 @@ const en = {
         "The iPhone app and the browser extension",
         "Cancel anytime",
       ],
-      trial: (days: number): string => `${days} days free, then $10 a month. No card needed to start.`,
+      trial: (days: number, price: string): string =>
+        `${days} days free, then ${price} a month. No card needed to start.`,
       cta: "Start the free trial",
     },
     questions: "Questions",
@@ -51,7 +52,7 @@ const en = {
   },
   subscription: {
     title: "Subscription",
-    note: "The hosted Innkeep is $10 a month.",
+    note: (price: string): string => `The hosted Innkeep is ${price} a month.`,
     trial: (days: number): string =>
       days === 1 ? "1 day of free trial left." : `${days} days of free trial left.`,
     trialEnds: (date: string): string => `The free trial ends on ${date}.`,
@@ -60,16 +61,23 @@ const en = {
     expired: "The free trial is over.",
     throughApple:
       "Paid through the App Store: manage it in your iPhone's Settings, under your name, then Subscriptions.",
-    subscribe: "Subscribe for $10 a month",
+    subscribe: (price: string): string => `Subscribe for ${price} a month`,
     manage: "Manage the subscription",
     opening: "Opening…",
     thanks: "Thank you! Your subscription is active.",
     failed: "Stripe could not be reached. Try again in a moment.",
   },
+  trialButton: {
+    prefix: "Free trial",
+    left: (days: number): string => (days <= 1 ? "Last day" : `${days} days left`),
+    subscribe: "Subscribe",
+    opening: "Opening…",
+    hint: (price: string): string => `Subscribe for ${price} a month. Your data stays as it is.`,
+  },
   paywall: {
     title: "Your free trial is over",
     intro: "Subscribe to keep using Innkeep. Your bookings, costs and settings are all still here.",
-    price: "$10 a month, cancel anytime.",
+    price: (price: string): string => `${price} a month, cancel anytime.`,
     adminOnly: "Ask an admin of this Innkeep to subscribe.",
     signOut: "Sign out",
     pricing: "See pricing",
@@ -116,9 +124,9 @@ const en = {
 const fr: typeof en = {
   plans: {
     title: "Tarifs",
-    description:
-      "Innkeep est gratuit si vous l’hébergez vous-même. La version hébergée coûte 10 $ par mois, avec 7 jours d’essai gratuit.",
-    heading: "Gratuit sur votre serveur. 10 $ par mois quand on l’héberge pour vous.",
+    description: (price) =>
+      `Innkeep est gratuit si vous l’hébergez vous-même. La version hébergée coûte ${price} par mois, avec 7 jours d’essai gratuit.`,
+    heading: (price) => `Gratuit sur votre serveur. ${price} par mois quand on l’héberge pour vous.`,
     intro:
       "Innkeep est open source. Hébergez-le vous-même gratuitement, pour toujours, ou laissez-nous le faire : la même application, rien à installer, mises à jour et sauvegardes comprises.",
     perMonth: "/ mois",
@@ -144,7 +152,7 @@ const fr: typeof en = {
         "L’app iPhone et l’extension de navigateur",
         "Résiliable à tout moment",
       ],
-      trial: (days) => `${days} jours gratuits, puis 10 $ par mois. Aucune carte pour commencer.`,
+      trial: (days, price) => `${days} jours gratuits, puis ${price} par mois. Aucune carte pour commencer.`,
       cta: "Commencer l’essai gratuit",
     },
     questions: "Questions",
@@ -165,7 +173,7 @@ const fr: typeof en = {
   },
   subscription: {
     title: "Abonnement",
-    note: "L’Innkeep hébergé coûte 10 $ par mois.",
+    note: (price) => `L’Innkeep hébergé coûte ${price} par mois.`,
     trial: (days) =>
       days === 1 ? "Il reste 1 jour d’essai gratuit." : `Il reste ${days} jours d’essai gratuit.`,
     trialEnds: (date) => `L’essai gratuit se termine le ${date}.`,
@@ -174,17 +182,24 @@ const fr: typeof en = {
     expired: "L’essai gratuit est terminé.",
     throughApple:
       "Payé via l’App Store : gérez-le dans les Réglages de votre iPhone, sous votre nom, puis Abonnements.",
-    subscribe: "S’abonner pour 10 $ par mois",
+    subscribe: (price) => `S’abonner pour ${price} par mois`,
     manage: "Gérer l’abonnement",
     opening: "Ouverture…",
     thanks: "Merci ! Votre abonnement est actif.",
     failed: "Impossible de joindre Stripe. Réessayez dans un instant.",
   },
+  trialButton: {
+    prefix: "Essai gratuit",
+    left: (days) => (days <= 1 ? "Dernier jour" : `${days} jours restants`),
+    subscribe: "S’abonner",
+    opening: "Ouverture…",
+    hint: (price) => `Abonnez-vous pour ${price} par mois. Vos données restent telles quelles.`,
+  },
   paywall: {
     title: "Votre essai gratuit est terminé",
     intro:
       "Abonnez-vous pour continuer à utiliser Innkeep. Vos réservations, charges et réglages sont toujours là.",
-    price: "10 $ par mois, résiliable à tout moment.",
+    price: (price) => `${price} par mois, résiliable à tout moment.`,
     adminOnly: "Demandez à un admin de cet Innkeep de s’abonner.",
     signOut: "Se déconnecter",
     pricing: "Voir les tarifs",

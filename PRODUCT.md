@@ -32,8 +32,8 @@ hosted early access, or goes to GitHub to self-host.
 
 Two ways to use it. The hosted version, at innkeep.club, is the one the
 landing page leads with; it is in early access and the page says so: visitors
-leave an email address to request it. It costs $10 a month on the web ($9.99
-through the App Store) after a 7-day free trial. The self-hosted version is
+leave an email address to request it. It costs 10 € a month on the web (the App
+Store sets its own price per country, 9,99 € in France) after a 7-day free trial. The self-hosted version is
 offered as the second option, with a link to GitHub, and never shows a price,
 a trial or a paywall.
 
