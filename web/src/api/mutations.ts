@@ -285,6 +285,11 @@ export const signUp = mutationOptions({
 export const changePassword = mutationOptions({
   mutationFn: (json: { current: string; password: string }) => unwrap(rpc.account.password.$put({ json })),
 });
+/** Deleting one's own account, with its address typed again (`src/features/members/delete-account.ts`). */
+export const deleteOwnAccount = mutationOptions({
+  mutationFn: (email: string) => unwrap(rpc.account.$delete({ json: { email } })),
+  meta: DELETION,
+});
 /** A link with which a member chooses a new password; shown once to the admin who asked. */
 export const resetMemberPassword = mutationOptions({
   mutationFn: (member: number) => unwrap(rpc.members[":id"].reset.$post({ param: id(member) })),

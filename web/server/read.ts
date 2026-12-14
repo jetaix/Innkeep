@@ -58,6 +58,7 @@ import {
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { accountSecurity } from "../../src/features/members/security";
+import { deletionPlan } from "../../src/features/members/delete-account";
 import { getCharges, getCosts, getRevenue, getRevenueYears } from "../../src/features/revenue/queries";
 import { LOCALES } from "../../src/i18n/config";
 import { addDays, today } from "../../src/lib/dates";
@@ -143,6 +144,15 @@ export const read = new Hono<Env>()
     const member = c.get("member");
     if (!member) throw hostOnly();
     return c.json(await accountSecurity(member.id));
+  })
+
+  // What deleting one's own account would remove, or why it cannot, for the Account tab.
+  .get("/account/deletion", async (c) => {
+    const member = c.get("member");
+    const space = c.get("space");
+    const role = c.get("role");
+    if (!member || !space || !role) throw hostOnly();
+    return c.json(await deletionPlan({ id: member.id, spaceId: space.id, role }));
   })
 
   // Who asked for an account while sign-up is in beta: the host's own space alone decides.

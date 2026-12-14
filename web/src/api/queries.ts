@@ -55,6 +55,12 @@ export const securityQuery = queryOptions({
   staleTime: 5 * 60_000,
 });
 
+/** What deleting one's own account would remove, or why it cannot. */
+export const deletionQuery = queryOptions({
+  queryKey: ["account", "deletion"],
+  queryFn: () => unwrap(rpc.account.deletion.$get()),
+});
+
 /** What an invitation link offers; fails when the link is no longer valid. */
 export const invitationQuery = (token: string) =>
   queryOptions({
