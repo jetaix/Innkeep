@@ -469,6 +469,33 @@ test "a cleaning's status changes back and forth from its own screen, and a fail
   expect sent setCleaning.3 == "skipped"
   expect tree has "day-retry"
 
+test "the host asks the cleaner to confirm from a cleaning day, in Messages"
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft", "checkInTime": "16:00"}], "cleaners": [{"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}], "assignments": [], "schedule": [{"propertyId": 1, "date": "2026-01-02", "status": "pending", "request": "none", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}, "after": {"guestName": "Grace Hopper"}, "next": {"guestName": "Linus", "checkIn": "2026-01-02"}}]}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-1-2026-01-02"
+  clock settle
+  expect text "ask-cleaner" == "Ask Marie to confirm"
+  expect text "ask-note" == "Opens Messages with the text written in. Nothing is sent until you press Send."
+  tap "ask-cleaner"
+  clock data
+  expect sent setRequest times == 1
+  expect sent setRequest.3 == "asked"
+  tap "request-confirmed"
+  clock data
+  expect sent setRequest.3 == "confirmed"
+  expect text "day-error" == ""
+
 test "a refused change is said, and signing out returns to the welcome"
   answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
   tap "slide-skip"
@@ -779,6 +806,11 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
   expect state role == "visitor"
   expect tree has "cleaning-1-2026-01-02"
   expect tree missing "add-cleaning"
+  tap "open-1-2026-01-02"
+  clock settle
+  expect tree missing "ask-cleaner"
+  back
+  clock settle
   tap "tab-more"
   expect tree has "more-places"
   expect tree has "more-account"

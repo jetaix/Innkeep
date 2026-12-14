@@ -288,6 +288,12 @@ shape Cleaning
   late: bool
   manual: bool
   cleaner: string
+  // The cleaner's number, as saved on the web; empty when none is.
+  phone: string
+  // Where the request to the cleaner stands: "none", "asked" or "confirmed", as on the web.
+  request: string
+  // Messages on a new message to the cleaner, the request written in: an sms: link.
+  ask: string
   guest: string
   next: string
   nextOn: string
@@ -491,6 +497,7 @@ fn quickAction(name: string, url: string, symbol: string): ShortcutItem = Shortc
 fn roleName(role: string): string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
 fn frequencyName(f: string): string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
 fn categoryName(c: string): string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
+fn requestName(s: string): string = s == "asked" ? t("cleaning.ask.asked") : s == "confirmed" ? t("cleaning.ask.confirmed") : t("cleaning.ask.none")
 fn statusName(s: string): string = s == "done" ? t("cleaning.status.done") : s == "skipped" ? t("cleaning.status.skipped") : t("cleaning.status.pending")
 fn span(checkIn: string, checkOut: string): string = `${formatDate(checkIn, 0, "month-day")} – ${formatDate(checkOut, 0, "month-day")}`
 fn stayTitle(items: Stay[], id: string): string = match first(items.filter(s => s.id == id)) { case some(s) => (s.kind == "block" ? t("stay.block") : guestName(s.guest)), case none => t("tab.stays") }
@@ -622,7 +629,7 @@ component App
   resource overview = loadOverview(server, lang) when server != "" and not cleaner as shape Overview else empty()
   resource stays = loadStays(server, lang, today) when server != "" and time.epochAtZero > 0 as shape Stays else empty()
   resource cancelled = loadCancelled(server, lang, today) when server != "" and open.includes("cancelled") as shape Stays else empty()
-  resource cleaning = loadCleaning(server) when server != "" as shape Cleanings else empty()
+  resource cleaning = loadCleaning(server, lang) when server != "" as shape Cleanings else empty()
   resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost") or open.includes("editCost") or open.includes("newLoan") or open.includes("editLoan")) as shape Revenue else empty()
   resource tips = loadTips(server, lang) when server != "" and open.includes("tips") as shape Tips else empty()
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
@@ -1038,6 +1045,18 @@ component App
     haptic("selection")
     wroteOn = "cleaningDay"
     send wrote = setCleaning(server, propertyId, date, status)
+  // Messages opens with the request to the cleaner written in; nothing leaves until the host
+  // presses Send there. A request not yet made is marked asked, as the web's would be by hand.
+  action askCleaner(propertyId: string, date: string, url: string, request: string)
+    haptic("impact-light")
+    openURL(url)
+    if request == "none"
+      wroteOn = "cleaningDay"
+      send wrote = setRequest(server, propertyId, date, "asked")
+  action setRequest(propertyId: string, date: string, request: string)
+    haptic("selection")
+    wroteOn = "cleaningDay"
+    send wrote = setRequest(server, propertyId, date, request)
   action addCleaning(propertyId: string, date: string, notes: string)
     wroteOn = "newCleaning"
     send wrote = addCleaning(server, propertyId, date, notes)
@@ -1507,6 +1526,26 @@ component App
                             row
                               text t("cleaning.arriving")
                               text `${c.next} · ${formatDate(c.nextOn, 0, "month-day")}`
+                        // Asking the cleaner to confirm: the host's, while the cleaning is still to do.
+                        if not cleaner and c.status == "pending"
+                          section
+                            header
+                              text (c.cleaner == "" ? t("cleaning.ask.title.anyone") : t("cleaning.ask.title", name=c.cleaner))
+                            button press=askCleaner(c.propertyId, c.date, c.ask, c.request) testId="ask-cleaner"
+                              image "symbol:messages" color="-exact-system-green"
+                              text (c.cleaner == "" ? t("cleaning.ask.send.anyone") : t("cleaning.ask.send", name=c.cleaner))
+                            // The app's own buttons, as for the status below: iOS's segmented control keeps
+                            // the segment a finger chose whatever the Innkeep says.
+                            row role="radiogroup" aria-label=t("cleaning.ask.state") appearance="none" gap=8
+                              padding-top=6 padding-bottom=6
+                              for rq in ["none", "asked", "confirmed"] key=rq
+                                button role="radio" aria-checked=(c.request == rq) press=setRequest(c.propertyId, c.date, rq)
+                                  buttonStyle=(c.request == rq ? "bordered-prominent" : "bordered")
+                                  disabled=pending(wrote) aria-busy=(pending(wrote) and wroteOn == "cleaningDay")
+                                  testId=`request-${rq}` flex="1 1 0" min-width=0
+                                  text requestName(rq) white-space="nowrap"
+                            footer
+                              text (c.phone == "" ? t("cleaning.ask.noPhone") : t("cleaning.ask.note")) testId="ask-note"
                         section
                           header
                             text t("cleaning.status")
