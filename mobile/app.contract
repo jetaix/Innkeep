@@ -1881,7 +1881,7 @@ component App
                                   text tip.title font-weight=600
                                   text tip.body font="-exact-subheadline" color="-exact-secondary-label"
                                 if tip.urgent
-                                  Badge(label=t("tips.urgent"), tint=some("clash.text"))
+                                  Badge(label=t("tips.urgent"), tint=some("clash.badge"))
                             footer
                               text t("tips.note")
                         if tips.dismissed > 0
@@ -2673,7 +2673,7 @@ component MoreRow
       image symbol
       text label flex=1 min-width=0
       if count > 0
-        Badge(label=`${count}`, tint=some("clash.text"))
+        Badge(label=`${count}`, tint=some("clash.badge"))
       image "symbol:forward-chevron"
 
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
@@ -2717,7 +2717,7 @@ component StayRow
         text `${stay.property} · ${span(stay.checkIn, stay.checkOut)}`
           font="-exact-subheadline" color="-exact-secondary-label"
       if stay.clash
-        Badge(label=t("stay.clash"), tint=some("clash.text"))
+        Badge(label=t("stay.clash"), tint=some("clash.badge"))
       image "symbol:forward-chevron"
 
 component StayDetail

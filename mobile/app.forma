@@ -24,6 +24,8 @@ theme
   clash.ink = light-dark(#ffffff, #15171c)
   clash.text = light-dark(#4b2bbd, #b6a2ff)
   clash.wash = light-dark(#ece6ff, #251d44)
+  // A badge's fill under white type (exact:content's Badge): deep enough in dark for 4.5:1, where clash.text is not.
+  clash.badge = light-dark(#4b2bbd, #6a4fe0)
   warn.text = light-dark(#8a5d00, #f1c453)
   warn.wash = light-dark(#fbefc4, #2b2410)
   good.text = light-dark(#18794e, #4cc38a)
