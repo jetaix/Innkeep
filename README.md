@@ -543,6 +543,10 @@ tell which ones.
 - **You speak French and something sounds translated:** the French is written
   natively, following [docs/FRENCH.md](docs/FRENCH.md) (voice, typography,
   glossary). Open an issue or a pull request with the better wording.
+- **You polish a screen:** the interface follows
+  [Impeccable](https://impeccable.style)'s design rules. Its skill is committed in
+  `.claude/skills/impeccable`, so Claude Code offers `/impeccable` (for example
+  `/impeccable polish`, `/impeccable audit`) in this repository.
 - **You found a security problem:** do not open an issue; see [SECURITY.md](SECURITY.md).
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).

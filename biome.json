@@ -16,7 +16,9 @@
       "!safari",
       "!mobile/exact.mjs",
       "!mobile/bun.lock",
-      "!mobile/.vscode"
+      "!mobile/.vscode",
+      "!.claude/skills/impeccable",
+      "!.claude/agents/impeccable-*.md"
     ]
   },
   "formatter": {
