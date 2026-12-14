@@ -38,10 +38,13 @@ const routes: object[] = [
 
 if (landingOnly) {
   // A public host keeps no data: its API answers as if it did not exist.
-  routes.push({ src: "^/(?:api/.*|extension/start)$", status: 404 });
+  routes.push({ src: "^/(?:api/.*|extension/start|\\.well-known/apple-app-site-association)$", status: 404 });
 } else {
   // The function is told the address through `__path` (see `server/vercel.ts`).
-  routes.push({ src: "^/(api/.*|extension/start)$", dest: "/api?__path=$1" });
+  routes.push({
+    src: "^/(api/.*|extension/start|\\.well-known/apple-app-site-association)$",
+    dest: "/api?__path=$1",
+  });
   const func = path.join(out, "functions", "api.func");
   fs.mkdirSync(func, { recursive: true });
   fs.cpSync(path.join(web, "dist-server"), func, {

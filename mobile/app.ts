@@ -150,6 +150,25 @@ async function wave(native: Native, ask: "wave-before" | "wave") {
 }
 
 /**
+ * Whether this copy of the app is its App Clip: the one an invitation link opens on a phone
+ * without the app, from the App Store, with no download (modules/apple/Safari.swift asks the
+ * bundle). Elsewhere (the full app, the web, a scripted drive) it is not.
+ */
+async function inClip(native: Native): Promise<boolean> {
+  if (!native?.available) return false;
+  try {
+    return record(await native.later({ ask: "clip" })).clip === true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return false;
+  }
+}
+
+/** Why the Innkeep refused an invitation, from its answer's words: used up, the address taken, or what was typed. */
+export const joinRefusal = (message: string) =>
+  message.includes('"invitation"') ? "invitation" : message.includes('"email"') ? "taken" : "input";
+
+/**
  * A deletion, under the colourful wave of the web app: the screen is pictured
  * with the item, and once the server has deleted it the wave carries that
  * picture into the screen without it. The wave is laid before the answer comes
@@ -1514,7 +1533,91 @@ const sources: Sources = {
   },
 
   // Where this phone runs the app: the system browser's sign-in and the App Store are the phone's.
-  appHost: async (): Promise<Result<"appHost">> => ({ native: exactHost() === "native" }),
+  // The App Clip is the same app under another name: it sells nothing and offers the full app.
+  appHost: async (_args, _store, _storage, native): Promise<Result<"appHost">> => ({
+    native: exactHost() === "native",
+    clip: await inClip(native),
+  }),
+
+  // What an invitation link offers: a place in a space and its role, or a new password for the
+  // member it names. Always the hosted Innkeep's: it is the only address the app and its App Clip
+  // open links for (web/server/apple-links.ts).
+  loadInvitation: async ([token]): Promise<Result<"loadInvitation">> => {
+    const none = { token, ok: false, error: "", role: "", email: "", reset: "", stays: [] };
+    if (token === "") return { ...none, error: "invitation" };
+    const at = `${HOSTED}${API}/invitations/${encodeURIComponent(token)}`;
+    let offer: Response;
+    let shown: Response | null;
+    try {
+      // The link's next two stays come beside it: the rental and the dates, never a guest's name.
+      [offer, shown] = await Promise.all([
+        fetch(at, { credentials: "omit", exactTimeout: 15000 }),
+        fetch(`${at}/stays`, { credentials: "omit", exactTimeout: 15000 }).catch(() => null),
+      ]);
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ...none, error: "unreachable" };
+    }
+    if (offer.status === 404) return { ...none, error: "invitation" };
+    if (offer.status === 429) return { ...none, error: "too-many" };
+    const body = record(await offer.json().catch(() => null));
+    if (!offer.ok) return { ...none, error: "server" };
+    const stays = shown?.ok ? list(record(await shown.json().catch(() => null)).stays) : [];
+    return {
+      token,
+      ok: true,
+      error: "",
+      role: text(body.role) === "admin" ? "admin" : "visitor",
+      // An admin may leave the address out, or write a name there: only an address is offered.
+      email: EMAIL.test(text(body.email)) ? text(body.email) : "",
+      reset: text(record(body.reset).name),
+      stays: stays
+        .filter((stay) => day(stay.checkIn) !== "" && day(stay.checkOut) !== "")
+        .slice(0, 2)
+        .map((stay) => ({
+          key: `${day(stay.checkIn)}-${text(stay.property)}`,
+          property: text(stay.property),
+          checkIn: day(stay.checkIn),
+          checkOut: day(stay.checkOut),
+          nights: count(stay.nights),
+          now: stay.now === true,
+        })),
+    };
+  },
+
+  // Following the link: the invitation becomes a member (or the member has a new password), and
+  // the session comes back as a token, kept in the keychain as a sign-in keeps it. Kept by the
+  // App Clip, it is the full app's too once that is installed (Apple shares the clip's keychain).
+  acceptInvite: async ([token, name, email, password], store): Promise<Result<"acceptInvite">> => {
+    try {
+      const answer = await post(HOSTED, `/invitations/${encodeURIComponent(token)}/native`, {
+        ...(name === "" && email === "" ? {} : { name, email }),
+        password,
+      });
+      if (answer.status === 429) return refused("too-many");
+      const body = record(await answer.json().catch(() => null));
+      if (answer.status === 400) return refused(joinRefusal(text(body.error)));
+      const session = text(body.token);
+      if (!answer.ok || session === "") return refused("server");
+      store.set(SESSION, session);
+      store.set(SERVER, HOSTED);
+      return { ok: true, error: "", server: HOSTED, role: text(body.role) || "visitor" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return refused("unreachable");
+    }
+  },
+
+  // The App Store's offer of the full app, over the App Clip (SKOverlay). Nowhere else to show it.
+  showFullApp: async (_args, _store, _storage, native): Promise<Result<"showFullApp">> => {
+    if (!native?.available) return { ok: false, error: "" };
+    try {
+      return { ok: record(await native.later({ ask: "full-app" })).ok === true, error: "" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ok: false, error: "" };
+    }
+  },
 
   // The hosted Innkeep's subscription: free on an Innkeep that runs its own, else a trial, paid or over.
   loadPlan: async ([server], store): Promise<Result<"loadPlan">> => {

@@ -15,6 +15,7 @@ describe("the credentials Expo hands a device build", () => {
       profile: "cHJvZmlsZQ==",
       widgetsProfile: null,
       safariProfile: null,
+      clipProfile: null,
     });
   });
 
@@ -25,6 +26,15 @@ describe("the credentials Expo hands a device build", () => {
     expect(signing?.name).toBe("Innkeep");
     expect(signing?.safariProfile).toBe("c2FmYXJp");
     expect(signing?.widgetsProfile).toBe("cHJvZmlsZQ==");
+  });
+
+  it("include the App Clip's profile when the build names that target", () => {
+    const clip = { ...target("Y2xpcA=="), provisioningProfileBase64: "Y2xpcA==" };
+    const all = { InnkeepClip: clip, InnkeepWidgets: target("d2lkZ2V0"), Innkeep: target("YXBw") };
+    const signing = signingOf(JSON.stringify(all));
+    expect(signing?.name).toBe("Innkeep");
+    expect(signing?.clipProfile).toBe("Y2xpcA==");
+    expect(signing?.certificate).toBe("YXBw");
   });
 
   it("are the app's own when an extension has some too", () => {

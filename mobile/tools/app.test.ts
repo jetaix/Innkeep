@@ -4,6 +4,7 @@ import {
   cleaningSegs,
   costShare,
   guideShown,
+  joinRefusal,
   liveRegistration,
   money,
   monthGrids,
@@ -434,5 +435,14 @@ describe("what the Innkeep is told to start the day's Live Activity", () => {
     expect(liveRegistration(facts([{ ...on, activityState: "ended" }]), "en", false)?.updateToken).toBeNull();
     expect(liveRegistration(facts([{ ...on, token: null }]), "en", false)?.updateToken).toBeNull();
     expect(liveRegistration(facts([{ ...on, kind: "other" }]), "en", false)?.updateToken).toBeNull();
+  });
+});
+
+describe("an invitation the Innkeep refused", () => {
+  it("is named by the field its answer points at", () => {
+    expect(joinRefusal('Check "invitation".')).toBe("invitation");
+    expect(joinRefusal('Check "email".')).toBe("taken");
+    expect(joinRefusal('Check "password".')).toBe("input");
+    expect(joinRefusal("")).toBe("input");
   });
 });

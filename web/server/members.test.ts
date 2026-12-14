@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getDb, properties } from "../../src/db";
+import { getDb, properties, reservations } from "../../src/db";
+import { addDays, today } from "../../src/lib/dates";
 import { app } from "./app";
 import { signedUp } from "./testing";
 
@@ -66,6 +67,88 @@ describe("members and their roles", () => {
     });
     expect(again.status).toBe(400);
     expect((await join("visitor", "sandrine@example.com")).joined.status).toBe(400);
+  });
+
+  it("hands the phone its session as a token when it accepts an invitation", async () => {
+    const invited = await call("POST", "/invitations", owner, { role: "visitor" });
+    const { token } = (await invited.json()) as { token: string };
+    const joined = await call("POST", `/invitations/${token}/native`, undefined, {
+      name: "Léa",
+      email: "lea@example.com",
+      password: "a long enough password",
+    });
+    expect(joined.status).toBe(200);
+    // No cookie: the phone keeps the session in its keychain and sends it as a bearer token.
+    expect(joined.headers.get("set-cookie")).toBeNull();
+    const body = (await joined.json()) as { ok: boolean; role: string; token: string };
+    expect(body).toMatchObject({ ok: true, role: "visitor" });
+    const session = await app.request("/api/app/session", {
+      headers: { authorization: `Bearer ${body.token}` },
+    });
+    expect(await session.json()).toMatchObject({ signedIn: true, role: "visitor", member: { name: "Léa" } });
+    // Used up, here as on the web.
+    const again = await call("POST", `/invitations/${token}/native`, undefined, {
+      name: "Someone",
+      email: "someone@example.com",
+      password: "a long enough password",
+    });
+    expect(again.status).toBe(400);
+  });
+
+  it("shows the next two guest stays to whoever holds a valid link, without names or amounts", async () => {
+    await getDb()
+      .insert(reservations)
+      .values([
+        {
+          propertyId: flat,
+          source: "airbnb",
+          guestName: "Private Guest",
+          checkIn: addDays(today(), 30),
+          checkOut: addDays(today(), 33),
+          amount: 45000,
+          createdAt: 0,
+        },
+        {
+          propertyId: flat,
+          source: "booking",
+          guestName: "Second Guest",
+          checkIn: addDays(today(), 40),
+          checkOut: addDays(today(), 42),
+          createdAt: 0,
+        },
+        {
+          propertyId: flat,
+          source: "direct",
+          guestName: "Third Guest",
+          checkIn: addDays(today(), 50),
+          checkOut: addDays(today(), 51),
+          createdAt: 0,
+        },
+        {
+          propertyId: flat,
+          source: "direct",
+          kind: "block",
+          checkIn: addDays(today(), 1),
+          checkOut: addDays(today(), 3),
+          createdAt: 0,
+        },
+      ]);
+    const invited = await call("POST", "/invitations", owner, { role: "visitor" });
+    const { token } = (await invited.json()) as { token: string };
+    const answer = await call("GET", `/invitations/${token}/stays`);
+    expect(answer.status).toBe(200);
+    const { stays } = (await answer.json()) as { stays: { property: string; checkIn: string }[] };
+    expect(stays).toHaveLength(2);
+    expect(stays[0]).toEqual({
+      property: "The host's flat",
+      checkIn: addDays(today(), 30),
+      checkOut: addDays(today(), 33),
+      nights: 3,
+      now: false,
+    });
+    expect(stays[1].checkIn).toBe(addDays(today(), 40));
+    expect(JSON.stringify(stays)).not.toMatch(/Guest|airbnb|45000/);
+    expect((await call("GET", "/invitations/not-a-token/stays")).status).toBe(404);
   });
 
   it("refuses a password that is too short", async () => {

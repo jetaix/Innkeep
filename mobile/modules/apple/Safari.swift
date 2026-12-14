@@ -1,6 +1,7 @@
 import AVFoundation
 import AVKit
 import Foundation
+import StoreKit
 import UIKit
 
 /// What the app knows of the Safari extension it carries, for the setup
@@ -12,6 +13,10 @@ import UIKit
 ///
 /// It also runs the delete wave (DeleteWave.swift), and opens RevenueCat's
 /// Customer Center (CustomerCenter.swift).
+///
+/// It also says whether this copy is the App Clip an invitation link opened
+/// (`{ask: "clip"}`), and there offers the full app with the App Store's own
+/// overlay (`{ask: "full-app"}`, AppClip.swift).
 ///
 /// It also shows the way: `{ask: "guide"}` floats the short film of the steps
 /// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
@@ -47,6 +52,16 @@ final class Safari: ExactModule {
             return DispatchQueue.main.async {
                 if ask == "wave" { DeleteWave.play() } else { DeleteWave.remember() }
                 reply.send(["ok": DeleteWave.available])
+            }
+        }
+        // The App Clip: the same app under its own bundle id, `club.innkeep.main.Clip` (app.json `host.ios.appClip`).
+        if request["ask"] as? String == "clip" {
+            return reply.send(["clip": !context.agent && AppClip.running])
+        }
+        if request["ask"] as? String == "full-app" {
+            guard !context.agent else { return reply.send(["ok": false]) }
+            return DispatchQueue.main.async {
+                MainActor.assumeIsolated { reply.send(["ok": AppClip.offerFullApp()]) }
             }
         }
         // RevenueCat's Customer Center (CustomerCenter.swift), answered once it is closed.

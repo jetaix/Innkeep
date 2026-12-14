@@ -25,6 +25,9 @@ routes nav
   tab today "/"
     signin "/sign-in"
     access "/access"
+    // A member invitation (`https://www.innkeep.club/join?token=…`): the app opens it, and on a
+    // phone without the app, its App Clip does.
+    join "/join"
   tab stays "/stays"
     stay "/stays/:id"
     editStay "/stays/:id/edit"
@@ -82,6 +85,27 @@ shape SignIn
 // Whether the app runs on the phone itself, where Apple's sign-in and the App Store are.
 shape Host
   native: bool
+  // This copy is the App Clip an invitation link opened: it offers the full app, and sells nothing.
+  clip: bool
+
+// What an invitation link shows before it is followed: the space's next two guest stays, as the
+// rental and the dates (never a guest's name), and what following it gives.
+shape InviteStay
+  key: string
+  property: string
+  checkIn: string
+  checkOut: string
+  nights: number
+  now: bool
+shape Invitation
+  token: string
+  ok: bool
+  error: string
+  role: string
+  email: string
+  // On a link that resets a member's password: their name. Empty on an invitation.
+  reset: string
+  stays: InviteStay[]
 
 // The hosted Innkeep's subscription. An Innkeep the host runs themselves is free ("enabled" false).
 shape Plan
@@ -397,6 +421,7 @@ fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("
 fn clamp1(n: number): number = max(-1, min(1, n))
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
 fn glideTo(from: number, to: number, share: number): number = max(to - from, from - to) < 0.004 ? to : from + (to - from) * share
+fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
 // Colour is kept for where a night was booked, as on the web.
@@ -556,6 +581,12 @@ component App
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
   mutation connected as shape SignIn then afterConnect
+  // An invitation link, opened in the app or its App Clip: what it shows, and following it.
+  derive inviteToken = top(nav).name == "join" ? searchParam(top(nav), "token") : ""
+  resource invitation = loadInvitation(inviteToken) when inviteToken != "" as shape Invitation else empty()
+  mutation joined as shape SignIn then afterJoin
+  mutation fullApp as shape Reply
+  derive joinError = pending(joined) ? "" : failed(joined) ? "server" : match joined { case some(r) => r.error, case none => "" }
   mutation asked as shape Reply then afterAsk
   mutation left as shape Reply then afterLeave
   // Every change goes through one slot, one at a time, and reads again whatever it may have changed.
@@ -743,6 +774,35 @@ component App
       nav = connectedAs == "visitor" ? select(home, "cleaning") : home
     else
       haptic("error")
+  // Following an invitation link: the person is a member and signed in, where they are. The space
+  // was set up by whoever invited them, so no checklist and no trial offer: they see the stays.
+  action joinSpace(name: string, email: string, password: string)
+    if not pending(joined)
+      haptic("impact-light")
+      send joined = acceptInvite(inviteToken, name, email, password)
+  action afterJoin
+    match joined
+      case some(r)
+        if r.ok
+          server = r.server
+          role = r.role
+          setupFor = r.server
+          opened = true
+          haptic("success")
+          // A natural pause in the App Clip: the App Store offers the full app, once.
+          if host.clip
+            send fullApp = showFullApp()
+        else
+          haptic("error")
+      case none
+        haptic("error")
+  action getFullApp
+    haptic("impact-light")
+    send fullApp = showFullApp()
+  // In the full app: on to the app itself, where someone who cleans sees the cleanings.
+  action enterApp
+    haptic("selection")
+    nav = open(back(nav), myRole == "visitor" ? "/cleaning" : "/")
   // The subscription: bought from the App Store on the phone, on the web elsewhere.
   action subscribe
     if not buying
@@ -1041,8 +1101,12 @@ component App
                             background-color="welcome.blue" opacity=0.85
                 else if e.name == "signin"
                   SignInSheet(route=e.id, send=connect, sendClerk=connectClerk, clerk=host.native, cancel=back, busy=pending(connected), error=errorText(connectError))
+                else if e.name == "join"
+                  JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
                 else if e.name == "access"
                   AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
+              else if e.name == "join"
+                JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "newStay"
                 StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
               else if e.name == "editStay"
@@ -2956,3 +3020,114 @@ component TrialPoint
       column width=30 height=30 border-radius=9 background-color=tone align-items="center" justify-content="center" flex="none" aria-hidden=true
         image symbol width=16 height=16 color="welcome.ink"
       text words flex=1 min-width=0 font="-exact-subheadline" color="welcome.ink"
+
+// What an invitation link opens: in the App Clip on a phone without the app, or in the app. The
+// space's next two stays come first (the rental and the dates, no guest's name: anyone holding the
+// link sees them), then a short form to join, and the way to the full app.
+component JoinPage
+  props
+    route: number
+    offer: Invitation
+    loading: bool
+    signedIn: bool
+    clip: bool
+    busy: bool
+    error: string
+    send: action
+    getApp: action
+    enter: action
+    close: action
+  state name = ""
+  state typed = ""
+  state edited = false
+  state password = ""
+  state tried = false
+  // The address the invitation names is offered; the person may write another.
+  derive email = edited ? typed : offer.email
+  derive reset = offer.reset != ""
+  derive ready = password.length >= 10 and (reset or (name.trim() != "" and email.trim() != ""))
+  action setName(v: string)
+    name = v
+  action setEmail(v: string)
+    typed = v
+    edited = true
+  action setPassword(v: string)
+    password = v
+  action submit
+    if ready and not busy
+      tried = true
+      send((reset ? "" : name.trim()), (reset ? "" : email.trim()), password)
+  view
+    column navigationKey=`${route}` navigationPresentation="fullscreen" navigationScroll=`join-${route}`
+      position="absolute" inset=0 display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        // The App Clip is this page alone: nothing behind it to go back to.
+        if not clip
+          button id="back" press=close aria-label=t("cancel") testId="join-close"
+            image "symbol:close"
+        text (reset ? t("join.reset.title") : t("join.title")) role="heading" aria-level=1 testId="join-title"
+      list id=`join-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        if loading and not offer.ok
+          section
+            row
+              text t("join.loading") color="-exact-secondary-label" flex=1 min-width=0 role="status" testId="join-loading"
+        else if not offer.ok
+          section
+            row padding-top=10 padding-bottom=10
+              text (offer.error == "" ? t("join.invalid") : joinText(offer.error)) flex=1 min-width=0 role="alert" testId="join-invalid"
+        else
+          section
+            header
+              text t("join.stays")
+            if offer.stays.length == 0
+              row
+                text t("join.stays.none") color="-exact-secondary-label" flex=1 min-width=0 testId="join-no-stays"
+            for s in offer.stays key=s.key
+              row display="flex" flex-wrap="wrap" align-items="center" gap="4px 8px" testId=`join-stay-${s.key}`
+                column flex="1 1 10rem" min-width=0 gap=2 padding-top=4 padding-bottom=4
+                  text (s.property == "" ? t("join.stay.place") : s.property) font-weight=600
+                  text `${span(s.checkIn, s.checkOut)} · ${s.nights == 1 ? t("join.night") : t("join.nights", count=`${s.nights}`)}`
+                    font="-exact-subheadline" color="-exact-secondary-label"
+                if s.now
+                  Badge(label=t("join.now"), tint=some("-exact-system-green"))
+            if not signedIn
+              footer
+                text t("join.stays.note")
+          if signedIn
+            section
+              row padding-top=10 padding-bottom=10
+                text t("join.in") flex=1 min-width=0 role="status" testId="join-in"
+            section
+              if clip
+                button press=getApp testId="join-get-app"
+                  text t("join.getApp")
+              else
+                button press=enter testId="join-enter"
+                  text t("join.enter")
+          else
+            section
+              header
+                text (reset ? t("join.reset.intro", name=offer.reset) : offer.role == "admin" ? t("join.invited.admin") : t("join.invited.visitor"))
+              if not reset
+                row
+                  input value=name input=setName placeholder=t("join.name") aria-label=t("join.name")
+                    autocomplete="name" enterkeyhint="next" testId="join-name" flex=1 min-width=0
+                row
+                  input value=email input=setEmail placeholder=t("connect.email") aria-label=t("connect.email")
+                    inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="username"
+                    enterkeyhint="next" testId="join-email" flex=1 min-width=0
+              row
+                input type="password" value=password input=setPassword submit=submit placeholder=t("join.password")
+                  aria-label=t("join.password") autocomplete="new-password" enterkeyhint="go"
+                  testId="join-password" flex=1 min-width=0
+              footer
+                text (tried and not busy and error != "" ? error : t("join.password.note")) color=(tried and not busy and error != "" ? "-exact-system-red" : "-exact-secondary-label") role=(tried and not busy and error != "" ? "alert" : "none") testId="join-error"
+            section
+              button press=submit disabled=(not ready or busy) testId="join-submit"
+                text (busy ? t("connect.connecting") : reset ? t("join.reset.save") : t("join.submit"))
+            if clip
+              section
+                button press=getApp testId="join-get-app"
+                  text t("join.getApp")
+                footer
+                  text t("join.getApp.note")

@@ -7,8 +7,9 @@
  *   bun .ci/eas-credentials.mjs <job credentials, as JSON> <directory>
  *
  * It writes `identity.p12`, `password`, `profile.mobileprovision` (the app's),
- * `widgets.mobileprovision` (the widget extension's) and, when Expo keeps one,
- * `safari.mobileprovision` (the Safari extension's) in the directory and
+ * `widgets.mobileprovision` (the widget extension's) and, when Expo keeps them,
+ * `safari.mobileprovision` (the Safari extension's) and `clip.mobileprovision`
+ * (the App Clip's, club.innkeep.main.Clip) in the directory and
  * exits 0, or exits 3 when Expo handed the build none, or none for the
  * extension, so the build can fall back on the secret files of its
  * environment. It prints nothing that is secret.
@@ -40,6 +41,8 @@ export function signingOf(text) {
   const widgets = targets.find(([key]) => key !== name && /widgets$/i.test(key))?.[1];
   // The Safari extension's, grafted into the app once Exact has built it (.ci/graft-safari.sh).
   const safari = targets.find(([key]) => key !== name && /safari$/i.test(key))?.[1];
+  // The App Clip's, which Exact signs inside the app (app.json `host.ios.appClip`).
+  const clip = targets.find(([key]) => key !== name && /clip$/i.test(key))?.[1];
   return {
     name,
     certificate: target.distributionCertificate.dataBase64,
@@ -47,6 +50,7 @@ export function signingOf(text) {
     profile: target.provisioningProfileBase64,
     widgetsProfile: widgets?.provisioningProfileBase64 ?? null,
     safariProfile: safari?.provisioningProfileBase64 ?? null,
+    clipProfile: clip?.provisioningProfileBase64 ?? null,
   };
 }
 
@@ -65,6 +69,7 @@ if (import.meta.main) {
   write("profile.mobileprovision", Buffer.from(signing.profile, "base64"));
   write("widgets.mobileprovision", Buffer.from(signing.widgetsProfile, "base64"));
   if (signing.safariProfile) write("safari.mobileprovision", Buffer.from(signing.safariProfile, "base64"));
+  if (signing.clipProfile) write("clip.mobileprovision", Buffer.from(signing.clipProfile, "base64"));
   console.log(
     `Signing with the credentials Expo keeps for the app (target ${signing.name}) and its widget extension.`,
   );

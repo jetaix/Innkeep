@@ -19,7 +19,7 @@ export const MOVED = [
 ] as const;
 
 /** The addresses the server itself answers; every other one is a page or a file. */
-export const SERVER_PATHS = /^\/(?:api\/.*|extension\/start)$/;
+export const SERVER_PATHS = /^\/(?:api\/.*|extension\/start|\.well-known\/apple-app-site-association)$/;
 
 /** With `LANDING_ONLY=1`, the only pages there are. Anything else leads back to the home page. */
 export const PUBLIC_PAGES = /^\/(?:(?:alternatives|guides)(?:\/[a-z0-9-]+)?|ai|design|app)?\/?$/;

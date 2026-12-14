@@ -38,12 +38,22 @@ build:
             if [ -f "$CI_EAS_DIR/safari.mobileprovision" ]; then
               export CI_IOS_SAFARI_PROFILE="$CI_EAS_DIR/safari.mobileprovision"
             fi
+            if [ -f "$CI_EAS_DIR/clip.mobileprovision" ]; then
+              export CI_IOS_CLIP_PROFILE="$CI_EAS_DIR/clip.mobileprovision"
+            fi
           else
             echo "Signing with CI_IOS_P12, EXACT_PROFILE, CI_IOS_WIDGETS_PROFILE and CI_IOS_SAFARI_PROFILE from the environment."
           fi
           rm -f "$CI_EAS_DIR/job.json" "$CI_EAS_DIR/password"
           CI_IOS_SAFARI_PROFILE="$(printenv CI_IOS_SAFARI_PROFILE || true)"
           export CI_IOS_SAFARI_PROFILE
+          # The App Clip's (club.innkeep.main.Clip), which Exact signs inside the app.
+          CI_IOS_CLIP_PROFILE="$(printenv CI_IOS_CLIP_PROFILE || true)"
+          export CI_IOS_CLIP_PROFILE
+          test -n "$CI_IOS_CLIP_PROFILE" || {
+            echo "No provisioning profile for the App Clip (club.innkeep.main.Clip): run \`bun run ios:local\` from a computer once, so that Expo makes it (or register the App Clip identifier in the Apple Developer portal first), or upload one as CI_IOS_CLIP_PROFILE in the production environment." >&2
+            exit 1
+          }
           test -n "$CI_IOS_SAFARI_PROFILE" || {
             echo "No App Store provisioning profile for the Safari extension (club.innkeep.main.safari): run \`bunx eas build --profile production --platform ios\` from a computer once, so that Expo makes it, or upload one as CI_IOS_SAFARI_PROFILE in the production environment." >&2
             exit 1
