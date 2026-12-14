@@ -175,13 +175,13 @@ and build it; the [commands](#commands) below list the release ones.
 
 ## Self-hosted or hosted
 
-|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                           |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)  |
-| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                     |
-| Billing        | None: no price, trial or paywall anywhere | Stripe on the web, App Store through RevenueCat on the iPhone             |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                 |
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
+| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                                           |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.

@@ -21,3 +21,13 @@ describe("overview reservations", { session: "host" }, () => {
     await expect(browser).toHaveURL(/\/overview\?r=\d+$/);
   });
 });
+
+describe("free trial", { session: "host" }, () => {
+  test("a self-hosted Innkeep shows no trial and no button to subscribe", async ({ app, screen }) => {
+    await app.open("/overview");
+    await expect(screen.getByRole("heading", "Overview", { level: 1 })).toBeVisible();
+
+    await expect(screen.getByRole("button", /Subscribe/)).toHaveCount(0);
+    await expect(screen.getByText(/days left|Last day/)).toHaveCount(0);
+  });
+});

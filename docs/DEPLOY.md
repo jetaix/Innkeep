@@ -164,7 +164,9 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
 
 - **Billing.** With `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` set, every space
   but the first (the main database, the operator's own) gets a 7-day free
-  trial from sign-up, then needs the 10 € monthly subscription. Spaces that
+  trial from sign-up, then needs the 10 € monthly subscription. While the
+  trial runs, an admin sees the days left at the top right of every page, with
+  a button to Checkout. Spaces that
   existed before the update get their 7 days from the update. Subscribing
   happens on Stripe's Checkout, managing it (card, invoices, cancelling) on
   Stripe's customer portal, both opened from Settings, Account. What is left of
