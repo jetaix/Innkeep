@@ -31,9 +31,9 @@ describe("cleaningRequest", () => {
       [
         "Bonjour Sandrine,",
         "",
-        "Pouvez-vous me confirmer qu’il vous est possible de faire le ménage le samedi 23 janvier, entre 10 h et 16 h, dans le logement ?",
+        "Seriez-vous disponible pour faire le ménage le samedi 23 janvier, entre 10 h et 16 h, dans le logement\u202F?",
         "",
-        "Merci !",
+        "Merci\u202F!",
       ].join("\n"),
     );
   });
@@ -48,7 +48,7 @@ describe("cleaningRequest", () => {
     );
     expect(text).toContain("Bonjour,\n");
     expect(text).toContain("à partir de 10 h 30, dans le logement Bastia");
-    expect(text).toContain("Note : Linge dans le placard");
+    expect(text).toContain("Note\u00A0: Linge dans le placard");
   });
 
   it("is written in English for an English interface", () => {

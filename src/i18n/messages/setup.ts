@@ -112,10 +112,10 @@ const fr: typeof en = {
       "Quelques étapes et une dizaine de minutes. Vos mots de passe Airbnb et Booking.com restent chez eux : Innkeep ne les voit jamais.",
     expect: "Ce qui vous attend",
     items: [
-      { title: "Nommez votre logement", body: "Un nom que vous seul voyez." },
+      { title: "Nommez votre logement", body: "Un nom que vous êtes seul à voir." },
       {
         title: "Collez vos liens de calendrier",
-        body: "Airbnb et Booking.com vous donnent chacun un lien. Il apporte vos dates réservées dans Innkeep.",
+        body: "Airbnb et Booking.com vous donnent chacun un lien. Il fait entrer vos dates réservées dans Innkeep.",
       },
       {
         title: "Ajoutez l’extension de navigateur",
@@ -123,11 +123,11 @@ const fr: typeof en = {
       },
       {
         title: "Connectez-vous à Airbnb et à Booking.com",
-        body: "L’extension ne lit que ce que vous voyez. Dans ce navigateur, vous devez être connecté à votre compte d’hôte sur chaque plateforme que vous utilisez.",
+        body: "L’extension ne lit que ce que vous voyez. Dans ce navigateur, connectez-vous à votre compte d’hôte sur chaque plateforme que vous utilisez.",
       },
       {
         title: "Lisez vos pages",
-        body: "Un bouton fait parcourir à un onglet vos propres pages Airbnb et Booking.com et remplit Innkeep.",
+        body: "D’un seul bouton, un onglet parcourt vos pages Airbnb et Booking.com et remplit Innkeep.",
       },
     ],
   },
@@ -158,21 +158,21 @@ const fr: typeof en = {
     done: "J’ai ajouté l’extension",
     pending: "Vérification…",
     waiting:
-      "Innkeep n’a pas encore eu de nouvelles de l’extension. Suivez l’étape « Reliez-la à cet Innkeep » et appuyez sur « Save and test » : elle doit répondre « Connected ». Appuyez ensuite de nouveau sur le bouton.",
+      "L’extension n’a pas encore répondu. Suivez l’étape « Reliez-la à cet Innkeep » et appuyez sur « Save and test » : elle doit répondre « Connected ». Appuyez ensuite de nouveau sur le bouton.",
     outdated:
       "L’extension a répondu, mais c’est une ancienne version. Téléchargez-la de nouveau, rechargez-la, puis appuyez de nouveau sur le bouton.",
-    watching: "Innkeep guette l’extension. Cette page continue toute seule dès qu’elle se connecte.",
+    watching: "Innkeep attend l’extension. Cette page passe à la suite dès qu’elle se connecte.",
   },
   accounts: {
     title: "Connectez-vous à Airbnb et à Booking.com",
     intro:
-      "L’extension lit vos pages telles que vous les voyez : si vous êtes déconnecté, elle tombe sur une page de connexion et ne lit rien. Ouvrez chaque plateforme dans ce navigateur, connectez-vous à votre compte d’hôte, puis cochez-la.",
+      "L’extension lit vos pages telles que vous les voyez : sans connexion, elle tombe sur une page de connexion et ne lit rien. Ouvrez chaque plateforme dans ce navigateur, connectez-vous à votre compte d’hôte, puis cochez-la.",
     open: (platform) => `Ouvrir ${platform}`,
     where: { airbnb: "airbnb.com, votre tableau de bord d’hôte", booking: "admin.booking.com, l’extranet" },
-    signedIn: (platform) => `Je suis connecté à ${platform} dans ce navigateur`,
+    signedIn: (platform) => `Connexion à ${platform} faite dans ce navigateur`,
     missing: (platforms) => `Connectez-vous d’abord à ${platforms}, puis cochez la case.`,
     anyOne: "Connectez-vous d’abord à au moins une plateforme, puis cochez la case.",
-    keep: "Restez connecté : quand une plateforme vous déconnecte, l’extension cesse de la lire jusqu’à ce que vous vous reconnectiez.",
+    keep: "Gardez votre session ouverte : quand une plateforme vous déconnecte, l’extension cesse de la lire jusqu’à ce que vous vous reconnectiez.",
   },
   read: {
     title: "Lisez vos pages",
@@ -180,21 +180,21 @@ const fr: typeof en = {
     intro:
       "Appuyez sur le bouton. Un onglet parcourt vos propres pages tout seul, affiche un bouton Stop sur chacune, puis revient dans Innkeep.",
     noExtension:
-      "Sans l’extension, Innkeep ne connaît que vos dates réservées. Vous pourrez l’ajouter plus tard avec le bouton présent dans le coin de chaque page.",
+      "Sans l’extension, Innkeep ne connaît que vos dates réservées. Vous pourrez l’ajouter plus tard avec le bouton en coin de chaque page.",
     finish: "Ouvrir mon logement",
     keepOpen: "Gardez cette page ouverte",
     keepOpenBody:
-      "Connectez-vous à Airbnb ou à Booking.com s’ils le demandent. Cette page continue toute seule une fois vos réservations lues.",
+      "Connectez-vous à Airbnb ou à Booking.com s’ils le demandent. Cette page passe à la suite une fois vos réservations lues.",
     next: "Voir le résultat",
     status: "Ce que l’extension a lu",
     readOk: (platform) => `${platform} : réservations lues.`,
     readNot: (platform) =>
-      `${platform} : rien de lu pour l’instant. Si le parcours est terminé, vous n’y êtes pas connecté : connectez-vous, puis appuyez de nouveau sur le bouton.`,
+      `${platform} : rien de lu pour l’instant. Si le parcours est terminé, c’est que vous n’y êtes pas connecté : connectez-vous, puis appuyez de nouveau sur le bouton.`,
   },
   done: {
     title: (name) => `${name} est prêt`,
     intro:
-      "Voici ce qu’Innkeep sait pour l’instant. Il tient vos dates à jour tout seul grâce à vos liens de calendrier.",
+      "Voici ce qu’Innkeep sait pour l’instant. Il garde vos dates à jour tout seul grâce à vos liens de calendrier.",
     stays: (count) =>
       count === 0
         ? "Aucun séjour à venir pour l’instant."
@@ -203,7 +203,7 @@ const fr: typeof en = {
           : `${count} séjours à venir.`,
     named: (count) => (count === 1 ? "1 avec le nom du voyageur." : `${count} avec le nom du voyageur.`),
     unnamed:
-      "Les noms des voyageurs et les versements viennent de l’extension : appuyez sur « Tout mettre à jour » dans Innkeep après vous être connecté à Airbnb et à Booking.com.",
+      "Les noms des voyageurs et les versements viennent de l’extension : appuyez sur « Tout mettre à jour » dans Innkeep une fois connecté à Airbnb et à Booking.com.",
   },
 };
 

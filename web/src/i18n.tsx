@@ -4,6 +4,7 @@ import { createFormat, type Format } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { common } from "@/i18n/messages/common";
 import { demo } from "@/i18n/messages/demo";
+import { withFrenchSpaces } from "@/i18n/typography";
 
 /**
  * The words of the interface, in the host's language.
@@ -58,7 +59,8 @@ const loading = new Map<Area, Promise<Both<Area>>>();
 function load<A extends Area>(area: A): Promise<Both<A>> {
   let promise = loading.get(area);
   if (!promise) {
-    promise = (AREAS[area]() as Promise<Both<Area>>).then((both) => {
+    promise = (AREAS[area]() as Promise<Both<Area>>).then((loaded) => {
+      const both = withFrenchSpaces(loaded);
       ready.set(area, both);
       return both;
     });
@@ -131,6 +133,7 @@ function formatFor(locale: Locale): Format {
 }
 
 type Shell = Pick<Messages, "common" | "demo">;
+const shell = { common: withFrenchSpaces(common), demo: withFrenchSpaces(demo) };
 
 /**
  * Everything a component needs to speak the host's language: `m` holds the
@@ -141,7 +144,7 @@ export function useI18n<A extends Area = never>(
   ...areas: A[]
 ): { locale: Locale; fmt: Format; m: Shell & Pick<Messages, A> } {
   const locale = useLocale();
-  const m: Record<string, unknown> = { common: common[locale], demo: demo[locale] };
+  const m: Record<string, unknown> = { common: shell.common[locale], demo: shell.demo[locale] };
   for (const area of areas) {
     const both = (ready.get(area) ?? use(load(area))) as Both<A>;
     m[area] = both[locale];

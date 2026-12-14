@@ -47,7 +47,7 @@ describe("the This month widget", () => {
     innkeep(200, { month: "2026-11", currency: "EUR", net: 50000, occupancy: 0.5 });
     const props = await monthFigures(keychain({ server: "https://inn.test" }), NOV_29, "fr-FR");
     expect(props.heading).toBe("Novembre");
-    expect(props.netLabel).toBe("après frais");
+    expect(props.netLabel).toBe("après charges");
     expect(props.occupancyLabel).toMatch(/^50\s?% des nuits réservées$/);
   });
 

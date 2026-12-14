@@ -74,7 +74,13 @@ typographiques_, as summarised by Mozilla and the OQLF.
 
 - **Spaces before punctuation.** A non-breaking space before `: ; ? !` and
   inside `« »`, so a question mark never wraps to a line of its own. Never
-  leave the space out ("Supprimer ?", not "Supprimer?").
+  leave the space out ("Supprimer ?", not "Supprimer?"). In
+  `src/i18n/messages/`, type a normal space: `src/i18n/typography.ts` turns
+  it into a narrow non-breaking space (U+202F) before `; ? !` and a
+  non-breaking space (U+00A0) before `:` and inside `« »` when French is
+  shown. In `mobile/strings/fr.json` and the `.strings` files, which no code
+  reads first, write the non-breaking character itself.
+  `src/i18n/typography.test.ts` checks both.
 - **Quotes** are « guillemets » with spaces inside. Quotes inside quotes are
   “ ”. Never `"…"`.
 - **Apostrophe** is the curly `’`, never `'`.
@@ -117,13 +123,16 @@ references); the table below covers what Innkeep uses.
 | Face ID, Touch ID, Siri, Spotlight, App Store, App Clip | unchanged                                     |                                    |
 | Subscription / Restore Purchases                        | Abonnement / Restaurer les achats             |                                    |
 
-On the web, a click is "cliquez", a field is "champ", a link is "lien". Say
-"le Web" for the noun and "page web" for the adjective.
+On the web, a click is "cliquez" where only a computer can do it, and
+"appuyez" for a button that also works on a phone. A field is "champ", a link
+is "lien". Say "le Web" for the noun and "page web" for the adjective.
+Innkeep's own settings are "Réglages" on the web and on the iPhone, so the two
+read the same; Gmail's or Chrome's are named as those apps name them
+("Paramètres" in Gmail).
 
 Common words: "e-mail" for an address or a message ("adresse e-mail",
 "Vous recevrez un e-mail"), "se connecter" / "se déconnecter", "mot de
-passe", "compte", "identifiant", "télécharger", "mise à jour", "réglages" for
-Innkeep's own settings on iOS and "paramètres" on the web.
+passe", "compte", "identifiant", "télécharger", "mise à jour".
 
 ## Anglicisms and calques
 
@@ -212,7 +221,7 @@ pull request.
 | nightly price            | prix par nuit, tarif                 | the section is "Tarifs"                                  |
 | reviews                  | avis                                 |                                                          |
 | suggestions, tips        | suggestions                          |                                                          |
-| member / admin / visitor | membre / admin / visiteur            |                                                          |
+| member / admin / visitor | membre / administrateur / visiteur   | "admin" where space is tight (iPhone role picker)        |
 | invite                   | inviter, invitation                  |                                                          |
 | self-hosted / hosted     | auto-hébergé / hébergé               | "Innkeep hébergé"                                        |
 | early access             | accès anticipé                       |                                                          |
