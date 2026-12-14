@@ -10,6 +10,7 @@ use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@e
 use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
 use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
 use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
+use requestReview, storeReviewStatus, StoreReviewStatus from "@exact/store-review"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -343,6 +344,8 @@ shape Loan
 shape Revenue
   server: string
   months: Month[]
+  // The last finished month, when it made money with guests: empty otherwise.
+  goodMonth: string
   places: Choice[]
   costs: Cost[]
   loans: Loan[]
@@ -693,6 +696,28 @@ component App
   derive blocked = stays.items.filter(s => s.kind == "block")
   derive toClean = cleaning.items.filter(c => c.status == "pending").length
 
+  // The App Store's own rating prompt, asked for at a happy moment (mobile/docs/store/RATINGS.md):
+  // a host who has used the app on 5 days over 2 weeks or more looks at Revenue, and the month
+  // that just ended made money with guests. It waits 2 seconds on that screen, never shows over an
+  // error, onboarding or the paywall, asks once for a month and at most every 60 days; Apple
+  // shows it at most 3 times a year, and maybe not at all.
+  state firstUsed = 0 persist
+  state lastUsed = "" persist
+  state daysUsed = 0 persist
+  state ratingAskedAt = 0 persist
+  state ratingAskedFor = "" persist
+  resource rating = storeReviewStatus() as shape StoreReviewStatus else empty()
+  derive epoch = time.epochAtZero + now
+  derive ratingDue = (rating.available and admin and me.signedIn and not gated and not offering and not expired
+    and top(nav).name == "revenue" and revenue.server == server and not failed(revenue) and wroteError == ""
+    and revenue.goodMonth != "" and revenue.goodMonth != ratingAskedFor
+    and daysUsed >= 5 and firstUsed > 0 and epoch - firstUsed >= 14 * 86400000
+    and (ratingAskedAt == 0 or epoch - ratingAskedAt >= 60 * 86400000))
+  task used when server != "" and admin and time.epochAtZero > 0 key=today
+    after(1, noteUse)
+  task rate when ratingDue key=revenue.goodMonth
+    after(2000, askRating)
+
   // What is on screen ages while the app stays open: read again every five minutes.
   task poll mount
     every(300000, pull)
@@ -712,6 +737,17 @@ component App
       refresh pricing
       refresh people
       refresh plan
+  action noteUse
+    if today != lastUsed
+      lastUsed = today
+      daysUsed = daysUsed + 1
+    if firstUsed == 0
+      firstUsed = epoch
+  action askRating
+    if ratingDue
+      ratingAskedFor = revenue.goodMonth
+      ratingAskedAt = epoch
+      requestReview()
   action pick(name: string)
     nav = select(nav, name)
   action follow(url: string)

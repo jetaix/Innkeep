@@ -11,6 +11,7 @@
         "@exact/push": "file:.exact/checkout/packages/push",
         "@exact/quick-actions": "file:.exact/checkout/packages/quick-actions",
         "@exact/shader": "file:.exact/checkout/packages/shader",
+        "@exact/store-review": "file:.exact/checkout/packages/store-review",
       },
       "devDependencies": {
         "expo-modules-autolinking": "^58.1.0",
@@ -65,6 +66,8 @@
     "@exact/quick-actions": ["@exact/quick-actions@file:.exact/checkout/packages/quick-actions", {}],
 
     "@exact/shader": ["@exact/shader@file:.exact/checkout/packages/shader", {}],
+
+    "@exact/store-review": ["@exact/store-review@file:.exact/checkout/packages/store-review", {}],
 
     "@expo/platforms": ["@expo/platforms@58.0.1", "", {}, "sha512-KtLrtAvpShq16l9lTxd2fZSjULxcGxXrJTHA31iUVqrc+Af7aTAJW4ZB3yQBgi/w+kSb6BB/CG9RXI0ohbMm6g=="],
 

@@ -1068,3 +1068,89 @@ test "an invitation link that is used up says so"
   at "/join?token=old"
   clock data
   expect text "join-invalid" == "This link is no longer valid. Ask whoever sent it for a new one."
+
+test "a host who has used the app for weeks is asked for a rating on Revenue after a good month"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  expect state ratingAskedFor == ""
+  clock +1500
+  expect state ratingAskedFor == "2025-12"
+  expect state ratingAskedAt != 0
+
+test "a new host is not asked for a rating, even after a good month"
+  stored daysUsed 2
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedFor == ""
+  expect state daysUsed == 3
+
+test "leaving Revenue before two seconds asks for nothing"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  back
+  clock +3000
+  expect state ratingAskedFor == ""
+
+test "a month already asked about is not asked about again"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  stored ratingAskedFor "2025-12"
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedAt == 0
