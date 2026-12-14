@@ -28,12 +28,6 @@ const en = {
     addToChrome: "Add to Chrome, free",
     addToSafari: "Add to Safari, free",
   },
-  badge: {
-    trial: { above: "Free trial", big: "7 days", below: "no commitment" },
-    sync: { above: "Airbnb + Booking.com", big: "1 calendar", below: "always in sync" },
-    commission: { above: "Innkeep takes", big: "0%", below: "commission" },
-    open: { above: "Code", big: "100%", below: "open source" },
-  },
   access: {
     label: "Your email address",
     placeholder: "you@example.com",
@@ -86,6 +80,16 @@ const en = {
     pause: "Pause the demo",
     scenes: "Scenes",
     net: "Net for November",
+    /** The pricing scene's figure: average nightly price on each platform, and the gap. */
+    prices: {
+      average: "Average price per night",
+      gap: (amount: string) => `${amount} more on Booking.com than on Airbnb`,
+    },
+    /** The reviews scene's figure: each platform's average, on its own scale. */
+    reviews: {
+      rating: (value: string, scale: number) => `${value} out of ${scale}`,
+      unanswered: (n: number) => `${n} review${n === 1 ? "" : "s"} without a reply`,
+    },
     scenesList: [
       {
         title: "Two calendars, one view",
@@ -98,6 +102,16 @@ const en = {
       {
         title: "What the month pays",
         caption: "Cleaning, commission and bills come off the revenue. What is left is yours.",
+      },
+      {
+        title: "Your prices, side by side",
+        caption:
+          "The extension reads your nightly prices on Airbnb and Booking.com, so you see at once where they drift apart.",
+      },
+      {
+        title: "What guests say",
+        caption:
+          "The extension reads the reviews on your public listings. Both platforms in one place, with those still waiting for your reply.",
       },
       {
         title: "What to fix next",
@@ -287,12 +301,6 @@ const fr: typeof en = {
     addToChrome: "Ajouter à Chrome gratuitement",
     addToSafari: "Ajouter à Safari gratuitement",
   },
-  badge: {
-    trial: { above: "Essai gratuit", big: "7 jours", below: "sans engagement" },
-    sync: { above: "Airbnb + Booking.com", big: "1 agenda", below: "toujours synchronisé" },
-    commission: { above: "Innkeep prend", big: "0 %", below: "de commission" },
-    open: { above: "Code", big: "100 %", below: "open source" },
-  },
   access: {
     label: "Votre adresse e-mail",
     placeholder: "vous@exemple.fr",
@@ -348,6 +356,14 @@ const fr: typeof en = {
     pause: "Mettre la démo en pause",
     scenes: "Scènes",
     net: "Net de novembre",
+    prices: {
+      average: "Prix moyen par nuit",
+      gap: (amount) => `${amount} de plus sur Booking.com que sur Airbnb`,
+    },
+    reviews: {
+      rating: (value, scale) => `${value} sur ${scale}`,
+      unanswered: (n) => `${n} avis sans réponse`,
+    },
     scenesList: [
       {
         title: "Deux calendriers, une seule vue",
@@ -361,6 +377,16 @@ const fr: typeof en = {
       {
         title: "Ce que le mois rapporte",
         caption: "Le ménage, la commission et les factures sont déduits des revenus. Le reste est à vous.",
+      },
+      {
+        title: "Vos prix, côte à côte",
+        caption:
+          "L’extension lit vos prix à la nuit sur Airbnb et Booking.com : vous voyez tout de suite où ils s’écartent.",
+      },
+      {
+        title: "Ce que disent vos voyageurs",
+        caption:
+          "L’extension lit les avis de vos annonces publiques. Les deux plateformes au même endroit, avec ceux qui attendent encore votre réponse.",
       },
       {
         title: "Ce qu’il reste à corriger",

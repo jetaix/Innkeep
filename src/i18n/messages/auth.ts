@@ -18,6 +18,22 @@ const en = {
     unverified: "That account has no verified email address. Use another one.",
     another: "Use another account",
     app: "Sign in to continue in the Innkeep app.",
+    // What Clerk's own French leaves in English (`clerk.tsx` fills the gaps; English keeps Clerk's words).
+    gaps: {
+      newPassword: "Create a password",
+      emailFormat: "Example format: name@example.com",
+      passwordCompromised: "Password compromised",
+      passwordUntrusted: "Password untrusted",
+      passwordMatchesEmail: "Your password can't be your email address. Choose another one.",
+      passwordUntrustedSignIn:
+        "Your password may be compromised. Sign in another way, then choose a new password.",
+      accountNotFound: "No account was found. Sign up, or sign in with another account.",
+      accessDenied: "You did not allow access to your account.",
+      tooMany: "Too many attempts. Wait a moment, then try again.",
+      failed: "Something went wrong. Try again.",
+      linkExpired: "This link has expired. Start again to get a new one.",
+      linkInvalid: "This link no longer works, or was already used. Start again to get a new one.",
+    },
   },
   signUp: {
     title: "Create your account",
@@ -88,6 +104,22 @@ const fr: typeof en = {
     unverified: "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre.",
     another: "Utiliser un autre compte",
     app: "Connectez-vous pour continuer dans l’app Innkeep.",
+    gaps: {
+      newPassword: "Choisissez un mot de passe",
+      emailFormat: "Par exemple : nom@exemple.fr",
+      passwordCompromised: "Mot de passe compromis",
+      passwordUntrusted: "Mot de passe peu sûr",
+      passwordMatchesEmail:
+        "Votre mot de passe ne peut pas être votre adresse e-mail. Choisissez-en un autre.",
+      passwordUntrustedSignIn:
+        "Votre mot de passe a peut-être fuité. Connectez-vous autrement, puis choisissez-en un nouveau.",
+      accountNotFound: "Aucun compte trouvé. Créez-en un, ou connectez-vous avec un autre compte.",
+      accessDenied: "Vous n’avez pas autorisé l’accès à votre compte.",
+      tooMany: "Trop de tentatives. Patientez un instant, puis réessayez.",
+      failed: "Un problème est survenu. Réessayez.",
+      linkExpired: "Ce lien a expiré. Recommencez pour en recevoir un nouveau.",
+      linkInvalid: "Ce lien ne fonctionne plus ou a déjà servi. Recommencez pour en recevoir un nouveau.",
+    },
   },
   signUp: {
     title: "Créer votre compte",
