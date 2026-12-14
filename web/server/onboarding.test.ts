@@ -51,3 +51,49 @@ describe("a new host's first run", () => {
     expect(await setup()).toBeNull();
   });
 });
+
+describe("what the calendar step shows once a link reads", () => {
+  it("counts Airbnb's bookings and Booking.com's closed periods, and lists the next four weeks without names", async () => {
+    const [place] = await getDb()
+      .insert(properties)
+      .values({ name: "The cottage", icalToken: "summary", createdAt: 0 })
+      .returning();
+    const soon = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    await getDb()
+      .insert(reservations)
+      .values([
+        {
+          propertyId: place.id,
+          source: "airbnb",
+          guestName: "Ada",
+          checkIn: soon(2),
+          checkOut: soon(5),
+          createdAt: 0,
+        },
+        { propertyId: place.id, source: "airbnb", checkIn: soon(40), checkOut: soon(44), createdAt: 0 },
+        {
+          propertyId: place.id,
+          source: "airbnb",
+          kind: "block",
+          checkIn: soon(8),
+          checkOut: soon(9),
+          createdAt: 0,
+        },
+        {
+          propertyId: place.id,
+          source: "booking",
+          kind: "block",
+          checkIn: soon(10),
+          checkOut: soon(12),
+          createdAt: 0,
+        },
+      ]);
+    const { summary } = await (await request(`/setup/${place.id}`)).json();
+    expect(summary.found).toEqual({ airbnb: 2, booking: 1 });
+    expect(summary.stays).toBe(2);
+    expect(summary.upcoming).toEqual([
+      { source: "airbnb", checkIn: soon(2), checkOut: soon(5) },
+      { source: "booking", checkIn: soon(10), checkOut: soon(12) },
+    ]);
+  });
+});

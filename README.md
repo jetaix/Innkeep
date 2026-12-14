@@ -72,8 +72,11 @@ bun run dev
 Open http://localhost:3000 and create your account (the first one owns this
 Innkeep). A new account opens on a short guide: name your place and paste
 its Airbnb and/or Booking.com calendar link. That step is required, since
-the calendar is what brings your reservations in; the browser extension
-steps after it are optional. Every page of the app leads back to the guide
+the calendar is what brings your reservations in: as soon as a link reads,
+the next four weeks fill in beside the form. The browser extension steps
+after it are optional. On the hosted version the guide ends on the free week,
+with a button to subscribe. The guide plays small sounds as you go (the
+speaker button turns them off). Every page of the app leads back to the guide
 until one calendar link is saved. Just looking? **Load sample data** on its
 first screen. Data lives in `data/postgres` (PGlite, Postgres running inside
 Innkeep); there is nothing else to set up, and no paid service is needed.

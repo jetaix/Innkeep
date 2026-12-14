@@ -2,20 +2,25 @@ import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import type { OtaChannel } from "@/db/schema";
-import { LogOut, X } from "lucide-react";
+import { Check, LogOut, Volume2, VolumeX, X } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { connectCalendars, createProperty, loadSampleData } from "../../api/mutations";
+import { connectCalendars, createProperty, loadSampleData, startCheckout } from "../../api/mutations";
 import {
+  billingQuery,
   extensionQuery,
   propertiesQuery,
   sessionQuery,
   setupProgressQuery,
   setupQuery,
 } from "../../api/queries";
+import { WEB_PRICE } from "@/features/billing/rules";
+import { GlassTitle } from "../../features/marketing/glass-title";
+import { play, useSounds } from "../../ui/sound";
 import { Logo } from "../../brand/logo";
 import { signOutStyles, useSignOut } from "../../features/auth/sign-out";
 import { ChromeSteps, RunButtons, Steps } from "../../features/extension/guide-parts";
+import { CalendarPreview } from "../../features/properties/calendar-preview";
 import { PLATFORMS } from "../../features/properties/shared";
 import { loadMessages, useI18n } from "../../i18n";
 import { color, font, radius, text } from "../../tokens.stylex";
@@ -25,7 +30,9 @@ import { Field, Input } from "../../ui/form";
 import { Badge, Hidden, Loading, Notice } from "../../ui/primitives";
 import { Spinner } from "../../ui/spinner";
 
-const STEPS = ["how", "name", "calendars", "extension", "accounts", "read", "done"] as const;
+const STEPS = ["how", "name", "calendars", "extension", "accounts", "read", "done", "plan"] as const;
+/** The steps the progress counts: the free week at the very end is an offer, not a step. */
+const COUNTED = STEPS.filter((name) => name !== "plan");
 type StepName = (typeof STEPS)[number];
 type Search = { step?: StepName; id?: number; problem?: 1; check?: "outdated" | "waiting" };
 
@@ -91,6 +98,19 @@ function useFirstRunEnded(): boolean {
 }
 
 const WIDE = "@media (min-width: 48rem)";
+const MOVES = "@media (prefers-reduced-motion: no-preference)";
+/** A confident arrival: fast out, long settle (the preview and the count use the same). */
+const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)";
+const grow = stylex.keyframes({ from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } });
+// The tick in a calendar field that has read: drawn along its stroke.
+const draw = stylex.keyframes({ from: { strokeDashoffset: 24 }, to: { strokeDashoffset: 0 } });
+const appear = stylex.keyframes({
+  from: { opacity: 0, transform: "scale(0.6)" },
+  to: { opacity: 1, transform: "scale(1)" },
+});
+
+/** The step reached last on this page, so only a newly reached segment fills with motion. */
+let lastReached = 0;
 
 /*
  * The first run, in the reading register: the ground, ink and hairlines.
@@ -135,10 +155,80 @@ const styles = stylex.create({
     textUnderlineOffset: 4,
     cursor: "pointer",
   },
-  track: { height: 2, backgroundColor: color.line },
-  bar: { height: "100%", backgroundColor: color.ink },
-  reached: (width: string) => ({ width }),
+  // One segment per step: those reached are ink, the one just reached fills from its left edge.
+  track: {
+    display: "grid",
+    gridAutoColumns: "1fr",
+    gridAutoFlow: "column",
+    gap: 3,
+    paddingInline: { default: "1rem", [WIDE]: "1.5rem" },
+  },
+  segment: { height: 3, borderRadius: radius.full, backgroundColor: color.line, overflow: "hidden" },
+  fill: { display: "block", height: "100%", backgroundColor: color.ink, transformOrigin: "left" },
+  filling: {
+    animationName: { [MOVES]: grow },
+    animationDuration: "500ms",
+    animationTimingFunction: EXPO,
+    animationFillMode: "both",
+  },
   body: { display: "flex", flexDirection: "column", flexGrow: 1 },
+  // A calendar field that has read: a tick at its end, and what it brought in below.
+  linkBox: { position: "relative" },
+  linkRead: { paddingInlineEnd: "2.75rem" },
+  tick: {
+    position: "absolute",
+    top: "50%",
+    insetInlineEnd: "0.75rem",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "1.5rem",
+    height: "1.5rem",
+    marginTop: "-0.75rem",
+    borderRadius: radius.full,
+    backgroundColor: color.good,
+    color: color.inverse,
+    animationName: appear,
+    animationDuration: { default: "300ms", [MOVES]: "400ms" },
+    animationTimingFunction: EXPO,
+    animationFillMode: "both",
+  },
+  tickPath: {
+    strokeDasharray: 24,
+    animationName: { [MOVES]: draw },
+    animationDuration: "450ms",
+    animationDelay: "150ms",
+    animationTimingFunction: EXPO,
+    animationFillMode: "both",
+  },
+  point: { alignItems: "center" },
+  pointTick: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    width: "1.5rem",
+    height: "1.5rem",
+    borderRadius: radius.full,
+    backgroundColor: color.sunken,
+  },
+  found: { margin: "0.5rem 0 0", color: color.good, fontSize: text.base, fontWeight: 500 },
+  // A step with a panel beside it: the form on the left, the panel on the right, one under the other on a phone.
+  split: {
+    display: "grid",
+    gridTemplateColumns: { default: "1fr", [WIDE]: "minmax(0, 1fr) minmax(0, 26rem)" },
+    flexGrow: 1,
+    width: "100%",
+  },
+  aside: {
+    padding: { default: "0 1rem 2rem", [WIDE]: 0 },
+    borderLeftWidth: { default: 0, [WIDE]: 1 },
+    borderLeftStyle: "solid",
+    borderLeftColor: color.line,
+    // The panel's ground runs the column's whole height.
+    backgroundColor: { default: "transparent", [WIDE]: color.subtle },
+  },
+  asideInner: { position: { default: "static", [WIDE]: "sticky" }, top: 0 },
   main: {
     flexGrow: 1,
     width: "100%",
@@ -298,33 +388,65 @@ function Screen({
   back,
   next,
   children,
+  aside,
+  glass,
 }: {
   step: StepName;
   title: string;
+  /** The title turns to glass under the pointer, as the landing page's: the guide's first and last screens. */
+  glass?: boolean;
   intro: string;
   /** When the step saves something, the whole screen is its form. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   back?: Search;
   next: ReactNode;
   children: ReactNode;
+  /** A panel beside the step's content (below it on a phone). */
+  aside?: ReactNode;
 }) {
   const { m } = useI18n("setup");
   const t = m.setup;
-  const position = STEPS.indexOf(step) + 1;
+  const position = Math.min(STEPS.indexOf(step) + 1, COUNTED.length);
   const first = useFirstRun();
   // A new step starts at its top, as a new page would.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes, not on every draw
   useEffect(() => window.scrollTo(0, 0), [step]);
 
+  const [before] = useState(() => lastReached);
+  useEffect(() => {
+    lastReached = position;
+  }, [position]);
+  const content = (
+    <main id="main" {...stylex.props(styles.main)}>
+      {glass ? (
+        <GlassTitle text={title} xstyle={styles.title} />
+      ) : (
+        <h1 {...stylex.props(styles.title)}>{title}</h1>
+      )}
+      <p {...stylex.props(styles.intro)}>{intro}</p>
+      <div {...stylex.props(styles.content)}>{children}</div>
+    </main>
+  );
   const inner = (
     <>
-      <main id="main" {...stylex.props(styles.main)}>
-        <h1 {...stylex.props(styles.title)}>{title}</h1>
-        <p {...stylex.props(styles.intro)}>{intro}</p>
-        <div {...stylex.props(styles.content)}>{children}</div>
-      </main>
+      {aside ? (
+        <div {...stylex.props(styles.split)}>
+          {content}
+          <div {...stylex.props(styles.aside)}>
+            <div {...stylex.props(styles.asideInner)}>{aside}</div>
+          </div>
+        </div>
+      ) : (
+        content
+      )}
       <footer {...stylex.props(styles.footer)}>
-        <div {...stylex.props(styles.footerRow)}>
+        {/* Going on is acknowledged with a soft tap. */}
+        <div
+          onClickCapture={(event) => {
+            if ((event.target as HTMLElement).closest("a, button")) play("tap");
+          }}
+          {...stylex.props(styles.footerRow)}
+        >
           {back && (
             <Link to="/properties/new" search={back} {...stylex.props(buttonStyle())}>
               {t.back}
@@ -342,7 +464,8 @@ function Screen({
       <meta name="robots" content="noindex, nofollow" />
       <header {...stylex.props(styles.header)}>
         <Logo tone="color" />
-        <p {...stylex.props(styles.where)}>{t.progress(position, STEPS.length)}</p>
+        <p {...stylex.props(styles.where)}>{t.progress(position, COUNTED.length)}</p>
+        <SoundSwitch />
         {first ? (
           <SignOut />
         ) : (
@@ -357,13 +480,19 @@ function Screen({
       </header>
       <div
         role="progressbar"
-        aria-label={t.progress(position, STEPS.length)}
+        aria-label={t.progress(position, COUNTED.length)}
         aria-valuemin={1}
-        aria-valuemax={STEPS.length}
+        aria-valuemax={COUNTED.length}
         aria-valuenow={position}
         {...stylex.props(styles.track)}
       >
-        <div {...stylex.props(styles.bar, styles.reached(`${(position / STEPS.length) * 100}%`))} />
+        {COUNTED.map((name, index) => (
+          <span key={name} aria-hidden {...stylex.props(styles.segment)}>
+            {index < position && (
+              <span {...stylex.props(styles.fill, index + 1 > before && before > 0 && styles.filling)} />
+            )}
+          </span>
+        ))}
       </div>
       {onSubmit ? (
         <form onSubmit={onSubmit} {...stylex.props(styles.body)}>
@@ -384,10 +513,33 @@ function Guide() {
   if (step === "extension") return <Extension id={id} />;
   if (step === "accounts") return <Accounts id={id} />;
   if (step === "read") return <Read id={id} />;
+  if (step === "plan") return <Plan id={id} />;
   return <Done id={id} />;
 }
 
 const primary = buttonStyle({ variant: "primary" });
+
+/** Turns the guide's sounds on or off, for this browser. */
+function SoundSwitch() {
+  const t = useI18n("setup").m.setup;
+  const [on, setOn] = useSounds();
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={t.sounds}
+      title={t.sounds}
+      onClick={() => setOn(!on)}
+      {...stylex.props(buttonStyle({ size: "sm" }), styles.close)}
+    >
+      {on ? (
+        <Volume2 aria-hidden size={16} strokeWidth={1.75} />
+      ) : (
+        <VolumeX aria-hidden size={16} strokeWidth={1.75} />
+      )}
+    </button>
+  );
+}
 
 /** The way out of the first run: there is nothing to close to before a calendar is in. */
 function SignOut() {
@@ -417,6 +569,7 @@ function How() {
     <Screen
       step="how"
       title={first ? t.first.title : t.how.title}
+      glass={first}
       intro={first ? t.first.intro : t.how.intro}
       next={
         <Link to="/properties/new" search={{ step: "name" }} {...stylex.props(primary)}>
@@ -509,21 +662,35 @@ function Name() {
   );
 }
 
-/** Step 3: saves the links that were filled in, and stays on the step when one cannot be read. */
+/**
+ * Step 3: saves the links that were filled in and reads them. A link that
+ * reads gets a tick and says what it brought in, and the calendar beside the
+ * step fills with the stays it found; the step then goes on with Continue.
+ * A link that cannot be read keeps the host on the step.
+ */
 function Calendars({ id }: { id: number }) {
   const { m } = useI18n("setup", "properties");
   const t = m.setup;
   const { problem } = Route.useSearch();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const first = useFirstRun();
+  // Read once: saving the first link ends the first run, and the step's words should not change under the host.
+  const live = useFirstRun();
+  const [first] = useState(live);
   const found = useSuspenseQuery(setupQuery(id)).data;
   const save = useMutation(connectCalendars);
   const [empty, setEmpty] = useState(false);
+  // A field changed since the last save: its tick goes until it is saved and read again.
+  const [dirty, setDirty] = useState(false);
+  const reads = (channel: OtaChannel) =>
+    found.listings.some(
+      (listing) => listing.channel === channel && listing.icalUrl && !listing.lastSyncError,
+    );
+  const linked = new Set(PLATFORMS.filter(reads));
   // On the first run the calendar is required: it can be skipped only once one link reads.
-  const readable = found.listings.some((listing) => listing.icalUrl && !listing.lastSyncError);
   let leaveBy: string | null = problem ? t.calendars.anyway : t.skip;
-  if (first && !(problem && readable)) leaveBy = null;
+  if (first && !(problem && linked.size > 0)) leaveBy = null;
+  const done = !dirty && linked.size > 0;
   return (
     <Screen
       step="calendars"
@@ -543,31 +710,44 @@ function Calendars({ id }: { id: number }) {
           {
             onSuccess: async ({ unreadable }) => {
               // The first run ends with the first link: the app's pages open again.
-              if (first) await client.fetchQuery({ ...sessionQuery, staleTime: 0 });
-              await navigate({
-                to: "/properties/new",
-                search: unreadable ? { step: "calendars", id, problem: 1 } : { step: "extension", id },
-              });
+              await Promise.all([
+                first ? client.fetchQuery({ ...sessionQuery, staleTime: 0 }) : null,
+                client.fetchQuery({ ...setupQuery(id), staleTime: 0 }),
+              ]);
+              if (unreadable) {
+                await navigate({ to: "/properties/new", search: { step: "calendars", id, problem: 1 } });
+              } else {
+                setDirty(false);
+                play("read");
+              }
             },
           },
         );
       }}
       next={
-        <>
-          {leaveBy && (
-            <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(buttonStyle())}>
-              {leaveBy}
-            </Link>
-          )}
-          <SubmitButton variant="primary" pending={save.isPending} pendingLabel={t.calendars.pending}>
-            {t.calendars.submit}
-          </SubmitButton>
-        </>
+        done ? (
+          <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(primary)}>
+            {t.continue}
+          </Link>
+        ) : (
+          <>
+            {leaveBy && (
+              <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(buttonStyle())}>
+                {leaveBy}
+              </Link>
+            )}
+            <SubmitButton variant="primary" pending={save.isPending} pendingLabel={t.calendars.pending}>
+              {t.calendars.submit}
+            </SubmitButton>
+          </>
+        )
       }
+      aside={<CalendarPreview stays={found.summary.upcoming} linked={linked} />}
     >
       <div {...stylex.props(styles.fields)}>
         {PLATFORMS.map((channel) => {
           const listing = found.listings.find((row) => row.channel === channel);
+          const ok = done && reads(channel);
           return (
             <div key={channel}>
               <Field
@@ -575,20 +755,45 @@ function Calendars({ id }: { id: number }) {
                 htmlFor={channel}
                 hint={t.calendars.find(m.properties.channel.calendarHelp[channel])}
               >
-                <Input
-                  id={channel}
-                  name={channel}
-                  type="url"
-                  defaultValue={listing?.icalUrl ?? ""}
-                  placeholder="https://…"
-                  onChange={() => setEmpty(false)}
-                  aria-invalid={empty || undefined}
-                  aria-describedby={empty ? "calendars-empty" : undefined}
-                  spellCheck={false}
-                  autoComplete="off"
-                  xstyle={[styles.field, styles.link]}
-                />
+                <div {...stylex.props(styles.linkBox)}>
+                  <Input
+                    id={channel}
+                    name={channel}
+                    type="url"
+                    defaultValue={listing?.icalUrl ?? ""}
+                    placeholder="https://…"
+                    onChange={() => {
+                      setEmpty(false);
+                      setDirty(true);
+                    }}
+                    aria-invalid={empty || undefined}
+                    aria-describedby={empty ? "calendars-empty" : ok ? `${channel}-found` : undefined}
+                    spellCheck={false}
+                    autoComplete="off"
+                    xstyle={[styles.field, styles.link, ok && styles.linkRead]}
+                  />
+                  {ok && (
+                    <span {...stylex.props(styles.tick)}>
+                      <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M20 6 9 17l-5-5"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          {...stylex.props(styles.tickPath)}
+                        />
+                      </svg>
+                    </span>
+                  )}
+                </div>
               </Field>
+              {ok && (
+                <p id={`${channel}-found`} role="status" {...stylex.props(styles.found)}>
+                  <Hidden>{`${t.calendars.read}. `}</Hidden>
+                  {t.calendars.found[channel](found.summary.found[channel])}
+                </p>
+              )}
               {problem && listing?.icalUrl && listing.lastSyncError && (
                 <Notice tone="critical" xstyle={styles.below}>
                   {t.calendars.problem(listing.lastSyncError)}
@@ -919,14 +1124,24 @@ function Done({ id }: { id: number }) {
   const first = useFirstRunEnded();
   // Read again on arriving: the run of the step before has just added to it.
   const { property, summary } = useSuspenseQuery({ ...setupQuery(id), staleTime: 0 }).data;
+  const billing = useQuery(billingQuery).data;
+  // The first run of a hosted space on its free week ends on the offer to subscribe.
+  const offer = first && billing?.enabled && billing.state === "trial";
+  // The guide's one chord, on arriving at its end.
+  useEffect(() => play("done"), []);
   return (
     <Screen
       step="done"
       title={t.done.title(property.name)}
+      glass
       intro={t.done.intro}
       back={{ step: "read", id }}
       next={
-        first ? (
+        offer ? (
+          <Link to="/properties/new" search={{ step: "plan", id }} {...stylex.props(primary)}>
+            {t.continue}
+          </Link>
+        ) : first ? (
           <Link to="/calendar" {...stylex.props(primary)}>
             {t.first.finish}
           </Link>
@@ -944,6 +1159,63 @@ function Done({ id }: { id: number }) {
           <p {...stylex.props(styles.unnamed)}>{t.done.unnamed}</p>
         ) : null}
       </div>
+    </Screen>
+  );
+}
+
+/**
+ * After the first run of a hosted space: the free week that has started, what
+ * it includes, and Stripe Checkout to subscribe now. "Not now" keeps the
+ * trial; the pill at the top of every page offers it again.
+ */
+function Plan({ id }: { id: number }) {
+  const { m } = useI18n("setup");
+  const t = m.setup.plan;
+  const billing = useQuery(billingQuery).data;
+  const checkout = useMutation({ ...startCheckout, onSuccess: ({ url }) => window.location.assign(url) });
+  const price = billing?.price ?? WEB_PRICE;
+  const { fmt } = useI18n();
+  const days = billing?.enabled && billing.state === "trial" ? billing.daysLeft : 7;
+  return (
+    <Screen
+      step="plan"
+      title={t.title}
+      glass
+      intro={t.intro}
+      back={{ step: "done", id }}
+      next={
+        <>
+          <Link to="/calendar" {...stylex.props(buttonStyle())}>
+            {t.later}
+          </Link>
+          <button
+            type="button"
+            aria-busy={checkout.isPending}
+            disabled={checkout.isPending}
+            onClick={() => checkout.mutate()}
+            {...stylex.props(primary)}
+          >
+            {checkout.isPending ? t.opening : t.subscribe}
+          </button>
+        </>
+      }
+    >
+      <ul {...stylex.props(styles.items)}>
+        {t.points.map((point) => (
+          <li key={point} {...stylex.props(styles.item, styles.point)}>
+            <span aria-hidden {...stylex.props(styles.pointTick)}>
+              <Check size={14} strokeWidth={2.5} />
+            </span>
+            <span {...stylex.props(styles.itemTitle)}>{point}</span>
+          </li>
+        ))}
+      </ul>
+      <p {...stylex.props(styles.other)}>{t.price(days, fmt.money(price.amount, price.currency))}</p>
+      {checkout.error && (
+        <Notice tone="critical" role="alert" xstyle={styles.below}>
+          {t.failed}
+        </Notice>
+      )}
     </Screen>
   );
 }

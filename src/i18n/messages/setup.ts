@@ -7,6 +7,36 @@ const en = {
   skip: "Skip for now",
   optional: "Optional",
   signOut: "Sign out",
+  sounds: "Sounds",
+  /** The last screen of a hosted space's first run: the free week, and subscribing with Stripe. */
+  plan: {
+    title: "Your first week is on us",
+    intro: "Everything Innkeep does, free for 7 days. No card needed until you decide.",
+    points: [
+      "Every arrival and departure, Airbnb and Booking.com together",
+      "Cleanings and double bookings flagged for you",
+      "The month’s revenue and nights at a glance",
+    ],
+    price: (days: number, price: string) =>
+      days === 1 ? `Last day free, then ${price} a month. Cancel anytime.` : `${days} days free, then ${price} a month. Cancel anytime.`,
+    subscribe: "Subscribe now",
+    opening: "Opening…",
+    later: "Not now, open my calendar",
+    failed: "Stripe could not be reached. Try again in a moment.",
+  },
+  /** Beside the calendar step: the property's next four weeks, filled as soon as a link reads. */
+  preview: {
+    title: "Your calendar",
+    waiting: "Fills as soon as a link reads.",
+    nights: (count: number): string =>
+      count === 1 ? "night taken in the next 4 weeks" : "nights taken in the next 4 weeks",
+    weeks: "Next 4 weeks",
+    lane: (platform: string, count: number) =>
+      count === 1
+        ? `${platform}: 1 period in the next 4 weeks.`
+        : `${platform}: ${count} periods in the next 4 weeks.`,
+    notLinked: (platform: string) => `${platform}: not linked.`,
+  },
   /** The same guide as a new host's first run: the calendar is the one step that cannot be skipped. */
   first: {
     title: "Welcome to Innkeep",
@@ -64,6 +94,22 @@ const en = {
     submit: "Save and continue",
     pending: "Reading your calendars…",
     anyway: "Continue anyway",
+    read: "Calendar read",
+    found: {
+      airbnb: (count: number) =>
+        count === 0
+          ? "Linked. No coming reservation yet."
+          : count === 1
+            ? "1 coming reservation found."
+            : `${count} coming reservations found.`,
+      // Booking.com's link only says "closed", whether for a booking or by the host.
+      booking: (count: number) =>
+        count === 0
+          ? "Linked. No closed dates ahead yet."
+          : count === 1
+            ? "1 closed period found: a booking or dates you closed."
+            : `${count} closed periods found: bookings or dates you closed.`,
+    },
   },
   extension: {
     title: "Add the browser extension",
@@ -126,6 +172,38 @@ const fr: typeof en = {
   skip: "Passer pour l’instant",
   optional: "Facultatif",
   signOut: "Se déconnecter",
+  sounds: "Sons",
+  plan: {
+    title: "Votre première semaine est offerte",
+    intro: "Tout ce que fait Innkeep, gratuit pendant 7 jours. Aucune carte avant que vous ne décidiez.",
+    points: [
+      "Chaque arrivée et chaque départ, Airbnb et Booking.com réunis",
+      "Les ménages et les doubles réservations signalés pour vous",
+      "Les revenus et les nuits du mois d’un coup d’œil",
+    ],
+    price: (days, price) =>
+      days === 1
+        ? `Dernier jour gratuit, puis ${price} par mois. Résiliable à tout moment.`
+        : `${days} jours gratuits, puis ${price} par mois. Résiliable à tout moment.`,
+    subscribe: "M’abonner maintenant",
+    opening: "Ouverture…",
+    later: "Plus tard, ouvrir mon calendrier",
+    failed: "Impossible de joindre Stripe. Réessayez dans un instant.",
+  },
+  preview: {
+    title: "Votre calendrier",
+    waiting: "Se remplit dès qu’un lien est lu.",
+    nights: (count) =>
+      count > 1
+        ? "nuits déjà prises sur les 4 prochaines semaines"
+        : "nuit déjà prise sur les 4 prochaines semaines",
+    weeks: "4 prochaines semaines",
+    lane: (platform, count) =>
+      count > 1
+        ? `${platform} : ${count} périodes sur les 4 prochaines semaines.`
+        : `${platform} : ${count} période sur les 4 prochaines semaines.`,
+    notLinked: (platform) => `${platform} : pas relié.`,
+  },
   first: {
     title: "Bienvenue sur Innkeep",
     intro:
@@ -183,6 +261,21 @@ const fr: typeof en = {
     submit: "Enregistrer et continuer",
     pending: "Lecture de vos calendriers…",
     anyway: "Continuer quand même",
+    read: "Calendrier lu",
+    found: {
+      airbnb: (count) =>
+        count === 0
+          ? "Relié. Aucune réservation à venir pour l’instant."
+          : count === 1
+            ? "1 réservation à venir trouvée."
+            : `${count} réservations à venir trouvées.`,
+      booking: (count) =>
+        count === 0
+          ? "Relié. Aucune date fermée à venir pour l’instant."
+          : count === 1
+            ? "1 période fermée trouvée : une réservation ou des dates que vous avez fermées."
+            : `${count} périodes fermées trouvées : des réservations ou des dates que vous avez fermées.`,
+    },
   },
   extension: {
     title: "Ajoutez l’extension de navigateur",
