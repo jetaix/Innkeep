@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+web, iOS
 
 ## Users
 
@@ -30,10 +30,12 @@ hosted early access, or goes to GitHub to self-host.
 
 ## Positioning
 
-Two ways to use it. The hosted version is the one the landing page leads with;
-it does not exist yet and the page says so: visitors leave an email address to
-request early access. The self-hosted version exists today and is offered as
-the second option, with a link to GitHub.
+Two ways to use it. The hosted version, at innkeep.club, is the one the
+landing page leads with; it is in early access and the page says so: visitors
+leave an email address to request it. It costs $10 a month on the web ($9.99
+through the App Store) after a 7-day free trial. The self-hosted version is
+offered as the second option, with a link to GitHub, and never shows a price,
+a trial or a paywall.
 
 Reassurance claims (the laurel badge on the landing page and on the first App
 Store screenshot) are always true facts, such as "Free trial / 7 days / no commitment". Never a
@@ -42,16 +44,20 @@ number of customers or users that Innkeep cannot prove.
 The self-hosted version:
 
 Free, MIT-licensed and run on the host's own machine, with all data in one
-SQLite file the host owns. It is not an approved partner of Airbnb or
-Booking.com: it works from the calendar links every host is given, plus a
-Chrome extension (in the repository) that reads the host's own platform pages.
+folder the host owns (PGlite, a Postgres inside Innkeep, with nothing to set
+up). It is not an approved partner of Airbnb or Booking.com: it works from the
+calendar links every host is given, plus a browser extension for Chrome and
+Safari (in the repository) that reads the host's own platform pages.
 It states its limits openly and points to alternatives when they fit better.
 
 ## Operating Context
 
-- Two parts, both required: the app, and the Innkeep Chrome extension.
+- Two parts, both required: the app, and the Innkeep browser extension
+  (Chrome, or Safari on a Mac or inside the iPhone app). The iPhone app
+  (`mobile/`, on the App Store as Innkeep Club) is optional and signs in to
+  innkeep.club or to the host's own Innkeep.
 - Runs locally at `http://localhost:3000`; started with `start.command` (Mac),
-  `start.bat` (Windows) or `npm run app`. Requires Node.js 22 or later.
+  `start.bat` (Windows) or `bun run app`. Requires Node.js 22 or 24.
 - A landing-only mode (`LANDING_ONLY=1`) publishes just the landing and
   Alternatives pages; the dashboard is then unreachable.
 - Public surfaces: the landing page, the Alternatives pages, the Markdown docs
@@ -62,11 +68,14 @@ It states its limits openly and points to alternatives when they fit better.
 - Works: two-way calendar sync over iCal (every 15 minutes), double-booking
   detection, reservations, cleaning schedule, revenue after costs, price
   comparison across platforms, rule-based suggestions, optional advice from
-  Claude, reviews, inbox via webhook, listing preview, MCP server, keyboard
-  navigation, light and dark mode, English and French.
-- Does not: change prices on the platforms, send replies to guests, prevent a
-  double booking in the gap between iCal refreshes, offer login or multiple
-  users.
+  Claude, reviews, Airbnb guest messages from forwarded emails, a webhook for
+  new reservations, listing preview, MCP server, accounts with invited members
+  (admin or visitor), push and Telegram notifications, keyboard navigation,
+  light and dark mode, English and French. On iPhone: widgets, a Live
+  Activity, quick actions, Siri and Spotlight shortcuts, an App Clip for
+  invitations and the Safari extension.
+- Does not: change prices on the platforms, send replies to guests by itself,
+  prevent a double booking in the gap between iCal refreshes.
 - Using the extension carries a risk the docs state: the platforms' terms
   restrict automated data collection.
 - Every user-visible string exists in English and French.
@@ -74,8 +83,10 @@ It states its limits openly and points to alternatives when they fit better.
   good / warning / critical states.
 - The dashboard in `web/` and the Chrome extension use the public brand (see
   DESIGN.md); a double booking is violet, errors are red.
-- Undecided: the price of the hosted version, when it opens, and how it will
-  handle login and the data it stores. Nothing on the pages may promise these.
+- Decided for the hosted version: sign-in through Clerk (Google, Apple,
+  passkeys, email), data in Postgres on Supabase with a schema per account,
+  and the price above. Undecided: when it opens to everyone; nothing on the
+  pages may promise a date.
 - Early-access requests are taken only on the public website (`LANDING_ONLY=1`)
   and sent to the Telegram chat in `TELEGRAM_CHAT_ID`; that site keeps no database.
 
