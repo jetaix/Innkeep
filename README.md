@@ -129,7 +129,7 @@ persistent disk.
 - **Keyboard.** Command menu (`⌘K`), `G` then a letter to jump between pages,
   per-page shortcuts. `?` (or the keyboard button at the foot of the menu)
   opens every shortcut on a keyboard you can play with: press or click a key
-  to see what it does, with a soft click you can turn off.
+  to see what it does, with a soft sound you can turn off.
 - **MCP server.** Lets an AI assistant read what the dashboard shows
   (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and
   make the everyday changes you ask for: add a stay, block dates, tick off a
