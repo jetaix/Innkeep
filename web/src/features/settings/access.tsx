@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ApiError } from "../../api/client";
 import { approveAccess, approveEmail, removeAccess } from "../../api/mutations";
 import { accessRequestsQuery } from "../../api/queries";
@@ -32,17 +33,37 @@ const styles = stylex.create({
   field: { flexBasis: "14rem", flexGrow: 1, minWidth: 0 },
 });
 
+type Request = { id: number; email: string; status: "pending" | "approved"; createdAt: number };
+type Change<Value> = {
+  mutate: (value: Value, options?: { onSuccess?: () => void }) => void;
+  isPending: boolean;
+  error: Error | null;
+};
+
 /**
- * The addresses that asked for an account and the ones let in. Approving
- * sends nothing: the host tells the person themselves.
+ * The addresses that asked for an account and the ones let in, with what
+ * can be done to each. Shared by the host's Settings and the operator's page,
+ * each with its own addresses on the server.
  */
-export function Access() {
+export function AccessList({
+  requests,
+  approve,
+  remove,
+  add,
+  note,
+  after,
+}: {
+  requests: Request[];
+  approve: Change<number>;
+  remove: Change<number>;
+  add: Change<string>;
+  /** What approving does: email the person, or leave it to the host. */
+  note: ReactNode;
+  /** What the last approval did, under the list. */
+  after?: ReactNode;
+}) {
   const { m, fmt } = useI18n("settings");
   const t = m.settings.access;
-  const { requests } = useSuspenseQuery(accessRequestsQuery).data;
-  const approve = useMutation(approveAccess);
-  const remove = useMutation(removeAccess);
-  const add = useMutation(approveEmail);
   const waiting = requests.filter((request) => request.status === "pending");
   const approved = requests.filter((request) => request.status === "approved");
   const busy = approve.isPending || remove.isPending;
@@ -51,7 +72,7 @@ export function Access() {
 
   return (
     <div {...stylex.props(styles.parts)}>
-      <p {...stylex.props(styles.small)}>{t.noEmail}</p>
+      <p {...stylex.props(styles.small)}>{note}</p>
       <div>
         <h3 {...stylex.props(styles.title)}>{t.waiting}</h3>
         {waiting.length === 0 ? (
@@ -86,6 +107,7 @@ export function Access() {
           </ul>
         )}
       </div>
+      {after}
       {approved.length > 0 && (
         <div>
           <h3 {...stylex.props(styles.title)}>{t.approved}</h3>
@@ -128,5 +150,20 @@ export function Access() {
         </Notice>
       )}
     </div>
+  );
+}
+
+/** The host's own Settings, on a self-hosted Innkeep in beta: approving sends nothing. */
+export function Access() {
+  const t = useI18n("settings").m.settings.access;
+  const { requests } = useSuspenseQuery(accessRequestsQuery).data;
+  return (
+    <AccessList
+      requests={requests}
+      approve={useMutation(approveAccess)}
+      remove={useMutation(removeAccess)}
+      add={useMutation(approveEmail)}
+      note={t.noEmail}
+    />
   );
 }

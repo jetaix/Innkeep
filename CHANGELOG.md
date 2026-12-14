@@ -9,6 +9,24 @@ minor version may change how things work.
 
 ### Changed
 
+- A new account now opens on the setup guide on the web, and every page leads
+  back to it until one Airbnb or Booking.com calendar link is saved: without a
+  calendar, no reservation comes in. The extension steps after it are marked
+  optional, and the guide's first screen can still load sample data.
+- The setup guide's calendar step shows your next four weeks filling in beside
+  the form as soon as a link reads, with a tick and what each link found. The
+  guide's progress is one segment per step, its first and last titles turn to
+  glass under the pointer as on the home page, it plays small sounds (with a
+  switch to turn them off), and a hosted space's first run ends on its free week
+  with Subscribe. Every animation has a calmer version when the system asks for
+  reduced motion.
+- A new host on the iPhone app now sets up on the phone, as on the web: name
+  a place, paste at least one Airbnb or Booking.com calendar link, and watch
+  the next four weeks fill in (run a finger along them to read each day). The
+  extension is optional and can wait; before, the app held you until the
+  extension had synced from a computer. A soft sound and a tap in the hand
+  mark each step, with a switch to turn the sounds off, and a hosted space
+  still ends on its free week from the App Store.
 - The iPhone app's welcome now asks you to link Innkeep with your Airbnb and
   Booking.com calendars: one stroke from the light through both, with a tap in
   the hand at each and a success buzz at the end. Sign In and Ask for Access are

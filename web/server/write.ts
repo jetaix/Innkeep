@@ -1,4 +1,5 @@
 import { type Context, Hono } from "hono";
+import { deleteCookie } from "hono/cookie";
 import { validator } from "hono/validator";
 import { z } from "zod";
 import { inHostSpace } from "../../src/db";
@@ -8,6 +9,8 @@ import * as guestMessages from "../../src/features/messages/mutations";
 import * as cleaning from "../../src/features/cleaning/mutations";
 import * as insights from "../../src/features/insights/mutations";
 import * as members from "../../src/features/members/mutations";
+import { deleteAccount } from "../../src/features/members/delete-account";
+import { SESSION_COOKIE } from "../../src/lib/session";
 import {
   forgetLiveActivity,
   LiveActivityUnavailable,
@@ -133,6 +136,18 @@ export const write = new Hono<Env>()
     if (!member) throw hostOnly();
     await openSession(c, await members.changePassword(member.id, c.req.valid("json")));
     return c.json(done);
+  })
+
+  // Deleting one's own account, once its address is typed again (`src/features/members/delete-account.ts`).
+  .delete("/account", json, async (c) => {
+    const member = c.get("member");
+    const space = c.get("space");
+    const role = c.get("role");
+    if (!member || !space || !role) throw hostOnly();
+    const sent = c.req.valid("json") as { email?: unknown };
+    const deleted = await deleteAccount({ ...member, spaceId: space.id, role }, sent.email);
+    deleteCookie(c, SESSION_COOKIE, { path: "/" });
+    return c.json({ ok: true as const, scope: deleted.scope });
   })
 
   // The same from the phone app, whose new session is answered as a token (see `sessionOf`).

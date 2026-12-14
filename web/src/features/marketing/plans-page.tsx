@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { TRIAL_DAYS, WEB_PRICE } from "@/features/billing/rules";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
 import { site } from "../../site";
@@ -9,9 +10,6 @@ import { kit } from "./landing-kit";
 
 const SM = "@media (min-width: 40rem)";
 const LG = "@media (min-width: 64rem)";
-
-/** The trial, in days, as the server gives it (`src/features/billing/rules.ts`). */
-const TRIAL_DAYS = 7;
 
 const styles = stylex.create({
   top: {
@@ -86,14 +84,16 @@ function Points({ points }: { points: readonly string[] }) {
   );
 }
 
-/** The pricing page: self-hosted is free, the hosted version is $10 a month after a free week. */
+/** The pricing page: self-hosted is free, the hosted version is 10 € a month after a free week. */
 export function PlansPage() {
-  const t = useI18n("billing").m.billing.plans;
+  const { m, fmt } = useI18n("billing");
+  const t = m.billing.plans;
+  const price = fmt.money(WEB_PRICE.amount, WEB_PRICE.currency);
   return (
     <main>
       <section {...stylex.props(styles.top)} aria-labelledby="plans-title">
         <h1 id="plans-title" {...stylex.props(styles.h1)}>
-          {t.heading}
+          {t.heading(price)}
         </h1>
         <p {...stylex.props(kit.lead, kit.intro)}>{t.intro}</p>
         <div {...stylex.props(styles.plans)}>
@@ -116,11 +116,11 @@ export function PlansPage() {
             </h2>
             <p {...stylex.props(styles.tagline)}>{t.hosted.tagline}</p>
             <p {...stylex.props(styles.price)}>
-              <span {...stylex.props(styles.amount)}>$10</span>
+              <span {...stylex.props(styles.amount)}>{price}</span>
               <span {...stylex.props(styles.per)}>{t.perMonth}</span>
             </p>
             <Points points={t.hosted.points} />
-            <p {...stylex.props(styles.trial)}>{t.hosted.trial(TRIAL_DAYS)}</p>
+            <p {...stylex.props(styles.trial)}>{t.hosted.trial(TRIAL_DAYS, price)}</p>
             <Link to="/signup" {...stylex.props(pillStyle("primary"), styles.cta)}>
               {t.hosted.cta}
             </Link>

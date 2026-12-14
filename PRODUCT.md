@@ -32,14 +32,21 @@ hosted early access, or goes to GitHub to self-host.
 
 Two ways to use it. The hosted version, at innkeep.club, is the one the
 landing page leads with; it is in early access and the page says so: visitors
-leave an email address to request it. It costs $10 a month on the web ($9.99
-through the App Store) after a 7-day free trial. The self-hosted version is
+leave an email address to request it. It costs 10 € a month on the web (the App
+Store sets its own price per country, 9,99 € in France) after a 7-day free trial. The self-hosted version is
 offered as the second option, with a link to GitHub, and never shows a price,
 a trial or a paywall.
 
-Reassurance claims (the laurel badge on the landing page and on the first App
-Store screenshot) are always true facts, such as "Free trial / 7 days / no commitment". Never a
-number of customers or users that Innkeep cannot prove.
+Reassurance claims (the laurel badge on the first App Store screenshot) are
+always true facts, such as "Free trial / 7 days / no commitment". Never a
+number of customers or users that Innkeep cannot prove. The landing page no
+longer shows the badge.
+
+The landing page's demo film plays six scenes over example data, each one a
+thing the product does: the two calendars on one timeline, a double booking,
+what the month leaves, nightly prices on both platforms side by side (Pricing),
+guest reviews read from the host's own listings (Reviews), and the suggestions.
+It shows no testimonials and no ratings of Innkeep itself.
 
 The self-hosted version:
 
@@ -66,7 +73,7 @@ It states its limits openly and points to alternatives when they fit better.
 ## Capabilities and Constraints
 
 - Works: two-way calendar sync over iCal (every 15 minutes), double-booking
-  detection, reservations, cleaning schedule, revenue after costs, price
+  detection, reservations, cleaning schedule, revenue after costs and loan repayments, price
   comparison across platforms, rule-based suggestions, optional advice from
   Claude, reviews, Airbnb guest messages from forwarded emails, a webhook for
   new reservations, listing preview, MCP server, accounts with invited members

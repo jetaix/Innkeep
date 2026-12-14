@@ -285,6 +285,11 @@ export const signUp = mutationOptions({
 export const changePassword = mutationOptions({
   mutationFn: (json: { current: string; password: string }) => unwrap(rpc.account.password.$put({ json })),
 });
+/** Deleting one's own account, with its address typed again (`src/features/members/delete-account.ts`). */
+export const deleteOwnAccount = mutationOptions({
+  mutationFn: (email: string) => unwrap(rpc.account.$delete({ json: { email } })),
+  meta: DELETION,
+});
 /** A link with which a member chooses a new password; shown once to the admin who asked. */
 export const resetMemberPassword = mutationOptions({
   mutationFn: (member: number) => unwrap(rpc.members[":id"].reset.$post({ param: id(member) })),
@@ -350,6 +355,23 @@ export const operatorSignIn = mutationOptions({
 export const operatorSignOut = mutationOptions({
   mutationFn: () => unwrap(rpc.admin.session.$delete()),
   ...stale(["operator"]),
+});
+export const operatorApprove = mutationOptions({
+  mutationFn: (request: number) => unwrap(rpc.admin["access-requests"][":id"].$put({ param: id(request) })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorApproveEmail = mutationOptions({
+  mutationFn: (email: string) => unwrap(rpc.admin["access-requests"].$post({ json: { email } })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorRemoveAccess = mutationOptions({
+  meta: DELETION,
+  mutationFn: (request: number) =>
+    unwrap(rpc.admin["access-requests"][":id"].$delete({ param: id(request) })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorTelegramTest = mutationOptions({
+  mutationFn: () => unwrap(rpc.admin["telegram-test"].$post()),
 });
 
 // The hosted Innkeep signs people in with Clerk: its session token opens one of ours (`web/server/clerk.ts`).

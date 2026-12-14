@@ -7,6 +7,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it describes the folder layout an
 - Schema changes append a migration to `MIGRATIONS` in `src/db/index.ts`.
 - Money is stored in minor units; use `formatMoney` / `parseMoney`.
 - Style with StyleX and the tokens in `web/src/tokens.stylex.ts`. Colour is reserved for booking sources and states.
+- Polish a visible change with the Impeccable skill (`/impeccable polish`, `.claude/skills/impeccable`; CONTRIBUTING.md, “Design polish”): very polished, simple, accessible, purposeful micro-animations, each with a reduced-motion version.
 - Every control is keyboard reachable and labelled. Page shortcuts use `data-shortcut`.
 - Every page works on a phone (390 px wide): no sideways scrolling of the page, wide tables inside a wrapper that scrolls sideways (`position: relative; overflow-x: auto`), grids start at one column, form fields at 16 px. Check it before finishing.
 - No user-visible text in components: add it to `src/i18n/messages/<area>.ts` in English and French, read it with `useI18n("<area>")`, and format dates and amounts with `fmt` from the same call. Write the French natively, not as a translation of the English: follow [docs/FRENCH.md](docs/FRENCH.md) ("vous", French typography, Apple's French terms, Innkeep's glossary).

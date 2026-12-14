@@ -95,12 +95,14 @@ describe("the hosted version's subscription", () => {
   it("gives a new space seven days, then keeps only the subscription open", async () => {
     process.env.STRIPE_SECRET_KEY = "sk_test";
     process.env.STRIPE_PRICE_ID = "price_test";
+    // The amount shown is the one Stripe charges, whatever its currency.
+    stripeHas.set("price_test", { id: "price_test", unit_amount: 1200, currency: "eur" });
     await setSpace(guest.space, { trialEndsAt: Date.now() + 3 * DAY });
     expect(await (await call("GET", "/billing", guest.cookie)).json()).toMatchObject({
       enabled: true,
       state: "trial",
       daysLeft: 3,
-      price: 10,
+      price: { amount: 1200, currency: "EUR" },
     });
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
 
