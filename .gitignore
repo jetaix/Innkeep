@@ -18,6 +18,10 @@ xcuserdata/
 /coverage
 .DS_Store
 *.pem
+# Apple signing keys and certificates (App Store Connect API keys, push keys, profiles)
+*.p8
+*.p12
+*.mobileprovision
 npm-debug.log*
 .vercel
 .claude/
