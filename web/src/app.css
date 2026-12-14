@@ -70,3 +70,34 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * A menu icon draws itself again, stroke by stroke, when the pointer comes to
+ * its link or the keyboard lands on it. Each stroke has `pathLength="1"` (set
+ * by the menu), so a dash of 1 is the whole stroke whatever its real length.
+ * Not on touch screens, and not for people who ask for less motion.
+ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-draw]:is(:hover, :focus-visible) > svg > * {
+    animation: draw 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    stroke-dasharray: 1 2;
+  }
+  [data-draw]:is(:hover, :focus-visible) > svg > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+  [data-draw]:is(:hover, :focus-visible) > svg > :nth-child(3) {
+    animation-delay: 160ms;
+  }
+  [data-draw]:is(:hover, :focus-visible) > svg > :nth-child(n + 4) {
+    animation-delay: 240ms;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
