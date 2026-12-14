@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Star } from "lucide-react";
 import type { OtaChannel, Review } from "@/db/schema";
 import { isLow } from "@/features/reviews/compute";
+import { stayParts } from "@/features/reviews/stay";
 import { useI18n } from "../../i18n";
 import { color, radius, text } from "../../tokens.stylex";
 import { Badge, Card, Hidden, SourceBadge } from "../../ui/primitives";
@@ -96,6 +97,19 @@ export function ReviewCard({
       ? fmt.date(`${review.reviewedOn}-01`, { month: "long", year: "numeric" })
       : fmt.date(review.reviewedOn, { day: "numeric", month: "long", year: "numeric" })
     : null;
+  // The stay as the platform wrote it, in the page's language, said again in the host's.
+  const month = (yearMonth: string) => fmt.date(`${yearMonth}-01`, { month: "long", year: "numeric" });
+  const stay = stayParts(review.stay)
+    .map((part) =>
+      part.kind === "nights"
+        ? t.stay.nights(part.nights, part.month && month(part.month))
+        : part.kind === "month"
+          ? t.stay.month(month(part.month))
+          : part.kind === "trip"
+            ? t.stay.trips[part.trip]
+            : part.text,
+    )
+    .join(" · ");
 
   return (
     <Card xstyle={styles.card}>
@@ -108,7 +122,7 @@ export function ReviewCard({
           </span>
           <SourceBadge source={platform} />
           <span {...stylex.props(styles.small)}>
-            {[when, review.stay, propertyName].filter(Boolean).join(" · ")}
+            {[when, stay, propertyName].filter(Boolean).join(" · ")}
           </span>
         </header>
 
