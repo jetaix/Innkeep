@@ -6,7 +6,8 @@
       "icon": "assets/Innkeep.icon",
       "deviceFamily": ["iphone"],
       "localNetworking": true,
-      "backgroundModes": ["audio"]
+      "backgroundModes": ["audio"],
+      "urlSchemes": ["innkeep"]
     }
   },
   "deploy": {
