@@ -29,6 +29,10 @@ import { ingestPreview, previewIngestSchema } from "../../src/features/propertie
 import { ingestReservations, ingestSchema } from "../../src/features/reservations/ingest";
 import { reservationLinks } from "../../src/features/reservations/platform-links";
 import { ingestReviews, reviewsSchema } from "../../src/features/reviews/ingest";
+import { findInboxSpace } from "../../src/features/messages/address";
+import { fetchResendEmail, verifyResendSignature } from "../../src/features/messages/inbound";
+import { ingestEmail, readRawEmail } from "../../src/features/messages/ingest";
+import { inboxDomain } from "../../src/features/messages/queries";
 import { DEFAULT_LOCALE, isLocale } from "../../src/i18n/config";
 import { MESSAGES } from "../../src/i18n/messages";
 import { everySpace, findSpace } from "../../src/features/members/queries";
@@ -365,6 +369,71 @@ async function start(request: Request, c: Context) {
   return Response.redirect(target, 303);
 }
 
+/** The space a forwarded email is for, from the address it was sent to; null when it is none of ours. */
+async function inboxSpaceOf(recipients: string[]) {
+  const domain = inboxDomain();
+  if (!domain) return null;
+  const id = findInboxSpace(await serverSecret(), recipients, domain);
+  if (id == null) return null;
+  // The host's space has no row of its own when this Innkeep has only one.
+  return (await findSpace(id)) ?? (await everySpace()).find((space) => space.id === id) ?? null;
+}
+
+/**
+ * A guest's message forwarded from the host's mailbox, raw, by any mail
+ * service or script (see `features/messages/inbound.ts`).
+ *
+ *   POST /api/inbound/email?to=<the space's inbox address>
+ *   Authorization: Bearer $INBOUND_EMAIL_SECRET
+ *   Content-Type: message/rfc822
+ */
+async function inboundRaw(request: Request) {
+  const denied = refusal(request, process.env.INBOUND_EMAIL_SECRET, "Set INBOUND_EMAIL_SECRET to receive emails");
+  if (denied) return denied;
+  if (!inboxDomain()) return Response.json({ error: "Set INBOUND_EMAIL_DOMAIN to receive emails" }, { status: 503 });
+  const to = new URL(request.url).searchParams.get("to") ?? "";
+  const space = await inboxSpaceOf([to]);
+  if (!space) return Response.json({ error: "Unknown address" }, { status: 404 });
+  const email = await readRawEmail(await request.arrayBuffer());
+  return Response.json(await inSpace(space, () => ingestEmail(email)));
+}
+
+/**
+ * Resend's webhook for an email received at INBOUND_EMAIL_DOMAIN. Anything
+ * not for one of the spaces' addresses is acknowledged and dropped, so Resend
+ * does not retry it.
+ *
+ *   POST /api/inbound/resend   (event `email.received`, signed with RESEND_WEBHOOK_SECRET)
+ */
+async function inboundResend(request: Request) {
+  const secret = process.env.RESEND_WEBHOOK_SECRET;
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!secret || !apiKey || !inboxDomain()) {
+    return Response.json({ error: "Set RESEND_WEBHOOK_SECRET, RESEND_API_KEY and INBOUND_EMAIL_DOMAIN" }, { status: 503 });
+  }
+  const body = await request.text();
+  const signed = verifyResendSignature(
+    secret,
+    {
+      id: request.headers.get("svix-id"),
+      timestamp: request.headers.get("svix-timestamp"),
+      signature: request.headers.get("svix-signature"),
+    },
+    body,
+  );
+  if (!signed) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const event = z
+    .object({ type: z.string(), data: z.object({ email_id: z.string().min(1).max(100) }).partial() })
+    .safeParse((() => { try { return JSON.parse(body); } catch { return null; } })());
+  if (!event.success || event.data.type !== "email.received" || !event.data.data.email_id) {
+    return Response.json({ ok: true, skipped: "Not a received email" });
+  }
+  const { recipients, email } = await fetchResendEmail(event.data.data.email_id, apiKey);
+  const space = await inboxSpaceOf(recipients);
+  if (!space) return Response.json({ ok: true, skipped: "Not for a known address" });
+  return Response.json(await inSpace(space, () => ingestEmail(email)));
+}
+
 /** Next.js answered a method a route does not take with an empty 405; a machine that probes gets the same. */
 const notAllowed = () => new Response(null, { status: 405 });
 
@@ -395,6 +464,8 @@ export const machine = new Hono()
   .post("/api/ingest/reservations", extension(reservations))
   .post("/api/ingest/reviews", extension(ingest(reviewsSchema, ingestReviews)))
   .post("/api/ingest/similar", extension(ingest(similarSchema, ingestSimilar)))
+  .post("/api/inbound/email", real(inboundRaw))
+  .post("/api/inbound/resend", real(inboundResend))
   .get("/api/ical/:token/:file", (c) => ical(c.req.param("token"), c.req.param("file")))
   .get("/extension/start", real(start))
   .all("/api/cron", notAllowed)
@@ -402,5 +473,6 @@ export const machine = new Hono()
   .all("/api/mcp", notAllowed)
   .all("/api/extension/:route{tour|events}", notAllowed)
   .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)
+  .all("/api/inbound/:kind{email|resend}", notAllowed)
   .all("/api/ical/:token/:file", notAllowed)
   .all("/extension/start", notAllowed);

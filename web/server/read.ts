@@ -42,6 +42,7 @@ import {
   getProperties,
   getStays,
 } from "../../src/features/reservations/queries";
+import { getConversation, getConversations, getInboxSetup } from "../../src/features/messages/queries";
 import { getSimilar } from "../../src/features/similar/queries";
 import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
@@ -54,7 +55,7 @@ import { hostSetting } from "../../src/lib/host";
 import { machineToken, publicDemo, signUpMode } from "../../src/lib/session";
 import { getRequests } from "../../src/features/access/requests";
 import { serverSecret } from "../../src/features/members/secret";
-import { inHostSpace } from "../../src/db";
+import { dataScope, inHostSpace } from "../../src/db";
 import { telegramBot } from "../../src/lib/telegram";
 import { badRequest, type Env, hostOnly, notFound } from "./env";
 
@@ -398,6 +399,21 @@ export const read = new Hono<Env>()
     );
     // The state alone: a visitor of the demo may know whether reviews can be read, not the details.
     return c.json({ reviews: all, links, extension: (await getExtensionStatus()).state });
+  })
+
+  // Guest messages forwarded by email, and where to forward them. The address is the signed-in host's alone.
+  .get("/messages", async (c) => {
+    const setup = await getInboxSetup();
+    const own = c.get("signedIn") && (await dataScope()) === "real";
+    return c.json({
+      conversations: await getConversations(),
+      setup: own ? setup : { ...setup, address: null, confirmation: null },
+    });
+  })
+  .get("/messages/:id", async (c) => {
+    const conversation = await getConversation(idOf(c.req.param("id")));
+    if (!conversation) throw notFound("That conversation");
+    return c.json(conversation);
   })
 
   .get("/suggestions", async (c) => {
