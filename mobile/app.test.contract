@@ -170,7 +170,7 @@ test "a new host names a place, must link a calendar, sees it fill in, and the a
   clock settle
   expect text "setup-progress" == "Step 3 of 3"
   expect text "setup-title" == "Your calendar is in"
-  expect text "setup-nights" == "5"
+  expect text "setup-nights" == "5 nights taken in the next 4 weeks."
   expect text "setup-found-airbnb" == "Airbnb: 2 coming reservations found."
   expect text "setup-found-booking" == "Booking.com: not linked."
   // The extension is the rest, and can wait: the host goes on when they like.

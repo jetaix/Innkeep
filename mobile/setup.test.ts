@@ -23,7 +23,8 @@ describe("setupCalendar", () => {
     ]);
     // Jan 3, 4, 5 and 6 (Jan 5 on both), then Jan 27 and 28.
     expect(shown.nights).toBe(6);
-    expect(shown.weeks.map((w) => w.label)).toEqual(["1", "8", "15", "22"]);
+    expect(shown.weeks.map((w) => w.label)).toEqual(["1 Jan", "8 Jan", "15 Jan", "22 Jan"]);
+    expect(setupCalendar([], "2026-01-01", "fr").weeks[0].label).toBe("1 janv.");
   });
 
   it("draws nothing before a calendar has brought anything in", () => {

@@ -882,7 +882,7 @@ export const SETUP_DAYS = 28;
  * per period its calendar brought in (dates and platform only, never a name), with the nights
  * taken counted once where the two overlap.
  */
-export function setupCalendar(upcoming: Json[], today: string) {
+export function setupCalendar(upcoming: Json[], today: string, locale = "en") {
   const start = DAY.test(today) ? today : dayKey(Date.now());
   const clamp = (n: number) => Math.min(SETUP_DAYS, Math.max(0, n));
   const bars = upcoming
@@ -896,9 +896,15 @@ export function setupCalendar(upcoming: Json[], today: string) {
   const taken = new Set(
     bars.flatMap((bar) => Array.from({ length: bar.to - bar.from }, (_, i) => bar.from + i)),
   );
+  // The first day of each week, as "14 Dec" / "14 déc.": a bare day number is a puzzle.
+  const short = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
   const weeks = [0, 7, 14, 21].map((offset) => {
-    const key = dayKey(Date.parse(`${start}T00:00:00Z`) + offset * DAY_MS);
-    return { key, label: String(Number(key.slice(8))) };
+    const at = Date.parse(`${start}T00:00:00Z`) + offset * DAY_MS;
+    return { key: dayKey(at), label: short.format(at) };
   });
   return { bars, nights: taken.size, weeks };
 }
@@ -1201,7 +1207,7 @@ const sources: Sources = {
 
   // What a host must do on a computer before the phone has anything to show: their places, the
   // Chrome extension, and a first read of their bookings. The app waits for all three.
-  loadSetup: async ([server, today], store, _storage, native): Promise<Result<"loadSetup">> => {
+  loadSetup: async ([server, today, locale], store, _storage, native): Promise<Result<"loadSetup">> => {
     const [places, extension, freshness] = await Promise.all([
       read(server, store, "/properties"),
       read(server, store, "/extension"),
@@ -1225,7 +1231,7 @@ const sources: Sources = {
         : record(record(await read(server, store, `/setup/${count(place.id)}`).catch(() => null)).summary);
     return {
       ...safari,
-      ...setupCalendar(list(summary.upcoming), today),
+      ...setupCalendar(list(summary.upcoming), today, locale),
       server,
       places: place !== null,
       place: place === null ? "" : String(count(place.id)),
