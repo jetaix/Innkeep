@@ -1363,10 +1363,19 @@ component App
                     if stays.server != server
                       Waiting(busy=(pending(stays) or time.epochAtZero == 0), error=staysError, retry=pull, leave=leave, name="stays")
                     else if staysView == "month"
-                      scroll id=`content-${e.id}` refresh=pull refreshing=pending(stays) flex=1 min-height=0 background-color="ground"
-                        column padding=16 gap=16
+                      // Thirteen months: only those near the screen are built, so a year scrolls as lightly as three months did.
+                      list id=`content-${e.id}` appearance="none" virtualized=true estimated-item-height=420
+                        refresh=pull refreshing=pending(stays) flex=1 min-height=0 overflow-x="hidden" background-color="ground"
+                        view padding="16px 16px 0"
                           StaysView(view=staysView, pick=viewStays)
-                          for m in stays.months key=m.key
+                          // What each colour says, above the months now that a year runs below: the only colours in the app.
+                          row gap="6px 16px" flex-wrap="wrap" align-items="center" padding="12px 4px 0"
+                            for mark in ["airbnb", "booking", "direct", "block", "clash"] key=mark
+                              row gap=6 align-items="center"
+                                view width=16 height=9 border-radius=4 background-color=laneColor(mark) aria-hidden=true
+                                text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
+                        for m in stays.months key=m.key
+                          view padding="16px 16px 0"
                             column gap=10 testId=`month-${m.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
                               text m.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
                               // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
@@ -1392,12 +1401,8 @@ component App
                                           border-top-left-radius=(l.start ? 4 : 0) border-bottom-left-radius=(l.start ? 4 : 0)
                                           border-top-right-radius=(l.end ? 4 : 0) border-bottom-right-radius=(l.end ? 4 : 0)
                                           background-color=laneColor(l.tone)
-                          // What each colour says: the only colours in the app.
-                          row gap="6px 16px" flex-wrap="wrap" align-items="center" padding="0 4px"
-                            for mark in ["airbnb", "booking", "direct", "block", "clash"] key=mark
-                              row gap=6 align-items="center"
-                                view width=16 height=9 border-radius=4 background-color=laneColor(mark) aria-hidden=true
-                                text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
+                        // Room under December next year, so the last month clears the tab bar.
+                        view height=24 aria-hidden=true
                     else
                       list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(stays)

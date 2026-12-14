@@ -286,7 +286,9 @@ test "the calendar marks each night taken, by where it was booked"
   clock data
   tap "view-month"
   expect tree has "month-2026-01"
-  expect tree has "month-2026-03"
+  expect tree has "month-2026-02"
+  // A year ahead is in the calendar: this month through the same month next year.
+  expect state stays.months.12 .key == "2027-01"
   expect state stays.months.0 .cells.3 .day == 1
   expect state stays.months.0 .cells.3 .marks == ["booking"]
   expect state stays.months.0 .cells.4 .marks == ["block"]
