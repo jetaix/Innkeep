@@ -236,6 +236,11 @@ Conventions:
   Components read it with `useI18n("<area>")`, and a route's loader calls
   `loadMessages("<area>")` so the text downloads beside the data. Dates and amounts go through `fmt` from the same call, not
   through `lib/` directly.
+- **French is written, not translated.** Write each French string as a French
+  host would say it, following [docs/FRENCH.md](docs/FRENCH.md): "vous",
+  French typography (« », `’`, a space before `: ; ? !`), Apple's French
+  terms on the iPhone and Innkeep's glossary (séjour, voyageur, logement,
+  ménage, charges, crédit…).
 - **Light and dark** are separate token sets in `web/src/tokens.stylex.ts`. The host's
   choice is a `data-theme` attribute on `<html>`; never branch on the system
   setting in a component.
