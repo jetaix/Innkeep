@@ -171,7 +171,15 @@ describe("sampleStays", () => {
       price("airbnb", `2027-03-${String(day + 1).padStart(2, "0")}`, 10_000 + day * 100),
     );
     const samples = sampleStays(nights(prices, [stay("2027-03-01", "2027-03-03")]));
-    expect(samples).toEqual([{ checkIn: "2027-03-03", checkOut: "2027-03-06", nightly: 30_900 }]);
+    expect(samples).toEqual([
+      { checkIn: "2027-03-03", checkOut: "2027-03-06", calendar: { airbnb: 30_900, booking: null } },
+    ]);
+  });
+
+  it("adds up the Booking.com calendar too when every night of the stay shows a price", () => {
+    const dates = ["2027-03-01", "2027-03-02", "2027-03-03"];
+    const prices = dates.flatMap((date) => [price("airbnb", date, 10_000), price("booking", date, 11_000)]);
+    expect(sampleStays(nights(prices))[0].calendar).toEqual({ airbnb: 30_000, booking: 33_000 });
   });
 
   it("skips a month with no such run", () => {
