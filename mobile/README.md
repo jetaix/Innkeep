@@ -13,6 +13,11 @@ draws each platform's own controls from one source. Exact is pre-1.0 and has
 no packaged release: the app builds against a checkout of it, pinned to one
 commit (`EXACT_REF` in [eas.json](eas.json)).
 
+Exact's documentation, <https://exact.expo.dev/docs>, is the reference for
+every change here; [docs/EXACT.md](docs/EXACT.md) sums it up for this app:
+the checks before a pull request, what ships over the air and what needs a
+new build, and the status of the app's workarounds.
+
 | File                                                 | What it is                                                                                                            |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                             |
@@ -377,8 +382,8 @@ Two things to know before relying on it:
   zero again, so on a stream that already has updates it would take the last
   one published, which may be older than what it was built from.
 
-To move to a newer Exact, change `EXACT_REF` in `eas.json`, pull the same
-commit locally, then run `bun exact.mjs update` and the checks above.
+To move to a newer Exact, follow "Moving to a newer Exact" in
+[docs/EXACT.md](docs/EXACT.md).
 
 ## The App Store
 
