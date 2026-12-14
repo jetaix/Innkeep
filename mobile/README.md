@@ -378,6 +378,15 @@ token: the signing credentials and build numbers stay on Expo) and, for the
 upload, an App Store Connect API key as `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`
 and `ASC_API_KEY_P8` (the text of the .p8 file).
 
+Before the upload, [.ci/check-ipa.mjs](.ci/check-ipa.mjs) refuses an archive
+App Store Connect would refuse: a bundle signed with an entitlement its
+profile lacks (ITMS-90163, usually a capability not turned on for that App ID
+in the Apple Developer portal), or an App Clip with `UIBackgroundModes` or a
+Keychain group. After it, the workflow waits for Apple to process the build
+([.ci/asc-upload-state.mjs](.ci/asc-upload-state.mjs), with the same API key)
+and fails with Apple's error codes if it is refused, so a green run means the
+build is in TestFlight.
+
 It reads this folder as it is, committed or not (it lists any uncommitted file first): check out the commit to
 publish first. The table names the stream (the builds that can run
 the same update) and what changes; a row that says `binary` needs a store

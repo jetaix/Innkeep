@@ -129,7 +129,18 @@ jobs:
             echo "No ASC_API_KEY_ID and ASC_API_KEY_P8 secrets: sending with the key Expo keeps for the project."
           fi
           bun run eas submit --platform ios --profile production --path build/innkeep.ipa --non-interactive --wait
-          echo "Sent to App Store Connect: it shows in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
+          echo "Sent to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+      # `eas submit` stops at the upload; Apple checks the build afterwards and may refuse it
+      # (it did for 0.1.12 (53)). Wait for its answer, and fail with Apple's errors.
+      - name: Wait for App Store Connect to accept it
+        if: ${{ inputs.submit == 'yes' }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          VERSION: ${{ steps.built.outputs.version }}
+          BUILD: ${{ steps.built.outputs.build }}
+        run: node .ci/asc-upload-state.mjs --bundle club.innkeep.main --version "$VERSION" --build "$BUILD"
       - name: Name the version in a GitHub Release
         if: ${{ inputs.submit == 'yes' }}
         working-directory: .

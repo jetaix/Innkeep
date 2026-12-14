@@ -32,6 +32,11 @@ const KEEP = { "com.apple.developer.applesignin": ["Default"] };
  * Member invitations (https://www.innkeep.club/join?token=…) open the app, and
  * on a phone without it, its App Clip. The site says which in its
  * apple-app-site-association (web/server/apple-links.ts).
+ * Credentials are set up with EXPO_NO_CAPABILITY_SYNC=1 (the App Clip's App ID
+ * can't be synced through Apple's API), so Associated Domains must be turned on
+ * by hand for club.innkeep.main and club.innkeep.main.Clip in the Apple
+ * Developer portal before their profiles are made: a profile without it gets
+ * the build refused by App Store Connect (ITMS-90163, 0.1.12 (53)).
  */
 const LINKS = "www.innkeep.club";
 const APP = {

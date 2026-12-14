@@ -24,3 +24,19 @@ so nothing moves.
 Made again for Exact `d1f55bc` (14 December 2026): Exact moved its own update
 store out of the App Group (its issue 20261113, `0xdead10cc`), but still puts
 `app:/` there, so the patch stays.
+
+## app-clip-store-rules.patch
+
+The App Clip keeps the rules App Store Connect checks after an upload, which
+refused 0.1.12 (53):
+
+- no `UIBackgroundModes` in its Info.plist (ITMS-90836). Exact gave the clip
+  the app's `host.ios.backgroundModes` (`audio`).
+- no `keychain-access-groups` entitlement (ITMS-90833, and ITMS-90163 since
+  its profile has none). Exact signed the clip with the app's Keychain group
+  for an app with widgets. The clip reads and writes its own default group,
+  as it did already (Exact sets `ExactKeychainAccessGroup` for the app alone),
+  and iOS hands that group to the full app when it is installed.
+
+Exact's own test (`scripts/app-apple.test.mjs`, the App Clip test) is changed
+with it. Upstream at `d1f55bc` (14 December 2026): still Exact's behaviour.
