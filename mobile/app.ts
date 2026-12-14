@@ -429,6 +429,17 @@ export function costShare(costs: number, income: number): number {
   return income > 0 ? Math.round(Math.min(1, Math.max(0, costs / income)) * 100) : -1;
 }
 
+/**
+ * The last finished month ("YYYY-MM", before `current`) when it left money after costs and had
+ * at least one arrival; empty when that month lost money, had nobody, or there is none.
+ */
+export function goodMonth(summaries: Json[], current: string): string {
+  const last = summaries
+    .filter((month) => text(month.month) !== "" && text(month.month) < current)
+    .sort((a, b) => (text(a.month) < text(b.month) ? 1 : -1))[0];
+  return last && count(last.net) > 0 && count(last.arrivals) > 0 ? text(last.month) : "";
+}
+
 /** Nights between two day keys. */
 export function nights(checkIn: string, checkOut: string): number {
   const span = Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`);
@@ -1261,6 +1272,9 @@ const sources: Sources = {
         current: text(month.month) === current,
         loss: count(month.net) < 0,
       })),
+      // The last finished month, when it left money after costs and had guests: the good news
+      // the App Store rating prompt waits for (mobile/docs/store/RATINGS.md).
+      goodMonth: goodMonth(list(body.summaries), current),
       places: list(body.properties).map((place) => ({ id: String(count(place.id)), name: text(place.name) })),
       costs: list(body.charges).map((charge) => ({
         id: String(count(charge.id)),
