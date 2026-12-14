@@ -73,7 +73,7 @@ It states its limits openly and points to alternatives when they fit better.
 ## Capabilities and Constraints
 
 - Works: two-way calendar sync over iCal (every 15 minutes), double-booking
-  detection, reservations, cleaning schedule, revenue after costs, price
+  detection, reservations, cleaning schedule, revenue after costs and loan repayments, price
   comparison across platforms, rule-based suggestions, optional advice from
   Claude, reviews, Airbnb guest messages from forwarded emails, a webhook for
   new reservations, listing preview, MCP server, accounts with invited members

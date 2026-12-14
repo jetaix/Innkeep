@@ -117,7 +117,32 @@ const styles = stylex.create({
     lineHeight: 1.625,
   },
   moreLink: { display: "inline-block", alignSelf: "flex-start", fontWeight: 500 },
+
+  // The loan card: how much of the capital is repaid, as a thin bar.
+  track: {
+    height: "0.375rem",
+    margin: "0.75rem 0 0",
+    overflow: "hidden",
+    borderRadius: "999px",
+    backgroundColor: color.line,
+  },
+  repaid: { height: "100%", borderRadius: "inherit", backgroundColor: color.good },
+  left: { fontSize: "1rem", fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 });
+
+/** The example loan, figured by `loanState` (src/features/revenue/loans.ts): €180,000 at 3.85% over 25 years, 23 payments in. */
+const LOAN = {
+  principal: 180_000,
+  perMonth: 965,
+  insurance: 30,
+  interest: 551,
+  capital: 384,
+  paid: 23,
+  total: 300,
+  remaining: 171_474,
+  // The film's November, less the loan: 4,609 − 495 − 324 − 250 − 965.
+  left: 2_575,
+};
 
 type Shape = "arch" | "pill" | "tile";
 
@@ -141,6 +166,7 @@ export function LandingFeatures() {
   const { m, fmt } = useI18n("marketing", "cleaning");
   const f = m.marketing.features;
   const intro = useSettle();
+  const euros = (amount: number) => fmt.money(amount * 100, "EUR", { cents: false });
 
   return (
     <section id="features" {...stylex.props(kit.section)}>
@@ -191,6 +217,43 @@ export function LandingFeatures() {
                   "11:00",
                   "16:00",
                 )}
+              </p>
+            </li>
+          </ul>
+        </Feature>
+
+        <Feature title={f.loan.title} body={f.loan.body} glass="green" shape="arch">
+          <ul {...stylex.props(styles.plain)}>
+            <li {...stylex.props(styles.first)}>
+              <p {...stylex.props(styles.day)}>
+                <span {...stylex.props(styles.strong)}>{f.loan.name} · Canal Loft</span>
+                <span {...stylex.props(styles.strong)}>{f.loan.perMonth(euros(LOAN.perMonth))}</span>
+              </p>
+              <p {...stylex.props(styles.under)}>
+                {f.loan.terms(euros(LOAN.principal))} · {f.loan.insurance(euros(LOAN.insurance))}
+              </p>
+            </li>
+            <li {...stylex.props(styles.middle, styles.divided)}>
+              <p {...stylex.props(styles.day)}>
+                <span>{f.loan.thisMonth}</span>
+                <span {...stylex.props(styles.small, styles.muted)}>
+                  {f.loan.split(euros(LOAN.interest), euros(LOAN.capital))}
+                </span>
+              </p>
+              <div aria-hidden {...stylex.props(styles.track)}>
+                <div
+                  {...stylex.props(styles.repaid)}
+                  style={{ width: `${((LOAN.principal - LOAN.remaining) / LOAN.principal) * 100}%` }}
+                />
+              </div>
+              <p {...stylex.props(styles.under)}>
+                {f.loan.paid(LOAN.paid, LOAN.total)} · {f.loan.remaining(euros(LOAN.remaining))}
+              </p>
+            </li>
+            <li {...stylex.props(styles.final, styles.divided)}>
+              <p {...stylex.props(styles.day)}>
+                <span {...stylex.props(styles.strong)}>{f.loan.left}</span>
+                <span {...stylex.props(styles.left, styles.good)}>{euros(LOAN.left)}</span>
               </p>
             </li>
           </ul>

@@ -564,8 +564,10 @@ export function DemoFilm() {
                 <dd {...stylex.props(styles.amount)}>−{euros(324)}</dd>
                 <dt {...stylex.props(styles.muted)}>{t.features.money.bills}</dt>
                 <dd {...stylex.props(styles.amount)}>−{euros(250)}</dd>
+                <dt {...stylex.props(styles.muted)}>{t.features.money.loan}</dt>
+                <dd {...stylex.props(styles.amount)}>−{euros(965)}</dd>
                 <dt {...stylex.props(styles.total, styles.strong)}>{t.demo.net}</dt>
-                <dd {...stylex.props(styles.amount, styles.total, styles.net)}>{euros(3540)}</dd>
+                <dd {...stylex.props(styles.amount, styles.total, styles.net)}>{euros(2575)}</dd>
               </dl>
             </Reading>
             <Reading show={shown === 3}>
