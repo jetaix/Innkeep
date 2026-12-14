@@ -10,9 +10,10 @@
 </p>
 
 <p align="center">
-  <strong>Innkeep works with a Chrome extension, included in this repository.</strong><br />
+  <strong>Innkeep works with a browser extension, for Chrome and Safari, included in this repository.</strong><br />
   Calendar links only carry dates. The extension reads the rest (guests, payouts, prices, reviews)<br />
-  from your own Airbnb and Booking.com pages. <a href="extension/README.md">How it works and what it reads</a>.
+  from your own Airbnb and Booking.com pages. <a href="extension/README.md">How it works and what it reads</a>.<br />
+  An <a href="#iphone-app">iPhone app</a> puts the day, the stays and the cleanings in your pocket.
 </p>
 
 <p align="center">
@@ -25,6 +26,8 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
+  <a href="#iphone-app">iPhone app</a> ·
+  <a href="#self-hosted-or-hosted">Self-hosted or hosted</a> ·
   <a href="#what-it-does-not-do">Limits</a> ·
   <a href="docs/ALTERNATIVES.md">Alternatives</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
@@ -32,10 +35,11 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-> **Status: early, and built in public.** Innkeep is at version 0.2 with one
-> maintainer, and it still changes every week. Expect rough edges, read [what it does not do](#what-it-does-not-do),
-> and say so when something breaks. A hosted version is being prepared: you can
-> [ask for early access](https://innkeep.club/#access) on the website.
+> **Status: early, and built in public.** Innkeep is at version 0.2 (the
+> iPhone app at 0.1.12) with one maintainer, and it still changes every week.
+> Expect rough edges, read [what it does not do](#what-it-does-not-do), and say
+> so when something breaks. The hosted version at [innkeep.club](https://innkeep.club)
+> is in early access: you can [ask for it](https://innkeep.club/#access) on the website.
 
 ![The Innkeep landing page: one calendar for every place you rent](docs/screenshots/landing.png)
 
@@ -47,7 +51,7 @@ Channel managers are built and priced for agencies. If you rent out one or two
 places, you mostly need three things: calendars that never disagree, a clear
 view of who is coming and what it pays, and a nudge when something needs
 attention. Innkeep does those, runs on your own machine, and keeps your data in
-a single file you own.
+a single folder you own.
 
 ## Quick start
 
@@ -55,7 +59,8 @@ Not technical? Follow the step-by-step guide instead:
 [docs/INSTALL.md](docs/INSTALL.md) ([en français](docs/INSTALLATION.fr.md)).
 It needs no terminal: you download a folder and double-click a file.
 
-Requires Node.js 22 or 24 (24 is what the hosted version runs).
+Requires [Bun](https://bun.sh) and Node.js 22 or 24 (24 is what the hosted
+version runs).
 
 ```bash
 git clone https://github.com/jetaix/Innkeep
@@ -64,9 +69,10 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000/overview and click **Load sample data**, or add your
-first property. Data lives in `data/postgres` (PGlite, Postgres running inside
-Innkeep); there is nothing else to set up.
+Open http://localhost:3000, create your account (the first one owns this
+Innkeep), then click **Load sample data** on the overview, or add your first
+property. Data lives in `data/postgres` (PGlite, Postgres running inside
+Innkeep); there is nothing else to set up, and no paid service is needed.
 
 For production: `bun run build && bun run start`, behind HTTPS, on a machine with a
 persistent disk.
@@ -84,6 +90,10 @@ persistent disk.
   who does it, done or skipped, and a schedule to copy or print for your
   cleaner. A Telegram message tells you each time one has to be arranged. The
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
+- **Guest messages.** Forward Airbnb's message emails (Gmail included) to your
+  Innkeep address: the conversations show on the Messages page, next to the
+  stay they belong to, and a reply opens in your own mail app. Off until a
+  domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
 - **Pricing.** The price of each night on Airbnb and Booking.com side by side,
@@ -102,6 +112,13 @@ persistent disk.
   counts what has gone stale.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones.
+- **Notifications.** On the iPhone app, a push for each new or cancelled
+  booking, a morning summary at 9:00 (who leaves, who arrives, who is
+  staying) and a Sunday summary at 10:00. On Telegram, a message when a
+  cleaning has to be arranged. A [webhook](#webhook-for-new-reservations) for
+  anything else, such as a Home Assistant speaker.
+- **Accounts and members.** Everyone signs in with their own account; an
+  admin invites others by link, as admin or visitor ([details](#security)).
 - **Keyboard.** Command menu (`⌘K`), `G` then a letter to jump between pages,
   per-page shortcuts.
 - **MCP server.** Lets an AI assistant read what the dashboard shows
@@ -113,6 +130,63 @@ persistent disk.
 
 ![Calendar](docs/screenshots/calendar.png)
 ![Revenue](docs/screenshots/revenue.png)
+
+## iPhone app
+
+Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club)
+signs in to innkeep.club or to your own Innkeep. It shows:
+
+- **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
+  then large cards to sign in, ask for access or look at a demo.
+- **Today:** each place's day as one bar (who leaves, the window to clean in,
+  who arrives), the month's figures and what needs attention.
+- **Stays:** a list or a month calendar (this month through the same month
+  next year), adding a stay or blocking dates.
+- **Cleanings** to tick off or set back to do, with a button that opens
+  Messages to ask the cleaner to confirm, and the request's status. Under
+  **More**: the properties, reviews, revenue and costs, prices, suggestions,
+  members and the account.
+- **Widgets** on the Home Screen and the Lock Screen: this month, the next
+  booking, the next 12 months.
+- **A Live Activity** with today's check-outs and check-ins on the Lock Screen
+  and in the Dynamic Island, and an evening reminder when tomorrow's cleaning
+  is not arranged. It needs the `APNS_…` settings on the server.
+- **Quick actions** on a long press of the app icon, and **App Shortcuts** in
+  Spotlight and Siri; `innkeep://` links open a screen directly.
+- **Notification sounds:** pick one of eight Innkeep sounds, the iPhone's own
+  or none for booking notifications.
+- **An App Clip:** a member invitation link opens it on an iPhone without the
+  app, with the next two stays and a way to join (hosted version).
+- **The Safari extension**, which comes inside the app, and Face ID to lock it.
+- **The subscription** (hosted version only): a 7-day free trial offered at
+  the end of setting up, then managed in RevenueCat's Customer Center from the
+  account screen.
+
+After a good month on Revenue, the app asks once for an App Store rating
+with Apple's own prompt. It reads well with VoiceOver, very large text and
+for people with low vision.
+
+No guest name ever shows on the Lock Screen (widgets, Live Activity or
+notification previews). Every word is in English and French.
+
+The app is written with Expo's [Exact](https://exact.expo.dev/docs), not React
+Native. [mobile/README.md](mobile/README.md) explains how to run it, test it
+and build it; the [commands](#commands) below list the release ones.
+
+## Self-hosted or hosted
+
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                           |
+| -------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then $10 a month on the web ($9.99 in the App Store)    |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                     |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web, App Store through RevenueCat on the iPhone             |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                 |
+
+Everything hosted-only is switched on by its environment variables and is off
+by default, so a self-hosted Innkeep needs none of them.
+[docs/DEPLOY.md](docs/DEPLOY.md) covers running it online yourself (Vercel and
+Supabase, or your own server) and the hosted settings.
 
 ## Connecting a listing
 
@@ -159,34 +233,59 @@ To run Innkeep online for you and your partner, with Telegram
 notifications, see [docs/DEPLOY.md](docs/DEPLOY.md).
 The Settings page shows what is switched on.
 
-| Variable                | Default           | Purpose                                                 |
-| ----------------------- | ----------------- | ------------------------------------------------------- |
-| `DATA_DIR`              | `./data`          | Folder the local database (PGlite) is kept in           |
-| `DATABASE_URL`          | unset             | A Postgres server (Supabase…) instead of the folder     |
-| `CRON_SECRET`           | unset             | Turns on `/api/cron` for a scheduler (serverless hosts) |
-| `APP_URL`               | from the request  | Public URL used in export links                         |
-| `SYNC_INTERVAL_MINUTES` | `15`              | Background sync period, `0` to disable                  |
-| `NOTIFY_TIME_ZONE`      | `Europe/Paris`    | Time zone of the phone's morning and Sunday summaries   |
-| `ANTHROPIC_API_KEY`     | unset             | Claude's key; or paste it on the Suggestions page       |
-| `AI_MODEL`              | `claude-opus-5-5` | Model used for AI advice                                |
-| `MCP_TOKEN`             | unset             | Turns on the MCP server at `/api/mcp`                   |
-| `EXTENSION_TOKEN`       | unset             | Lets the browser extension send details                 |
-| `SIGN_UP`               | `beta`            | Who may sign up: approved addresses, `open` or `closed` |
-| `OWNER_EMAIL`           | unset             | Only this address may take the data already there       |
-| `TELEGRAM_BOT_TOKEN`    | unset             | With the chat below, turns on Telegram notifications    |
-| `TELEGRAM_CHAT_ID`      | unset             | The person or group the notifications go to             |
-| `TELEGRAM_LANGUAGE`     | `en`              | Language of the notifications: `en` or `fr`             |
-| `EXPO_ACCESS_TOKEN`     | unset             | Only if the Expo project requires it for push           |
-| `APNS_KEY`              | unset             | Apple's push key (the .p8 text), for the Live Activity  |
-| `APNS_KEY_ID`           | unset             | That key's ID                                           |
-| `APNS_TEAM_ID`          | unset             | The Apple team the key belongs to                       |
-| `LANDING_ONLY`          | unset             | `1` publishes only the landing and Alternatives pages   |
+| Variable                | Default             | Purpose                                                             |
+| ----------------------- | ------------------- | ------------------------------------------------------------------- |
+| `DATA_DIR`              | `./data`            | Folder the local database (PGlite) is kept in                       |
+| `DATABASE_URL`          | unset               | A Postgres server (Supabase…) instead of the folder                 |
+| `PORT`                  | `3000`              | Port `bun run start` listens on                                     |
+| `HOSTNAME_BIND`         | `0.0.0.0`           | Address `bun run start` listens on                                  |
+| `APP_URL`               | from the request    | Public URL used in export links                                     |
+| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)             |
+| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                              |
+| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries               |
+| `SIGN_UP`               | `beta`              | Who may sign up: approved addresses, `open` or `closed`             |
+| `OWNER_EMAIL`           | unset               | Only this address may take the data already there                   |
+| `SESSION_SECRET`        | made and kept       | Signs the sessions                                                  |
+| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                   |
+| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                            |
+| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                               |
+| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                             |
+| `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
+| `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
+| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to                         |
+| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
+| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
+| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
+| `APNS_KEY_ID`           | unset               | That key's ID                                                       |
+| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                                   |
+| `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                              |
+| `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at  |
+| `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret         |
+| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body              |
+| `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead           |
+| `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in |
+| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages               |
 
-The hosted version adds billing (Stripe, and RevenueCat for the iPhone app),
-signing in through Clerk (Google, Apple, passkeys, email), and an operator's page at `/admin`. Each is
-off until its variables are set; they are listed in [`.env.example`](.env.example)
-and explained in [docs/DEPLOY.md](docs/DEPLOY.md#running-the-hosted-version).
-A self-hosted Innkeep needs none of them and stays free.
+The hosted version adds the settings below. Each feature is off until its
+variables are set, and they are explained in
+[docs/DEPLOY.md](docs/DEPLOY.md#running-the-hosted-version). A self-hosted
+Innkeep needs none of them and stays free.
+
+| Variable                  | Purpose                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`       | With the price below, the 7-day trial and the monthly plan on the web                    |
+| `STRIPE_PRICE_ID`         | The monthly price                                                                        |
+| `STRIPE_WEBHOOK_SECRET`   | Signing secret of the webhook at `/api/stripe/webhook`                                   |
+| `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
+| `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |
+| `REVENUECAT_ENTITLEMENT`  | The entitlement, `hosted` by default                                                     |
+| `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
+| `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
+| `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
+| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`                                       |
+| `ADMIN_PASSWORD`          | The operator's password                                                                  |
+| `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
 
 ### Browser extension
 
@@ -201,6 +300,26 @@ take by using it: the platforms' terms restrict automated data collection.
 
 [Download the extension folder](https://github.com/jetaix/Innkeep/releases/download/extension/innkeep-extension.zip) on its own, as a ZIP to unzip and load
 in Chrome, without the rest of the repository.
+
+The same extension runs in **Safari**. On an iPhone or iPad it comes inside the
+[iPhone app](#iphone-app): turn it on in the Settings app, Apps → Safari →
+Extensions ([steps](extension/README.md#safari-on-an-iphone-or-ipad)). On a Mac,
+`bun run build:safari` builds a small app that carries it (Xcode needed); see
+[extension/README.md](extension/README.md#safari-on-a-mac).
+
+### Guest messages
+
+Airbnb emails you each guest message. Forward those emails to the address the
+Messages page gives you (in Gmail, the code or the approval link Gmail sends
+to confirm forwarding shows on that page too), and the conversations appear in
+Innkeep. A reply opens your own mail app, so Airbnb passes it on to the guest;
+Innkeep never sends anything by itself. Booking.com's emails are not read yet.
+
+It is off until a domain receives mail for it: set `INBOUND_EMAIL_DOMAIN`, then
+either Resend (`RESEND_WEBHOOK_SECRET`, `RESEND_API_KEY`, a webhook at
+`/api/inbound/resend`) or anything that can post the raw email to
+`/api/inbound/email` with `INBOUND_EMAIL_SECRET`. The steps are in
+[docs/DEPLOY.md](docs/DEPLOY.md#guest-messages).
 
 ### Claude (AI advice)
 
@@ -343,11 +462,41 @@ nobody. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 
+## Commands
+
+Run from the repository's root unless the folder says otherwise. Everything
+goes through Bun.
+
+| Command                            | Folder    | What it does                                                              |
+| ---------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `bun install`                      | root      | Installs, and points git at the hooks in `.githooks`                      |
+| `bun run dev`                      | root      | Runs the app at http://localhost:3000, reloading on save                  |
+| `bun run app`                      | root      | Builds if needed and starts it (what `start.command` and `start.bat` run) |
+| `bun run build && bun run start`   | root      | Builds, then serves it for production                                     |
+| `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                          |
+| `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                       |
+| `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
+| `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
+| `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
+| `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
+| `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
+| `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
+| `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
+| `bun run ios:local`                | `mobile/` | Builds the App Store archive on a Mac and sends it to TestFlight          |
+| `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                 |
+
+A new native build (widgets, Live Activity, App Intents, App Clip) comes from
+the **iPhone build** workflow on GitHub Actions (Run workflow on `main`): it
+builds, sends to TestFlight and tags an `ios-vX.Y.Z` release.
+
 ## Stack
 
 A client-rendered React app (Vite, TanStack Router and Query, StyleX) in `web/`, a Hono
 server behind it, TypeScript, Postgres (PGlite in a local folder, or Supabase when
-hosted) with Drizzle, zod, Vitest.
+hosted) with Drizzle, zod, Vitest. The iPhone app in `mobile/` is written with
+Expo's Exact; the browser extension in `extension/` is plain JavaScript, and
+`safari/` wraps it for Safari.
 [docs/TECH-BENCHMARK.md](docs/TECH-BENCHMARK.md) explains each choice and what
 was considered instead. [CONTRIBUTING.md](CONTRIBUTING.md) describes how the
 code is organised.
@@ -365,6 +514,7 @@ are usually kept private:
 - **What changed, release by release:** [CHANGELOG.md](CHANGELOG.md).
 - **Why each technical choice was made:** [docs/TECH-BENCHMARK.md](docs/TECH-BENCHMARK.md).
 - **Who it is for and what it promises:** [PRODUCT.md](PRODUCT.md).
+- **How the French should read:** [docs/FRENCH.md](docs/FRENCH.md).
 - **How it should look:** [DESIGN.md](DESIGN.md), also published on the
   [website](https://innkeep.club/design).
 - **How it compares with paid products, with prices and sources:**

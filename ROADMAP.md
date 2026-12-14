@@ -10,19 +10,18 @@ and describe your week as a host. That weighs more than a vote.
 
 ## Now
 
-- **Hosted early access.** A version run for you, with nothing to install. The
-  website takes requests; the open questions are separate accounts, where the
-  data is kept, and the price.
-- **Airbnb guest messages by email.** The host forwards Airbnb's message
-  emails to their Innkeep address; conversations show on the Messages page and
-  a reply opens in the host's own mail app. Booking.com's emails come next.
+- **Hosted early access.** A version run for you at innkeep.club, with
+  nothing to install: an account each, data in Postgres on Supabase, a 7-day
+  free trial then $10 a month ($9.99 in the iPhone app). The website takes
+  requests; what is left is opening it to everyone.
+- **Booking.com guest messages by email.** Airbnb's message emails already
+  show on the Messages page when the host forwards them; Booking.com's come
+  next.
 - **A recorded product demo.** The landing page plays a demo drawn in code; a
   short recorded film of the real app comes next.
 
 ## Next
 
-- **Separate accounts for each person.** Today one password protects a whole
-  Innkeep.
 - **French addresses for the public pages.** The pages exist in French, but on
   the same address as English, so search engines only see the English ones.
 - **Per-night pricing and minimum stays.**
