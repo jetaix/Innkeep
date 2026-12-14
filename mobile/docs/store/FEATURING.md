@@ -35,7 +35,8 @@ Apple's guidance: <https://developer.apple.com/app-store/getting-featured/> and
 - Write the description and helpful details in English (Apple's editors read English);
   check the character counts (`wc -m`) before importing.
 - Say only what has shipped or is in review, from `store.config.json` and `releases/`.
-  Never claim accessibility work that hasn't been audited.
+  Never claim accessibility work that hasn't been audited: claim only the Accessibility
+  Nutrition Labels that pass the iPhone checks in `ACCESSIBILITY.md`.
 - Never put guest names or personal data in a nomination or its linked materials.
 - Aim for 3 weeks to 3 months of lead time, and avoid late December.
 - One nomination per update. Save each one here as `featuring/YYYY-MM-vX.Y.Z.csv`

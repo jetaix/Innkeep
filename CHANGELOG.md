@@ -9,6 +9,10 @@ minor version may change how things work.
 
 ### Changed
 
+- The iPhone app's welcome now asks you to link Innkeep with your Airbnb and
+  Booking.com calendars: one stroke from the light through both, with a tap in
+  the hand at each and a success buzz at the end. Sign In and Ask for Access are
+  now large cards that say who each is for. Continue still skips the gesture.
 - Innkeep now keeps its data in Postgres. On your own computer or server it
   is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
   still nothing to install. The first start of this version copies your

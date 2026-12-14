@@ -207,16 +207,24 @@ test "the welcome's light opens, then follows how the phone is held"
   expect state tiltX >= -1
   expect state tiltX <= 1
 
-test "carrying the light away brings the doorways together and offers the ways in"
+test "drawing from the light through both calendars links them and offers the ways in"
   clock +2500
   expect state met == false
-  tap "welcome-lamp" drag 0 -60 over 300 hold 100
+  expect tree has "welcome-airbnb"
+  expect tree has "welcome-booking"
+  // Reaching one calendar and letting go undoes the link.
+  tap "welcome-lamp" drag -50 50 over 150 then -55 50 over 150 hold 100 during "state"
+  expect state linkB == false
   clock +2000
   expect state met == false
+  expect state linkA == false
   expect state lampY == 0
   expect state join <= 0.05
   expect tree missing "choose-signin"
-  tap "welcome-lamp" drag 40 -200 over 400 hold 100
+  // One stroke through Airbnb, then Booking.com: the light floods and the ways in show.
+  tap "welcome-lamp" drag -50 50 over 150 then -55 50 over 150 then 105 0 over 150 then 105 0 over 150 hold 100
+  expect state linkA == true
+  expect state linkB == true
   clock +3000
   expect state met == true
   expect state join == 1
@@ -225,6 +233,14 @@ test "carrying the light away brings the doorways together and offers the ways i
   expect tree has "choose-access"
   expect tree missing "welcome-lamp"
   expect tree missing "slide-skip"
+
+test "Continue links both calendars without the gesture"
+  clock +2500
+  tap "slide-skip"
+  expect state met == true
+  expect state linkA == true
+  expect state linkB == true
+  expect tree has "choose-signin"
 
 test "stays list who is there and who comes, and a row opens its stay"
   tap "slide-skip"
@@ -421,6 +437,65 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
   clock settle
   expect tree missing "form-save"
 
+test "a cleaning's status changes back and forth from its own screen, and a failed reread is said there"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-2-2026-01-12"
+  clock settle
+  tap "status-done"
+  clock data
+  expect sent setCleaning.3 == "done"
+  expect text "day-error" == ""
+  // The Innkeep now holds it as done; back to to do from the same screen.
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "done", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+  tap "status-pending"
+  clock data
+  expect sent setCleaning.3 == "pending"
+  expect enabled "status-skipped"
+  // The cleanings can't be read again: the screen says so instead of showing an old status as the Innkeep's.
+  fail fetch "https://inn.test/api/app/cleaning"
+  tap "status-skipped"
+  clock data
+  expect sent setCleaning.3 == "skipped"
+  expect tree has "day-retry"
+
+test "the host asks the cleaner to confirm from a cleaning day, in Messages"
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft", "checkInTime": "16:00"}], "cleaners": [{"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}], "assignments": [], "schedule": [{"propertyId": 1, "date": "2026-01-02", "status": "pending", "request": "none", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}, "after": {"guestName": "Grace Hopper"}, "next": {"guestName": "Linus", "checkIn": "2026-01-02"}}]}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-1-2026-01-02"
+  clock settle
+  expect text "ask-cleaner" == "Ask Marie to confirm"
+  expect text "ask-note" == "Opens Messages with the text written in. Nothing is sent until you press Send."
+  tap "ask-cleaner"
+  clock data
+  expect sent setRequest times == 1
+  expect sent setRequest.3 == "asked"
+  tap "request-confirmed"
+  clock data
+  expect sent setRequest.3 == "confirmed"
+  expect text "day-error" == ""
+
 test "a refused change is said, and signing out returns to the welcome"
   answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
   tap "slide-skip"
@@ -540,6 +615,47 @@ test "a cost and a loan open their forms filled, to be changed"
   tap "loan-1-delete"
   clock data
   expect tree missing "revenue-error"
+
+test "a cost and a loan are deleted from their own forms, after asking, without a swipe"
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  tap "add-cost"
+  clock settle
+  expect tree missing "form-delete"
+  tap "form-cancel"
+  clock settle
+  tap "cost-4"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-cancel"
+  clock settle
+  expect tree has "form-save"
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
 
 test "suggestions are listed, swiped away and brought back"
   tap "slide-skip"
@@ -690,6 +806,11 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
   expect state role == "visitor"
   expect tree has "cleaning-1-2026-01-02"
   expect tree missing "add-cleaning"
+  tap "open-1-2026-01-02"
+  clock settle
+  expect tree missing "ask-cleaner"
+  back
+  clock settle
   tap "tab-more"
   expect tree has "more-places"
   expect tree has "more-account"
@@ -1027,3 +1148,89 @@ test "an invitation link that is used up says so"
   at "/join?token=old"
   clock data
   expect text "join-invalid" == "This link is no longer valid. Ask whoever sent it for a new one."
+
+test "a host who has used the app for weeks is asked for a rating on Revenue after a good month"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  expect state ratingAskedFor == ""
+  clock +1500
+  expect state ratingAskedFor == "2025-12"
+  expect state ratingAskedAt != 0
+
+test "a new host is not asked for a rating, even after a good month"
+  stored daysUsed 2
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedFor == ""
+  expect state daysUsed == 3
+
+test "leaving Revenue before two seconds asks for nothing"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  back
+  clock +3000
+  expect state ratingAskedFor == ""
+
+test "a month already asked about is not asked about again"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  stored ratingAskedFor "2025-12"
+  answer source storeReviewStatus with {"available": true}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedAt == 0
