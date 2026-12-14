@@ -1,13 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarPlus, type LucideIcon, RefreshCw, Search } from "lucide-react";
+import { CalendarPlus, Keyboard, type LucideIcon, RefreshCw, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { NAV, type NavId } from "@/config/navigation";
 import { sync } from "../api/mutations";
 import { useI18n } from "../i18n";
 import { color, radius, shadow, text } from "../tokens.stylex";
 import { Kbd } from "../ui/primitives";
+import { openShortcuts } from "./shortcuts";
 
 const WIDE = "@media (min-width: 48rem)";
 const COARSE = "@media (pointer: coarse)";
@@ -126,7 +127,7 @@ const plain = (value: string) =>
 /**
  * Keyboard layer for the whole app.
  *
- * - ⌘K / Ctrl+K (or ?) opens the command menu.
+ * - ⌘K / Ctrl+K opens the command menu; ? opens the keyboard shortcuts.
  * - "g" then a letter jumps to a page (see `NAV`).
  * - Any element with `data-shortcut="x"` is activated by pressing x, so pages
  *   declare their own shortcuts in markup with no extra wiring.
@@ -197,7 +198,7 @@ export function CommandMenu({
       }
       if (event.key === "?") {
         event.preventDefault();
-        dialog.current?.showModal();
+        openShortcuts();
         return;
       }
 
@@ -239,6 +240,15 @@ export function CommandMenu({
             run: () => void navigate({ to: "/calendar", search: { new: "1" } }),
           } satisfies Entry,
         ]),
+    {
+      id: "shortcuts",
+      group: "actions",
+      label: c.shortcuts,
+      keywords: ["keyboard", "keys", "help", "clavier", "touches", "aide", "raccourcis"],
+      icon: Keyboard,
+      keys: ["?"],
+      run: openShortcuts,
+    },
     ...(canSync
       ? [
           {

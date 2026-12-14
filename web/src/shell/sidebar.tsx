@@ -93,6 +93,12 @@ export function SidebarNav({
     if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
     nav.scrollTo({ left: current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2 });
   }, [pathname]);
+  // Every stroke of the icons is one unit long, so that each draws itself in the same time on hover (app.css).
+  useEffect(() => {
+    for (const stroke of strip.current?.querySelectorAll("[data-draw] > svg > *") ?? []) {
+      stroke.setAttribute("pathLength", "1");
+    }
+  });
   return (
     <nav ref={strip} aria-label={m.common.nav.main} {...stylex.props(styles.nav)}>
       {NAV.filter((item) => !only || only.includes(item.id)).map((item) => {
@@ -105,6 +111,7 @@ export function SidebarNav({
             to={item.href}
             aria-current={active ? "page" : undefined}
             title={m.common.nav.shortcut(label, item.key.toUpperCase())}
+            data-draw=""
             {...stylex.props(styles.item, active && styles.current)}
           >
             <item.icon aria-hidden size={16} strokeWidth={1.75} />
@@ -118,7 +125,7 @@ export function SidebarNav({
           </Link>
         );
       })}
-      <Link to="/app" {...stylex.props(styles.item, styles.apart)}>
+      <Link to="/app" data-draw="" {...stylex.props(styles.item, styles.apart)}>
         <Smartphone aria-hidden size={16} strokeWidth={1.75} />
         <span {...stylex.props(styles.label)}>{m.common.nav.mobileApp}</span>
         <span {...stylex.props(styles.fresh)}>{m.common.nav.fresh}</span>

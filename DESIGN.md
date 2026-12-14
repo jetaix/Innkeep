@@ -373,7 +373,9 @@ linearly, tied to scroll position. A far echo shape is blurred 2px at half opaci
 glass gathering in from beyond both edges over 1.6s; every later passage settles once, the first time it
 is scrolled to. Text comes into focus this way; a field or a panel is too large to blur, so it rises 40px
 from 98% of its size over 1.1s, 120ms after the text beside it. The demo film starts at 94% of its size
-and comes forward to full size over the first 50vh of scroll. Controls respond in 240ms. Nothing bounces
+and comes forward to full size over the first 50vh of scroll. Controls respond in 240ms. In the app's menu,
+an icon draws itself again, stroke after stroke 80ms apart over 560ms on the same curve, when the pointer
+or the keyboard comes to its page (never on touch screens). Nothing bounces
 or overshoots, and nothing is hidden until the page's script has run. With reduced motion nothing drifts,
 settles or plays, and the demo rests on the scene that shows the clash.
 

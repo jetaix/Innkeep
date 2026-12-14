@@ -13,7 +13,9 @@ import { mayOpen, VISITOR_HOME, VISITOR_PAGES } from "../roles";
 import { AccountMenu } from "../shell/account-menu";
 import { CommandMenu } from "../shell/command-menu";
 import { KeepFresh } from "../shell/keep-fresh";
+import { ThemeSwitch } from "../shell/preferences";
 import { RefusedNotice } from "../shell/refused";
+import { ShortcutsButton, ShortcutsHost } from "../shell/shortcuts";
 import { TrialButton } from "../shell/trial-button";
 import { SidebarNav } from "../shell/sidebar";
 import { color, radius, text } from "../tokens.stylex";
@@ -133,7 +135,15 @@ const styles = stylex.create({
   // An admin on a phone signs out from Settings; a visitor has no Settings, so the way out stays.
   shown: { display: "block" },
   // At the foot of the menu. An admin on a phone reaches Settings from the menu strip.
-  account: { display: { default: "none", [WIDE]: "block" }, marginTop: "auto" },
+  account: { display: { default: "none", [WIDE]: "block" } },
+  // The theme and the keyboard shortcuts, just above the account. A phone has neither a keyboard nor room.
+  tools: {
+    display: { default: "none", [WIDE]: "flex" },
+    alignItems: "center",
+    gap: "0.375rem",
+    marginTop: "auto",
+    paddingInline: "0.25rem",
+  },
 });
 
 /** The same element on every render, so the headers that show it are not drawn again for nothing. */
@@ -170,6 +180,11 @@ function AppFrame() {
           </div>
         </div>
         <Menu only={visitor ? VISITOR_PAGES : undefined} />
+        <div {...stylex.props(styles.tools)}>
+          <ThemeSwitch />
+          <ShortcutsButton />
+        </div>
+        <ShortcutsHost only={visitor ? VISITOR_PAGES : undefined} />
         {session.signedIn && (
           <div {...stylex.props(styles.account, visitor && styles.shown)}>
             <AccountMenu name={session.member?.name} email={session.member?.email} hasSettings={!visitor} />
