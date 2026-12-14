@@ -142,7 +142,7 @@ describe("the webhook for new reservations", () => {
     expect(posted[0].url).toBe(HOOK);
     expect(posted[0].body).toMatchObject({
       event: "reservation.new",
-      text: "Nouvelle réservation sur Airbnb : Inès, 10 nuits à Maison Colibri, du 12 mars au 22 mars.",
+      text: "Nouvelle réservation sur Airbnb\u00A0: Inès, 10 nuits à Maison Colibri, du 12 mars au 22 mars.",
       reservation: {
         id,
         source: "airbnb",
@@ -194,7 +194,7 @@ describe("the webhook for new reservations", () => {
     expect(await answer.json()).toEqual({ sent: true, failure: null });
     expect(posted[0].body).toMatchObject({
       event: "test",
-      text: "Ceci est un test d’Innkeep. Les nouvelles réservations seront annoncées ici.",
+      text: "Test d’Innkeep\u00A0: les nouvelles réservations s’afficheront ici.",
       reservation: null,
     });
 

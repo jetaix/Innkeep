@@ -249,7 +249,7 @@ describe("digestMessage", () => {
     const semaine = digestMessage("weekly", [event({ kind: "cancelled" })], words("fr"), date);
     expect(semaine).toEqual({
       title: "Votre semaine",
-      body: "Cette semaine : aucune nouvelle réservation, 1 annulation.",
+      body: "Cette semaine\u00A0: aucune nouvelle réservation, 1 annulation.",
     });
   });
 });

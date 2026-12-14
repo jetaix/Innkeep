@@ -221,7 +221,7 @@ const fr: typeof en = {
     unnamed: {
       title: (count, property) =>
         `${count === 1 ? "Une arrivée" : `${count} arrivées`} cette semaine pour ${property} sans nom de voyageur`,
-      body: "Les calendriers ne contiennent que des dates. Ajoutez le nom figurant sur la réservation pour que vous et la personne chargée du ménage sachiez qui arrive.",
+      body: "Les calendriers ne contiennent que des dates. Ajoutez le nom figurant sur la réservation pour que vous et votre agent de ménage sachiez qui arrive.",
       action: "Ajouter le nom",
     },
     gap: {
@@ -355,8 +355,8 @@ const fr: typeof en = {
       dimension: {
         clarity: "Clarté",
         trust: "Confiance",
-        conversion: "Donne envie de réserver",
-        search: "Trouvée dans la recherche",
+        conversion: "Envie de réserver",
+        search: "Visibilité dans la recherche",
         experience: "Le séjour lui-même",
       },
       verdict: { strong: "Solide", fix: "À corriger", missing: "Manquant" },

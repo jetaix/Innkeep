@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { notifications } from "@/i18n/messages/notifications";
+import { notifications as raw } from "@/i18n/messages/notifications";
+import { withFrenchSpaces } from "@/i18n/typography";
+
+const notifications = withFrenchSpaces(raw);
 import {
   privateAddress,
   readAddress,
@@ -38,7 +41,7 @@ describe("webhookText", () => {
       "New reservation on Airbnb: Inès, 10 nights at Maison Colibri, 12 March to 22 March.",
     );
     expect(webhookText(stay(), words("fr"), "du 12 mars au 22 mars")).toBe(
-      "Nouvelle réservation sur Airbnb : Inès, 10 nuits à Maison Colibri, du 12 mars au 22 mars.",
+      "Nouvelle réservation sur Airbnb\u00A0: Inès, 10 nuits à Maison Colibri, du 12 mars au 22 mars.",
     );
   });
 

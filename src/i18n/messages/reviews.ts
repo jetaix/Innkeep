@@ -68,17 +68,17 @@ const fr: typeof en = {
   },
   empty: {
     title: "Aucun avis pour l’instant",
-    body: "Appuyez sur un bouton ci-dessous : votre annonce publique s’ouvre sur ses avis, l’extension les lit et ils apparaissent ici.",
+    body: "Choisissez une plateforme ci-dessous : votre annonce publique s’ouvre sur ses avis, l’extension les lit et ils apparaissent ici.",
     noProperty: "Ajoutez d’abord un logement.",
     noLinks:
-      "Innkeep ne connaît pas encore vos pages publiques. Mettez à jour vos réservations, et collez l’adresse de votre page Booking.com sur le logement.",
+      "Innkeep ne connaît pas encore vos pages publiques. Mettez à jour vos réservations et collez l’adresse de votre page Booking.com sur le logement.",
     noExtension: "Connectez d’abord l’extension de navigateur.",
   },
   stats: {
     average: (value, scale) => `${value} sur ${scale}`,
     reviews: (n) => `${n} avis`,
     unanswered: (n) => `${n} sans réponse`,
-    low: (n) => `${n} note${n > 1 ? "s" : ""} plus basse${n > 1 ? "s" : ""}`,
+    low: (n) => `${n} note${n > 1 ? "s" : ""} basse${n > 1 ? "s" : ""}`,
     none: "Aucun avis lu",
     outOf: (scale) => `sur ${scale}`,
     overall: (count) =>
@@ -89,7 +89,7 @@ const fr: typeof en = {
     label: "Afficher",
     all: "Tous",
     unanswered: "Sans réponse",
-    low: "Notes plus basses",
+    low: "Notes basses",
     platform: "Plateforme",
     both: "Les deux",
     stars: "Étoiles",
