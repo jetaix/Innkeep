@@ -2,11 +2,12 @@
 const en = {
   title: "Settings",
   description:
-    "Your preferences, your account, the apps that go with Innkeep, and what the server is connected to.",
+    "Your account and who shares it, how Innkeep looks, the apps that go with it, and what the server is connected to.",
   tabs: {
     label: "Settings sections",
-    general: "General",
     account: "Account",
+    members: "Members",
+    appearance: "Appearance",
     apps: "Apps",
     connections: "Connections",
     data: "Data",
@@ -121,7 +122,7 @@ const en = {
   },
   account: {
     title: "Your account",
-    note: "Who you are signed in as, and your password.",
+    note: "The account signed in on this browser.",
     change: "Change your password",
     current: "Current password",
     next: "New password",
@@ -131,6 +132,51 @@ const en = {
     saved: "Your password is changed. Other browsers you were signed in on are signed out.",
     wrongCurrent: "That is not your current password.",
     tooShort: (min: number): string => `The new password needs at least ${min} characters.`,
+  },
+  security: {
+    title: "Sign-in and security",
+    note: "How you get into Innkeep, and how your account and your data are protected.",
+    ways: "Ways to sign in",
+    method: {
+      email: "Code sent by email",
+      google: "Google",
+      apple: "Apple",
+      password: "Password",
+    },
+    verified: "Verified",
+    unverified: "Not verified",
+    lastSignIn: "Last sign-in",
+    protection: "How it is protected",
+    facts: {
+      clerk:
+        "Signing in is handled by Clerk, a company whose whole job is sign-in, certified SOC 2 Type 2. Innkeep never sees your Google or Apple password.",
+      code: "Each sign-in sends a one-time code to your email. If you add a password, Clerk refuses any that has appeared in a known data leak.",
+      session:
+        "The proof that you are signed in lasts 60 seconds and is renewed in the background. Innkeep’s server checks it before opening your session.",
+      clerkData:
+        "Clerk keeps your sign-in details (your email, your linked Google or Apple account) in the United States, under the EU–U.S. Data Privacy Framework.",
+      hash: "Your password is never stored: only a salted scrypt hash of it, slow on purpose, so a stolen copy of the database would not give it away.",
+      changed: "Changing your password signs you out of every other browser.",
+      https: "Every connection to Innkeep is encrypted (HTTPS).",
+      open: "Innkeep is open source: anyone can read how it handles your data.",
+    },
+    /** `where`: a place name ("Ireland (EU)"), or null when the server does not say. */
+    data: (where: string | null): string =>
+      `Your rentals’ data is kept by Supabase${where ? ` in ${where}` : ""}, in a space of its own: a separate schema and database login that can see no other account, with row-level security on every table.`,
+    dataOwn: "Your rentals’ data is kept on your own PostgreSQL server.",
+    dataLocal:
+      "Your rentals’ data stays on this server, in its data folder. Nothing is sent elsewhere unless you turn on a connection.",
+    regions: {
+      "eu-west-1": "Ireland (EU)",
+      "eu-west-2": "London (UK)",
+      "eu-west-3": "Paris (EU)",
+      "eu-central-1": "Frankfurt (EU)",
+      "eu-central-2": "Zurich (Switzerland)",
+      "eu-north-1": "Stockholm (EU)",
+      "us-east-1": "North Virginia (US)",
+      "us-west-1": "North California (US)",
+    } as Record<string, string>,
+    links: { clerk: "Clerk’s security", supabase: "Supabase’s security", code: "Innkeep’s code" },
   },
   access: {
     title: "Beta access",
@@ -187,11 +233,12 @@ const en = {
 const fr: typeof en = {
   title: "Réglages",
   description:
-    "Vos préférences, votre compte, les applications qui accompagnent Innkeep, et ce à quoi le serveur est connecté.",
+    "Votre compte et ceux qui le partagent, l’apparence d’Innkeep, les applications qui l’accompagnent et ce à quoi le serveur est connecté.",
   tabs: {
     label: "Sections des réglages",
-    general: "Général",
     account: "Compte",
+    members: "Membres",
+    appearance: "Apparence",
     apps: "Applications",
     connections: "Connexions",
     data: "Données",
@@ -297,7 +344,7 @@ const fr: typeof en = {
   },
   account: {
     title: "Votre compte",
-    note: "Votre nom de connexion et votre mot de passe.",
+    note: "Le compte ouvert dans ce navigateur.",
     change: "Changer votre mot de passe",
     current: "Mot de passe actuel",
     next: "Nouveau mot de passe",
@@ -307,6 +354,50 @@ const fr: typeof en = {
     saved: "Mot de passe changé. Les autres navigateurs où vous étiez connecté sont déconnectés.",
     wrongCurrent: "Ce n’est pas votre mot de passe actuel.",
     tooShort: (min) => `Le nouveau mot de passe doit compter au moins ${min} caractères.`,
+  },
+  security: {
+    title: "Connexion et sécurité",
+    note: "Comment vous entrez dans Innkeep, et comment votre compte et vos données sont protégés.",
+    ways: "Moyens de connexion",
+    method: {
+      email: "Code reçu par e-mail",
+      google: "Google",
+      apple: "Apple",
+      password: "Mot de passe",
+    },
+    verified: "Vérifiée",
+    unverified: "Non vérifiée",
+    lastSignIn: "Dernière connexion",
+    protection: "Ce qui vous protège",
+    facts: {
+      clerk:
+        "La connexion est confiée à Clerk, dont c’est le métier, certifié SOC 2 Type 2. Innkeep ne voit jamais votre mot de passe Google ou Apple.",
+      code: "À chaque connexion, un code à usage unique part sur votre e-mail. Si vous ajoutez un mot de passe, Clerk refuse ceux déjà apparus dans une fuite de données connue.",
+      session:
+        "La preuve de votre connexion vaut 60 secondes et se renouvelle en arrière-plan. Le serveur d’Innkeep la vérifie avant d’ouvrir votre session.",
+      clerkData:
+        "Clerk conserve vos informations de connexion (votre e-mail, votre compte Google ou Apple associé) aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis.",
+      hash: "Votre mot de passe n’est jamais conservé : seule une empreinte scrypt salée l’est, lente à calculer exprès, pour qu’une copie volée de la base ne le livre pas.",
+      changed: "Changer de mot de passe vous déconnecte de tous les autres navigateurs.",
+      https: "Toute connexion à Innkeep est chiffrée (HTTPS).",
+      open: "Innkeep est open source : chacun peut lire comment il traite vos données.",
+    },
+    data: (where: string | null): string =>
+      `Les données de vos locations sont hébergées par Supabase${where ? ` en ${where}` : ""}, dans un espace à part : un schéma et un identifiant de base de données qui ne voient aucun autre compte, avec la sécurité au niveau des lignes sur chaque table.`,
+    dataOwn: "Les données de vos locations restent sur votre propre serveur PostgreSQL.",
+    dataLocal:
+      "Les données de vos locations restent sur ce serveur, dans son dossier de données. Rien ne part ailleurs, sauf si vous activez une connexion.",
+    regions: {
+      "eu-west-1": "Irlande (UE)",
+      "eu-west-2": "Angleterre (Londres)",
+      "eu-west-3": "France (Paris)",
+      "eu-central-1": "Allemagne (Francfort)",
+      "eu-central-2": "Suisse (Zurich)",
+      "eu-north-1": "Suède (Stockholm)",
+      "us-east-1": "Virginie (États-Unis)",
+      "us-west-1": "Californie (États-Unis)",
+    } as Record<string, string>,
+    links: { clerk: "Sécurité de Clerk", supabase: "Sécurité de Supabase", code: "Code d’Innkeep" },
   },
   access: {
     title: "Accès bêta",

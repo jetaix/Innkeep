@@ -11,7 +11,7 @@ describe("members", { session: "host" }, () => {
     const cleaner = credentials.user("cleaner");
     // An address of its own, so a second attempt is not refused as already taken.
     const email = `${fresh("cleaner").replace(" ", "-")}@innkeep.test`;
-    await app.open("/settings?tab=account");
+    await app.open("/settings?tab=members");
     await screen.getByRole("button", "Create the invitation link").tap();
     const link = await screen.getByText(/\/join\?token=/).textContent();
     if (!link) throw new Error("The invitation link was not shown.");

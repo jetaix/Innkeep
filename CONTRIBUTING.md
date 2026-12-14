@@ -27,6 +27,19 @@ tests run before every `git push`, and a failure stops the push. GitHub Actions
 runs the same checks plus the build on every push to `main` and every pull
 request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
+## Design polish
+
+Screens are polished with [Impeccable](https://impeccable.style) (Apache 2.0):
+very polished, simple, accessible, with purposeful micro-animations and a
+`prefers-reduced-motion` version of each. Its Claude Code skill and review
+agents are committed in `.claude/skills/impeccable` and `.claude/agents/`
+(copied from github.com/pbakaus/impeccable at commit `18e651c`, skill 4.13.8), so
+`/impeccable polish`, `/impeccable audit` and `/impeccable animate` work in any
+Claude Code session on this repository. Its launcher downloads the engine binary
+on first use and checks it against `engine-checksums.txt`; the binary itself is
+not committed. To update the skill, copy those two folders again from a newer
+commit, in a pull request of its own.
+
 ## End-to-end tests
 
 `bun run check` proves the logic. That a page still works for someone using it

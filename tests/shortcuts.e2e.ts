@@ -44,8 +44,8 @@ describe("keyboard shortcuts", { session: "host" }, () => {
   });
 
   test("Settings no longer lists the shortcuts", async ({ app, screen }) => {
-    await app.open("/settings");
-    await screen.getByRole("radiogroup", "Language").waitFor();
+    await app.open("/settings?tab=appearance");
+    await screen.getByRole("main").getByRole("radiogroup", "Language").waitFor();
     await expect(screen.getByRole("heading", "Keyboard shortcuts")).toBeHidden();
   });
 });

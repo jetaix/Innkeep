@@ -103,6 +103,10 @@ persistent disk.
   domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
+- **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
+  or import the bank's amortisation table from its PDF, CSV or text. Each
+  monthly payment counts as a cost until the last one, next to what is still
+  owed and what the loan costs in interest.
 - **Pricing.** The price of each night on Airbnb and Booking.com side by side,
   what each platform leaves you after its cut, and suggestions to bring them
   in line. Prices are read from your own calendars by the browser extension.
@@ -118,7 +122,10 @@ persistent disk.
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
-  ratings, your replies, and filters for unanswered and lower-rated ones.
+  ratings, your replies, and filters for unanswered and lower-rated ones and
+  by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
+  and Booking.com's 10). The length and kind of stay are shown in your
+  language, whatever language the platform page was read in.
 - **Notifications.** On the iPhone app, a push for each new or cancelled
   booking, a morning summary at 9:00 (who leaves, who arrives, who is
   staying) and a Sunday summary at 10:00. On Telegram, a message when a
@@ -135,8 +142,8 @@ persistent disk.
   make the everyday changes you ask for: add a stay, block dates, tick off a
   cleaning, add a cost.
 - **Light and dark mode**: follow your system or pick one, from the switch at
-  the foot of the menu or in Settings.
-- **English and French**, switchable from the sidebar or Settings.
+  the foot of the menu or in Settings, Appearance.
+- **English and French**, switchable from the sidebar or Settings, Appearance.
 
 ![Calendar](docs/screenshots/calendar.png)
 ![Revenue](docs/screenshots/revenue.png)
@@ -471,7 +478,7 @@ example conversation and its limits.
 
 Everyone signs in with an account of their own, created on the sign-up page.
 Each account has its own Innkeep, empty and separate from the others. From
-Settings, an admin invites other people into theirs with a link: an admin sees
+Settings, Members, an admin invites other people into theirs with a link: an admin sees
 and changes everything, a visitor sees the cleaning and the properties only,
 and can mark a cleaning as done. Beyond the first account, only the addresses
 you approve can sign up (`SIGN_UP=beta`, the default); `SIGN_UP=closed` takes
@@ -479,7 +486,11 @@ nobody. Requests from the website's early access form arrive in the Telegram
 chat (when set) and wait in Settings, or, on the hosted version, on the
 operator's page at `/admin`, where **Approve** lets the address in and emails
 the person when `EMAIL_FROM` is set; a **Test the Telegram alert** button there
-shows Telegram's answer when the alert does not arrive. See
+shows Telegram's answer when the alert does not arrive. Settings, Account
+lists how each person signs in and how their account and data are
+protected: on the hosted version, the ways in Clerk has for them (email code,
+Google, Apple) and the region of the Supabase database, read from
+`DATABASE_URL`; on a self-hosted Innkeep, its own password form. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 
@@ -558,6 +569,10 @@ tell which ones.
 - **You speak French and something sounds translated:** the French is written
   natively, following [docs/FRENCH.md](docs/FRENCH.md) (voice, typography,
   glossary). Open an issue or a pull request with the better wording.
+- **You polish a screen:** the interface follows
+  [Impeccable](https://impeccable.style)'s design rules. Its skill is committed in
+  `.claude/skills/impeccable`, so Claude Code offers `/impeccable` (for example
+  `/impeccable polish`, `/impeccable audit`) in this repository.
 - **You found a security problem:** do not open an issue; see [SECURITY.md](SECURITY.md).
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
