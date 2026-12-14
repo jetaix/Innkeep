@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Changed
 
+- Pricing, "What a guest really pays": each 3-night stay now shows your
+  Booking.com calendar total next to Airbnb's, one line per platform, with what
+  the guest pays and a Check button on each line. The gap between the two guest
+  totals is said in words beside the dates, a discount shows as a crossed-out
+  price, and when the totals were read is said once below the table. It fits a
+  phone without scrolling sideways.
 - A new account now opens on the setup guide on the web, and every page leads
   back to it until one Airbnb or Booking.com calendar link is saved: without a
   calendar, no reservation comes in. The extension steps after it are marked
