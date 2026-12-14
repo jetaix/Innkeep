@@ -142,15 +142,32 @@ describe("the calendar", () => {
   const stay = (source: string, kind: string, checkIn: string, checkOut: string) =>
     ({ source, kind, checkIn, checkOut }) as Parameters<typeof monthGrids>[0][number];
 
-  it("lays three months out in weeks that start on Monday", () => {
+  it("lays this month and the twelve after it out in weeks that start on Monday", () => {
     const months = monthGrids([], "2026-01-15", "en");
-    expect(months.map((month) => month.key)).toEqual(["2026-01", "2026-02", "2026-03"]);
+    expect(months).toHaveLength(13);
+    expect(months.map((month) => month.key).slice(0, 3)).toEqual(["2026-01", "2026-02", "2026-03"]);
+    expect(months.at(-1)?.key).toBe("2027-01");
+    expect(months.at(-1)?.label).toBe("January 2027");
     expect(months[0].weekdays).toEqual(["M", "T", "W", "T", "F", "S", "S"]);
     // 1 January 2026 is a Thursday: three blanks before it.
     expect(months[0].cells.slice(0, 4).map((cell) => cell.day)).toEqual([0, 0, 0, 1]);
     expect(months[0].cells.filter((cell) => cell.day > 0)).toHaveLength(31);
     expect(months[1].cells.filter((cell) => cell.day > 0)).toHaveLength(28);
     expect(months[0].cells.find((cell) => cell.today)?.date).toBe("2026-01-15");
+  });
+
+  it("draws a stay booked eleven months out, in the last months shown", () => {
+    const months = monthGrids(
+      [stay("booking", "reservation", "2027-11-28", "2027-12-03")],
+      "2026-12-14",
+      "en",
+    );
+    const cell = (date: string) => months.flatMap((month) => month.cells).find((each) => each.date === date);
+    expect(cell("2027-11-30")?.marks).toEqual(["booking"]);
+    expect(cell("2027-12-02")?.marks).toEqual(["booking"]);
+    expect(cell("2027-12-03")?.marks).toEqual([]);
+    expect(cell("2027-12-31")).toBeDefined();
+    expect(cell("2028-01-01")).toBeUndefined();
   });
 
   it("carries the year over, and marks a night by where it was booked, not the day of departure", () => {
@@ -162,7 +179,8 @@ describe("the calendar", () => {
       "2026-12-01",
       "en",
     );
-    expect(months.map((month) => month.key)).toEqual(["2026-12", "2027-01", "2027-02"]);
+    expect(months.map((month) => month.key).slice(0, 3)).toEqual(["2026-12", "2027-01", "2027-02"]);
+    expect(months.at(-1)?.key).toBe("2027-12");
     const marks = (date: string) =>
       months.flatMap((month) => month.cells).find((cell) => cell.date === date)?.marks;
     expect(marks("2026-12-29")).toEqual([]);
