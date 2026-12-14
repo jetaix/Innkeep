@@ -1,0 +1,52 @@
+name: Mobile
+
+# The phone app's checks: its screens compiled, its data module type-checked
+# and its tests run in a browser, on every change to mobile/. They used to run
+# on Expo's workers (mobile/.eas/workflows/mobile.yml), whose free minutes run
+# out each month; here they cost nothing on a public repository. Expo still
+# builds the iPhone app from main.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "!mobile/docs/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", "!mobile/docs/**", ".github/workflows/mobile.yml"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Compile and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # The Bun the app's builds pin.
+          bun-version: "1.4.2"
+      - name: Prepare Exact
+        run: |
+          set -eu
+          # .ci/prepare-native.sh speaks to Expo's workers through set-env; here that is $GITHUB_ENV.
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\n[ "$1" = PATH ] || echo "$1=$2" >> "$GITHUB_ENV"\n' > "$RUNNER_TEMP/bin/set-env"
+          chmod +x "$RUNNER_TEMP/bin/set-env"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          sh .ci/prepare-native.sh web
+          echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: Install the app's packages
+        run: bun install --frozen-lockfile
+      - name: Compile the screens and type-check the data module
+        run: bun exact.mjs contract build app.contract --json --errors-only
+      - name: Run the app's tests
+        # The runner's own Chrome, rather than one downloaded by Exact.
+        run: CHROME=$(command -v google-chrome) bun exact.mjs test web
