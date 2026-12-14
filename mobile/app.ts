@@ -1023,7 +1023,7 @@ const sources: Sources = {
   },
 
   // Alerts on: the phone's push address, exchanged for Expo's token, handed to the Innkeep.
-  registerPush: async ([server, subscription, locale], store): Promise<Result<"registerPush">> => {
+  registerPush: async ([server, subscription, locale, sound], store): Promise<Result<"registerPush">> => {
     // Not allowed yet, or not a phone: nothing to hand over, and nothing wrong.
     if (!subscription?.apple && !subscription?.android) return { ok: false, error: "" };
     const { data: token } = await getExpoPushTokenAsync(subscription, manifest, {
@@ -1032,6 +1032,8 @@ const sources: Sources = {
     const sent = await write(server, store, "/push-device", "PUT", {
       token,
       locale: locale === "fr" ? "fr" : "en",
+      // The sound picked on this phone (one the app carries, the phone's own, or none).
+      sound,
     });
     if (sent.ok) store.set(PUSH, token);
     return sent;

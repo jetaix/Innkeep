@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { appState, central, currentSpace, getDb, isDemo, MAIN_STORE, pushDevices, users } from "@/db";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
-import { type ExpoMessage, type ExpoTicket, expoMessages, goneTokens } from "./compute";
+import { type ExpoMessage, type ExpoTicket, expoMessages, goneTokens, type Phone } from "./compute";
 import { latestEventId, notificationsAfter } from "./queries";
 
 /**
@@ -86,12 +86,14 @@ export async function sendToExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]>
   return tickets;
 }
 
-/** Each language the phones read, with their tokens. */
-export function phonesByLocale(devices: { token: string; locale: string }[]): Map<Locale, string[]> {
-  const byLocale = new Map<Locale, string[]>();
+/** Each language the phones read, with the phones (and the sound each plays). */
+export function phonesByLocale(
+  devices: { token: string; locale: string; sound?: string | null }[],
+): Map<Locale, Phone[]> {
+  const byLocale = new Map<Locale, Phone[]>();
   for (const device of devices) {
     const locale = isLocale(device.locale) ? device.locale : DEFAULT_LOCALE;
-    byLocale.set(locale, [...(byLocale.get(locale) ?? []), device.token]);
+    byLocale.set(locale, [...(byLocale.get(locale) ?? []), { token: device.token, sound: device.sound }]);
   }
   return byLocale;
 }
@@ -126,10 +128,10 @@ export async function sendReservationPushes(): Promise<{ sent: number }> {
     const byLocale = phonesByLocale(devices);
     const messages: ExpoMessage[] = [];
     let last = from;
-    for (const [locale, tokens] of byLocale) {
+    for (const [locale, phones] of byLocale) {
       const found = await notificationsAfter(from, locale, ["new", "cancelled"]);
       last = Math.max(last, found.last);
-      messages.push(...expoMessages(found.notifications, tokens));
+      messages.push(...expoMessages(found.notifications, phones));
     }
     await sendAndForgetGone(messages);
     // Events of other kinds come after `last` too; they are never pushed, so the next run skips them again.
