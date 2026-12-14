@@ -85,18 +85,18 @@ which need a binary. Every pull request says which of the two it needs.
 
 ## Innkeep's own workarounds, and what the docs say
 
-| Workaround | Status in the docs (14 Dec 2026) |
-| --- | --- |
-| `.ci/graft-safari.sh` adds the Safari extension after Exact archives the app | Still needed: Exact builds a fixed set of extensions (widgets, Live Activities, App Clip, notification service) and Safari's is not one. |
-| `native/lproj/` copied into the app by `graft-safari.sh` (French App Shortcuts) | Still needed: Exact writes `InfoPlist.strings` per language and copies no `.lproj` of the app's. |
-| App Shortcuts in Swift (`modules/apple/AppShortcuts.swift`) | Still needed to open a screen: Exact's `tool` lines (App Intents) run an action and speak a result, but don't open a route. |
-| Icon menu built with `setAppShortcuts` (`@exact/quick-actions`) | What the docs recommend for localised titles. |
-| `HERMES_LEAN_SYS_MIRROR` set to expo/ibex2 | Only for the pinned commit: newer Exact downloads from ibex2 itself. Drop it with the next `EXACT_REF` bump. |
-| `.ci/exact-patches/app-roots-outside-app-group.patch` | Still applied to the pinned commit. It no longer applies to the current Exact and must be redone with the next bump (Exact moved the update store out of the App Group, not `app:/`). |
-| `-exact-safe-area="none"` on the welcome | Refused since 6 December 2026: `bun exact.mjs contract migrate app.contract` rewrites it as `-exact-safe-area-ignore="container"` with the next bump. |
-| `sms:` links | Declared in `app.json` `open_url.schemes`, as the docs say. |
-| Store review prompt | `@exact/store-review`, as the docs say. |
-| Every store build uses `EXACT_UPDATE_GENESIS=1` | The docs' way for a stream that already has releases is `EXACT_UPDATE_RECEIPT=<release record>`; with genesis, publish from the build's own commit right after it (README, "Updates without the store"). |
+| Workaround                                                                      | Status in the docs (14 Dec 2026)                                                                                                                                                                         |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.ci/graft-safari.sh` adds the Safari extension after Exact archives the app    | Still needed: Exact builds a fixed set of extensions (widgets, Live Activities, App Clip, notification service) and Safari's is not one.                                                                 |
+| `native/lproj/` copied into the app by `graft-safari.sh` (French App Shortcuts) | Still needed: Exact writes `InfoPlist.strings` per language and copies no `.lproj` of the app's.                                                                                                         |
+| App Shortcuts in Swift (`modules/apple/AppShortcuts.swift`)                     | Still needed to open a screen: Exact's `tool` lines (App Intents) run an action and speak a result, but don't open a route.                                                                              |
+| Icon menu built with `setAppShortcuts` (`@exact/quick-actions`)                 | What the docs recommend for localised titles.                                                                                                                                                            |
+| `HERMES_LEAN_SYS_MIRROR` set to expo/ibex2                                      | Only for the pinned commit: newer Exact downloads from ibex2 itself. Drop it with the next `EXACT_REF` bump.                                                                                             |
+| `.ci/exact-patches/app-roots-outside-app-group.patch`                           | Still applied to the pinned commit. It no longer applies to the current Exact and must be redone with the next bump (Exact moved the update store out of the App Group, not `app:/`).                    |
+| `-exact-safe-area="none"` on the welcome                                        | Refused since 6 December 2026: `bun exact.mjs contract migrate app.contract` rewrites it as `-exact-safe-area-ignore="container"` with the next bump.                                                    |
+| `sms:` links                                                                    | Declared in `app.json` `open_url.schemes`, as the docs say.                                                                                                                                              |
+| Store review prompt                                                             | `@exact/store-review`, as the docs say.                                                                                                                                                                  |
+| Every store build uses `EXACT_UPDATE_GENESIS=1`                                 | The docs' way for a stream that already has releases is `EXACT_UPDATE_RECEIPT=<release record>`; with genesis, publish from the build's own commit right after it (README, "Updates without the store"). |
 
 ## Moving to a newer Exact
 
