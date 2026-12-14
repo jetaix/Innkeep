@@ -24,7 +24,8 @@ const styles = stylex.create({
     alignItems: "center",
     gap: "0.75rem",
     margin: 0,
-    color: color.glassCoral,
+    // The ink, not coral: colour means Airbnb, Booking.com or a status.
+    color: color.ink,
   },
   branch: { flexShrink: 0, width: "2.5rem", height: "4.75rem" },
   mirrored: { scale: "-1 1" },
@@ -36,7 +37,7 @@ const styles = stylex.create({
     textTransform: "uppercase",
     lineHeight: 1,
   },
-  // The small lines in the muted ink: coral that small would be too faint to read on the light page.
+  // The small lines in the muted ink, under the big one.
   small: { color: color.muted, fontSize: "0.8125rem", fontWeight: 500, letterSpacing: "0.12em" },
   big: { margin: "0.3rem 0", fontSize: "2.25rem", fontWeight: 600, letterSpacing: "-0.01em" },
 });
