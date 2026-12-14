@@ -911,11 +911,14 @@ export function countdown(
 }
 
 type Shown = ReturnType<typeof stayOf>;
+/** How many months the calendar shows: this one and the twelve after it. */
+export const MONTHS_SHOWN = 13;
 const DAY_MS = 86_400_000;
 const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 /**
- * The calendar: this month and the two after, a cell per day and a mark per
+ * The calendar: this month through the same month next year (thirteen months,
+ * as far as Airbnb and Booking.com open their calendars), a cell per day and a mark per
  * place taken that night, named by where it was booked. Weeks start on Monday.
  * Each place also keeps a lane of its own down the months, so a stay reads as one
  * slab across its nights: where it starts, where it ends, and violet where two overlap.
@@ -931,7 +934,17 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
     .sort((a, b) => Number(a) - Number(b))
     .slice(0, 4);
   // Who holds a place on a night: nobody, one stay, or two that should not both be there.
+  // A year of nights is asked about several times each, so each answer is kept.
+  const seen = new Map<string, { who: string; tone: string }>();
   const held = (place: string, date: string) => {
+    const at = `${place}|${date}`;
+    const known = seen.get(at);
+    if (known) return known;
+    const answer = holder(place, date);
+    seen.set(at, answer);
+    return answer;
+  };
+  const holder = (place: string, date: string) => {
     const there = stays.filter(
       (stay) => String(stay.propertyId ?? "") === place && stay.checkIn <= date && date < stay.checkOut,
     );
@@ -953,7 +966,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
       };
     });
   type Lane = ReturnType<typeof lanesOn>[number];
-  return [0, 1, 2].map((ahead) => {
+  return Array.from({ length: MONTHS_SHOWN }, (_, ahead) => {
     const first = Date.UTC(year, month - 1 + ahead, 1);
     const key = dayKey(first).slice(0, 7);
     const lead = (new Date(first).getUTCDay() + 6) % 7;
@@ -1070,8 +1083,8 @@ const sources: Sources = {
 
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
-    if (server && store.get(PUSH)) await forgetPushToken(server, store);
-    if (server && store.get(LIVE)) await forgetLiveToken(server, store);
+    // Both are best effort and independent: asked together, the wait is one request, not two.
+    if (server) await Promise.all([forgetPushToken(server, store), forgetLiveToken(server, store)]);
     store.forget(PUSH);
     store.forget(LIVE);
     store.forget(SESSION);
