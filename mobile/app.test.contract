@@ -116,7 +116,79 @@ test "today draws each place's day as a bar, and its glass opens the stay"
   expect text "detail-property" == "Loft"
   expect text "detail-source" == "Airbnb"
 
-test "a new host is held on the setup checklist until the extension has synced, then the app opens"
+test "a new host names a place, must link a calendar, sees it fill in, and the app opens"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  answer fetch "https://inn.test/api/app/properties" method POST with 200 {"id": 1}
+  tap "slide-skip"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state server == "https://inn.test"
+  expect tree has "setup"
+  expect text "setup-progress" == "Step 1 of 3"
+  expect text "setup-title" == "Welcome to Innkeep"
+  // The place, by the name the host calls it.
+  answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
+  answer fetch "https://inn.test/api/app/setup/1" method GET with 200 {"property": {"id": 1, "name": "Loft"}, "listings": [], "summary": {"stays": 0, "named": 0, "found": {"airbnb": 0, "booking": 0}, "upcoming": []}}
+  type "setup-place-name" "Loft"
+  tap "setup-place-save"
+  clock data
+  clock settle
+  expect text "setup-progress" == "Step 2 of 3"
+  expect text "setup-title" == "Link the calendar of Loft"
+  // The calendar cannot be skipped: nothing pasted, nothing goes on.
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Paste at least one calendar link, from Airbnb or Booking.com, to continue."
+  expect text "setup-progress" == "Step 2 of 3"
+  expect state setupFor == ""
+  // A link that does not read is said, and holds the host there.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
+  type "setup-booking-link" "https://admin.booking.com/wrong.ics"
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Innkeep could not read this link. Check that you copied the whole link, then try again."
+  expect text "setup-progress" == "Step 2 of 3"
+  // Airbnb's link reads: the live calendar fills with what it brought in, dates only.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": false}
+  answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}]}
+  answer fetch "https://inn.test/api/app/setup/1" method GET with 200 {"property": {"id": 1, "name": "Loft"}, "listings": [], "summary": {"stays": 2, "named": 0, "found": {"airbnb": 2, "booking": 0}, "upcoming": [{"source": "airbnb", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"source": "airbnb", "checkIn": "2026-01-10", "checkOut": "2026-01-12"}]}}
+  type "setup-booking-link" ""
+  type "setup-airbnb-link" "https://www.airbnb.com/calendar/ical/1.ics"
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-progress" == "Step 3 of 3"
+  expect text "setup-title" == "Your calendar is in"
+  expect text "setup-nights" == "5"
+  expect text "setup-found-airbnb" == "Airbnb: 2 coming reservations found."
+  expect text "setup-found-booking" == "Booking.com: not linked."
+  // The extension is the rest, and can wait: the host goes on when they like.
+  expect tree has "setup-extension-todo"
+  expect tree missing "setup-check"
+  expect state setupFor == ""
+  tap "setup-finish"
+  clock settle
+  expect state setupFor == "https://inn.test"
+  expect tree missing "setup"
+  // An Innkeep that runs its own is free: no trial is offered.
+  expect tree missing "trial"
+  expect tree has "turn-1"
+  reload
+  clock data
+  expect tree missing "setup"
+
+test "a host who set everything up on a computer goes straight in from the first steps"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
@@ -130,41 +202,16 @@ test "a new host is held on the setup checklist until the extension has synced, 
   tap "connect"
   clock data
   clock settle
-  expect state server == "https://inn.test"
-  expect tree has "setup"
-  expect tree has "setup-account-done"
-  expect tree has "setup-places-todo"
-  expect tree has "setup-extension-todo"
-  expect tree has "setup-sync-todo"
-  // Only the iPhone app that carries the Safari extension offers to turn it on there.
-  expect tree missing "setup-safari"
-  expect tree missing "setup-add"
-  expect text "setup-progress" == "1 of 4 done"
-  expect state setupFor == ""
-  // Places added and the extension connected, but nothing read yet: still held.
+  expect text "setup-progress" == "Step 1 of 3"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
-  tap "setup-check"
-  clock data
-  clock settle
-  expect tree has "setup-places-done"
-  expect tree has "setup-extension-done"
-  expect tree has "setup-sync-todo"
-  expect text "setup-progress" == "3 of 4 done"
-  expect state setupFor == ""
-  // The first bookings arrive: the app opens, and stays open.
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
   tap "setup-check"
   clock data
   clock settle
   expect state setupFor == "https://inn.test"
   expect tree missing "setup"
-  // An Innkeep that runs its own is free: no trial is offered.
-  expect tree missing "trial"
   expect tree has "turn-1"
-  reload
-  clock data
-  expect tree missing "setup"
 
 test "a public demo opens without an account, to look"
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}

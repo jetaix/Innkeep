@@ -874,6 +874,35 @@ function stayOf(stay: Json, places: Map<number, Json>, locale: string, today: st
   };
 }
 
+/** Days the setup's live calendar shows, today first: four weeks, as on the web. */
+export const SETUP_DAYS = 28;
+
+/**
+ * The setup's live calendar: the next four weeks from `today`, a lane per platform and a bar
+ * per period its calendar brought in (dates and platform only, never a name), with the nights
+ * taken counted once where the two overlap.
+ */
+export function setupCalendar(upcoming: Json[], today: string) {
+  const start = DAY.test(today) ? today : dayKey(Date.now());
+  const clamp = (n: number) => Math.min(SETUP_DAYS, Math.max(0, n));
+  const bars = upcoming
+    .map((row, i) => ({
+      key: `${text(row.source)}-${text(row.checkIn)}-${i}`,
+      lane: text(row.source),
+      from: clamp(daysBetween(start, text(row.checkIn))),
+      to: clamp(daysBetween(start, text(row.checkOut))),
+    }))
+    .filter((bar) => (bar.lane === "airbnb" || bar.lane === "booking") && bar.to > bar.from);
+  const taken = new Set(
+    bars.flatMap((bar) => Array.from({ length: bar.to - bar.from }, (_, i) => bar.from + i)),
+  );
+  const weeks = [0, 7, 14, 21].map((offset) => {
+    const key = dayKey(Date.parse(`${start}T00:00:00Z`) + offset * DAY_MS);
+    return { key, label: String(Number(key.slice(8))) };
+  });
+  return { bars, nights: taken.size, weeks };
+}
+
 /** Days an invitation's strip shows, today first. */
 const STRIP_DAYS = 14;
 
@@ -1172,7 +1201,7 @@ const sources: Sources = {
 
   // What a host must do on a computer before the phone has anything to show: their places, the
   // Chrome extension, and a first read of their bookings. The app waits for all three.
-  loadSetup: async ([server], store, _storage, native): Promise<Result<"loadSetup">> => {
+  loadSetup: async ([server, today], store, _storage, native): Promise<Result<"loadSetup">> => {
     const [places, extension, freshness] = await Promise.all([
       read(server, store, "/properties"),
       read(server, store, "/extension"),
@@ -1180,10 +1209,32 @@ const sources: Sources = {
     ]);
     const state = text(record(extension.status).state);
     const safari = safariOn(native);
+    // The place being set up: the last one added, as on the web's guide.
+    const place = list(places.properties).reduce<Json | null>(
+      (last, item) => (last === null || count(item.id) > count(last.id) ? item : last),
+      null,
+    );
+    const links = list(places.listings).filter((listing) => text(listing.icalUrl) !== "");
+    const linkedOn = (channel: string) =>
+      place !== null &&
+      links.some((listing) => listing.channel === channel && count(listing.propertyId) === count(place.id));
+    // What its calendars brought in. An Innkeep older than the live calendar answers without it.
+    const summary =
+      place === null
+        ? {}
+        : record(record(await read(server, store, `/setup/${count(place.id)}`).catch(() => null)).summary);
     return {
       ...safari,
+      ...setupCalendar(list(summary.upcoming), today),
       server,
-      places: list(places.properties).length > 0,
+      places: place !== null,
+      place: place === null ? "" : String(count(place.id)),
+      placeName: place === null ? "" : text(place.name),
+      linked: links.length > 0,
+      airbnb: linkedOn("airbnb"),
+      booking: linkedOn("booking"),
+      airbnbFound: count(record(summary.found).airbnb),
+      bookingFound: count(record(summary.found).booking),
       extension: state === "ready" || state === "outdated",
       synced: list(freshness.sources).some(
         (source) => source.kind === "reservations" && count(source.at) > 0,
@@ -1191,6 +1242,30 @@ const sources: Sources = {
       // Where the guide is on the web, to send to the host's computer.
       guide: `${server === HOSTED_BEFORE ? HOSTED : server}/extension`,
     };
+  },
+
+  // The first step of a new host on the phone: the place, by the name they call it.
+  addPlace: ([server, name], store): Promise<Result<"addPlace">> =>
+    name.trim() === ""
+      ? Promise.resolve({ ok: false, error: "name" })
+      : write(server, store, "/properties", "POST", { name: name.trim() }),
+
+  // The step that cannot be skipped: at least one calendar link, read straight away by the Innkeep.
+  linkCalendars: async ([server, place, airbnb, booking], store): Promise<Result<"linkCalendars">> => {
+    const sent = { airbnb: airbnb.trim(), booking: booking.trim() };
+    if (sent.airbnb === "" && sent.booking === "") return { ok: false, error: "empty" };
+    try {
+      const response = await ask(server, store, `/setup/${encodeURIComponent(place)}/calendars`, {
+        method: "PUT",
+        body: JSON.stringify(sent),
+      });
+      if (!response.ok) return { ok: false, error: reason(response.status) };
+      const body = record(await response.json().catch(() => null));
+      return body.unreadable === true ? { ok: false, error: "unreadable" } : { ok: true, error: "" };
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      return { ok: false, error: "unreachable" };
+    }
   },
 
   monthWidget: async ([date], store): Promise<Result<"monthWidget">> => [
