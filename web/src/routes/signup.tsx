@@ -147,12 +147,15 @@ function SignUpPage() {
             </Button>
           </form>
         )}
-        <p {...stylex.props(doorStyles.other)}>
-          {t.haveAccount}{" "}
-          <Link to="/login" {...stylex.props(doorStyles.link)}>
-            {t.signIn}
-          </Link>
-        </p>
+        {/* Clerk's form, when shown, has its own "Already have an account? Sign in" under it. */}
+        {(!clerk || held === "closed") && (
+          <p {...stylex.props(doorStyles.other)}>
+            {t.haveAccount}{" "}
+            <Link to="/login" {...stylex.props(doorStyles.link)}>
+              {t.signIn}
+            </Link>
+          </p>
+        )}
       </Door>
     </>
   );

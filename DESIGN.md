@@ -448,8 +448,10 @@ that the data is an example).
 
 Booking slabs are the glass of the calendar: the source colour mixed 56% into the panel, 12px radius,
 grain, top highlight, coloured cast, with an ink label. A blocked period is grey and hatched. A late
-booking slides in from the right and the shared nights turn violet as the chip appears. Scenes last 5.2
-seconds; choosing a scene pauses the film.
+booking slides in from the right and the shared nights turn violet as the chip appears. Six scenes
+(calendars, clash, the month's money, prices on both platforms, reviews, suggestions) last 5.2 seconds
+each; choosing a scene pauses the film. Ratings in the reviews scene sit on a bar of the platform's own
+glass, each on its platform's scale (5 for Airbnb, 10 for Booking.com).
 
 ## Do's and Don'ts
 
