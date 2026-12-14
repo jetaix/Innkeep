@@ -61,6 +61,8 @@ build:
           . .ci/sign-ios.sh
           bun exact.mjs ios --device --archive out.ipa --json > artifact.json
           sh .ci/graft-safari.sh out.ipa club.innkeep.main.safari
+          # What App Store Connect would refuse after the upload (entitlements its profiles lack, App Clip rules).
+          bun .ci/check-ipa.mjs out.ipa
           # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.
           cp out.ipa ../innkeep.ipa
     - eas/upload_artifact:
