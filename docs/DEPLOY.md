@@ -236,7 +236,7 @@ Then pick one way for the mail to reach Innkeep:
 
 - **Resend** (the hosted Innkeep): add the domain to Resend for receiving (an
   MX record), create a webhook for `email.received` that points to
-  `https://<your Innkeep>/api/inbound/resend`, and set
+  `https://<your Innkeep>/api/inbound/resend` (use the exact host your site answers on: a redirect, such as innkeep.club to www.innkeep.club, makes Resend give up), and set
   `RESEND_WEBHOOK_SECRET` (the webhook's signing secret) and `RESEND_API_KEY`
   (to read the email, since the event carries no body).
 - **Anything else** (a mail server, a Cloudflare Email Worker, a script): post

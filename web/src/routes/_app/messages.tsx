@@ -408,7 +408,7 @@ function Reply({ id, name, replyTo }: { id: number; name: string; replyTo: strin
 type Setup = {
   enabled: boolean;
   address: string | null;
-  confirmation: { code: string; mailbox: string | null } | null;
+  confirmation: { code: string | null; link: string | null; mailbox: string | null } | null;
 };
 
 function Setup({ setup }: { setup: Setup }) {
@@ -432,10 +432,25 @@ function Setup({ setup }: { setup: Setup }) {
             <li>{t.step3}</li>
           </ol>
           <span {...stylex.props(styles.label)}>{t.code}</span>
-          {setup.confirmation ? (
+          {setup.confirmation?.code ? (
             <div {...stylex.props(styles.address)}>
               <span {...stylex.props(styles.code)}>{setup.confirmation.code}</span>
               <CopyButton value={setup.confirmation.code} />
+              {setup.confirmation.mailbox ? (
+                <span {...stylex.props(styles.sub)}>{t.codeFor(setup.confirmation.mailbox)}</span>
+              ) : null}
+            </div>
+          ) : setup.confirmation?.link ? (
+            <div {...stylex.props(styles.address)}>
+              <a
+                href={setup.confirmation.link}
+                target="_blank"
+                rel="noreferrer noopener"
+                {...stylex.props(buttonStyle({ variant: "secondary", size: "sm" }))}
+              >
+                <ExternalLink size={16} aria-hidden="true" />
+                {t.approve}
+              </a>
               {setup.confirmation.mailbox ? (
                 <span {...stylex.props(styles.sub)}>{t.codeFor(setup.confirmation.mailbox)}</span>
               ) : null}
