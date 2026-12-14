@@ -2,7 +2,7 @@
  * Billing is on only where Stripe is set up: the hosted Innkeep. A
  * self-hosted one sets none of these and never sees a price or a paywall.
  *
- * - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (the $10 monthly price), `STRIPE_WEBHOOK_SECRET`
+ * - `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (the monthly price, 10 € VAT included; pages show its amount and currency), `STRIPE_WEBHOOK_SECRET`
  * - `REVENUECAT_API_KEY` (the iOS app's public key, `appl_…`), `REVENUECAT_WEBHOOK_AUTH`,
  *   `REVENUECAT_ENTITLEMENT` (default `hosted`)
  */

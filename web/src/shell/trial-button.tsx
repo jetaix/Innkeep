@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { WEB_PRICE } from "@/features/billing/rules";
 import { startCheckout } from "../api/mutations";
 import { billingQuery } from "../api/queries";
 import { useI18n } from "../i18n";
@@ -34,7 +35,7 @@ const styles = stylex.create({
  * self-hosted Innkeep), on the host's own space (always free), or once paid.
  */
 export function TrialButton() {
-  const { m } = useI18n("billing");
+  const { m, fmt } = useI18n("billing");
   const t = m.billing.trialButton;
   const billing = useQuery(billingQuery).data;
   const checkout = useMutation({
@@ -43,6 +44,8 @@ export function TrialButton() {
   });
   if (!billing?.enabled || billing.state !== "trial") return null;
   const days = billing.daysLeft;
+  // What Checkout will charge, from Stripe; the usual price until the server has answered.
+  const price = billing.price ?? WEB_PRICE;
   return (
     <button
       type="button"
@@ -50,7 +53,7 @@ export function TrialButton() {
       disabled={checkout.isPending}
       // A failed attempt is said in Settings; here the button simply offers it again.
       onClick={() => checkout.mutate()}
-      title={t.hint}
+      title={t.hint(fmt.money(price.amount, price.currency))}
       {...stylex.props(buttonStyle({ variant: "secondary" }), styles.pill)}
     >
       <span>

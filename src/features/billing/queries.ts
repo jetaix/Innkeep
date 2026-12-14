@@ -1,8 +1,32 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { central, getDb, MAIN_STORE, spaces } from "@/db";
-import { appUserId, billingEnabled, revenueCatKey } from "./config";
-import { type Access, access, PRICE_USD, TRIAL_DAYS } from "./rules";
+import { appUserId, billingEnabled, revenueCatKey, stripePrice } from "./config";
+import { type Access, access, type Price, priceOf, TRIAL_DAYS, WEB_PRICE } from "./rules";
+import { stripe } from "./stripe";
+
+const HOUR = 3_600_000;
+let known: { id: string; at: number; price: Price } | null = null;
+
+/**
+ * What Checkout charges: the amount and currency of `STRIPE_PRICE_ID`, asked
+ * of Stripe once an hour. Falls back to `WEB_PRICE` when Stripe is off or silent.
+ */
+export async function webPrice(now = Date.now()): Promise<Price> {
+  const id = stripePrice();
+  if (!billingEnabled() || !id) return WEB_PRICE;
+  if (known?.id === id && now - known.at < HOUR) return known.price;
+  try {
+    const price = priceOf(
+      await stripe<{ unit_amount: number | null; currency: string }>(`/prices/${encodeURIComponent(id)}`),
+    );
+    if (!price) return WEB_PRICE;
+    known = { id, at: now, price };
+    return price;
+  } catch {
+    return WEB_PRICE;
+  }
+}
 
 /** A space's subscription as its pages show it. */
 export async function billingOf(spaceId: number, now = Date.now()) {
@@ -26,7 +50,7 @@ export async function billingOf(spaceId: number, now = Date.now()) {
       };
   return {
     enabled,
-    price: PRICE_USD,
+    price: enabled ? await webPrice() : WEB_PRICE,
     trialDays: TRIAL_DAYS,
     ...seen,
     // The portal is Stripe's: only a space that paid on the web has one.

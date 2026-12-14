@@ -351,6 +351,23 @@ export const operatorSignOut = mutationOptions({
   mutationFn: () => unwrap(rpc.admin.session.$delete()),
   ...stale(["operator"]),
 });
+export const operatorApprove = mutationOptions({
+  mutationFn: (request: number) => unwrap(rpc.admin["access-requests"][":id"].$put({ param: id(request) })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorApproveEmail = mutationOptions({
+  mutationFn: (email: string) => unwrap(rpc.admin["access-requests"].$post({ json: { email } })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorRemoveAccess = mutationOptions({
+  meta: DELETION,
+  mutationFn: (request: number) =>
+    unwrap(rpc.admin["access-requests"][":id"].$delete({ param: id(request) })),
+  ...stale(["operator", "access-requests"]),
+});
+export const operatorTelegramTest = mutationOptions({
+  mutationFn: () => unwrap(rpc.admin["telegram-test"].$post()),
+});
 
 // The hosted Innkeep signs people in with Clerk: its session token opens one of ours (`web/server/clerk.ts`).
 export const signInWithClerk = mutationOptions({

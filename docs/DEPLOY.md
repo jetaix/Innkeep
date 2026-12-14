@@ -164,7 +164,7 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
 
 - **Billing.** With `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` set, every space
   but the first (the main database, the operator's own) gets a 7-day free
-  trial from sign-up, then needs the $10 monthly subscription. While the
+  trial from sign-up, then needs the 10 € monthly subscription. While the
   trial runs, an admin sees the days left at the top right of every page, with
   a button to Checkout. Spaces that
   existed before the update get their 7 days from the update. Subscribing
@@ -172,7 +172,7 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   Stripe's customer portal, both opened from Settings, Account. What is left of
   the trial carries over when someone subscribes early. Checkout asks for the
   address and works out tax with Stripe Tax, so turn Stripe Tax on, make the
-  price **tax inclusive** (the $10 already holds the tax) with the product tax
+  price **tax inclusive** (the 10 € already holds the VAT), in the currency you want to charge (`eur`), with the product tax
   code `txcd_10103001` (SaaS, business use), and add a registration for each
   place you must collect tax in: with none, Stripe only watches the thresholds.
   Point a Stripe webhook
@@ -209,7 +209,14 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
 - **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
   `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
   one's plan. It sees no one's data. Changing either value signs the operator
-  out.
+  out. It also holds the early access waitlist (while `SIGN_UP=beta`):
+  **Approve** lets an address sign up. With `EMAIL_FROM` (for example
+  `Innkeep <hello@innkeep.club>`) and `RESEND_SEND_API_KEY`, a Resend key
+  allowed to send from that domain (or a full-access `RESEND_API_KEY`), the person is emailed in the language they asked in; without
+  them, the page says to write to them yourself. New requests are also sent to
+  the Telegram chat of `TELEGRAM_CHAT_ID`; **Test the Telegram alert** sends a
+  real message and shows Telegram's reason when it is refused, and every
+  failed alert is logged as `[access] Telegram alert failed: …`.
 
 ### A public demo
 

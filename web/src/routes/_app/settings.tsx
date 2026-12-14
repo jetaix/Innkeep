@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { NAV } from "@/config/navigation";
-import { Access } from "../../features/settings/access";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
 import { Subscription } from "../../features/settings/subscription";
@@ -337,13 +336,19 @@ function General() {
 
 /** The hosted version's subscription: only where billing is on, and only for a space that pays. */
 function SubscriptionSection() {
-  const t = useI18n("billing").m.billing.subscription;
+  const { m, fmt } = useI18n("billing");
+  const t = m.billing.subscription;
   const { role } = useSuspenseQuery(sessionQuery).data;
   const billing = useQuery(billingQuery).data;
   const thanks = Route.useSearch().subscribed === true;
   if (role !== "admin" || !billing?.enabled || billing.state === "free") return null;
   return (
-    <Section id="subscription" title={t.title} note={t.note} stacked>
+    <Section
+      id="subscription"
+      title={t.title}
+      note={t.note(fmt.money(billing.price.amount, billing.price.currency))}
+      stacked
+    >
       <Subscription thanks={thanks} />
     </Section>
   );
@@ -430,6 +435,11 @@ function PhoneApp({ address }: { address: string }) {
     </Section>
   );
 }
+
+// Seen only by a self-hosted host in beta: loaded when shown, to keep the page light.
+const Access = lazy(() =>
+  import("../../features/settings/access").then((module) => ({ default: module.Access })),
+);
 
 /** Who may create an account while sign-up is in beta: shown in the host's own space only. */
 function BetaAccess() {

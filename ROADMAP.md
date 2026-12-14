@@ -12,7 +12,7 @@ and describe your week as a host. That weighs more than a vote.
 
 - **Hosted early access.** A version run for you at innkeep.club, with
   nothing to install: an account each, data in Postgres on Supabase, a 7-day
-  free trial then $10 a month ($9.99 in the iPhone app). The website takes
+  free trial then 10 € a month (9,99 € in the iPhone app in France). The website takes
   requests; what is left is opening it to everyone.
 - **Booking.com guest messages by email.** Airbnb's message emails already
   show on the Messages page when the host forwards them; Booking.com's come
