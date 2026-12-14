@@ -137,7 +137,11 @@ describe("members and their roles", () => {
     const { token } = (await invited.json()) as { token: string };
     const answer = await call("GET", `/invitations/${token}/stays`);
     expect(answer.status).toBe(200);
-    const { stays } = (await answer.json()) as { stays: { property: string; checkIn: string }[] };
+    const { today: on, stays } = (await answer.json()) as {
+      today: string;
+      stays: { property: string; checkIn: string }[];
+    };
+    expect(on).toBe(today());
     expect(stays).toHaveLength(2);
     expect(stays[0]).toEqual({
       property: "The host's flat",

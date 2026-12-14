@@ -32,8 +32,9 @@ minor version may change how things work.
 ### Added
 
 - A member invitation link opens an App Clip on an iPhone that does not have
-  Innkeep yet. It shows the next two stays of the space (the rental and the
-  dates, never a guest's name), lets the person join with a name and a
+  Innkeep yet. A big countdown says how many days until the next guests arrive
+  (or until the ones staying leave), over a two-week strip with the next two
+  stays (the rental and the dates, never a guest's name). It lets the person join with a name and a
   password, and offers the full app, where they stay signed in. With the app
   installed, the link opens the app instead. Hosted version only; it needs the
   app's next build and an App Clip experience in App Store Connect.

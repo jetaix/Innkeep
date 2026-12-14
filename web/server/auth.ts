@@ -14,6 +14,7 @@ import {
   signUp,
 } from "../../src/features/members/mutations";
 import { invitationStays } from "../../src/features/members/preview";
+import { today } from "../../src/lib/dates";
 import { passwordFits } from "../../src/features/members/password";
 import { clerkPublishableKey } from "../../src/features/members/clerk";
 import { findAccount, findMemberByEmail, signUpState } from "../../src/features/members/queries";
@@ -199,9 +200,11 @@ export const auth = new Hono<Env>()
    */
   .get("/invitations/:token/stays", async (c) => {
     await attempts(Date.now());
-    const stays = await invitationStays(c.req.param("token"));
+    // The day the stays were read on, so the clip counts the days to the next one from it.
+    const on = today();
+    const stays = await invitationStays(c.req.param("token"), on);
     if (!stays) throw new HTTPException(404, { message: "This link is no longer valid." });
-    return c.json({ stays });
+    return c.json({ today: on, stays });
   })
   // Following it: the invitation becomes a member, or the member has a new password; signed in at once.
   .post("/invitations/:token", json, async (c) => {

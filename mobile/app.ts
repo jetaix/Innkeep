@@ -817,6 +817,42 @@ function stayOf(stay: Json, places: Map<number, Json>, locale: string, today: st
   };
 }
 
+/** Days an invitation's strip shows, today first. */
+const STRIP_DAYS = 14;
+
+/**
+ * What an invitation's countdown says: how many days until the next guests arrive, or, while
+ * guests are staying, until they leave (what a cleaner waits for). Beside it, a two-week strip
+ * from `today`, and where each stay lies on it.
+ */
+export function countdown(
+  stays: { property: string; checkIn: string; checkOut: string; nights: number; now: boolean; key: string }[],
+  today: string,
+) {
+  const start = DAY.test(today) ? Date.parse(`${today}T00:00:00Z`) : Date.now();
+  const strip = Array.from({ length: STRIP_DAYS }, (_, i) => {
+    const key = dayKey(start + i * DAY_MS);
+    return { key, label: String(Number(key.slice(8))) };
+  });
+  const on = strip[0].key;
+  const clamp = (n: number) => Math.min(STRIP_DAYS, Math.max(0, n));
+  const placed = stays.map((stay) => ({
+    ...stay,
+    from: clamp(daysBetween(on, stay.checkIn)),
+    to: clamp(daysBetween(on, stay.checkOut)),
+  }));
+  const first = placed[0];
+  if (!first) return { stays: placed, soon: -1, leaving: false, soonAt: "", strip };
+  const leaving = first.checkIn <= on;
+  return {
+    stays: placed,
+    soon: Math.max(0, daysBetween(on, leaving ? first.checkOut : first.checkIn)),
+    leaving,
+    soonAt: first.property,
+    strip,
+  };
+}
+
 type Shown = ReturnType<typeof stayOf>;
 const DAY_MS = 86_400_000;
 const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
@@ -1543,7 +1579,7 @@ const sources: Sources = {
   // member it names. Always the hosted Innkeep's: it is the only address the app and its App Clip
   // open links for (web/server/apple-links.ts).
   loadInvitation: async ([token]): Promise<Result<"loadInvitation">> => {
-    const none = { token, ok: false, error: "", role: "", email: "", reset: "", stays: [] };
+    const none = { token, ok: false, error: "", role: "", email: "", reset: "", ...countdown([], "") };
     if (token === "") return { ...none, error: "invitation" };
     const at = `${HOSTED}${API}/invitations/${encodeURIComponent(token)}`;
     let offer: Response;
@@ -1562,7 +1598,18 @@ const sources: Sources = {
     if (offer.status === 429) return { ...none, error: "too-many" };
     const body = record(await offer.json().catch(() => null));
     if (!offer.ok) return { ...none, error: "server" };
-    const stays = shown?.ok ? list(record(await shown.json().catch(() => null)).stays) : [];
+    const read = shown?.ok ? record(await shown.json().catch(() => null)) : {};
+    const stays = list(read.stays)
+      .filter((stay) => day(stay.checkIn) !== "" && day(stay.checkOut) !== "")
+      .slice(0, 2)
+      .map((stay) => ({
+        key: `${day(stay.checkIn)}-${text(stay.property)}`,
+        property: text(stay.property),
+        checkIn: day(stay.checkIn),
+        checkOut: day(stay.checkOut),
+        nights: count(stay.nights),
+        now: stay.now === true,
+      }));
     return {
       token,
       ok: true,
@@ -1571,17 +1618,8 @@ const sources: Sources = {
       // An admin may leave the address out, or write a name there: only an address is offered.
       email: EMAIL.test(text(body.email)) ? text(body.email) : "",
       reset: text(record(body.reset).name),
-      stays: stays
-        .filter((stay) => day(stay.checkIn) !== "" && day(stay.checkOut) !== "")
-        .slice(0, 2)
-        .map((stay) => ({
-          key: `${day(stay.checkIn)}-${text(stay.property)}`,
-          property: text(stay.property),
-          checkIn: day(stay.checkIn),
-          checkOut: day(stay.checkOut),
-          nights: count(stay.nights),
-          now: stay.now === true,
-        })),
+      // The server's day, so the count agrees with the stays it read; the phone's if it sent none.
+      ...countdown(stays, day(read.today) || localDay(Date.now())),
     };
   },
 

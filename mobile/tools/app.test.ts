@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countdown,
   along,
   cleaningSegs,
   costShare,
@@ -444,5 +445,42 @@ describe("an invitation the Innkeep refused", () => {
     expect(joinRefusal('Check "email".')).toBe("taken");
     expect(joinRefusal('Check "password".')).toBe("input");
     expect(joinRefusal("")).toBe("input");
+  });
+});
+
+describe("countdown", () => {
+  const stay = (checkIn: string, checkOut: string, property = "Loft") => ({
+    key: `${checkIn}-${property}`,
+    property,
+    checkIn,
+    checkOut,
+    nights: 1,
+    now: false,
+  });
+
+  it("counts the days to the next arrival and lays both stays on a two-week strip", () => {
+    const shown = countdown(
+      [stay("2026-01-03", "2026-01-06"), stay("2026-01-10", "2026-01-20", "Cabin")],
+      "2026-01-01",
+    );
+    expect(shown.soon).toBe(2);
+    expect(shown.leaving).toBe(false);
+    expect(shown.soonAt).toBe("Loft");
+    expect(shown.strip).toHaveLength(14);
+    expect(shown.strip[0]).toEqual({ key: "2026-01-01", label: "1" });
+    expect(shown.stays.map((s) => [s.from, s.to])).toEqual([
+      [2, 5],
+      [9, 14],
+    ]);
+  });
+
+  it("counts to the departure while guests are staying", () => {
+    const shown = countdown([stay("2025-12-30", "2026-01-02")], "2026-01-01");
+    expect(shown).toMatchObject({ soon: 1, leaving: true });
+    expect(shown.stays[0]).toMatchObject({ from: 0, to: 1 });
+  });
+
+  it("has no count without stays", () => {
+    expect(countdown([], "2026-01-01").soon).toBe(-1);
   });
 });

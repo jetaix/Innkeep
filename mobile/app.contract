@@ -20,6 +20,12 @@ keyframes rise
 // The wordmark arrives a letter at a time, each one rising and growing into its place.
 keyframes letter
   from opacity=0 translate="0px 18px" scale=0.86
+// An invitation's countdown lands like a scoreboard's figure.
+keyframes pop
+  from opacity=0 scale=0.6
+// A stay slides onto the invitation's strip from the left.
+keyframes slide
+  from opacity=0 translate="-24px 0px"
 
 routes nav
   tab today "/"
@@ -97,6 +103,13 @@ shape InviteStay
   checkOut: string
   nights: number
   now: bool
+  // Where the stay lies on the invitation's two-week strip, in days from its first day (0 to 14).
+  from: number
+  to: number
+// A day of the invitation's two-week strip, today first.
+shape StripDay
+  key: string
+  label: string
 shape Invitation
   token: string
   ok: bool
@@ -106,6 +119,12 @@ shape Invitation
   // On a link that resets a member's password: their name. Empty on an invitation.
   reset: string
   stays: InviteStay[]
+  // The countdown: days until the next guests arrive, or until the ones staying now leave
+  // ("leaving"), at "soonAt". -1 when no stay is booked.
+  soon: number
+  leaving: bool
+  soonAt: string
+  strip: StripDay[]
 
 // The hosted Innkeep's subscription. An Innkeep the host runs themselves is free ("enabled" false).
 shape Plan
@@ -421,6 +440,10 @@ fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("
 fn clamp1(n: number): number = max(-1, min(1, n))
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
 fn glideTo(from: number, to: number, share: number): number = max(to - from, from - to) < 0.004 ? to : from + (to - from) * share
+// The invitation's countdown: the words above the figure, and the figure.
+fn countLead(soon: number, leaving: bool): string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
+fn countFigure(soon: number): string = soon == 0 ? t("join.count.today") : soon == 1 ? t("join.count.tomorrow") : t("join.count.days", count=`${soon}`)
+fn inviteTone(i: number): string = i == 0 ? "welcome.coral" : "welcome.blue"
 fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
@@ -3076,14 +3099,39 @@ component JoinPage
             row padding-top=10 padding-bottom=10
               text (offer.error == "" ? t("join.invalid") : joinText(offer.error)) flex=1 min-width=0 role="alert" testId="join-invalid"
         else
+          // One big figure: the days until the next guests arrive, or until the ones there leave,
+          // over the next two weeks with both stays drawn on them.
+          if offer.soon >= 0 and not reset
+            section
+              row padding-top=14 padding-bottom=14
+                column flex=1 min-width=0 testId="join-countdown"
+                  text countLead(offer.soon, offer.leaving) font="-exact-subheadline" color="-exact-secondary-label"
+                    animation="rise 500ms both"
+                  text countFigure(offer.soon) font-family="Funnel Display" font-size="min(22vw, 96px)" font-weight=700
+                    line-height=1 letter-spacing="-0.04em" margin-top=4 padding-bottom=4
+                    background-image="linear-gradient(120deg, #ff5d73, #8a5cf0 55%, #3d6df2)" background-clip="text" color="transparent"
+                    transform-origin="0% 60%" animation="pop 650ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both" testId="join-count"
+                  text offer.soonAt font="-exact-title3" font-weight=600 animation="rise 500ms 250ms both"
+                  view position="relative" margin-top=18 aria-hidden=true
+                    view display="flex" gap=3
+                      for d, i in offer.strip key=d.key
+                        view flex=1 height=48 border-radius=8 background-color="rgba(127, 127, 127, 0.14)" display="flex" align-items="flex-end"
+                          justify-content="center" padding-bottom=4 border=(i == 0 ? "2px solid -exact-label" : "none")
+                          text d.label font-size=11 font-weight=(i == 0 ? 700 : 400) color=(i == 0 ? "-exact-label" : "-exact-secondary-label")
+                    for s, i in offer.stays key=s.key
+                      if s.to > s.from
+                        view position="absolute" top=7 height=18 border-radius=9 background-color=inviteTone(i)
+                          left=`${s.from * 100 / 14}%` width=`${(s.to - s.from) * 100 / 14}%`
+                          box-shadow="0 4px 12px rgba(0, 0, 0, 0.12)" animation=`slide 600ms ${450 + i * 180}ms both`
           section
             header
               text t("join.stays")
             if offer.stays.length == 0
               row
                 text t("join.stays.none") color="-exact-secondary-label" flex=1 min-width=0 testId="join-no-stays"
-            for s in offer.stays key=s.key
+            for s, i in offer.stays key=s.key
               row display="flex" flex-wrap="wrap" align-items="center" gap="4px 8px" testId=`join-stay-${s.key}`
+                view width=10 height=10 border-radius=5 background-color=inviteTone(i) aria-hidden=true
                 column flex="1 1 10rem" min-width=0 gap=2 padding-top=4 padding-bottom=4
                   text (s.property == "" ? t("join.stay.place") : s.property) font-weight=600
                   text `${span(s.checkIn, s.checkOut)} · ${s.nights == 1 ? t("join.night") : t("join.nights", count=`${s.nights}`)}`

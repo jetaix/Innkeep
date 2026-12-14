@@ -2,7 +2,8 @@
 
 A member invitation (`https://www.innkeep.club/join?token=…`, made in Settings ›
 Members on the web or Invite in the app) opens an App Clip on an iPhone without
-Innkeep: the space's next two stays (rental and dates, no guest names), a short
+Innkeep: a countdown to the next arrival (or departure) over a two-week strip with
+the space's next two stays (rental and dates, no guest names), a short
 form to join, and **Get the Full App** (the App Store's own overlay). With the
 app installed, the same link opens the app on the same page.
 

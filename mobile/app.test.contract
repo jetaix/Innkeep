@@ -954,7 +954,7 @@ test "the app icon's menu has the cleanings alone for someone who cleans"
 
 // An invitation link, as the App Clip (or the app) opens it on a phone that is not signed in.
 test "an invitation link shows the next two stays, without guests, then lets the person join"
-  answer fetch "https://www.innkeep.club/api/app/invitations/abc/stays" method GET with 200 {"stays": [{"property": "Loft", "checkIn": "2026-01-03", "checkOut": "2026-01-06", "nights": 3, "now": false}, {"property": "Cabin", "checkIn": "2026-01-10", "checkOut": "2026-01-11", "nights": 1, "now": false}]}
+  answer fetch "https://www.innkeep.club/api/app/invitations/abc/stays" method GET with 200 {"today": "2026-01-01", "stays": [{"property": "Loft", "checkIn": "2026-01-03", "checkOut": "2026-01-06", "nights": 3, "now": false}, {"property": "Cabin", "checkIn": "2026-01-10", "checkOut": "2026-01-11", "nights": 1, "now": false}]}
   answer fetch "https://www.innkeep.club/api/app/invitations/abc/native" method POST with 200 {"ok": true, "role": "visitor", "token": "j01n"}
   answer fetch "https://www.innkeep.club/api/app/invitations/abc" method GET with 200 {"role": "visitor", "email": "marie@inn.test", "reset": null}
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
@@ -964,6 +964,8 @@ test "an invitation link shows the next two stays, without guests, then lets the
   at "/join?token=abc"
   clock data
   expect text "join-title" == "You're Invited"
+  // The countdown: two days until the Loft's guests arrive.
+  expect text "join-count" == "2 days"
   expect tree has "join-stay-2026-01-03-Loft"
   expect tree has "join-stay-2026-01-10-Cabin"
   expect tree missing "join-get-app"
