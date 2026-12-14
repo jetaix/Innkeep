@@ -262,7 +262,7 @@ The Settings page shows what is switched on.
 | `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                              |
 | `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at  |
 | `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret         |
-| `RESEND_API_KEY`        | unset               | Resend: reads guest messages; sends approval emails (`EMAIL_FROM`)  |
+| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body              |
 | `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead           |
 | `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in |
 | `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages               |
@@ -285,7 +285,8 @@ Innkeep needs none of them and stays free.
 | `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
 | `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: accounts and the early access list   |
 | `ADMIN_PASSWORD`          | The operator's password                                                                  |
-| `EMAIL_FROM`              | With a Resend key allowed to send, emails people when approved (`Innkeep <a@domain>`)    |
+| `EMAIL_FROM`              | With the key below, emails people when approved (`Innkeep <bonjour@innkeep.club>`)       |
+| `RESEND_SEND_API_KEY`     | A Resend key allowed to send from that domain (else `RESEND_API_KEY` if full access)     |
 | `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
 
 ### Browser extension

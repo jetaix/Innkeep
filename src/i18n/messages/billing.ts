@@ -106,7 +106,7 @@ const en = {
       count: (n: number): string => `${n} waiting`,
       emailOn: "Approving lets the address sign up and emails the person, in the language they asked in.",
       emailOff:
-        "Approving lets the address sign up. No email is sent: set EMAIL_FROM and a Resend key allowed to send, or write to the person yourself.",
+        "Approving lets the address sign up. No email is sent: set EMAIL_FROM and RESEND_SEND_API_KEY, or write to the person yourself.",
       emailed: (email: string): string => `Approved. ${email} has been emailed.`,
       writeYourself: (email: string): string => `Approved. Tell ${email} they can sign up now.`,
       writeTo: "Write to them",
@@ -228,7 +228,7 @@ const fr: typeof en = {
       emailOn:
         "Approuver une adresse lui permet de s’inscrire, et la personne reçoit un e-mail dans la langue de sa demande.",
       emailOff:
-        "Approuver une adresse lui permet de s’inscrire, mais aucun e-mail n’est envoyé : renseignez EMAIL_FROM et une clé Resend autorisée à envoyer, ou écrivez vous-même à la personne.",
+        "Approuver une adresse lui permet de s’inscrire, mais aucun e-mail n’est envoyé : renseignez EMAIL_FROM et RESEND_SEND_API_KEY, ou écrivez vous-même à la personne.",
       emailed: (email) => `Adresse approuvée. Un e-mail a été envoyé à ${email}.`,
       writeYourself: (email) => `Adresse approuvée. Prévenez ${email} que l’inscription est ouverte.`,
       writeTo: "Lui écrire",

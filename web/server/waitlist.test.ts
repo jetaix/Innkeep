@@ -68,6 +68,7 @@ describe("the early access waitlist on the operator's page", () => {
       "TELEGRAM_LANGUAGE",
       "APP_URL",
       "RESEND_API_KEY",
+      "RESEND_SEND_API_KEY",
       "EMAIL_FROM",
     ]) {
       delete process.env[name];
@@ -115,7 +116,7 @@ describe("the early access waitlist on the operator's page", () => {
   });
 
   it("emails the approved person in the language they asked in", async () => {
-    process.env.RESEND_API_KEY = "re_test";
+    process.env.RESEND_SEND_API_KEY = "re_test";
     process.env.EMAIL_FROM = "Innkeep <hello@innkeep.example>";
     const list = (await (await call("GET", "/admin/access-requests", cookie)).json()) as Waitlist;
     expect(list.email).toBe(true);

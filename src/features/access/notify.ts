@@ -46,12 +46,15 @@ export async function testAccessAlert(): Promise<{ sent: boolean; error: string 
 }
 
 /**
- * Approval emails go out through Resend when both `RESEND_API_KEY` (a key
- * allowed to send) and `EMAIL_FROM` (an address on a domain verified for
- * sending, e.g. `Innkeep <hello@innkeep.club>`) are set. Off otherwise: the
- * operator then writes to the person themselves.
+ * Approval emails go out through Resend when `EMAIL_FROM` (an address on a
+ * domain verified for sending, e.g. `Innkeep <bonjour@innkeep.club>`) and a
+ * key allowed to send are set: `RESEND_SEND_API_KEY`, or else
+ * `RESEND_API_KEY` when that one has full access. Off otherwise: the operator
+ * then writes to the person themselves.
  */
-export const approvalEmailOn = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const sendingKey = () => process.env.RESEND_SEND_API_KEY || process.env.RESEND_API_KEY;
+
+export const approvalEmailOn = () => Boolean(sendingKey() && process.env.EMAIL_FROM);
 
 /** Tells an approved person they can sign up, in the language they asked in. Throws with Resend's reason. */
 export async function sendApprovalEmail(
@@ -59,9 +62,9 @@ export async function sendApprovalEmail(
   language: string,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
+  const key = sendingKey();
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) throw new Error("Set RESEND_API_KEY and EMAIL_FROM");
+  if (!key || !from) throw new Error("Set RESEND_SEND_API_KEY and EMAIL_FROM");
   const locale: Locale = isLocale(language) ? language : "en";
   const m = MESSAGES[locale].marketing.access.email;
   const link = `${origin() ?? "https://innkeep.club"}/signup`;
