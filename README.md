@@ -103,6 +103,10 @@ persistent disk.
   domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
+- **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
+  or import the bank's amortisation table from its PDF, CSV or text. Each
+  monthly payment counts as a cost until the last one, next to what is still
+  owed and what the loan costs in interest.
 - **Pricing.** The price of each night on Airbnb and Booking.com side by side,
   what each platform leaves you after its cut, and suggestions to bring them
   in line. Prices are read from your own calendars by the browser extension.
