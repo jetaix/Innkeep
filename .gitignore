@@ -26,7 +26,13 @@ AuthKey_*
 *.mobileprovision
 npm-debug.log*
 .vercel
-.claude/
+# Claude Code's local settings stay out; the shared skills and agents are committed.
+.claude/*
+!.claude/skills/
+!.claude/agents/
+# Impeccable's engine binary (downloaded and checksum-verified by its launcher) and its working files.
+.claude/skills/impeccable/scripts/bin/
+.impeccable/
 
 # design review captures and decision rounds
 /.impeccable/review
