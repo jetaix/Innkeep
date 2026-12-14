@@ -28,6 +28,11 @@ const en = {
     addToChrome: "Add to Chrome, free",
     addToSafari: "Add to Safari, free",
   },
+  badge: {
+    open: { above: "Code", big: "100%", below: "open source" },
+    free: { above: "Self-hosted", big: "Free", below: "open source, on GitHub" },
+    trial: { above: "Hosted", big: "7 days", below: "free, no commitment" },
+  },
   access: {
     label: "Your email address",
     placeholder: "you@example.com",
@@ -259,6 +264,11 @@ const fr: typeof en = {
       "Fonctionne avec une extension pour Chrome et Safari, fournie. Les liens de calendrier ne contiennent que des dates ; l’extension lit le reste (voyageurs, versements, prix, avis) sur vos propres pages Airbnb et Booking.com.",
     addToChrome: "Ajouter à Chrome gratuitement",
     addToSafari: "Ajouter à Safari gratuitement",
+  },
+  badge: {
+    open: { above: "Code", big: "100 %", below: "open source" },
+    free: { above: "Auto-hébergé", big: "Gratuit", below: "open source, sur GitHub" },
+    trial: { above: "Hébergé", big: "7 jours", below: "offerts, sans engagement" },
   },
   access: {
     label: "Votre adresse e-mail",
