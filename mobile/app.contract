@@ -1542,7 +1542,7 @@ component App
                                 button role="radio" aria-checked=(c.request == rq) press=setRequest(c.propertyId, c.date, rq)
                                   buttonStyle=(c.request == rq ? "bordered-prominent" : "bordered")
                                   disabled=pending(wrote) aria-busy=(pending(wrote) and wroteOn == "cleaningDay")
-                                  testId=`request-${rq}` flex="1 1 0" min-width=0
+                                  testId=`request-${rq}` flex="1 1 auto"
                                   text requestName(rq) white-space="nowrap"
                             footer
                               text (c.phone == "" ? t("cleaning.ask.noPhone") : t("cleaning.ask.note")) testId="ask-note"
