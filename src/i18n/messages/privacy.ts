@@ -308,7 +308,7 @@ const fr: Shape = {
       {
         heading: "Modifications",
         paragraphs: [
-          "Une modification de cette politique est une modification de cette page, avec la date en haut. Son historique est public dans le dépôt du projet.",
+          "Toute modification de cette politique apparaît sur cette page, avec sa date en haut. Son historique est public dans le dépôt du projet.",
         ],
       },
       {
@@ -323,13 +323,13 @@ const fr: Shape = {
     app: {
       title: "Politique de confidentialité d’Innkeep pour iPhone et Android",
       description:
-        "Innkeep pour iPhone et Android ne collecte rien : ni compte chez nous, ni mesure d’audience, ni publicité, ni suivi. Il ne parle qu’à l’Innkeep auquel vous le connectez.",
+        "Innkeep pour iPhone et Android ne collecte rien : ni compte chez nous, ni mesure d’audience, ni publicité, ni suivi. Il ne communique qu’avec l’Innkeep auquel vous le connectez.",
       lead: "Innkeep pour iPhone et Android est le compagnon d’Innkeep, un channel manager que l’hôte héberge lui-même. Cette page dit ce que l’application fait des données.",
       sections: [
         {
           heading: "En bref",
           paragraphs: [
-            "L’application ne collecte rien. Elle n’a ni compte chez nous, ni mesure d’audience, ni publicité, ni suivi, ni SDK tiers. Elle ne parle qu’à un seul serveur : l’Innkeep auquel vous la connectez, à l’adresse que vous saisissez.",
+            "L’application ne collecte rien. Elle n’a ni compte chez nous, ni mesure d’audience, ni publicité, ni suivi, ni SDK tiers. Elle ne communique qu’avec un seul serveur : l’Innkeep auquel vous la connectez, à l’adresse que vous saisissez.",
           ],
         },
         {
@@ -368,7 +368,7 @@ const fr: Shape = {
         {
           heading: "Modifications",
           paragraphs: [
-            "Une modification de cette politique est une modification de cette page, avec la date en haut. Son historique est public dans le dépôt du projet.",
+            "Toute modification de cette politique apparaît sur cette page, avec sa date en haut. Son historique est public dans le dépôt du projet.",
           ],
         },
         {
@@ -456,7 +456,7 @@ const fr: Shape = {
         {
           heading: "Modifications et contact",
           paragraphs: [
-            "Une modification de cette politique est une modification de cette page, avec la date en haut. Des questions : ouvrez un ticket sur https://github.com/jetaix/Innkeep/issues. Le code source complet de l’extension se trouve dans le dossier extension du dépôt du projet.",
+            "Toute modification de cette politique apparaît sur cette page, avec sa date en haut. Des questions : ouvrez un ticket sur https://github.com/jetaix/Innkeep/issues. Le code source complet de l’extension se trouve dans le dossier extension du dépôt du projet.",
           ],
         },
       ],

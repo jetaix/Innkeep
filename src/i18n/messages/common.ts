@@ -59,6 +59,8 @@ const en = {
   roles: { admin: "Admin", visitor: "Visitor" },
   account: {
     signOut: "Sign out",
+    /** On the sign-out button from the press until the sign-in page opens. */
+    signingOut: "Signing out…",
     /** The menu the avatar at the foot of the sidebar opens. */
     menu: "Account",
     /** Said when someone with the visitor role tries to change something. */
@@ -123,7 +125,7 @@ const fr: typeof en = {
     toOpen: "pour ouvrir",
     toClose: "pour fermer",
   },
-  sources: { airbnb: "Airbnb", booking: "Booking.com", direct: "Direct" },
+  sources: { airbnb: "Airbnb", booking: "Booking.com", direct: "En direct" },
   actions: {
     copy: "Copier",
     copied: "Copié",
@@ -144,12 +146,13 @@ const fr: typeof en = {
   roles: { admin: "Administrateur", visitor: "Visiteur" },
   account: {
     signOut: "Se déconnecter",
+    signingOut: "Déconnexion…",
     menu: "Compte",
     readOnly: "Votre accès ne permet pas ce changement : demandez à un administrateur.",
   },
   notFound: {
     title: "Cette page n’existe pas",
-    body: "L’adresse est peut-être mal saisie, ou la page a été déplacée.",
+    body: "L’adresse contient peut-être une faute de frappe, ou la page a été déplacée.",
     home: "Aller à l’accueil",
   },
   preferences: {

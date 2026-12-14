@@ -7,6 +7,7 @@ import { ApiError } from "../../api/client";
 import { signInWithClerk } from "../../api/mutations";
 import { useI18n, useLocale } from "../../i18n";
 import { VISITOR_HOME } from "../../roles";
+import { SigningOut } from "./sign-out";
 import { doorAddress } from "@/features/members/door-address";
 import { Button } from "../../ui/button";
 import { Notice } from "../../ui/primitives";
@@ -114,6 +115,8 @@ function Inside({ mode, out, handoff }: ClerkDoorProps) {
       </>
     );
   }
+  // Just signed out of the Innkeep: Clerk loads, then closes its own session, before the form shows.
+  if (out && (!isLoaded || isSignedIn)) return <SigningOut />;
   if (isSignedIn && !out) return <p>{t.opening}</p>;
   return mode === "sign-in" ? (
     <SignIn routing="hash" signUpUrl="/signup" />

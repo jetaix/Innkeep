@@ -288,6 +288,12 @@ shape Cleaning
   late: bool
   manual: bool
   cleaner: string
+  // The cleaner's number, as saved on the web; empty when none is.
+  phone: string
+  // Where the request to the cleaner stands: "none", "asked" or "confirmed", as on the web.
+  request: string
+  // Messages on a new message to the cleaner, the request written in: an sms: link.
+  ask: string
   guest: string
   next: string
   nextOn: string
@@ -491,6 +497,7 @@ fn quickAction(name: string, url: string, symbol: string): ShortcutItem = Shortc
 fn roleName(role: string): string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
 fn frequencyName(f: string): string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
 fn categoryName(c: string): string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
+fn requestName(s: string): string = s == "asked" ? t("cleaning.ask.asked") : s == "confirmed" ? t("cleaning.ask.confirmed") : t("cleaning.ask.none")
 fn statusName(s: string): string = s == "done" ? t("cleaning.status.done") : s == "skipped" ? t("cleaning.status.skipped") : t("cleaning.status.pending")
 fn span(checkIn: string, checkOut: string): string = `${formatDate(checkIn, 0, "month-day")} – ${formatDate(checkOut, 0, "month-day")}`
 fn stayTitle(items: Stay[], id: string): string = match first(items.filter(s => s.id == id)) { case some(s) => (s.kind == "block" ? t("stay.block") : guestName(s.guest)), case none => t("tab.stays") }
@@ -622,7 +629,7 @@ component App
   resource overview = loadOverview(server, lang) when server != "" and not cleaner as shape Overview else empty()
   resource stays = loadStays(server, lang, today) when server != "" and time.epochAtZero > 0 as shape Stays else empty()
   resource cancelled = loadCancelled(server, lang, today) when server != "" and open.includes("cancelled") as shape Stays else empty()
-  resource cleaning = loadCleaning(server) when server != "" as shape Cleanings else empty()
+  resource cleaning = loadCleaning(server, lang) when server != "" as shape Cleanings else empty()
   resource revenue = loadRevenue(server, lang) when server != "" and (open.includes("revenue") or open.includes("newCost") or open.includes("editCost") or open.includes("newLoan") or open.includes("editLoan")) as shape Revenue else empty()
   resource tips = loadTips(server, lang) when server != "" and open.includes("tips") as shape Tips else empty()
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
@@ -1038,6 +1045,18 @@ component App
     haptic("selection")
     wroteOn = "cleaningDay"
     send wrote = setCleaning(server, propertyId, date, status)
+  // Messages opens with the request to the cleaner written in; nothing leaves until the host
+  // presses Send there. A request not yet made is marked asked, as the web's would be by hand.
+  action askCleaner(propertyId: string, date: string, url: string, request: string)
+    haptic("impact-light")
+    openURL(url)
+    if request == "none"
+      wroteOn = "cleaningDay"
+      send wrote = setRequest(server, propertyId, date, "asked")
+  action setRequest(propertyId: string, date: string, request: string)
+    haptic("selection")
+    wroteOn = "cleaningDay"
+    send wrote = setRequest(server, propertyId, date, request)
   action addCleaning(propertyId: string, date: string, notes: string)
     wroteOn = "newCleaning"
     send wrote = addCleaning(server, propertyId, date, notes)
@@ -1344,10 +1363,19 @@ component App
                     if stays.server != server
                       Waiting(busy=(pending(stays) or time.epochAtZero == 0), error=staysError, retry=pull, leave=leave, name="stays")
                     else if staysView == "month"
-                      scroll id=`content-${e.id}` refresh=pull refreshing=pending(stays) flex=1 min-height=0 background-color="ground"
-                        column padding=16 gap=16
+                      // Thirteen months: only those near the screen are built, so a year scrolls as lightly as three months did.
+                      list id=`content-${e.id}` appearance="none" virtualized=true estimated-item-height=420
+                        refresh=pull refreshing=pending(stays) flex=1 min-height=0 overflow-x="hidden" background-color="ground"
+                        view padding="16px 16px 0"
                           StaysView(view=staysView, pick=viewStays)
-                          for m in stays.months key=m.key
+                          // What each colour says, above the months now that a year runs below: the only colours in the app.
+                          row gap="6px 16px" flex-wrap="wrap" align-items="center" padding="12px 4px 0"
+                            for mark in ["airbnb", "booking", "direct", "block", "clash"] key=mark
+                              row gap=6 align-items="center"
+                                view width=16 height=9 border-radius=4 background-color=laneColor(mark) aria-hidden=true
+                                text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
+                        for m in stays.months key=m.key
+                          view padding="16px 16px 0"
                             column gap=10 testId=`month-${m.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
                               text m.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
                               // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
@@ -1373,12 +1401,8 @@ component App
                                           border-top-left-radius=(l.start ? 4 : 0) border-bottom-left-radius=(l.start ? 4 : 0)
                                           border-top-right-radius=(l.end ? 4 : 0) border-bottom-right-radius=(l.end ? 4 : 0)
                                           background-color=laneColor(l.tone)
-                          // What each colour says: the only colours in the app.
-                          row gap="6px 16px" flex-wrap="wrap" align-items="center" padding="0 4px"
-                            for mark in ["airbnb", "booking", "direct", "block", "clash"] key=mark
-                              row gap=6 align-items="center"
-                                view width=16 height=9 border-radius=4 background-color=laneColor(mark) aria-hidden=true
-                                text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
+                        // Room under December next year, so the last month clears the tab bar.
+                        view height=24 aria-hidden=true
                     else
                       list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
                         refresh=pull refreshing=pending(stays)
@@ -1507,15 +1531,48 @@ component App
                             row
                               text t("cleaning.arriving")
                               text `${c.next} · ${formatDate(c.nextOn, 0, "month-day")}`
+                        // Asking the cleaner to confirm: the host's, while the cleaning is still to do.
+                        if not cleaner and c.status == "pending"
+                          section
+                            header
+                              text (c.cleaner == "" ? t("cleaning.ask.title.anyone") : t("cleaning.ask.title", name=c.cleaner))
+                            button press=askCleaner(c.propertyId, c.date, c.ask, c.request) testId="ask-cleaner"
+                              image "symbol:messages" color="-exact-system-green"
+                              text (c.cleaner == "" ? t("cleaning.ask.send.anyone") : t("cleaning.ask.send", name=c.cleaner))
+                            // The app's own buttons, as for the status below: iOS's segmented control keeps
+                            // the segment a finger chose whatever the Innkeep says.
+                            row role="radiogroup" aria-label=t("cleaning.ask.state") appearance="none" gap=8
+                              padding-top=6 padding-bottom=6
+                              for rq in ["none", "asked", "confirmed"] key=rq
+                                button role="radio" aria-checked=(c.request == rq) press=setRequest(c.propertyId, c.date, rq)
+                                  buttonStyle=(c.request == rq ? "bordered-prominent" : "bordered")
+                                  disabled=pending(wrote) aria-busy=(pending(wrote) and wroteOn == "cleaningDay")
+                                  testId=`request-${rq}` flex="1 1 auto"
+                                  text requestName(rq) white-space="nowrap"
+                            footer
+                              text (c.phone == "" ? t("cleaning.ask.noPhone") : t("cleaning.ask.note")) testId="ask-note"
                         section
                           header
                             text t("cleaning.status")
-                          // To do, done, or not needed this time: the same three the web app offers.
-                          row role="radiogroup" aria-label=t("cleaning.status")
+                          // To do, done, or not needed this time: the same three the web app offers. Three
+                          // buttons of the app's own, not iOS's segmented control: UIKit's control kept the
+                          // segment a finger chose (or the one it last drew) whatever the Innkeep said, so
+                          // the screen could show Fait for a cleaning still to do and refuse every tap. The
+                          // filled one is always what the Innkeep holds; they rest while a change is saved.
+                          row role="radiogroup" aria-label=t("cleaning.status") appearance="none" gap=8
+                            padding-top=6 padding-bottom=6
                             for st in ["pending", "done", "skipped"] key=st
                               button role="radio" aria-checked=(c.status == st) press=setStatus(c.propertyId, c.date, st)
-                                testId=`status-${st}` flex=1
-                                text statusName(st)
+                                buttonStyle=(c.status == st ? "bordered-prominent" : "bordered")
+                                disabled=pending(wrote) aria-busy=(pending(wrote) and wroteOn == "cleaningDay")
+                                testId=`status-${st}` flex="1 1 0" min-width=0
+                                text statusName(st) white-space="nowrap"
+                          // The Innkeep unreachable when the cleanings were read again: the status above
+                          // may be older than the Innkeep's, so the screen says so and offers to try again.
+                          if cleaningError != ""
+                            row
+                              view flex=1 min-width=0
+                                Trouble(error=cleaningError, retry=pull, name="day")
                           footer
                             text (wroteOn == "cleaningDay" ? wroteError : "") color="critical.text" role="alert" testId="day-error"
                         if c.notes != ""
@@ -1824,7 +1881,7 @@ component App
                                   text tip.title font-weight=600
                                   text tip.body font="-exact-subheadline" color="-exact-secondary-label"
                                 if tip.urgent
-                                  Badge(label=t("tips.urgent"), tint=some("clash.text"))
+                                  Badge(label=t("tips.urgent"), tint=some("clash.badge"))
                             footer
                               text t("tips.note")
                         if tips.dismissed > 0
@@ -1978,6 +2035,12 @@ component App
       if expired and not shut
         column position="absolute" inset=0 background-color="-exact-background" testId="paywall"
           Paywall(admin=admin, price=(selling ? price : ""), native=host.native, busy=buying, note=buyNote, error=buyError, subscribe=subscribe, restore=restore, web=subscribeOnWeb)
+
+      // Signing out: from the press until the welcome, over every screen, so it cannot be pressed twice.
+      if pending(left)
+        column position="absolute" inset=0 background-color="-exact-background" justify-content="center" align-items="center" gap=12 role="status" testId="signing-out"
+          progress aria-label=t("settings.signingOut")
+          text t("settings.signingOut") color="-exact-secondary-label"
 
       // Asked from a stay the host added: the stay on top is the one it is about.
       dialog id="delete-stay" role="alertdialog" aria-label=t("stay.delete.ask")
@@ -2610,7 +2673,7 @@ component MoreRow
       image symbol
       text label flex=1 min-width=0
       if count > 0
-        Badge(label=`${count}`, tint=some("clash.text"))
+        Badge(label=`${count}`, tint=some("clash.badge"))
       image "symbol:forward-chevron"
 
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
@@ -2654,7 +2717,7 @@ component StayRow
         text `${stay.property} · ${span(stay.checkIn, stay.checkOut)}`
           font="-exact-subheadline" color="-exact-secondary-label"
       if stay.clash
-        Badge(label=t("stay.clash"), tint=some("clash.text"))
+        Badge(label=t("stay.clash"), tint=some("clash.badge"))
       image "symbol:forward-chevron"
 
 component StayDetail

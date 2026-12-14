@@ -332,7 +332,7 @@ const fr: typeof en = {
       body: "Xcode est l’outil gratuit d’Apple pour créer des applications. Safari n’accepte une extension que dans une application, et c’est Xcode qui la fabrique. Ouvrez l’App Store, cherchez Xcode et cliquez sur Obtenir. Le téléchargement est volumineux. Ouvrez ensuite Xcode une fois, acceptez ce qu’il demande et attendez la fin de l’installation. Vous pouvez le fermer ensuite.",
     },
     build: {
-      title: "Fabriquez l’application",
+      title: "Créez l’application",
       body: "Ouvrez le Terminal : appuyez sur Commande + Espace, tapez Terminal et appuyez sur Entrée. Collez la ligne ci-dessous et appuyez sur Entrée. Au bout d’une minute environ, la dernière ligne nomme Innkeep.app. Rien d’autre n’est modifié sur votre Mac.",
     },
     allow: {
@@ -354,7 +354,7 @@ const fr: typeof en = {
     connectAfter:
       ". Safari demande si l’extension peut accéder à cette adresse : acceptez. Vous devez lire « Connected ».",
     later:
-      "Après une mise à jour d’Innkeep, refaites « Fabriquez l’application », puis quittez Safari et rouvrez-le.",
+      "Après une mise à jour d’Innkeep, refaites « Créez l’application », puis quittez Safari et rouvrez-le.",
   },
   ios: {
     title: "Safari sur un iPhone ou un iPad",
@@ -399,7 +399,7 @@ const fr: typeof en = {
     },
     read: {
       title: "Lisez vos réservations",
-      body: "Toujours dans Safari sur le téléphone, ouvrez votre page de réservations sur Airbnb. Un petit cadre Innkeep apparaît en bas de la page et envoie ce qu’elle affiche ; s’il montre un bouton « Send to Innkeep », touchez-le. Ouvrez ensuite Innkeep : les réservations y sont.",
+      body: "Toujours dans Safari sur le téléphone, ouvrez votre page de réservations sur Airbnb. Un petit encadré Innkeep apparaît en bas de la page et envoie ce qu’elle affiche ; s’il montre un bouton « Send to Innkeep », touchez-le. Ouvrez ensuite Innkeep : les réservations y sont.",
     },
   },
   use: {
@@ -425,7 +425,7 @@ const fr: typeof en = {
       },
       {
         title: "Recommencez quand Innkeep le demande",
-        body: "Quand vos réservations n’ont pas été lues depuis sept jours, Innkeep l’indique en haut de chaque page, avec un bouton pour les relire. Vous pouvez aussi ouvrir vous-même une seule page Airbnb ou Booking.com : le cadre Innkeep en bas de cette page envoie ce qu’elle affiche.",
+        body: "Quand vos réservations n’ont pas été lues depuis sept jours, Innkeep l’indique en haut de chaque page, avec un bouton pour les relire. Vous pouvez aussi ouvrir vous-même une seule page Airbnb ou Booking.com : l’encadré Innkeep en bas de cette page envoie ce qu’elle affiche.",
       },
       {
         title: "Activez les notifications",
@@ -437,7 +437,7 @@ const fr: typeof en = {
     title: "Par la suite",
     items: [
       "Après une mise à jour d’Innkeep : rouvrez la page des extensions et appuyez sur la flèche ronde de la carte Innkeep, puis actualisez les onglets Airbnb ou Booking.com déjà ouverts.",
-      "Chrome peut afficher « Désactiver les extensions en mode développeur » au démarrage. Fermez ce message ; choisir de désactiver éteindrait Innkeep.",
+      "Chrome peut afficher « Désactiver les extensions en mode développeur » au démarrage. Fermez ce message ; choisir « Désactiver » couperait Innkeep.",
       "Si le bouton en bas à droite d’Innkeep indique « Mettre à jour l’extension de navigateur », suivez le premier point ci-dessus.",
       "Pour la retirer : sur la page des extensions, cliquez sur Supprimer sur la carte Innkeep. Rien ne reste derrière.",
     ],
@@ -450,7 +450,7 @@ const fr: typeof en = {
       "Les prix par nuit des deux calendriers, et ce qu’un voyageur voit pour un séjour sur vos annonces publiques.",
       "Votre annonce telle que vous l’avez réglée et telle que les voyageurs la voient : description, adresse, horaires, règlement, équipements, photos, note.",
       "Les avis et vos réponses, sur vos annonces publiques.",
-      "Jamais les numéros de téléphone, les messages, les codes d’accès, le wifi, ni aucune page concernant l’argent, les factures, les coordonnées bancaires ou votre compte. Elle n’appelle aucune API des plateformes et ne prend ni cookie ni mot de passe.",
+      "Jamais les numéros de téléphone, les messages, les codes d’accès, le Wi-Fi, ni aucune page concernant l’argent, les factures, les coordonnées bancaires ou votre compte. Elle n’appelle aucune API des plateformes et ne prend ni cookie ni mot de passe.",
     ],
     terms:
       "Les conditions des deux plateformes restreignent la collecte automatisée de données. L’extension lit vos propres pages, dans votre navigateur, quand vous les ouvrez ou lancez une tournée. Elle ne tourne jamais en arrière-plan. L’utiliser sur votre compte relève de votre décision.",

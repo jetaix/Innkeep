@@ -384,6 +384,9 @@ tell which ones.
   request and describe your week, not the feature. That is what decides the roadmap.
 - **You want to change the code:** read [CONTRIBUTING.md](CONTRIBUTING.md)
   first; it says how the code is laid out and what will not be merged.
+- **You speak French and something sounds translated:** the French is written
+  natively, following [docs/FRENCH.md](docs/FRENCH.md) (voice, typography,
+  glossary). Open an issue or a pull request with the better wording.
 - **You found a security problem:** do not open an issue; see [SECURITY.md](SECURITY.md).
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).

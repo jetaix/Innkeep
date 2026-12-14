@@ -498,6 +498,52 @@ export function compactMoney(minor: number, currency: string, locale: string): s
   }
 }
 
+/**
+ * The message a host sends to ask the cleaner to confirm a cleaning, as the web app writes it
+ * (src/i18n/messages/cleaning.ts `request`), with the place always named: the day in full and the
+ * time there is, never a guest's name. `until` is the next arrival's time when it is that same day.
+ */
+export function cleaningAsk(
+  input: { cleaner: string; place: string; date: string; from: string; until: string },
+  lang: string,
+): string {
+  const fr = lang === "fr";
+  const [year, month, date] = input.date.split("-").map(Number);
+  const day = new Intl.DateTimeFormat(fr ? "fr-FR" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, (month || 1) - 1, date || 1)));
+  // "10:00" se dit "10 h", "10:30" se dit "10 h 30".
+  const time = (clock: string) =>
+    fr
+      ? clock.replace(/^0?(\d{1,2}):(\d{2})$/, (_, hour, minute) =>
+          minute === "00" ? `${hour} h` : `${hour} h ${minute}`,
+        )
+      : clock;
+  const greeting = fr
+    ? input.cleaner
+      ? `Bonjour ${input.cleaner},`
+      : "Bonjour,"
+    : input.cleaner
+      ? `Hello ${input.cleaner},`
+      : "Hello,";
+  const question = fr
+    ? input.until
+      ? `Pouvez-vous me confirmer qu’il vous est possible de faire le ménage le ${day}, entre ${time(input.from)} et ${time(input.until)}, dans le logement ${input.place} ?`
+      : `Pouvez-vous me confirmer qu’il vous est possible de faire le ménage le ${day}, à partir de ${time(input.from)}, dans le logement ${input.place} ?`
+    : input.until
+      ? `Could you confirm that you can clean ${input.place} on ${day}, between ${input.from} and ${input.until}?`
+      : `Could you confirm that you can clean ${input.place} on ${day}, from ${input.from}?`;
+  return [greeting, "", question, "", fr ? "Merci !" : "Thank you!"].join("\n");
+}
+
+/** Messages, opened on a new message to `phone` (to nobody yet without one) with `body` written in. */
+export function smsLink(phone: string, body: string): string {
+  return `sms:${phone.replace(/[^\d+]/g, "")}&body=${encodeURIComponent(body)}`;
+}
+
 /** The widget's words, in the phone's language: a widget reads no strings of its own. */
 const WIDGET = {
   en: {
@@ -507,7 +553,7 @@ const WIDGET = {
     unavailable: "Open Innkeep to see it",
   },
   fr: {
-    after: "après frais",
+    after: "après charges",
     booked: (share: string) => `${share} des nuits réservées`,
     signIn: "Ouvrez Innkeep pour le connecter",
     unavailable: "Ouvrez Innkeep pour le voir",
@@ -865,11 +911,14 @@ export function countdown(
 }
 
 type Shown = ReturnType<typeof stayOf>;
+/** How many months the calendar shows: this one and the twelve after it. */
+export const MONTHS_SHOWN = 13;
 const DAY_MS = 86_400_000;
 const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 /**
- * The calendar: this month and the two after, a cell per day and a mark per
+ * The calendar: this month through the same month next year (thirteen months,
+ * as far as Airbnb and Booking.com open their calendars), a cell per day and a mark per
  * place taken that night, named by where it was booked. Weeks start on Monday.
  * Each place also keeps a lane of its own down the months, so a stay reads as one
  * slab across its nights: where it starts, where it ends, and violet where two overlap.
@@ -885,7 +934,17 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
     .sort((a, b) => Number(a) - Number(b))
     .slice(0, 4);
   // Who holds a place on a night: nobody, one stay, or two that should not both be there.
+  // A year of nights is asked about several times each, so each answer is kept.
+  const seen = new Map<string, { who: string; tone: string }>();
   const held = (place: string, date: string) => {
+    const at = `${place}|${date}`;
+    const known = seen.get(at);
+    if (known) return known;
+    const answer = holder(place, date);
+    seen.set(at, answer);
+    return answer;
+  };
+  const holder = (place: string, date: string) => {
     const there = stays.filter(
       (stay) => String(stay.propertyId ?? "") === place && stay.checkIn <= date && date < stay.checkOut,
     );
@@ -907,7 +966,7 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
       };
     });
   type Lane = ReturnType<typeof lanesOn>[number];
-  return [0, 1, 2].map((ahead) => {
+  return Array.from({ length: MONTHS_SHOWN }, (_, ahead) => {
     const first = Date.UTC(year, month - 1 + ahead, 1);
     const key = dayKey(first).slice(0, 7);
     const lead = (new Date(first).getUTCDay() + 6) % 7;
@@ -1024,8 +1083,8 @@ const sources: Sources = {
 
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
-    if (server && store.get(PUSH)) await forgetPushToken(server, store);
-    if (server && store.get(LIVE)) await forgetLiveToken(server, store);
+    // Both are best effort and independent: asked together, the wait is one request, not two.
+    if (server) await Promise.all([forgetPushToken(server, store), forgetLiveToken(server, store)]);
     store.forget(PUSH);
     store.forget(LIVE);
     store.forget(SESSION);
@@ -1201,7 +1260,7 @@ const sources: Sources = {
     };
   },
 
-  loadCleaning: async ([server], store): Promise<Result<"loadCleaning">> => {
+  loadCleaning: async ([server, lang], store): Promise<Result<"loadCleaning">> => {
     const body = await read(server, store, "/cleaning");
     const today = day(body.today);
     const names = new Map(list(body.properties).map((place) => [count(place.id), text(place.name)]));
@@ -1228,18 +1287,33 @@ const sources: Sources = {
           const propertyId = count(item.propertyId);
           const date = day(item.date);
           const status = item.status === "done" || item.status === "skipped" ? item.status : "pending";
+          const cleaner = record(item.cleaner);
+          const from = text(item.from);
+          const ask = cleaningAsk(
+            {
+              cleaner: text(cleaner.name),
+              place: names.get(propertyId) ?? "",
+              date,
+              from,
+              until: item.sameDay === true ? (arrivals.get(propertyId) ?? "") : "",
+            },
+            lang,
+          );
           return {
             key: `${propertyId}-${date}`,
             propertyId: String(propertyId),
             property: names.get(propertyId) ?? "",
             date,
-            from: text(item.from),
+            from,
             sameDay: item.sameDay === true,
             status,
             done: status === "done",
             late: date < today,
             manual: item.kind === "manual",
-            cleaner: text(record(item.cleaner).name),
+            cleaner: text(cleaner.name),
+            phone: text(cleaner.phone),
+            request: item.request === "asked" || item.request === "confirmed" ? item.request : "none",
+            ask: smsLink(text(cleaner.phone), ask),
             guest: text(record(item.after).guestName),
             next: text(record(item.next).guestName),
             nextOn: day(record(item.next).checkIn),
@@ -1446,6 +1520,12 @@ const sources: Sources = {
   setCleaning: ([server, propertyId, date, status], store): Promise<Result<"setCleaning">> =>
     write(server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`, "PUT", {
       status,
+    }),
+
+  // Where the request to the cleaner stands: not asked, asked, or confirmed by the cleaner.
+  setRequest: ([server, propertyId, date, request], store): Promise<Result<"setRequest">> =>
+    write(server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`, "PUT", {
+      request,
     }),
 
   // A cleaning no departure asks for: after an owner's stay, before a first guest.

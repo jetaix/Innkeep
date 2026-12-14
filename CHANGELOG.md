@@ -25,6 +25,10 @@ minor version may change how things work.
 
 ### Fixed
 
+- Signing out says so: the button shows "Signing out…" with a spinner until the
+  sign-in page opens, cannot be pressed twice, and no longer waits for every open
+  page to be reloaded first. The iPhone app shows "Signing Out…" while it takes
+  its notifications back from your Innkeep.
 - The morning summary no longer reports a run of closed dates on Booking.com
   as a cancellation and a new booking of six months. Booking.com names a run
   of closed nights afresh each day as it moves on; Innkeep now takes it as the

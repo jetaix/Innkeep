@@ -325,9 +325,9 @@ export const removeMember = mutationOptions({
   ...stale(["members"]),
 });
 
+/** Used through `useSignOut` (`features/auth/sign-out.ts`), which opens the sign-in page and then drops the data. */
 export const signOut = mutationOptions({
   mutationFn: () => unwrap(rpc.session.$delete()),
-  ...anotherPerson,
 });
 export const requestAccess = mutationOptions({
   mutationFn: (json: { email: string; company?: string; locale: Locale }) =>

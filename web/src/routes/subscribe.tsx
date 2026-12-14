@@ -1,13 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Suspense } from "react";
-import { signOut, startCheckout } from "../api/mutations";
+import { startCheckout } from "../api/mutations";
 import { billingQuery, sessionQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
+import { signOutStyles, useSignOut } from "../features/auth/sign-out";
 import { loadMessages, useI18n } from "../i18n";
 import { Button } from "../ui/button";
 import { Loading, Notice } from "../ui/primitives";
+import { Spinner } from "../ui/spinner";
 
 /**
  * The hosted version once the free trial is over and nothing is paid: every
@@ -34,11 +36,11 @@ export const Route = createFileRoute("/subscribe")({
 });
 
 function SubscribePage() {
-  const t = useI18n("billing").m.billing;
+  const { m } = useI18n("billing");
+  const t = m.billing;
   const { role } = useSuspenseQuery(sessionQuery).data;
-  const navigate = useNavigate();
   const checkout = useMutation({ ...startCheckout, onSuccess: ({ url }) => window.location.assign(url) });
-  const leave = useMutation(signOut);
+  const leave = useSignOut();
   return (
     <>
       <title>{`${t.paywall.title} · Innkeep`}</title>
@@ -69,11 +71,12 @@ function SubscribePage() {
           <Button
             size="lg"
             disabled={leave.isPending}
-            onClick={() =>
-              leave.mutate(undefined, { onSuccess: () => navigate({ to: "/login", search: { out: true } }) })
-            }
+            aria-busy={leave.isPending}
+            onClick={() => leave.mutate()}
+            xstyle={leave.isPending && signOutStyles.busy}
           >
-            {t.paywall.signOut}
+            {leave.isPending && <Spinner />}
+            {leave.isPending ? m.common.account.signingOut : t.paywall.signOut}
           </Button>
         </div>
         <p {...stylex.props(doorStyles.other)}>

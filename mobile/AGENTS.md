@@ -33,3 +33,9 @@ command confused you, record it: `bun exact.mjs feedback note "<what happened>"`
 exact2's commit and the last exit code, never output or code. `bun exact.mjs feedback status` says
 whether notes are sent and whether to keep a diary; under `never`, skip all of this.
 <!-- exact:end -->
+
+## French
+
+`strings/fr.json`, `native/lproj/fr.lproj/` and the French App Store texts in `store.config.json` are
+written natively, not translated: follow [docs/FRENCH.md](../docs/FRENCH.md), including Apple's French
+terms ("Réglages", "Touchez", "écran verrouillé", "Activités en direct").

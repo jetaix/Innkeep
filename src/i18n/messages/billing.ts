@@ -122,7 +122,7 @@ const fr: typeof en = {
       points: [
         "Toutes les fonctionnalités, sans limite",
         "Rien à installer, toujours à jour",
-        "Calendriers synchronisés pour vous dans la journée",
+        "Calendriers synchronisés tout au long de la journée",
         "L’app iPhone et l’extension de navigateur",
         "Résiliable à tout moment",
       ],
@@ -137,7 +137,7 @@ const fr: typeof en = {
       },
       {
         q: "Puis-je payer dans l’app iPhone ?",
-        a: "Oui. Abonnez-vous sur le web par carte, ou dans l’app iPhone via l’App Store. Les deux ouvrent Innkeep partout.",
+        a: "Oui. Abonnez-vous sur le web par carte, ou dans l’app iPhone via l’App Store. Les deux donnent accès à Innkeep partout.",
       },
       {
         q: "Puis-je passer de la version hébergée à l’auto-hébergement ?",
