@@ -476,10 +476,23 @@ function serverConnection(sql: postgres.Sql | postgres.TransactionSql): Connecti
   };
 }
 
+/**
+ * Options for a Postgres server reached through Supabase's pooler (Supavisor)
+ * in transaction mode. Exported for its test.
+ * - `prepare: false`: the pooler cannot keep a prepared statement.
+ * - `max_pipeline: 1`: Supavisor before 2.10 never answers queries pipelined
+ *   on one connection, which postgres.js does by default as soon as two
+ *   requests share a connection; every request then hung for the 60 s limit.
+ *   Each query now waits for the one before it on its connection, so `max`
+ *   is what lets a page's requests run side by side.
+ * - `query_timeout`: should the pooler stop answering anyway, the query fails
+ *   after 20 s and the pool connects again, instead of hanging the request.
+ */
+export const POOLER_OPTIONS = { prepare: false, max_pipeline: 1, query_timeout: 20, idle_timeout: 20 } as const;
+
 async function postgresAt(url: string, max: number): Promise<Connection> {
   const { default: connect } = await import("postgres");
-  // `prepare: false`: Supabase's pooler in transaction mode cannot keep a prepared statement.
-  return serverConnection(connect(url, { prepare: false, max, idle_timeout: 20, onnotice: () => {} }));
+  return serverConnection(connect(url, { ...POOLER_OPTIONS, max, onnotice: () => {} }));
 }
 
 async function pgliteAt(folder: string | null): Promise<Connection> {
@@ -541,7 +554,8 @@ async function connectStore(store: string): Promise<Connection> {
     const main = process.env.DATABASE_URL;
     if (!main) throw new Error(`${store.split(":")[1]} is on a Postgres server, and DATABASE_URL is not set`);
     const [, role, password] = store.split(":");
-    return postgresAt(spaceUrl(main, role, password), 1);
+    // As many connections as the main one: a page asks for about ten things at once.
+    return postgresAt(spaceUrl(main, role, password), 3);
   }
   throw new Error(
     `A space is still in an old store (${store.split(":")[0]}): run \`bun run db:move\` to copy it to Postgres`,
