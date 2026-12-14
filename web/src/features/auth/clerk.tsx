@@ -1,8 +1,7 @@
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from "@clerk/react";
-import { frFR } from "@clerk/localizations/fr-FR";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef } from "react";
+import { use, useEffect, useMemo, useRef } from "react";
 import { ApiError } from "../../api/client";
 import { signInWithClerk } from "../../api/mutations";
 import { useI18n, useLocale } from "../../i18n";
@@ -184,13 +183,25 @@ const appearance = {
   },
 };
 
+/**
+ * Clerk's French, loaded only for a French reader: it would put the first
+ * view over its budget (`web/scripts/budget.ts`). Asked for once; `use` waits
+ * for it under the door's Suspense.
+ */
+let french: Promise<typeof import("@clerk/localizations/fr-FR")> | undefined;
+const loadFrench = () => {
+  french ??= import("@clerk/localizations/fr-FR");
+  return french;
+};
+
 /** Clerk's French, with the strings it still has only in English written by us. */
 function useLocalization() {
   const locale = useLocale();
   const gaps = useI18n("auth").m.auth.clerk.gaps;
+  const frFR = locale === "fr" ? use(loadFrench()).frFR : undefined;
   return useMemo(
     () =>
-      locale !== "fr"
+      !frFR
         ? undefined
         : {
             ...frFR,
@@ -214,7 +225,7 @@ function useLocalization() {
               ticket_invalid_code: gaps.linkInvalid,
             },
           },
-    [locale, gaps],
+    [frFR, gaps],
   );
 }
 
