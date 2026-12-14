@@ -140,7 +140,7 @@ persistent disk.
   make the everyday changes you ask for: add a stay, block dates, tick off a
   cleaning, add a cost.
 - **Light and dark mode**: follow your system or pick one.
-- **English and French**, switchable from the sidebar or Settings.
+- **English and French**, switchable from the sidebar or Settings, Appearance.
 
 ![Calendar](docs/screenshots/calendar.png)
 ![Revenue](docs/screenshots/revenue.png)
@@ -475,7 +475,7 @@ example conversation and its limits.
 
 Everyone signs in with an account of their own, created on the sign-up page.
 Each account has its own Innkeep, empty and separate from the others. From
-Settings, an admin invites other people into theirs with a link: an admin sees
+Settings, Members, an admin invites other people into theirs with a link: an admin sees
 and changes everything, a visitor sees the cleaning and the properties only,
 and can mark a cleaning as done. Beyond the first account, only the addresses
 you approve can sign up (`SIGN_UP=beta`, the default); `SIGN_UP=closed` takes
@@ -483,7 +483,11 @@ nobody. Requests from the website's early access form arrive in the Telegram
 chat (when set) and wait in Settings, or, on the hosted version, on the
 operator's page at `/admin`, where **Approve** lets the address in and emails
 the person when `EMAIL_FROM` is set; a **Test the Telegram alert** button there
-shows Telegram's answer when the alert does not arrive. See
+shows Telegram's answer when the alert does not arrive. Settings, Account
+lists how each person signs in and how their account and data are
+protected: on the hosted version, the ways in Clerk has for them (email code,
+Google, Apple) and the region of the Supabase database, read from
+`DATABASE_URL`; on a self-hosted Innkeep, its own password form. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 

@@ -48,6 +48,13 @@ export const membersQuery = queryOptions({
   queryFn: () => unwrap(rpc.members.$get()),
 });
 
+/** How the signed-in person signs in, and where the data is kept (the Account tab). */
+export const securityQuery = queryOptions({
+  queryKey: ["account", "security"],
+  queryFn: () => unwrap(rpc.account.security.$get()),
+  staleTime: 5 * 60_000,
+});
+
 /** What an invitation link offers; fails when the link is no longer valid. */
 export const invitationQuery = (token: string) =>
   queryOptions({

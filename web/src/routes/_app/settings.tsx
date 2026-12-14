@@ -2,9 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense } from "react";
-import { NAV } from "@/config/navigation";
 import { Account } from "../../features/settings/account";
 import { Members } from "../../features/settings/members";
+import { Security } from "../../features/settings/security";
 import { Subscription } from "../../features/settings/subscription";
 import {
   billingQuery,
@@ -12,6 +12,7 @@ import {
   membersQuery,
   propertiesQuery,
   sessionQuery,
+  securityQuery,
   settingsQuery,
 } from "../../api/queries";
 import { TelegramFind } from "../../features/cleaning/telegram-find";
@@ -26,28 +27,26 @@ import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
 import { HandOff } from "../../ui/hand-off";
 import { buttonStyle } from "../../ui/button";
-import { Badge, Kbd, PageHeader } from "../../ui/primitives";
+import { Badge, PageHeader } from "../../ui/primitives";
 
 /**
- * The page in five parts, one on screen at a time, from what is closest to the
- * person to what is closest to the server: their preferences, their account,
- * the apps that go with Innkeep, what the server is connected to, the data.
- * The first is the default.
+ * The page in six parts, one on screen at a time, from what is closest to the
+ * person to what is closest to the server: their account, who shares it, how
+ * the app looks, the apps that go with Innkeep, what the server is connected
+ * to, the data. The first one the person may see is the default.
  */
-const TABS = ["general", "account", "apps", "connections", "data"] as const;
+const TABS = ["account", "members", "appearance", "apps", "connections", "data"] as const;
 type Tab = (typeof TABS)[number];
 /** An account and the server's set-up are the host's: a visitor of the demo gets the other three. */
-const HOST_ONLY: readonly Tab[] = ["account", "connections"];
+const HOST_ONLY: readonly Tab[] = ["account", "members", "connections"];
 /** Parts that were renamed: old links and bookmarks still open the right one. */
-const RENAMED: Record<string, Tab> = { assistant: "apps" };
+const RENAMED: Record<string, Tab> = { assistant: "apps", general: "account" };
 
 export const Route = createFileRoute("/_app/settings")({
-  validateSearch: (search: Record<string, unknown>): { tab?: Exclude<Tab, "general">; subscribed?: true } => {
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab; subscribed?: true } => {
     const asked = RENAMED[String(search.tab)] ?? search.tab;
     return {
-      tab: TABS.find((value) => value !== "general" && value === asked) as
-        | Exclude<Tab, "general">
-        | undefined,
+      tab: TABS.find((value) => value === asked),
       // Back from Stripe's Checkout (`src/features/billing/mutations.ts`).
       subscribed: search.subscribed ? true : undefined,
     };
@@ -61,6 +60,8 @@ export const Route = createFileRoute("/_app/settings")({
       queryClient.ensureQueryData(propertiesQuery),
       session.signedIn ? queryClient.ensureQueryData(settingsQuery) : null,
       session.signedIn ? queryClient.ensureQueryData(membersQuery) : null,
+      // Started here so the Account tab opens with its password form already decided.
+      session.signedIn ? queryClient.prefetchQuery(securityQuery) : null,
     ]);
   },
   component: SettingsPage,
@@ -233,24 +234,6 @@ const styles = stylex.create({
     fontSize: text.sm,
     lineHeight: 1.625,
   },
-  shortcuts: {
-    display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 1fr)", [WIDE]: "repeat(2, minmax(0, 1fr))" },
-    columnGap: "2.5rem",
-    margin: 0,
-  },
-  shortcut: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "1rem",
-    paddingBlock: "0.5rem",
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.line,
-  },
-  term: { color: color.muted },
-  keys: { display: "flex", flexShrink: 0, gap: "0.25rem", margin: 0 },
 });
 
 function SettingsPage() {
@@ -267,9 +250,10 @@ function Settings() {
   const { m } = useI18n("settings", "data");
   const t = m.settings;
   const { signedIn } = useSuspenseQuery(sessionQuery).data;
-  const asked = Route.useSearch().tab ?? "general";
   const tabs = TABS.filter((value) => signedIn || !HOST_ONLY.includes(value));
-  const tab: Tab = tabs.includes(asked) ? asked : "general";
+  const first = tabs[0];
+  const asked = Route.useSearch().tab ?? first;
+  const tab: Tab = tabs.includes(asked) ? asked : first;
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -278,7 +262,7 @@ function Settings() {
           <Link
             key={value}
             to="/settings"
-            search={{ tab: value === "general" ? undefined : value }}
+            search={{ tab: value === first ? undefined : value }}
             aria-current={value === tab ? "page" : undefined}
             {...stylex.props(styles.tab, value === tab && styles.current)}
           >
@@ -287,50 +271,38 @@ function Settings() {
         ))}
       </nav>
 
-      {tab === "general" && <General />}
-      {tab === "account" && <People />}
-      {tab === "apps" && <Apps />}
-      {tab === "connections" && <Connections />}
-      {tab === "data" && (
-        <Section id="data-heading" title={m.data.title} note={m.data.description} stacked>
-          <DataSection />
-        </Section>
-      )}
+      {/* A boundary of its own per tab: a part still loading (Beta access) never holds the click back. */}
+      <Suspense key={tab} fallback={null}>
+        {tab === "account" && <AccountTab />}
+        {tab === "members" && <MembersTab />}
+        {tab === "appearance" && <Appearance />}
+        {tab === "apps" && <Apps />}
+        {tab === "connections" && <Connections />}
+        {tab === "data" && (
+          <Section id="data-heading" title={m.data.title} note={m.data.description} stacked>
+            <DataSection />
+          </Section>
+        )}
+      </Suspense>
     </div>
   );
 }
 
-function General() {
+/** How the app looks and speaks, in this browser. */
+function Appearance() {
   const { m } = useI18n("settings");
   const t = m.settings;
-
   return (
-    <div {...stylex.props(styles.parts)}>
-      <Section id="appearance-heading" title={t.appearance.title}>
-        <div>
-          <Preference label={m.common.preferences.theme} help={t.appearance.themeHelp}>
-            <ThemeSwitch withLabels />
-          </Preference>
-          <Preference label={m.common.preferences.language} help={t.appearance.languageHelp}>
-            <LanguageSwitch withLabels />
-          </Preference>
-        </div>
-      </Section>
-      <Section id="shortcuts-heading" title={t.shortcuts.title}>
-        <dl {...stylex.props(styles.shortcuts)}>
-          <Shortcut keys={["⌘", "K"]}>{t.shortcuts.commandMenu}</Shortcut>
-          {NAV.map((item) => (
-            <Shortcut key={item.href} keys={["G", item.key.toUpperCase()]}>
-              {t.shortcuts.goTo(m.common.nav[item.id])}
-            </Shortcut>
-          ))}
-          <Shortcut keys={["N"]}>{t.shortcuts.add}</Shortcut>
-          <Shortcut keys={["←", "→"]}>{t.shortcuts.move}</Shortcut>
-          <Shortcut keys={["T"]}>{t.shortcuts.today}</Shortcut>
-          <Shortcut keys={["Esc"]}>{t.shortcuts.close}</Shortcut>
-        </dl>
-      </Section>
-    </div>
+    <Section id="appearance-heading" title={t.appearance.title}>
+      <div>
+        <Preference label={m.common.preferences.theme} help={t.appearance.themeHelp}>
+          <ThemeSwitch withLabels />
+        </Preference>
+        <Preference label={m.common.preferences.language} help={t.appearance.languageHelp}>
+          <LanguageSwitch withLabels />
+        </Preference>
+      </div>
+    </Section>
   );
 }
 
@@ -354,18 +326,30 @@ function SubscriptionSection() {
   );
 }
 
-/** Who is signed in, and who else may be. */
-function People() {
+/** Who is signed in, what they pay, and how their account and data are kept safe. */
+function AccountTab() {
   const t = useI18n("settings").m.settings;
   return (
     <div {...stylex.props(styles.parts)}>
       <Section id="account-heading" title={t.account.title} note={t.account.note} stacked>
         <Account />
       </Section>
+      <SubscriptionSection />
+      <Section id="security-heading" title={t.security.title} note={t.security.note}>
+        <Security />
+      </Section>
+    </div>
+  );
+}
+
+/** Who else may open this Innkeep, and who may create an account while sign-up is in beta. */
+function MembersTab() {
+  const t = useI18n("settings").m.settings;
+  return (
+    <div {...stylex.props(styles.parts)}>
       <Section id="members-heading" title={t.members.title} note={t.members.note} stacked>
         <Members />
       </Section>
-      <SubscriptionSection />
       <BetaAccess />
     </div>
   );
@@ -755,18 +739,5 @@ function Snippet({ code }: { code: string }) {
       <pre {...stylex.props(styles.code)}>{code}</pre>
       <CopyButton value={code} />
     </span>
-  );
-}
-
-function Shortcut({ keys, children }: { keys: string[]; children: ReactNode }) {
-  return (
-    <div {...stylex.props(styles.shortcut)}>
-      <dt {...stylex.props(styles.term)}>{children}</dt>
-      <dd {...stylex.props(styles.keys)}>
-        {keys.map((key) => (
-          <Kbd key={key}>{key}</Kbd>
-        ))}
-      </dd>
-    </div>
   );
 }

@@ -66,7 +66,7 @@ describe("signing out", { session: "host" }, () => {
 });
 
 describe("account menu", { session: "host" }, () => {
-  test("the avatar leads to Settings, where the theme and the language are", async ({
+  test("the avatar leads to Settings, whose Appearance tab has the theme and the language", async ({
     app,
     screen,
     browser,
@@ -76,6 +76,7 @@ describe("account menu", { session: "host" }, () => {
     await screen.getByRole("menuitem", "Settings").tap();
 
     await expect(browser).toHaveURL("/settings");
+    await screen.getByRole("navigation", "Settings sections").getByRole("link", "Appearance").tap();
     await expect(screen.getByRole("radiogroup", "Theme")).toBeVisible();
     await expect(screen.getByRole("radiogroup", "Language")).toBeVisible();
   });
