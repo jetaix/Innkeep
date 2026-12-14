@@ -133,6 +133,8 @@ export const pushDevices = pgTable(
     token: text("token").notNull(),
     userId: integer("user_id").notNull(),
     locale: text("locale").notNull().default("en"),
+    /** The sound picked in the app (`PUSH_SOUNDS`): "default" is the phone's own. */
+    sound: text("sound").notNull().default("default"),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("push_devices_token").on(t.token)],

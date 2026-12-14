@@ -3,7 +3,7 @@
 # in ../safari) inside the iPhone app Exact has just archived. Exact builds a
 # fixed set of extensions and Safari's is not one of them, so this adds it
 # afterwards: it compiles the extension, places it in the app's PlugIns folder,
-# adds the app's own translations of its App Shortcuts (native/lproj),
+# adds the app's own translations of its App Shortcuts (native/lproj) and its notification sounds,
 # signs it with a profile of its own, signs the app again with the entitlements
 # it already had, and writes the archive back.
 #
@@ -142,6 +142,15 @@ for lproj in "$here"/native/lproj/*.lproj; do
     plutil -lint -s "$strings"
     cp "$strings" "$app/$(basename "$lproj")/"
   done
+done
+
+# The notification sounds (assets/sounds, picked in the app): a push names one by its file, and iOS
+# looks for it at the top of the app's bundle, where Exact does not put the app's assets. So they are
+# copied there, beside the executable.
+# https://developer.apple.com/documentation/usernotifications/unnotificationsound
+for sound in "$here"/assets/sounds/*.wav; do
+  test -f "$sound" || continue
+  cp "$sound" "$app/"
 done
 
 # The app's seal covers what is inside it: sign it again, with exactly the entitlements Exact signed it with.

@@ -54,7 +54,7 @@ const fr: typeof en = {
   title: "Aperçu des annonces",
   description:
     "Votre annonce telle que les voyageurs la voient sur chaque plateforme, lue sur sa page publique.",
-  link: "Aperçu côté voyageurs",
+  link: "Voir comme un voyageur",
   back: "Retour au logement",
   read: (platform) => `Lire depuis ${platform}`,
   readAgain: "Relire",
@@ -63,7 +63,7 @@ const fr: typeof en = {
   readAt: (ago) => `Lu ${ago}`,
   empty: {
     title: (platform) => `Pas encore lu sur ${platform}`,
-    body: "Appuyez sur le bouton : votre page publique s’ouvre, l’extension la lit et l’aperçu apparaît ici.",
+    body: "Cliquez sur le bouton : votre page publique s’ouvre, l’extension la lit et l’aperçu apparaît ici.",
     noLink: (platform) =>
       `Innkeep ne connaît pas encore votre page publique ${platform}. Collez son adresse dans le champ URL de l’annonce, sur la page du logement.`,
     noExtension: "Connectez d’abord l’extension de navigateur.",
@@ -100,7 +100,7 @@ const fr: typeof en = {
     missing: "Pas encore lu",
     same: "Identique des deux côtés",
   },
-  note: "Il s’agit d’une lecture de vos pages publiques, pas d’une copie de leur mise en page. Les photos sont chargées depuis les serveurs de chaque plateforme. Les avis et les informations sur l’hôte ne sont pas lus.",
+  note: "Innkeep lit vos pages publiques, il ne recopie pas leur mise en page. Les photos sont chargées depuis les serveurs de chaque plateforme. Les avis et les informations sur l’hôte ne sont pas lus.",
 };
 
 export const preview = { en, fr };

@@ -95,7 +95,13 @@ describe("push notifications to the phone app", () => {
     expect((await send("PUT", { token: PHONE, locale: "fr" })).status).toBe(200);
     // Registering again changes the language, not the number of phones.
     expect((await send("PUT", { token: PHONE, locale: "en" })).status).toBe(200);
-    expect(await devices()).toMatchObject([{ token: PHONE, locale: "en", userId }]);
+    expect(await devices()).toMatchObject([{ token: PHONE, locale: "en", userId, sound: "default" }]);
+  });
+
+  it("keeps the sound picked in the app, and refuses one the app does not carry", async () => {
+    expect((await send("PUT", { token: PHONE, locale: "en", sound: "../../x" })).status).toBe(400);
+    expect((await send("PUT", { token: PHONE, locale: "en", sound: "keys" })).status).toBe(200);
+    expect(await devices()).toMatchObject([{ token: PHONE, sound: "keys" }]);
   });
 
   it("refuses a visitor of the demo", async () => {
@@ -123,6 +129,8 @@ describe("push notifications to the phone app", () => {
       [PHONE, "Reservation cancelled on Airbnb", expect.stringMatching(/^\/stays\/\d+$/)],
     ]);
     expect(sent[0].body).toContain("Ana");
+    // The sound picked in the app, by its file in the app.
+    expect(sent.map((m) => (m as { sound?: string }).sound)).toEqual(["keys.wav", "keys.wav", "keys.wav"]);
 
     // Each once.
     const again = expo();

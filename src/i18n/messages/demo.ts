@@ -17,16 +17,16 @@ const en = {
 
 const fr: typeof en = {
   banner:
-    "Ceci est une démo avec des réservations d’exemple. Explorez librement ; rien de ce que vous modifiez n’est enregistré.",
+    "Démo avec des réservations fictives. Explorez librement : rien de ce que vous modifiez n’est enregistré.",
   access: "Demander un accès anticipé",
   back: "Retour au site",
   signIn: "Se connecter",
-  refused: "Ceci est une démo : les modifications ne sont pas enregistrées.",
+  refused: "Mode démo : les modifications ne sont pas enregistrées.",
   error: {
     title: "Une erreur est survenue",
-    demoTitle: "Ceci est une démo",
+    demoTitle: "Mode démo",
     demoBody: "Vous pouvez tout consulter, mais les modifications ne sont pas enregistrées ici.",
-    body: "La page n’a pas pu s’afficher. Réessayez ; si le problème persiste, rechargez la page.",
+    body: "La page n’a pas pu s’afficher. Réessayez, ou rechargez la page si le problème continue.",
     retry: "Réessayer",
   },
   landing: "Ou regardez d’abord la démo",

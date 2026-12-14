@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { MESSAGES } from "@/i18n/messages";
 import {
   EXPO_TOKEN,
+  expoMessage,
   expoMessages,
   goneTokens,
   notificationBody,
   reservationEvent,
   type Snapshot,
+  soundFile,
 } from "./compute";
 
 const stay = (over: Partial<Snapshot> = {}): Snapshot => ({
@@ -78,7 +80,7 @@ describe("expoMessages", () => {
         { title: "New reservation on Airbnb", body: "Ana", stayId: 7 },
         { title: "2 more reservation changes", body: "Open Innkeep to see them.", stayId: 0 },
       ],
-      ["ExpoPushToken[a]", "ExpoPushToken[b]"],
+      [{ token: "ExpoPushToken[a]" }, { token: "ExpoPushToken[b]", sound: "doorbell" }],
     );
     expect(messages.map((m) => [m.to, m.data.navigate])).toEqual([
       ["ExpoPushToken[a]", "/stays/7"],
@@ -87,6 +89,18 @@ describe("expoMessages", () => {
       ["ExpoPushToken[b]", "/stays"],
     ]);
     expect(messages[0]).toMatchObject({ title: "New reservation on Airbnb", body: "Ana", sound: "default" });
+    expect(messages[2].sound).toBe("doorbell.wav");
+  });
+});
+
+describe("soundFile", () => {
+  it("names a bundled sound by its file, the phone's own otherwise, and none for a quiet phone", () => {
+    expect(soundFile("cha-ching")).toBe("cha-ching.wav");
+    expect(soundFile("default")).toBe("default");
+    expect(soundFile(null)).toBe("default");
+    expect(soundFile("../secret")).toBe("default");
+    expect(soundFile("none")).toBeUndefined();
+    expect("sound" in expoMessage({ token: "t", sound: "none" }, "T", "B", "/stays")).toBe(false);
   });
 });
 

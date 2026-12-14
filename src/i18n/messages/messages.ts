@@ -74,7 +74,7 @@ const fr: typeof en = {
     placeholder: (name) => `Répondre à ${name}…`,
     send: "Envoyer par e-mail",
     hint: (name) =>
-      `Votre messagerie s’ouvre avec cette réponse. Envoyez-la depuis là : Airbnb la transmet à ${name}.`,
+      `Votre messagerie s’ouvre avec cette réponse. Envoyez-la de là : Airbnb la transmet à ${name}.`,
     noAddress: "Airbnb n’a pas donné d’adresse de réponse pour cette conversation. Répondez sur Airbnb.",
   },
   setup: {

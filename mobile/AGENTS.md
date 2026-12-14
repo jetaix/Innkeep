@@ -35,3 +35,9 @@ whether notes are sent and whether to keep a diary; under `never`, skip all of t
 [docs/EXACT.md](docs/EXACT.md) sums up Exact's documentation for this app: how screens are written,
 the checks before a pull request, what ships over the air and what needs a new build, and the status
 of Innkeep's own workarounds.
+
+## French
+
+`strings/fr.json`, `native/lproj/fr.lproj/` and the French App Store texts in `store.config.json` are
+written natively, not translated: follow [docs/FRENCH.md](../docs/FRENCH.md), including Apple's French
+terms ("Réglages", "Touchez", "écran verrouillé", "Activités en direct").

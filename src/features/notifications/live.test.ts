@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/features/reservations/day";
-import { notifications } from "@/i18n/messages/notifications";
+import { notifications as raw } from "@/i18n/messages/notifications";
+import { withFrenchSpaces } from "@/i18n/typography";
+
+const notifications = withFrenchSpaces(raw);
 import {
   APNS_TOKEN,
   apnsBody,

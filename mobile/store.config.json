@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.11",
+    "version": "0.1.12",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -24,7 +24,7 @@
           "self-hosted",
           "short-term"
         ],
-        "releaseNotes": "• New: today's check-outs and check-ins on the Lock Screen and in the Dynamic Island, ticked off as they pass, and a reminder the evening before a departure if the cleaning isn't arranged yet.\n• New: the next 12 months widget on the Lock Screen.\n• New: press and hold the app icon, or search in Spotlight, to add a stay or open your stays, revenue or prices.\n• A new app icon, in Liquid Glass.",
+        "releaseNotes": "• New: ask your cleaner to confirm a cleaning in Messages, from the cleaning's day, and see when they have.\n• New: an invitation link opens an App Clip with the next two stays, before the app is even installed.\n• New: choose the sound Innkeep's notifications make.\n• The Stays calendar now shows the next 12 months.\n• A new welcome: link Innkeep with Airbnb and Booking.com in one step.\n• Easier to use with VoiceOver and larger text, and clearer badges in dark mode.\n• Innkeep's French is rewritten to read as written in French.\n• Fixed: a cleaning's status can be changed again from its own screen, and signing out says so while it happens.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "screenshots": {
           "APP_IPHONE_61": [
@@ -58,7 +58,7 @@
           "channel manager",
           "auto-hébergé"
         ],
-        "releaseNotes": "• Nouveau : les départs et arrivées du jour sur l’écran verrouillé et dans la Dynamic Island, cochés à leur heure, et un rappel la veille d’un départ si le ménage n’est pas encore organisé.\n• Nouveau : le widget des 12 prochains mois sur l’écran verrouillé.\n• Nouveau : appuyez longuement sur l’icône de l’app, ou cherchez dans Spotlight, pour ajouter un séjour ou ouvrir vos séjours, revenus ou prix.\n• Une nouvelle icône, en Liquid Glass.",
+        "releaseNotes": "• Nouveau : demandez à l’agent de ménage de confirmer un ménage dans Messages, depuis la journée du ménage, et voyez quand c’est fait.\n• Nouveau : un lien d’invitation ouvre un App Clip avec les deux prochains séjours, avant même d’installer l’app.\n• Nouveau : choisissez le son des notifications d’Innkeep.\n• Le calendrier des séjours affiche désormais les 12 prochains mois.\n• Un nouvel accueil : reliez Innkeep à Airbnb et Booking.com en une seule étape.\n• Plus simple avec VoiceOver et les grandes tailles de texte, et des badges plus lisibles en mode sombre.\n• Le français d’Innkeep a été réécrit pour sonner juste.\n• Corrigé : le statut d’un ménage se modifie de nouveau depuis son écran, et la déconnexion s’affiche pendant qu’elle a lieu.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "screenshots": {
           "APP_IPHONE_61": [
