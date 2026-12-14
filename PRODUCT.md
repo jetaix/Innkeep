@@ -37,9 +37,16 @@ Store sets its own price per country, 9,99 € in France) after a 7-day free tri
 offered as the second option, with a link to GitHub, and never shows a price,
 a trial or a paywall.
 
-Reassurance claims (the laurel badge on the landing page and on the first App
-Store screenshot) are always true facts, such as "Free trial / 7 days / no commitment". Never a
-number of customers or users that Innkeep cannot prove.
+Reassurance claims (the laurel badge on the first App Store screenshot) are
+always true facts, such as "Free trial / 7 days / no commitment". Never a
+number of customers or users that Innkeep cannot prove. The landing page no
+longer shows the badge.
+
+The landing page's demo film plays six scenes over example data, each one a
+thing the product does: the two calendars on one timeline, a double booking,
+what the month leaves, nightly prices on both platforms side by side (Pricing),
+guest reviews read from the host's own listings (Reviews), and the suggestions.
+It shows no testimonials and no ratings of Innkeep itself.
 
 The self-hosted version:
 
