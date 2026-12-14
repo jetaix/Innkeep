@@ -45,6 +45,7 @@ const AREAS = {
   mobile: () => import("@/i18n/messages/mobile").then((file) => file.mobile),
   handoff: () => import("@/i18n/messages/handoff").then((file) => file.handoff),
   billing: () => import("@/i18n/messages/billing").then((file) => file.billing),
+  messages: () => import("@/i18n/messages/messages").then((file) => file.messages),
 } satisfies { [A in keyof Messages]?: () => Promise<Record<Locale, Messages[A]>> };
 
 /** An area that is downloaded when first needed. */

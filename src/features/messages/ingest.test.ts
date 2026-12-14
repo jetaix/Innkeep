@@ -15,7 +15,9 @@ describe("ingestEmail", () => {
   beforeAll(async () => {
     const db = getDb();
     const add = async (name: string) =>
-      (await db.insert(properties).values({ name, title: name, icalToken: name, createdAt: 0 }).returning())[0].id;
+      (
+        await db.insert(properties).values({ name, title: name, icalToken: name, createdAt: 0 }).returning()
+      )[0].id;
     flat = await add("T2");
     const other = await add("Studio");
     await db.insert(listings).values([
@@ -24,7 +26,14 @@ describe("ingestEmail", () => {
     ]);
     const [row] = await db
       .insert(reservations)
-      .values({ propertyId: flat, source: "airbnb", externalUid: "x", checkIn: "2027-01-10", checkOut: "2027-01-13", createdAt: 0 })
+      .values({
+        propertyId: flat,
+        source: "airbnb",
+        externalUid: "x",
+        checkIn: "2027-01-10",
+        checkOut: "2027-01-13",
+        createdAt: 0,
+      })
       .returning();
     stay = row.id;
   });
@@ -38,7 +47,9 @@ describe("ingestEmail", () => {
       /\n {3}\n {3}Traduit[^\n]*\n {3}\n {3}Hallo[^\n]*/,
       "",
     );
-    expect(await ingestEmail(await readRawEmail(rawEmail(later, "Mon, 14 Dec 2026 10:00:00 +0100")))).toMatchObject({
+    expect(
+      await ingestEmail(await readRawEmail(rawEmail(later, "Mon, 14 Dec 2026 10:00:00 +0100"))),
+    ).toMatchObject({
       kind: "message",
       added: 1,
     });
@@ -57,7 +68,12 @@ describe("ingestEmail", () => {
     });
     const thread = await db.select().from(messages).where(eq(messages.conversationId, conversation.id));
     expect(thread.map((m) => [m.direction, m.author, m.body, m.original])).toEqual([
-      ["in", "Clara", "Hi! Can we drop the bags at noon?", "Hallo! Können wir die Taschen um 12 Uhr abstellen?"],
+      [
+        "in",
+        "Clara",
+        "Hi! Can we drop the bags at noon?",
+        "Hallo! Können wir die Taschen um 12 Uhr abstellen?",
+      ],
       ["in", "Clara", "Merci !", null],
     ]);
   });

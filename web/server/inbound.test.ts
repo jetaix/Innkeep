@@ -7,7 +7,7 @@ import { signedUp } from "./testing";
 
 const ORIGIN = "http://innkeep.test";
 const SECRET = "the mail service's secret";
-const call = (path: string, init?: RequestInit) => server.request(`${ORIGIN}${path}`, init);
+const call = async (path: string, init?: RequestInit) => await server.request(`${ORIGIN}${path}`, init);
 
 let session = "";
 let address = "";
@@ -17,9 +17,14 @@ beforeAll(async () => {
   process.env.INBOUND_EMAIL_SECRET = SECRET;
   session = (await signedUp()).cookie;
   const db = getDb();
-  const [flat] = await db.insert(properties).values({ name: "T2", icalToken: "t2", createdAt: 0 }).returning();
+  const [flat] = await db
+    .insert(properties)
+    .values({ name: "T2", icalToken: "t2", createdAt: 0 })
+    .returning();
   await db.insert(listings).values({ propertyId: flat.id, channel: "airbnb", externalId: "9876543210" });
-  const inbox = await call("/api/app/messages", { headers: { cookie: session } }).then((r) => r.json());
+  const inbox = await call("/api/app/messages", { headers: { cookie: session } }).then((r: Response) =>
+    r.json(),
+  );
   address = inbox.setup.address;
 });
 
@@ -51,7 +56,9 @@ describe("guest messages by email", () => {
 
   it("shows a forwarded guest message in the host's conversations, and keeps a reply", async () => {
     expect(await (await forward(address)).json()).toMatchObject({ kind: "message", added: 1 });
-    const list = await call("/api/app/messages", { headers: { cookie: session } }).then((r) => r.json());
+    const list = await call("/api/app/messages", { headers: { cookie: session } }).then((r: Response) =>
+      r.json(),
+    );
     expect(list.conversations).toMatchObject([
       { guestName: "Clara", propertyName: "T2", checkIn: "2027-01-10", unread: 1, last: { direction: "in" } },
     ]);
@@ -63,9 +70,13 @@ describe("guest messages by email", () => {
       body: JSON.stringify({ body: "Yes, of course." }),
     });
     expect(await reply.json()).toEqual({ replyTo: "abc123@reply.airbnb.com" });
-    const thread = await call(`/api/app/messages/${id}`, { headers: { cookie: session } }).then((r) => r.json());
+    const thread = await call(`/api/app/messages/${id}`, { headers: { cookie: session } }).then(
+      (r: Response) => r.json(),
+    );
     expect(thread.unread).toBe(0);
-    expect(thread.messages.map((m: { direction: string; delivery: string }) => [m.direction, m.delivery])).toEqual([
+    expect(
+      thread.messages.map((m: { direction: string; delivery: string }) => [m.direction, m.delivery]),
+    ).toEqual([
       ["in", "delivered"],
       ["out", "email"],
     ]);
@@ -76,7 +87,13 @@ describe("guest messages by email", () => {
     process.env.RESEND_API_KEY = "re_test";
     const body = JSON.stringify({ type: "email.received", data: { email_id: "e1" } });
     const fetcher = vi.fn(async () =>
-      Response.json({ from: "news@example.com", received_for: [address], subject: "Hi", text: "Hello", headers: {} }),
+      Response.json({
+        from: "news@example.com",
+        received_for: [address],
+        subject: "Hi",
+        text: "Hello",
+        headers: {},
+      }),
     );
     vi.stubGlobal("fetch", fetcher);
     const unsigned = await call("/api/inbound/resend", { method: "POST", body });

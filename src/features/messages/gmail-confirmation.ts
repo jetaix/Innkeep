@@ -11,7 +11,8 @@ export function readForwardingConfirmation(email: {
   text: string;
 }): ForwardingConfirmation | null {
   if (!/forwarding-noreply@google\.com/i.test(email.from)) return null;
-  const code = email.subject.match(/\((?:#|n°\s*|nº\s*)?(\d{6,12})\)/i)?.[1] ?? email.text.match(/\b(\d{9})\b/)?.[1];
+  const code =
+    email.subject.match(/\((?:#|n°\s*|nº\s*)?(\d{6,12})\)/i)?.[1] ?? email.text.match(/\b(\d{9})\b/)?.[1];
   if (!code) return null;
   return {
     code,

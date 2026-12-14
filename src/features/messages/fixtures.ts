@@ -49,7 +49,6 @@ VOYAGEURS
 2 adultes
 `;
 
-
 /** The French message as a whole email, as it reaches Innkeep after forwarding. */
 export const rawEmail = (text = FRENCH, date = "Mon, 14 Dec 2026 09:41:00 +0100") =>
   [

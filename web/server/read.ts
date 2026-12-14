@@ -42,7 +42,12 @@ import {
   getProperties,
   getStays,
 } from "../../src/features/reservations/queries";
-import { getConversation, getConversations, getInboxSetup } from "../../src/features/messages/queries";
+import {
+  getConversation,
+  getConversations,
+  getInboxSetup,
+  unreadMessages,
+} from "../../src/features/messages/queries";
 import { getSimilar } from "../../src/features/similar/queries";
 import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
@@ -224,6 +229,8 @@ export const read = new Hono<Env>()
     return c.json({
       urgent,
       toRefresh: countToRefresh(await getDataSources()),
+      // Guest messages not read yet, for the menu.
+      unreadMessages: await unreadMessages(),
       // Sample data is on screen: the page says so on every screen.
       sample: await hasSampleData(),
     });

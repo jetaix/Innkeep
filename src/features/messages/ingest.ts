@@ -2,15 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import PostalMime from "postal-mime";
-import {
-  appState,
-  conversations,
-  getDb,
-  listings,
-  messages,
-  properties,
-  reservations,
-} from "@/db";
+import { appState, conversations, getDb, listings, messages, properties, reservations } from "@/db";
 import { parseAirbnbMessageEmail } from "./airbnb-email";
 import { type ForwardingConfirmation, readForwardingConfirmation } from "./gmail-confirmation";
 
@@ -97,7 +89,10 @@ export async function ingestEmail(email: InboundEmail): Promise<IngestResult> {
   const db = getDb();
   const confirmation = readForwardingConfirmation(email);
   if (confirmation) {
-    const value = JSON.stringify({ ...confirmation, at: email.receivedAt } satisfies ForwardingConfirmation & {
+    const value = JSON.stringify({
+      ...confirmation,
+      at: email.receivedAt,
+    } satisfies ForwardingConfirmation & {
       at: number;
     });
     await db

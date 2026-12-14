@@ -25,13 +25,14 @@ export function verifyResendSignature(
   // Five minutes either way, as Svix allows, so an old request cannot be replayed.
   if (Math.abs(now / 1000 - Number(timestamp)) > 300) return false;
   const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
-  const expected = Buffer.from(createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64"));
+  const expected = Buffer.from(
+    createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64"),
+  );
   return signature.split(" ").some((part) => {
     const sent = Buffer.from(part.replace(/^v1,/, ""));
     return sent.length === expected.length && timingSafeEqual(sent, expected);
   });
 }
-
 
 type ReceivedEmail = {
   from?: string;

@@ -50,7 +50,8 @@ const REPLY_DOMAIN = /@reply\.airbnb\.com$/i;
 const REPLY_LABEL = /^(Répondre|Reply|Responder|Rispondi|Antworten|Responder ao)$/i;
 const TRANSLATED =
   /^(Traduit automatiquement|Translated automatically|Automatically translated|Traducido automáticamente|Tradotto automaticamente|Automatisch übersetzt)/i;
-const HOST_ROLE = /^(Hôte|Co-hôte|Host|Co-host|Coanfitrión|Anfitrión|Gastgeber|Co-Gastgeber|Host \/ Co-host)$/i;
+const HOST_ROLE =
+  /^(Hôte|Co-hôte|Host|Co-host|Coanfitrión|Anfitrión|Gastgeber|Co-Gastgeber|Host \/ Co-host)$/i;
 const CHECK_IN_LABEL = /^(Arrivée|Check-in|Llegada|Arrivo|Check-in-Datum|Anreise)\b/i;
 
 const MONTHS: Record<string, number> = {
@@ -118,11 +119,16 @@ export function readDates(line: string): string[] {
 /** "JEAN-PIERRE" → "Jean-Pierre"; a name already in mixed case is kept. */
 export function properName(name: string): string {
   if (name !== name.toUpperCase()) return name;
-  return name.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toUpperCase());
+  return name
+    .toLowerCase()
+    .replace(/(^|[\s'-])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toUpperCase());
 }
 
 const isName = (paragraph: string) =>
-  paragraph.length <= 60 && !paragraph.includes("\n") && /\p{Lu}/u.test(paragraph) && paragraph === paragraph.toUpperCase();
+  paragraph.length <= 60 &&
+  !paragraph.includes("\n") &&
+  /\p{Lu}/u.test(paragraph) &&
+  paragraph === paragraph.toUpperCase();
 
 /** The address alone, from "Name <a@b>" or "a@b". */
 export const bareAddress = (value: string) => (value.match(/<([^>]+)>/)?.[1] ?? value).trim().toLowerCase();
@@ -130,7 +136,10 @@ export const bareAddress = (value: string) => (value.match(/<([^>]+)>/)?.[1] ?? 
 /** True for the emails this reader handles, before reading the body. */
 export function isAirbnbMessageEmail(parts: Pick<EmailParts, "from" | "replyTo" | "template">): boolean {
   if (parts.template && !parts.template.startsWith("MESSAGING_")) return false;
-  return /@airbnb\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/i.test(bareAddress(parts.from)) && REPLY_DOMAIN.test(bareAddress(parts.replyTo ?? ""));
+  return (
+    /@airbnb\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/i.test(bareAddress(parts.from)) &&
+    REPLY_DOMAIN.test(bareAddress(parts.replyTo ?? ""))
+  );
 }
 
 /**
@@ -138,7 +147,9 @@ export function isAirbnbMessageEmail(parts: Pick<EmailParts, "from" | "replyTo" 
  * messages. Airbnb indents them, and a line with only spaces separates them.
  */
 function messageParagraphs(lines: string[]): string[] | null {
-  const end = lines.findIndex((line, i) => REPLY_LABEL.test(line.trim()) && /\/thread\//.test(lines[i + 1] ?? ""));
+  const end = lines.findIndex(
+    (line, i) => REPLY_LABEL.test(line.trim()) && /\/thread\//.test(lines[i + 1] ?? ""),
+  );
   if (end < 0) return null;
   // The notice ends with its link; with no notice, the messages start after the heading.
   let start = -1;
@@ -185,7 +196,10 @@ export function parseAirbnbMessageEmail(parts: EmailParts): AirbnbMessageEmail |
     const shown: string[] = [];
     const original: string[] = [];
     let translated = false;
-    while (i < paragraphs.length && !(isName(paragraphs[i]) && paragraphs[i + 1] && !isName(paragraphs[i + 1]))) {
+    while (
+      i < paragraphs.length &&
+      !(isName(paragraphs[i]) && paragraphs[i + 1] && !isName(paragraphs[i + 1]))
+    ) {
       if (TRANSLATED.test(paragraphs[i])) translated = true;
       else (translated ? original : shown).push(paragraphs[i]);
       i++;
@@ -202,12 +216,7 @@ export function parseAirbnbMessageEmail(parts: EmailParts): AirbnbMessageEmail |
   if (!messages.length) return null;
 
   const from = lines.findIndex((line) => CHECK_IN_LABEL.test(line.trim()));
-  const dates =
-    from < 0
-      ? []
-      : lines
-          .slice(from, from + 30)
-          .flatMap(readDates);
+  const dates = from < 0 ? [] : lines.slice(from, from + 30).flatMap(readDates);
 
   return {
     threadId,

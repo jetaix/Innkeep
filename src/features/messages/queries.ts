@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sum } from "drizzle-orm";
 import { appState, conversations, currentSpace, getDb, messages, properties, reservations } from "@/db";
 import { serverSecret } from "@/features/members/secret";
 import { inboxAddress } from "./address";
@@ -107,4 +107,12 @@ export async function getInboxSetup(): Promise<InboxSetup> {
     address: inboxAddress(await serverSecret(), spaceId, domain),
     confirmation: confirmation && Date.now() - confirmation.at < CONFIRMATION_SHOWN_MS ? confirmation : null,
   };
+}
+
+/** How many guest messages are not read yet, across every conversation. */
+export async function unreadMessages(): Promise<number> {
+  const [row] = await getDb()
+    .select({ total: sum(conversations.unread) })
+    .from(conversations);
+  return Number(row?.total ?? 0);
 }

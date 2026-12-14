@@ -21,9 +21,14 @@ export async function addReply(id: number, input: unknown) {
   if (!conversation?.replyTo) return null;
   const sentAt = Date.now();
   await db.transaction(async (tx) => {
-    await tx
-      .insert(messages)
-      .values({ conversationId: id, direction: "out", body, delivery: "email", sentAt, externalKey: `reply:${sentAt}` });
+    await tx.insert(messages).values({
+      conversationId: id,
+      direction: "out",
+      body,
+      delivery: "email",
+      sentAt,
+      externalKey: `reply:${sentAt}`,
+    });
     await tx.update(conversations).set({ unread: 0, lastMessageAt: sentAt }).where(eq(conversations.id, id));
   });
   return { replyTo: conversation.replyTo };

@@ -388,9 +388,14 @@ async function inboxSpaceOf(recipients: string[]) {
  *   Content-Type: message/rfc822
  */
 async function inboundRaw(request: Request) {
-  const denied = refusal(request, process.env.INBOUND_EMAIL_SECRET, "Set INBOUND_EMAIL_SECRET to receive emails");
+  const denied = refusal(
+    request,
+    process.env.INBOUND_EMAIL_SECRET,
+    "Set INBOUND_EMAIL_SECRET to receive emails",
+  );
   if (denied) return denied;
-  if (!inboxDomain()) return Response.json({ error: "Set INBOUND_EMAIL_DOMAIN to receive emails" }, { status: 503 });
+  if (!inboxDomain())
+    return Response.json({ error: "Set INBOUND_EMAIL_DOMAIN to receive emails" }, { status: 503 });
   const to = new URL(request.url).searchParams.get("to") ?? "";
   const space = await inboxSpaceOf([to]);
   if (!space) return Response.json({ error: "Unknown address" }, { status: 404 });
@@ -409,7 +414,10 @@ async function inboundResend(request: Request) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   const apiKey = process.env.RESEND_API_KEY;
   if (!secret || !apiKey || !inboxDomain()) {
-    return Response.json({ error: "Set RESEND_WEBHOOK_SECRET, RESEND_API_KEY and INBOUND_EMAIL_DOMAIN" }, { status: 503 });
+    return Response.json(
+      { error: "Set RESEND_WEBHOOK_SECRET, RESEND_API_KEY and INBOUND_EMAIL_DOMAIN" },
+      { status: 503 },
+    );
   }
   const body = await request.text();
   const signed = verifyResendSignature(
@@ -424,7 +432,15 @@ async function inboundResend(request: Request) {
   if (!signed) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const event = z
     .object({ type: z.string(), data: z.object({ email_id: z.string().min(1).max(100) }).partial() })
-    .safeParse((() => { try { return JSON.parse(body); } catch { return null; } })());
+    .safeParse(
+      (() => {
+        try {
+          return JSON.parse(body);
+        } catch {
+          return null;
+        }
+      })(),
+    );
   if (!event.success || event.data.type !== "email.received" || !event.data.data.email_id) {
     return Response.json({ ok: true, skipped: "Not a received email" });
   }

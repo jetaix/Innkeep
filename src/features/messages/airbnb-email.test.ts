@@ -33,7 +33,13 @@ describe("parseAirbnbMessageEmail", () => {
     const read = parseAirbnbMessageEmail({ ...parts, text });
     expect(read?.guestName).toBe("Clara");
     expect(read?.messages).toEqual([
-      { author: "Clara", role: "Responsable de la réservation", text: "Bonjour !\n\nLe parking est-il gratuit ?", original: null, fromHost: false },
+      {
+        author: "Clara",
+        role: "Responsable de la réservation",
+        text: "Bonjour !\n\nLe parking est-il gratuit ?",
+        original: null,
+        fromHost: false,
+      },
       { author: "Sam", role: "Hôte", text: "Oui, devant la porte.", original: null, fromHost: true },
     ]);
   });
@@ -43,7 +49,9 @@ describe("parseAirbnbMessageEmail", () => {
     expect(parseAirbnbMessageEmail({ ...parts, from: "express@airbnb.evil.example" })).toBeNull();
     expect(parseAirbnbMessageEmail({ ...parts, replyTo: null })).toBeNull();
     expect(parseAirbnbMessageEmail({ ...parts, text: "Nouvelle réservation confirmée !" })).toBeNull();
-    expect(isAirbnbMessageEmail({ from: "Airbnb <express@airbnb.fr>", replyTo: "x@reply.airbnb.com" })).toBe(true);
+    expect(isAirbnbMessageEmail({ from: "Airbnb <express@airbnb.fr>", replyTo: "x@reply.airbnb.com" })).toBe(
+      true,
+    );
   });
 });
 

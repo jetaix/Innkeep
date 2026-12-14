@@ -357,3 +357,15 @@ export const signInWithClerk = mutationOptions({
   mutationFn: (token: string) => unwrap(rpc.session.clerk.$post({ json: { token } })),
   ...anotherPerson,
 });
+
+// Guest messages
+export const markConversationRead = mutationOptions({
+  mutationFn: (conversation: number) => unwrap(rpc.messages[":id"].read.$put({ param: id(conversation) })),
+  ...stale(["messages"], ["nav"]),
+});
+/** Keeps the host's reply and answers with the platform's reply address, for their mail app. */
+export const addGuestReply = mutationOptions({
+  mutationFn: ({ conversation, body }: { conversation: number; body: string }) =>
+    unwrap(rpc.messages[":id"].replies.$post({ param: id(conversation), json: { body } })),
+  ...stale(["messages"], ["nav"]),
+});

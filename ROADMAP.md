@@ -13,6 +13,9 @@ and describe your week as a host. That weighs more than a vote.
 - **Hosted early access.** A version run for you, with nothing to install. The
   website takes requests; the open questions are separate accounts, where the
   data is kept, and the price.
+- **Airbnb guest messages by email.** The host forwards Airbnb's message
+  emails to their Innkeep address; conversations show on the Messages page and
+  a reply opens in the host's own mail app. Booking.com's emails come next.
 - **A recorded product demo.** The landing page plays a demo drawn in code; a
   short recorded film of the real app comes next.
 
@@ -34,7 +37,7 @@ and describe your week as a host. That weighs more than a vote.
 - **Acting on Airbnb or Booking.com unattended.** No background crawling, no
   calls to their private APIs, no automated clicking or typing, no handling of
   a host's password or session.
-- **Sending replies to guests or changing prices on the platforms.** Innkeep
-  tells you what to do; you do it there.
+- **Sending replies to guests or changing prices on the platforms by itself.**
+  Innkeep tells you what to do, or hands a reply to your own mail app; you send it.
 - **Features that only make sense for agencies** with dozens of listings. The
   [alternatives](docs/ALTERNATIVES.md) cover that well.
