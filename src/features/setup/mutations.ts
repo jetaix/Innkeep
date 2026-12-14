@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { OTA_CHANNELS } from "@/db";
 import * as change from "@/features/properties/mutations";
-import { parse, text } from "@/lib/form";
+import { InvalidInput, parse, text } from "@/lib/form";
 import { getSetupProperty } from "./queries";
 
 /**
@@ -17,6 +17,13 @@ const links = z.object(Object.fromEntries(OTA_CHANNELS.map((channel) => [channel
 export async function connectCalendars(rawId: unknown, input: unknown): Promise<{ unreadable: boolean }> {
   const id = parse(propertyId, rawId);
   const sent = parse(links, input);
+  // Nothing to save, and nothing saved before: the guide cannot go on without a calendar.
+  if (!OTA_CHANNELS.some((channel) => sent[channel])) {
+    const before = await getSetupProperty(id);
+    if (!before?.listings.some((listing) => listing.icalUrl)) {
+      throw new InvalidInput("calendar link");
+    }
+  }
   for (const channel of OTA_CHANNELS) {
     if (sent[channel]) await change.saveCalendarLink(id, channel, sent[channel]);
   }

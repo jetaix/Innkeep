@@ -69,9 +69,16 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000, create your account (the first one owns this
-Innkeep), then click **Load sample data** on the overview, or add your first
-property. Data lives in `data/postgres` (PGlite, Postgres running inside
+Open http://localhost:3000 and create your account (the first one owns this
+Innkeep). A new account opens on a short guide: name your place and paste
+its Airbnb and/or Booking.com calendar link. That step is required, since
+the calendar is what brings your reservations in: as soon as a link reads,
+the next four weeks fill in beside the form. The browser extension steps
+after it are optional. On the hosted version the guide ends on the free week,
+with a button to subscribe. The guide plays small sounds as you go (the
+speaker button turns them off). Every page of the app leads back to the guide
+until one calendar link is saved. Just looking? **Load sample data** on its
+first screen. Data lives in `data/postgres` (PGlite, Postgres running inside
 Innkeep); there is nothing else to set up, and no paid service is needed.
 
 For production: `bun run build && bun run start`, behind HTTPS, on a machine with a
@@ -138,6 +145,11 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 
 - **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
   then large cards to sign in, ask for access or look at a demo.
+- **First steps** for a new host, as on the web: name a place, then paste at
+  least one Airbnb or Booking.com calendar link (the one step that can't be
+  skipped). The next four weeks then fill in as a live calendar you can run a
+  finger along, and the extension is offered as an optional last step. Small
+  sounds (with a switch) and haptics mark each step.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures and what needs attention.
 - **Stays:** a list or a month calendar (this month through the same month

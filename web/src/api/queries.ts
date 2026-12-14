@@ -23,7 +23,7 @@ export const sessionQuery = queryOptions({
       return await unwrap(rpc.session.$get());
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        return { signedIn: false, demo: false, role: null, member: null };
+        return { signedIn: false, demo: false, role: null, member: null, setup: null };
       }
       throw error;
     }
