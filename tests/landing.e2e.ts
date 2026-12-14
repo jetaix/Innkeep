@@ -41,12 +41,42 @@ describe("the landing page on a phone", () => {
     await expect(screen.getByRole("banner").getByRole("link", { name: "GitHub" })).toHaveCount(0);
   });
 
-  test("the hero offers a free trial between laurels", async ({ app, screen, browser }) => {
+  test("the hero has no laurel badge", async ({ app, screen, browser }) => {
     await browser.setViewport({ width: 320, height: 844 });
     await app.open("/");
     await screen.getByRole("heading", { level: 1 }).waitFor();
 
-    await expect(screen.getByText("7 days", { exact: true })).toBeVisible();
-    await expect(screen.getByText("no commitment", { exact: true })).toBeVisible();
+    await expect(screen.getByText("no commitment", { exact: true })).toHaveCount(0);
+  });
+
+  test("the demo film has a pricing and a reviews scene", async ({ app, screen, browser }) => {
+    await browser.setViewport({ width: 390, height: 844 });
+    await app.open("/");
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+
+    await screen.getByRole("tab", { name: "Your prices, side by side" }).click();
+    await expect(screen.getByText("€12 more on Booking.com than on Airbnb")).toBeVisible();
+    await screen.getByRole("tab", { name: "What guests say" }).click();
+    await expect(screen.getByText("9.2 out of 10")).toBeVisible();
+    await expect(screen.getByText("2 reviews without a reply")).toBeVisible();
+  });
+
+  test("loans are on the landing page, in the film and in their own panel", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    await browser.setViewport({ width: 390, height: 844 });
+    await app.open("/");
+    await screen.getByRole("heading", { level: 1 }).waitFor();
+
+    await screen.getByRole("tab", { name: "What the month pays" }).click();
+    await expect(screen.getByText("Loan repayment")).toBeVisible();
+    await expect(screen.getByText("€2,575").first()).toBeVisible();
+
+    const panel = screen.getByRole("heading", { name: "Your loan, in the same sums" });
+    await expect(panel).toBeVisible();
+    await expect(screen.getByText("€965 a month")).toBeVisible();
+    await expect(screen.getByText("Left in November, loan repaid")).toBeVisible();
   });
 });

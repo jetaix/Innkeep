@@ -69,9 +69,16 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000, create your account (the first one owns this
-Innkeep), then click **Load sample data** on the overview, or add your first
-property. Data lives in `data/postgres` (PGlite, Postgres running inside
+Open http://localhost:3000 and create your account (the first one owns this
+Innkeep). A new account opens on a short guide: name your place and paste
+its Airbnb and/or Booking.com calendar link. That step is required, since
+the calendar is what brings your reservations in: as soon as a link reads,
+the next four weeks fill in beside the form. The browser extension steps
+after it are optional. On the hosted version the guide ends on the free week,
+with a button to subscribe. The guide plays small sounds as you go (the
+speaker button turns them off). Every page of the app leads back to the guide
+until one calendar link is saved. Just looking? **Load sample data** on its
+first screen. Data lives in `data/postgres` (PGlite, Postgres running inside
 Innkeep); there is nothing else to set up, and no paid service is needed.
 
 For production: `bun run build && bun run start`, behind HTTPS, on a machine with a
@@ -96,6 +103,10 @@ persistent disk.
   domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
+- **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
+  or import the bank's amortisation table from its PDF, CSV or text. Each
+  monthly payment counts as a cost until the last one, next to what is still
+  owed and what the loan costs in interest.
 - **Pricing.** The price of each night on Airbnb and Booking.com side by side,
   what each platform leaves you after its cut, and suggestions to bring them
   in line. Prices are read from your own calendars by the browser extension.
@@ -111,7 +122,10 @@ persistent disk.
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
-  ratings, your replies, and filters for unanswered and lower-rated ones.
+  ratings, your replies, and filters for unanswered and lower-rated ones and
+  by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
+  and Booking.com's 10). The length and kind of stay are shown in your
+  language, whatever language the platform page was read in.
 - **Notifications.** On the iPhone app, a push for each new or cancelled
   booking, a morning summary at 9:00 (who leaves, who arrives, who is
   staying) and a Sunday summary at 10:00. On Telegram, a message when a
@@ -120,13 +134,16 @@ persistent disk.
 - **Accounts and members.** Everyone signs in with their own account; an
   admin invites others by link, as admin or visitor ([details](#security)).
 - **Keyboard.** Command menu (`⌘K`), `G` then a letter to jump between pages,
-  per-page shortcuts.
+  per-page shortcuts. `?` (or the keyboard button at the foot of the menu)
+  opens every shortcut on a keyboard you can play with: press or click a key
+  to see what it does, with a soft sound you can turn off.
 - **MCP server.** Lets an AI assistant read what the dashboard shows
   (calendar, cleanings, revenue and costs, reviews, prices, suggestions) and
   make the everyday changes you ask for: add a stay, block dates, tick off a
   cleaning, add a cost.
-- **Light and dark mode**: follow your system or pick one.
-- **English and French**, switchable from the sidebar or Settings.
+- **Light and dark mode**: follow your system or pick one, from the switch at
+  the foot of the menu or in Settings, Appearance.
+- **English and French**, switchable from the sidebar or Settings, Appearance.
 
 ![Calendar](docs/screenshots/calendar.png)
 ![Revenue](docs/screenshots/revenue.png)
@@ -138,6 +155,11 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 
 - **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
   then large cards to sign in, ask for access or look at a demo.
+- **First steps** for a new host, as on the web: name a place, then paste at
+  least one Airbnb or Booking.com calendar link (the one step that can't be
+  skipped). The next four weeks then fill in as a live calendar you can run a
+  finger along, and the extension is offered as an optional last step. Small
+  sounds (with a switch) and haptics mark each step.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures and what needs attention.
 - **Stays:** a list or a month calendar (this month through the same month
@@ -175,13 +197,13 @@ and build it; the [commands](#commands) below list the release ones.
 
 ## Self-hosted or hosted
 
-|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                           |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then $10 a month on the web ($9.99 in the App Store)    |
-| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                     |
-| Billing        | None: no price, trial or paywall anywhere | Stripe on the web, App Store through RevenueCat on the iPhone             |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                 |
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
+| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                                           |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.
@@ -253,7 +275,7 @@ The Settings page shows what is switched on.
 | `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
 | `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
 | `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group the notifications go to                         |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications and access requests go to         |
 | `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
 | `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
 | `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
@@ -275,7 +297,7 @@ Innkeep needs none of them and stays free.
 | Variable                  | Purpose                                                                                  |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
 | `STRIPE_SECRET_KEY`       | With the price below, the 7-day trial and the monthly plan on the web                    |
-| `STRIPE_PRICE_ID`         | The monthly price                                                                        |
+| `STRIPE_PRICE_ID`         | The monthly price (10 € in EUR); signed-in pages show its amount and currency            |
 | `STRIPE_WEBHOOK_SECRET`   | Signing secret of the webhook at `/api/stripe/webhook`                                   |
 | `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
 | `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |
@@ -283,8 +305,10 @@ Innkeep needs none of them and stays free.
 | `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
 | `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
 | `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
-| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`                                       |
+| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: accounts and the early access list   |
 | `ADMIN_PASSWORD`          | The operator's password                                                                  |
+| `EMAIL_FROM`              | With the key below, emails people when approved (`Innkeep <hello@innkeep.club>`)         |
+| `RESEND_SEND_API_KEY`     | A Resend key allowed to send from that domain (else `RESEND_API_KEY` if full access)     |
 | `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
 
 ### Browser extension
@@ -454,11 +478,26 @@ example conversation and its limits.
 
 Everyone signs in with an account of their own, created on the sign-up page.
 Each account has its own Innkeep, empty and separate from the others. From
-Settings, an admin invites other people into theirs with a link: an admin sees
+Settings, Members, an admin invites other people into theirs with a link: an admin sees
 and changes everything, a visitor sees the cleaning and the properties only,
 and can mark a cleaning as done. Beyond the first account, only the addresses
 you approve can sign up (`SIGN_UP=beta`, the default); `SIGN_UP=closed` takes
-nobody. See
+nobody. Requests from the website's early access form arrive in the Telegram
+chat (when set) and wait in Settings, or, on the hosted version, on the
+operator's page at `/admin`, where **Approve** lets the address in and emails
+the person when `EMAIL_FROM` is set; a **Test the Telegram alert** button there
+shows Telegram's answer when the alert does not arrive. Settings, Account
+lists how each person signs in and how their account and data are
+protected: on the hosted version, the ways in Clerk has for them (email code,
+Google, Apple) and the region of the Supabase database, read from
+`DATABASE_URL`; on a self-hosted Innkeep, its own password form. **Delete
+my account** there removes an account after its address is typed again: alone
+in its Innkeep, the whole space goes (its database schema and login role, or
+its PGlite folder, every member and invitation, the Stripe subscription,
+cancelled at once, and the Clerk user); in a shared Innkeep, only that person.
+The main Innkeep's last admin, and the last admin of a space others share,
+cannot delete their account. An App Store subscription is cancelled by the
+person in their iPhone's Settings. See
 [SECURITY.md](SECURITY.md) for the routes that are safe to expose and how to
 report a vulnerability.
 
@@ -483,7 +522,7 @@ goes through Bun.
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
-| `bun run ios:local`                | `mobile/` | Builds the App Store archive on a Mac and sends it to TestFlight          |
+| `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
 | `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                 |
 
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
@@ -537,6 +576,10 @@ tell which ones.
 - **You speak French and something sounds translated:** the French is written
   natively, following [docs/FRENCH.md](docs/FRENCH.md) (voice, typography,
   glossary). Open an issue or a pull request with the better wording.
+- **You polish a screen:** the interface follows
+  [Impeccable](https://impeccable.style)'s design rules. Its skill is committed in
+  `.claude/skills/impeccable`, so Claude Code offers `/impeccable` (for example
+  `/impeccable polish`, `/impeccable audit`) in this repository.
 - **You found a security problem:** do not open an issue; see [SECURITY.md](SECURITY.md).
 
 Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).

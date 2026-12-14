@@ -389,12 +389,35 @@ shape Places
   server: string
   items: Place[]
 
-// What the host has done on a computer: the phone opens once all three are. On an iPhone whose
-// app carries the Safari extension, also whether that one has said it is on: the phone's own
-// knowledge, which opens nothing by itself.
+// A period one calendar brought in, on the setup's four weeks: days from today (0 to 28).
+shape SetupBar
+  key: string
+  lane: string
+  from: number
+  to: number
+
+// A new host's first steps: a place, then at least one calendar link, which the phone opens on.
+// The extension (on a computer, or Safari on this iPhone) brings the rest, and can wait. On an
+// iPhone whose app carries the Safari extension, also whether that one has said it is on: the
+// phone's own knowledge, which opens nothing by itself.
 shape Setup
   server: string
   places: bool
+  // The place being set up (the last one added): its id and name.
+  place: string
+  placeName: string
+  // A calendar link saved, on any place; and which platforms the place's own links are from.
+  linked: bool
+  airbnb: bool
+  booking: bool
+  // What each link brought in: Airbnb's coming reservations, Booking.com's closed periods.
+  airbnbFound: number
+  bookingFound: number
+  // The next four weeks, drawn as the live calendar: the nights taken, each period, and a date
+  // at the start of each week.
+  nights: number
+  bars: SetupBar[]
+  weeks: StripDay[]
   extension: bool
   synced: bool
   guide: string
@@ -470,6 +493,10 @@ fn glideTo(from: number, to: number, share: number): number = max(to - from, fro
 fn countLead(soon: number, leaving: bool): string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
 fn countFigure(soon: number): string = soon == 0 ? t("join.count.today") : soon == 1 ? t("join.count.tomorrow") : t("join.count.days", count=`${soon}`)
 fn inviteTone(i: number): string = i == 0 ? "welcome.coral" : "welcome.blue"
+// What one calendar link brought in: Airbnb's coming reservations, Booking.com's closed periods.
+fn foundText(lane: string, n: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)) : (n == 0 ? t("setup.found.booking.none") : n == 1 ? t("setup.found.booking.one") : t("setup.found.booking", count=`${n}`))
+// The live calendar's day under the finger: taken on which platform, or free.
+fn dayTaken(bars: SetupBar[], d: number): string = bars.filter(b => b.lane == "airbnb" and b.from <= d and d < b.to).length > 0 ? (bars.filter(b => b.lane == "booking" and b.from <= d and d < b.to).length > 0 ? "Airbnb + Booking.com" : "Airbnb") : bars.filter(b => b.lane == "booking" and b.from <= d and d < b.to).length > 0 ? "Booking.com" : t("setup.live.free")
 fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
@@ -612,10 +639,27 @@ component App
   // RevenueCat's Customer Center, over the app: the App Store subscription managed, cancelled,
   // refunded or restored. Where it cannot open (the web, a build without it), Apple's page does.
   mutation centered as shape Reply refreshes plan then afterCenter
-  resource setup = loadSetup(server) when gated as shape Setup else empty()
+  resource setup = loadSetup(server, today, lang) when gated and time.epochAtZero > 0 as shape Setup else empty()
   derive setupKnown = setup.server == server
-  derive setupDone = (setup.places ? 1 : 0) + (setup.extension ? 1 : 0) + (setup.synced ? 1 : 0)
+  // The calendar is in: a link saved, or bookings the extension has already read.
+  derive setupReady = setup.linked or setup.synced
+  // The step a host is on, from what the Innkeep has: 1 the place, 2 its calendar (the one that
+  // cannot be skipped), 3 the rest, which can wait.
+  derive setupStage = not setup.places ? 1 : not setupReady ? 2 : 3
   derive setupError = pending(setup) ? "" : match failure(setup) { case some(f) => loadText(f.code), case none => "" }
+  // What the host types on the first two steps.
+  state placeName = ""
+  state airbnbLink = ""
+  state bookingLink = ""
+  mutation placed as shape Reply refreshes setup then afterPlace
+  mutation calendared as shape Reply refreshes setup then afterCalendars
+  derive placeError = pending(placed) ? "" : failed(placed) ? t("error.server") : match placed { case some(r) => r.error == "name" ? t("setup.place.empty") : errorText(r.error), case none => "" }
+  derive calendarError = pending(calendared) ? "" : failed(calendared) ? t("error.server") : match calendared { case some(r) => r.error == "empty" ? t("setup.calendar.empty") : r.error == "unreadable" ? t("setup.calendar.unreadable") : r.error == "input" ? t("setup.calendar.input") : errorText(r.error), case none => "" }
+  // The live calendar under a finger: the day touched (0 to 27, -1 when none) and the strip's width.
+  state scrub = -1
+  state stripWidth = 0
+  // The sounds of the first steps (a soft tap, a chime once the calendar reads): on unless turned off.
+  state setupSounds = true persist
   // Stays as a list, or as the months' calendar.
   state staysView = "list" persist
   // The pricing screen's place; the first one until another is picked.
@@ -968,14 +1012,66 @@ component App
       send asked = askAccess(address, email, lang)
   action afterAsk
     haptic(askSent ? "success" : "error")
-  // Every step done: the app opens, for good on this phone.
-  task seen when gated and setupKnown and setupDone == 3
+  // Everything already done on a computer (the calendar in, and the extension too): the app
+  // opens by itself. Otherwise the host goes on from the live calendar when they like.
+  task seen when gated and setupKnown and setupReady and setup.extension
     after(1, finishSetup)
   action finishSetup
-    if setupKnown and setupDone == 3
+    if setupKnown and setupReady
       setupFor = server
       offerFor = server
       haptic("success")
+  action setPlaceName(v: string)
+    placeName = v
+  action setAirbnbLink(v: string)
+    airbnbLink = v
+  action setBookingLink(v: string)
+    bookingLink = v
+  action savePlace
+    if not pending(placed)
+      cue("bubble")
+      haptic("impact-light")
+      send placed = addPlace(server, placeName)
+  action afterPlace
+    match placed
+      case some(r)
+        haptic(r.ok ? "success" : "error")
+      case none
+  action readCalendars
+    if not pending(calendared)
+      cue("bubble")
+      haptic("impact-light")
+      send calendared = linkCalendars(server, setup.place, airbnbLink, bookingLink)
+  // The calendar reads: the chime, the success in the hand, and the live calendar fills.
+  action afterCalendars
+    match calendared
+      case some(r)
+        if r.ok
+          cue("chime")
+          haptic("success")
+          airbnbLink = ""
+          bookingLink = ""
+        else
+          haptic("error")
+      case none
+  // A sound of the first steps, unless the host turned them off.
+  action cue(s: string)
+    if setupSounds
+      playSound(`assets/sounds/${s}.wav`, group="setup", gain=0.6)
+  action setSetupSounds(on: bool)
+    haptic("selection")
+    setupSounds = on
+  // Running a finger along the live calendar: each day it crosses ticks in the hand.
+  action fitStrip(w: number)
+    stripWidth = w
+  action touchStrip(x: number)
+    if stripWidth > 0
+      let d = max(0, min(27, floor(x * 28 / stripWidth)))
+      if d != scrub
+        scrub = d
+        haptic("selection")
+  action leaveStrip
+    scrub = -1
   action checkSetup
     haptic("impact-light")
     refresh setup
@@ -1983,48 +2079,88 @@ component App
           button press=prove buttonStyle="filled" disabled=pending(proved) testId="unlock"
             text t("lock.open", how=lockName(bio.biometry))
 
-      // Not set up yet: the steps on the web, ticked as the Innkeep sees them done. A blocker:
-      // the phone has nothing of the host's to show until the extension has brought it in.
+      // Not set up yet: a new host's first steps, as on the web. A place, then at least one
+      // calendar link (the step that cannot be skipped), then the live calendar, filled with
+      // what the link brought in, and the rest (the extension), which can wait.
       if gated and not shut
-        column position="absolute" inset=0 background-color="-exact-background" testId="setup"
+        column position="absolute" inset=0 background-color="ground" testId="setup"
           if not setupKnown
             Waiting(busy=pending(setup), error=setupError, retry=checkSetup, leave=leave, name="setup")
           else
             scroll flex=1 min-height=0
-              column gap=20 padding="calc(24px + var(--exact-safe-area-inset-top)) 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px"
-                column gap=8
-                  image "symbol:link" width=44 height=44 aria-hidden=true
-                  text t("setup.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
-                    font-size="min(-exact-title1, 34px)"
-                  text t("setup.intro") color="-exact-secondary-label"
-                  text t("setup.progress", done=`${setupDone + 1}`) font="-exact-footnote" color="-exact-secondary-label" testId="setup-progress"
-                column background-color="-exact-secondary-background" border-radius=12 padding="4px 16px" role="list"
-                  SetupStep(done=true, title=t("setup.account"), detail=t("setup.account.detail", email=me.email), name="account")
-                  hr
-                  SetupStep(done=setup.places, title=t("setup.places"), detail=t("setup.places.detail", address=setup.guide), name="places")
-                  hr
-                  SetupStep(done=setup.extension, title=t("setup.extension"), detail=t("setup.extension.detail"), name="extension")
-                  hr
-                  // The other way to the same step, for a host with no computer at hand: not one of the four.
-                  if setup.carried
-                    SetupStep(done=setup.safari, title=t("setup.safari"), detail=(setup.safari ? t("setup.safari.on") : t("setup.safari.detail")), name="safari")
+              column gap=22 padding="calc(16px + var(--exact-safe-area-inset-top)) 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px"
+                // Three segments; the one just reached fills from the left.
+                row align-items="center" gap=12
+                  row flex=1 gap=6 aria-hidden=true
+                    for n in [1, 2, 3] key=`${n}`
+                      view flex=1 height=4 border-radius=2 background-color="sunken" overflow="hidden"
+                        view height="100%" border-radius=2 background-color="-exact-label" transform-origin="0% 50%"
+                          scale=(n <= setupStage ? "1 1" : "0 1") transition=(still ? "none" : "scale 700ms cubic-bezier(0.16, 1, 0.3, 1)")
+                  text t("setup.progress", step=`${setupStage}`) font="-exact-footnote" color="-exact-secondary-label" testId="setup-progress"
+                  button press=setSetupSounds(not setupSounds) aria-label=t("setup.sounds") aria-pressed=setupSounds testId="setup-sounds"
+                    image (setupSounds ? "symbol:speaker" : "symbol:speaker-mute") color="-exact-secondary-label"
+                if setupStage == 1
+                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.welcome") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                      font-size="min(-exact-title1, 34px)" testId="setup-title"
+                    text t("setup.place.intro") color="-exact-secondary-label"
+                  column gap=8 background-color="panel" border-radius=14 padding="4px 16px"
+                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    input value=placeName input=setPlaceName submit=savePlace placeholder=t("setup.place.placeholder")
+                      aria-label=t("setup.place.label") autocapitalize="words" enterkeyhint="next" testId="setup-place-name"
+                      padding="12px 0" min-width=0
+                  if placeError != ""
+                    text placeError color="critical.text" role="alert" testId="setup-place-error"
+                  button press=savePlace buttonStyle="filled" disabled=(pending(placed) or placeName.trim() == "") testId="setup-place-save"
+                    text (pending(placed) ? t("setup.place.adding") : t("setup.continue"))
+                if setupStage == 2
+                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.calendar.title", name=setup.placeName) role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                      font-size="min(-exact-title1, 34px)" testId="setup-title"
+                    text t("setup.calendar.intro") color="-exact-secondary-label"
+                  column background-color="panel" border-radius=14 padding="4px 16px"
+                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    CalendarField(label=t("setup.calendar.airbnb"), value=airbnbLink, change=setAirbnbLink, tone="source.airbnb", name="airbnb", last=false)
                     hr
-                  SetupStep(done=setup.synced, title=t("setup.sync"), detail=t("setup.sync.detail"), name="sync")
+                    CalendarField(label=t("setup.calendar.booking"), value=bookingLink, change=setBookingLink, tone="source.booking", name="booking", last=true)
+                  if calendarError != ""
+                    text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
+                  button press=readCalendars buttonStyle="filled" disabled=pending(calendared) testId="setup-link"
+                    text (pending(calendared) ? t("setup.calendar.reading") : t("setup.calendar.read"))
+                  column gap=6
+                    text t("setup.calendar.find") font="-exact-headline"
+                    text t("setup.calendar.where.airbnb") font="-exact-subheadline" color="-exact-secondary-label"
+                    text t("setup.calendar.where.booking") font="-exact-subheadline" color="-exact-secondary-label"
+                if setupStage == 3
+                  LiveCalendar(setup=setup, still=still, scrub=scrub, day=(scrub < 0 ? "" : formatDate(time.epochAtZero + now + scrub * 86400000, time.utcOffset, "month-day")), fit=fitStrip, touch=touchStrip, leave=leaveStrip)
+                  column gap=12 background-color="panel" border-radius=14 padding=16
+                    animation=(still ? "none" : "rise 600ms 500ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    row align-items="center" gap=8 flex-wrap="wrap"
+                      text t("setup.rest.title") role="heading" aria-level=2 font="-exact-headline" flex="1 1 auto"
+                      Badge(label=t("setup.optional"), tint=none)
+                    text t("setup.rest.intro") font="-exact-subheadline" color="-exact-secondary-label"
+                    column role="list"
+                      SetupStep(done=setup.extension, title=t("setup.extension"), detail=t("setup.extension.detail", address=setup.guide), name="extension")
+                      // The other way to the same step, for a host with no computer at hand.
+                      if setup.carried
+                        SetupStep(done=setup.safari, title=t("setup.safari"), detail=(setup.safari ? t("setup.safari.on") : t("setup.safari.detail")), name="safari")
+                    if setup.carried and not setup.extension
+                      button press=addExtension buttonStyle="bordered" disabled=pending(guided) testId="setup-add"
+                        text t("setup.add")
+                    button press=sendGuide buttonStyle="bordered" testId="setup-send"
+                      text t("setup.send")
+                  button press=finishSetup buttonStyle="filled" testId="setup-finish"
+                    animation=(still ? "none" : "rise 600ms 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.finish")
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
-                column gap=12
-                  // The film and Safari are the iPhone's: only the app that carries the extension offers them.
-                  if setup.carried and not setup.extension
-                    button press=addExtension buttonStyle="filled" disabled=pending(guided) testId="setup-add"
-                      text t("setup.add")
-                    text t("setup.add.note") font="-exact-footnote" color="-exact-secondary-label"
-                  button press=checkSetup buttonStyle=(setup.carried and not setup.extension ? "bordered" : "filled") disabled=pending(setup) testId="setup-check"
-                    text (pending(setup) ? t("setup.checking") : t("setup.check"))
-                  button press=sendGuide buttonStyle="bordered" testId="setup-send"
-                    text t("setup.send")
+                row justify-content="center" flex-wrap="wrap" gap="4px 20px" padding-top=4
+                  // Done on a computer meanwhile: the phone looks again.
+                  if setupStage < 3
+                    button press=checkSetup disabled=pending(setup) testId="setup-check"
+                      text (pending(setup) ? t("setup.checking") : t("setup.check")) font="-exact-footnote"
                   button commandfor="sign-out" command="show-modal" testId="setup-sign-out"
-                    text t("settings.signOut")
-                text t("setup.note") font="-exact-footnote" color="-exact-secondary-label"
+                    text t("settings.signOut") font="-exact-footnote"
 
       // Set up: the free week is offered, once, before the app opens.
       if offering and not shut
@@ -2055,6 +2191,102 @@ component App
           text t("settings.signOut")
         button commandfor="sign-out" command="close" testId="sign-out-cancel"
           text t("cancel")
+
+// A calendar link to paste, under the platform's colour.
+component CalendarField
+  props
+    label: string
+    value: string
+    change: action
+    tone: string
+    name: string
+    last: bool
+  view
+    column gap=4 padding="12px 0"
+      row align-items="center" gap=8
+        view width=8 height=8 border-radius=4 background-color=tone aria-hidden=true
+        text label font="-exact-subheadline" font-weight=600
+      input value=value input=change placeholder="https://…" aria-label=label
+        inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false
+        enterkeyhint=(last ? "done" : "next") testId=`setup-${name}-link` min-width=0
+
+// The live calendar: what the link brought in, over the next four weeks. A big figure counts
+// the nights taken; a lane per platform fills from the left, a period at a time; a finger run
+// along it names the day it rests on, with a tick in the hand at each one. Dates and platforms
+// only: never a guest's name.
+component LiveCalendar
+  props
+    setup: Setup
+    still: bool
+    scrub: number
+    day: string
+    fit: action
+    touch: action
+    leave: action
+  action fitted(width: number, height: number)
+    fit(width)
+  action touched(event: PointerEvent)
+    touch(event.offsetX)
+  action left(event: PointerEvent)
+    leave()
+  view
+    column gap=18
+      column gap=4
+        text t("setup.live.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+          font-size="min(-exact-title1, 34px)" testId="setup-title" animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+        // One sentence: what the link brought in, said plainly.
+        text (setup.nights == 1 ? t("setup.live.said.one") : t("setup.live.said", count=`${setup.nights}`)) font="-exact-title3" color="-exact-secondary-label"
+          testId="setup-nights" animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+      column gap=10 background-color="panel" border-radius=16 padding=16 box-shadow="panel.cast"
+        animation=(still ? "none" : "rise 600ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both")
+        // Under the finger: the day, and whether it is taken.
+        text (scrub < 0 ? t("setup.live.touch") : `${day} · ${dayTaken(setup.bars, scrub)}`) font="-exact-footnote"
+          color=(scrub < 0 ? "-exact-secondary-label" : "-exact-label") font-weight=(scrub < 0 ? 400 : 600) aria-hidden=true testId="setup-scrub"
+        view position="relative" aria-hidden=true
+          column gap=8
+            LiveLane(bars=setup.bars, lane="airbnb", linked=setup.airbnb, still=still, delay=300)
+            LiveLane(bars=setup.bars, lane="booking", linked=setup.booking, still=still, delay=520)
+          // The finger's day, a soft column across both lanes.
+          if scrub >= 0
+            view position="absolute" top=-4 bottom=-4 border-radius=6 background-color="rgba(127, 127, 127, 0.16)" // no-tells: a neutral veil, the same in both schemes
+              left=`${scrub * 100 / 28}%` width=`${100 / 28}%` pointer-events="none"
+          view position="absolute" inset=0 resize=fitted touch-action="pan-y"
+            pointerdown=touched pointermove=touched pointerup=left pointercancel=left testId="setup-strip"
+        row aria-hidden=true
+          for w in setup.weeks key=w.key
+            text w.label flex=1 font="-exact-caption1" color="-exact-secondary-label"
+        column gap=4
+          LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound) : t("setup.live.notLinked")), test="airbnb")
+          LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")), test="booking")
+
+// One platform's lane on the live calendar: its periods slide in from the left, one after another.
+component LiveLane
+  props
+    bars: SetupBar[]
+    lane: string
+    linked: bool
+    still: bool
+    delay: number
+  view
+    view position="relative" height=22 border-radius=7 background-color="sunken" overflow="hidden"
+      opacity=(linked ? 1 : 0.5)
+      for b, i in bars.filter(x => x.lane == lane) key=b.key
+        view position="absolute" top=0 bottom=0 border-radius=7
+          background-color=(lane == "airbnb" ? "source.airbnb" : "source.booking")
+          left=`${b.from * 100 / 28}%` width=`${(b.to - b.from) * 100 / 28}%`
+          animation=(still ? "none" : `slide 600ms ${delay + i * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
+
+// A platform under the live calendar, with what its link brought in.
+component LaneKey
+  props
+    name: string
+    tone: string
+    words: string
+    test: string
+  view
+    row align-items="flex-start" gap=8 testId=`setup-found-${test}`
+      view width=8 height=8 border-radius=4 background-color=tone margin-top=6 aria-hidden=true
+      text t("setup.lane", platform=name, words=words) font="-exact-footnote" color="-exact-secondary-label" flex=1 min-width=0
 
 // One step of the setup on the web: ticked once the Innkeep sees it done.
 component SetupStep

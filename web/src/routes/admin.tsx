@@ -1,13 +1,21 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import type { ISODate } from "@/lib/dates";
 import { ApiError } from "../api/client";
-import { operatorSignIn, operatorSignOut } from "../api/mutations";
-import { operatorAccountsQuery, operatorQuery } from "../api/queries";
+import {
+  operatorApprove,
+  operatorApproveEmail,
+  operatorRemoveAccess,
+  operatorSignIn,
+  operatorSignOut,
+  operatorTelegramTest,
+} from "../api/mutations";
+import { operatorAccessQuery, operatorAccountsQuery, operatorQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
 import { signOutStyles } from "../features/auth/sign-out";
+import { AccessList } from "../features/settings/access";
 import { NotFound } from "../shell/not-found";
 import { loadMessages, useI18n } from "../i18n";
 import { color, font, radius, shadow, text } from "../tokens.stylex";
@@ -17,13 +25,14 @@ import { Badge, Loading, Notice } from "../ui/primitives";
 import { Spinner } from "../ui/spinner";
 
 /**
- * The operator's page of the hosted Innkeep (`web/server/admin.ts`): how many
- * accounts there are, and who. Its own username and password, set on the
+ * The operator's page of the hosted Innkeep (`web/server/admin.ts`): the
+ * early access waitlist to approve, then how many accounts there are, and who. Its own username and password, set on the
  * server; not found where they are not set.
  */
 export const Route = createFileRoute("/admin")({
   loader: () => {
     void loadMessages("billing");
+    void loadMessages("settings");
   },
   component: () => (
     <Suspense fallback={<Loading />}>
@@ -82,6 +91,32 @@ const styles = stylex.create({
   },
   td: { padding: "0.625rem 1rem", whiteSpace: "nowrap", borderBottom: `1px solid ${color.line}` },
   empty: { padding: "1.5rem", margin: 0, color: color.muted },
+  panel: {
+    margin: "1.5rem 0",
+    padding: { default: "1rem", "@media (min-width: 40rem)": "1.25rem 1.5rem" },
+    borderRadius: radius.xl,
+    backgroundColor: color.panel,
+    boxShadow: shadow.panel,
+  },
+  panelHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: "0.5rem 1rem",
+    marginBottom: "1rem",
+  },
+  panelTitle: { margin: 0, fontSize: text.lg, fontWeight: 600 },
+  muted: { margin: 0, color: color.muted, fontSize: text.sm },
+  result: { margin: 0, fontSize: text.sm, overflowWrap: "anywhere" },
+  link: { color: "inherit", textDecoration: "underline", marginInlineStart: "0.5rem" },
+  tools: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "0.5rem 0.75rem",
+    marginTop: "1rem",
+  },
 });
 
 function AdminPage() {
@@ -188,6 +223,7 @@ function Accounts() {
           {leave.isPending ? m.common.account.signingOut : t.signOut}
         </Button>
       </div>
+      <Waitlist />
       {list.isPending ? (
         <Loading />
       ) : list.data ? (
@@ -255,5 +291,89 @@ function Accounts() {
         </>
       ) : null}
     </main>
+  );
+}
+
+/** The early access waitlist: approve someone, and see whether they were emailed. */
+function Waitlist() {
+  const t = useI18n("billing", "settings").m.billing.admin.waitlist;
+  const list = useQuery(operatorAccessQuery);
+  const approve = useMutation(operatorApprove);
+  const remove = useMutation(operatorRemoveAccess);
+  const add = useMutation(operatorApproveEmail);
+  const test = useMutation(operatorTelegramTest);
+  const [last, setLast] = useState<{
+    email: string;
+    sent: "sent" | "off" | "failed";
+    error: string | null;
+  } | null>(null);
+  if (list.isPending) return <Loading />;
+  if (!list.data) return null;
+  const { requests, email, telegram } = list.data;
+  const waiting = requests.filter((request) => request.status === "pending").length;
+
+  return (
+    <section aria-labelledby="waitlist-heading" {...stylex.props(styles.panel)}>
+      <div {...stylex.props(styles.panelHead)}>
+        <h2 id="waitlist-heading" {...stylex.props(styles.panelTitle)}>
+          {t.title}
+        </h2>
+        <p {...stylex.props(styles.muted)}>{t.count(waiting)}</p>
+      </div>
+      <AccessList
+        requests={requests}
+        approve={{
+          ...approve,
+          mutate: (id) =>
+            approve.mutate(id, {
+              onSuccess: (answer) => {
+                const asked = requests.find((request) => request.id === id);
+                if (asked) setLast({ email: asked.email, sent: answer.email, error: answer.error });
+              },
+            }),
+        }}
+        remove={remove}
+        add={add}
+        note={email ? t.emailOn : t.emailOff}
+        after={
+          last && (
+            <p role="status" {...stylex.props(styles.result)}>
+              {last.sent === "sent"
+                ? t.emailed(last.email)
+                : last.sent === "failed"
+                  ? t.emailFailed(last.email, last.error ?? "")
+                  : t.writeYourself(last.email)}
+              {last.sent !== "sent" && (
+                <a href={`mailto:${last.email}`} {...stylex.props(styles.link)}>
+                  {t.writeTo}
+                </a>
+              )}
+            </p>
+          )
+        }
+      />
+      <div {...stylex.props(styles.tools)}>
+        {telegram ? (
+          <>
+            <Button
+              size="sm"
+              disabled={test.isPending}
+              aria-busy={test.isPending}
+              onClick={() => test.mutate()}
+            >
+              {test.isPending && <Spinner size={14} />}
+              {test.isPending ? t.telegramSending : t.telegramTest}
+            </Button>
+            {test.data && (
+              <p role="status" {...stylex.props(styles.result)}>
+                {test.data.sent ? t.telegramSent : t.telegramFailed(test.data.error ?? "")}
+              </p>
+            )}
+          </>
+        ) : (
+          <p {...stylex.props(styles.muted)}>{t.telegramOff}</p>
+        )}
+      </div>
+    </section>
   );
 }

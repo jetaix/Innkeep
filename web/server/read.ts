@@ -49,9 +49,16 @@ import {
   unreadMessages,
 } from "../../src/features/messages/queries";
 import { getSimilar } from "../../src/features/similar/queries";
-import { getSetupProgress, getSetupProperty, getSetupSummary } from "../../src/features/setup/queries";
+import {
+  getOnboarding,
+  getSetupProgress,
+  getSetupProperty,
+  getSetupSummary,
+} from "../../src/features/setup/queries";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
+import { accountSecurity } from "../../src/features/members/security";
+import { deletionPlan } from "../../src/features/members/delete-account";
 import { getCharges, getCosts, getRevenue, getRevenueYears } from "../../src/features/revenue/queries";
 import { LOCALES } from "../../src/i18n/config";
 import { addDays, today } from "../../src/lib/dates";
@@ -113,13 +120,15 @@ async function propertyOr404(propertyId: number) {
  */
 export const read = new Hono<Env>()
   // Who is asking: signed in, or looking at the demo.
-  .get("/session", (c) =>
+  .get("/session", async (c) =>
     c.json({
       signedIn: c.get("signedIn"),
       demo: !c.get("signedIn") && publicDemo(),
       // What the person may do, and who they are.
       role: c.get("role"),
       member: c.get("member"),
+      // A host whose space has no calendar yet is held in the first-run guide (web/src/routes/_app.tsx).
+      setup: c.get("signedIn") && c.get("role") === "admin" ? await getOnboarding() : null,
     }),
   )
 
@@ -128,6 +137,22 @@ export const read = new Hono<Env>()
     const space = c.get("space");
     if (!space) throw hostOnly();
     return c.json({ members: await getMembers(space.id), invitations: await getInvitations(space.id) });
+  })
+
+  // How one signs in and where the data is kept, for the Account tab: the person's own, never another's.
+  .get("/account/security", async (c) => {
+    const member = c.get("member");
+    if (!member) throw hostOnly();
+    return c.json(await accountSecurity(member.id));
+  })
+
+  // What deleting one's own account would remove, or why it cannot, for the Account tab.
+  .get("/account/deletion", async (c) => {
+    const member = c.get("member");
+    const space = c.get("space");
+    const role = c.get("role");
+    if (!member || !space || !role) throw hostOnly();
+    return c.json(await deletionPlan({ id: member.id, spaceId: space.id, role }));
   })
 
   // Who asked for an account while sign-up is in beta: the host's own space alone decides.

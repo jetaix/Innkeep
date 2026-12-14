@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { access, openWhenExpired, stripeTrialEnd, TRIAL_DAYS } from "./rules";
+import { access, openWhenExpired, priceOf, stripeTrialEnd, TRIAL_DAYS, WEB_PRICE } from "./rules";
 
 const DAY = 86_400_000;
 const now = Date.UTC(2026, 11, 11);
@@ -67,5 +67,17 @@ describe("stripeTrialEnd", () => {
   it("passes the trial on to Stripe only when more than two days are left", () => {
     expect(stripeTrialEnd(now + 5 * DAY, now)).toBe(Math.floor((now + 5 * DAY) / 1000));
     expect(stripeTrialEnd(now + DAY, now)).toBeNull();
+  });
+});
+
+describe("priceOf", () => {
+  it("reads a Stripe price in minor units with its currency in capitals", () => {
+    expect(priceOf({ unit_amount: 1000, currency: "eur" })).toEqual({ amount: 1000, currency: "EUR" });
+  });
+  it("has nothing to show for a price without a fixed amount", () => {
+    expect(priceOf({ unit_amount: null, currency: "eur" })).toBeNull();
+  });
+  it("charges 10 € on the web unless Stripe says otherwise", () => {
+    expect(WEB_PRICE).toEqual({ amount: 1000, currency: "EUR" });
   });
 });

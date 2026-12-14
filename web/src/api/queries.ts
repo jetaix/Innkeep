@@ -23,7 +23,7 @@ export const sessionQuery = queryOptions({
       return await unwrap(rpc.session.$get());
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        return { signedIn: false, demo: false, role: null, member: null };
+        return { signedIn: false, demo: false, role: null, member: null, setup: null };
       }
       throw error;
     }
@@ -46,6 +46,19 @@ export const accessRequestsQuery = queryOptions({
 export const membersQuery = queryOptions({
   queryKey: ["members"],
   queryFn: () => unwrap(rpc.members.$get()),
+});
+
+/** How the signed-in person signs in, and where the data is kept (the Account tab). */
+export const securityQuery = queryOptions({
+  queryKey: ["account", "security"],
+  queryFn: () => unwrap(rpc.account.security.$get()),
+  staleTime: 5 * 60_000,
+});
+
+/** What deleting one's own account would remove, or why it cannot. */
+export const deletionQuery = queryOptions({
+  queryKey: ["account", "deletion"],
+  queryFn: () => unwrap(rpc.account.deletion.$get()),
 });
 
 /** What an invitation link offers; fails when the link is no longer valid. */
@@ -226,4 +239,9 @@ export const operatorQuery = queryOptions({
 export const operatorAccountsQuery = queryOptions({
   queryKey: ["operator", "accounts"],
   queryFn: () => unwrap(rpc.admin.accounts.$get()),
+});
+/** The early access waitlist, on the operator's page. */
+export const operatorAccessQuery = queryOptions({
+  queryKey: ["operator", "access-requests"],
+  queryFn: () => unwrap(rpc.admin["access-requests"].$get()),
 });

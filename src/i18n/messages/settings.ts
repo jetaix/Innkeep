@@ -1,12 +1,13 @@
-/** The Settings page: appearance, the integrations switched on by environment variables, and keyboard shortcuts. */
+/** The Settings page: appearance, the integrations switched on by environment variables. */
 const en = {
   title: "Settings",
   description:
-    "Your preferences, your account, the apps that go with Innkeep, and what the server is connected to.",
+    "Your account and who shares it, how Innkeep looks, the apps that go with it, and what the server is connected to.",
   tabs: {
     label: "Settings sections",
-    general: "General",
     account: "Account",
+    members: "Members",
+    appearance: "Appearance",
     apps: "Apps",
     connections: "Connections",
     data: "Data",
@@ -121,7 +122,7 @@ const en = {
   },
   account: {
     title: "Your account",
-    note: "Who you are signed in as, and your password.",
+    note: "The account signed in on this browser.",
     change: "Change your password",
     current: "Current password",
     next: "New password",
@@ -131,6 +132,84 @@ const en = {
     saved: "Your password is changed. Other browsers you were signed in on are signed out.",
     wrongCurrent: "That is not your current password.",
     tooShort: (min: number): string => `The new password needs at least ${min} characters.`,
+  },
+  security: {
+    title: "Sign-in and security",
+    note: "How you get into Innkeep, and how your account and your data are protected.",
+    ways: "Ways to sign in",
+    method: {
+      email: "Code sent by email",
+      google: "Google",
+      apple: "Apple",
+      password: "Password",
+    },
+    verified: "Verified",
+    unverified: "Not verified",
+    lastSignIn: "Last sign-in",
+    protection: "How it is protected",
+    facts: {
+      clerk:
+        "Signing in is handled by Clerk, a company whose whole job is sign-in, certified SOC 2 Type 2. Innkeep never sees your Google or Apple password.",
+      code: "Each sign-in sends a one-time code to your email. If you add a password, Clerk refuses any that has appeared in a known data leak.",
+      session:
+        "The proof that you are signed in lasts 60 seconds and is renewed in the background. Innkeep’s server checks it before opening your session.",
+      clerkData:
+        "Clerk keeps your sign-in details (your email, your linked Google or Apple account) in the United States, under the EU–U.S. Data Privacy Framework.",
+      hash: "Your password is never stored: only a salted scrypt hash of it, slow on purpose, so a stolen copy of the database would not give it away.",
+      changed: "Changing your password signs you out of every other browser.",
+      https: "Every connection to Innkeep is encrypted (HTTPS).",
+      open: "Innkeep is open source: anyone can read how it handles your data.",
+    },
+    /** `where`: a place name ("Ireland (EU)"), or null when the server does not say. */
+    data: (where: string | null): string =>
+      `Your rentals’ data is kept by Supabase${where ? ` in ${where}` : ""}, in a space of its own: a separate schema and database login that can see no other account, with row-level security on every table.`,
+    dataOwn: "Your rentals’ data is kept on your own PostgreSQL server.",
+    dataLocal:
+      "Your rentals’ data stays on this server, in its data folder. Nothing is sent elsewhere unless you turn on a connection.",
+    regions: {
+      "eu-west-1": "Ireland (EU)",
+      "eu-west-2": "London (UK)",
+      "eu-west-3": "Paris (EU)",
+      "eu-central-1": "Frankfurt (EU)",
+      "eu-central-2": "Zurich (Switzerland)",
+      "eu-north-1": "Stockholm (EU)",
+      "us-east-1": "North Virginia (US)",
+      "us-west-1": "North California (US)",
+    } as Record<string, string>,
+    links: { clerk: "Clerk’s security", supabase: "Supabase’s security", code: "Innkeep’s code" },
+  },
+  deletion: {
+    title: "Delete your account",
+    /** The note beside the part, by what deleting would do. */
+    note: {
+      space: "Removes your account and everything in your Innkeep, for good.",
+      member: "Removes your account. This Innkeep and its data stay with the others who share it.",
+      main: "This account runs the main Innkeep of this server, which holds every account: it cannot be deleted from here.",
+      lastAdmin:
+        "You are the only admin. Make someone else admin in Members, or remove the others, before you delete your account.",
+    },
+    action: "Delete my account…",
+    dialog: "Delete your account?",
+    gone: "What is deleted, for good",
+    items: {
+      data: "Your properties, reservations, calendars, revenue, costs, loans, cleanings, messages and reviews",
+      members: "The invitations you made and the other members’ access, if any",
+      login: "Your sign-in: your account, and your Clerk sign-in on the hosted version",
+      stripe: "Your subscription, cancelled at once: nothing more is charged",
+      self: "Your account and your sign-in. The data of this Innkeep stays with the others",
+    },
+    apple:
+      "You subscribed on the iPhone: Apple charges it, so cancel it yourself in your iPhone’s Settings, then your name, Subscriptions.",
+    confirm: (email: string): string => `Type ${email} to confirm`,
+    submit: "Delete my account",
+    deleting: "Deleting…",
+    refused: {
+      confirm: "That is not the address of this account.",
+      billing:
+        "Your subscription could not be cancelled, so nothing was deleted. Cancel it in Subscription, then try again.",
+      main: "This account cannot be deleted.",
+      lastAdmin: "Make someone else admin first.",
+    } as Record<string, string>,
   },
   access: {
     title: "Beta access",
@@ -182,25 +261,17 @@ const en = {
       revoke: "Cancel",
     },
   },
-  shortcuts: {
-    title: "Keyboard shortcuts",
-    commandMenu: "Open the command menu",
-    goTo: (label: string) => `Go to ${label}`,
-    add: "Add a booking (Reservations)",
-    move: "Move the calendar by four weeks",
-    today: "Back to today in the calendar",
-    close: "Close the open panel",
-  },
 };
 
 const fr: typeof en = {
   title: "Réglages",
   description:
-    "Vos préférences, votre compte, les applications qui accompagnent Innkeep, et ce à quoi le serveur est connecté.",
+    "Votre compte et ceux qui le partagent, l’apparence d’Innkeep, les applications qui l’accompagnent et ce à quoi le serveur est connecté.",
   tabs: {
     label: "Sections des réglages",
-    general: "Général",
     account: "Compte",
+    members: "Membres",
+    appearance: "Apparence",
     apps: "Applications",
     connections: "Connexions",
     data: "Données",
@@ -306,7 +377,7 @@ const fr: typeof en = {
   },
   account: {
     title: "Votre compte",
-    note: "Votre nom de connexion et votre mot de passe.",
+    note: "Le compte ouvert dans ce navigateur.",
     change: "Changer votre mot de passe",
     current: "Mot de passe actuel",
     next: "Nouveau mot de passe",
@@ -316,6 +387,83 @@ const fr: typeof en = {
     saved: "Mot de passe changé. Les autres navigateurs où vous étiez connecté sont déconnectés.",
     wrongCurrent: "Ce n’est pas votre mot de passe actuel.",
     tooShort: (min) => `Le nouveau mot de passe doit compter au moins ${min} caractères.`,
+  },
+  security: {
+    title: "Connexion et sécurité",
+    note: "Comment vous entrez dans Innkeep, et comment votre compte et vos données sont protégés.",
+    ways: "Moyens de connexion",
+    method: {
+      email: "Code reçu par e-mail",
+      google: "Google",
+      apple: "Apple",
+      password: "Mot de passe",
+    },
+    verified: "Vérifiée",
+    unverified: "Non vérifiée",
+    lastSignIn: "Dernière connexion",
+    protection: "Ce qui vous protège",
+    facts: {
+      clerk:
+        "La connexion est confiée à Clerk, dont c’est le métier, certifié SOC 2 Type 2. Innkeep ne voit jamais votre mot de passe Google ou Apple.",
+      code: "À chaque connexion, un code à usage unique part sur votre e-mail. Si vous ajoutez un mot de passe, Clerk refuse ceux déjà apparus dans une fuite de données connue.",
+      session:
+        "La preuve de votre connexion vaut 60 secondes et se renouvelle en arrière-plan. Le serveur d’Innkeep la vérifie avant d’ouvrir votre session.",
+      clerkData:
+        "Clerk conserve vos informations de connexion (votre e-mail, votre compte Google ou Apple associé) aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis.",
+      hash: "Votre mot de passe n’est jamais conservé : seule une empreinte scrypt salée l’est, lente à calculer exprès, pour qu’une copie volée de la base ne le livre pas.",
+      changed: "Changer de mot de passe vous déconnecte de tous les autres navigateurs.",
+      https: "Toute connexion à Innkeep est chiffrée (HTTPS).",
+      open: "Innkeep est open source : chacun peut lire comment il traite vos données.",
+    },
+    data: (where: string | null): string =>
+      `Les données de vos locations sont hébergées par Supabase${where ? ` en ${where}` : ""}, dans un espace à part : un schéma et un identifiant de base de données qui ne voient aucun autre compte, avec la sécurité au niveau des lignes sur chaque table.`,
+    dataOwn: "Les données de vos locations restent sur votre propre serveur PostgreSQL.",
+    dataLocal:
+      "Les données de vos locations restent sur ce serveur, dans son dossier de données. Rien ne part ailleurs, sauf si vous activez une connexion.",
+    regions: {
+      "eu-west-1": "Irlande (UE)",
+      "eu-west-2": "Angleterre (Londres)",
+      "eu-west-3": "France (Paris)",
+      "eu-central-1": "Allemagne (Francfort)",
+      "eu-central-2": "Suisse (Zurich)",
+      "eu-north-1": "Suède (Stockholm)",
+      "us-east-1": "Virginie (États-Unis)",
+      "us-west-1": "Californie (États-Unis)",
+    } as Record<string, string>,
+    links: { clerk: "Sécurité de Clerk", supabase: "Sécurité de Supabase", code: "Code d’Innkeep" },
+  },
+  deletion: {
+    title: "Supprimer votre compte",
+    note: {
+      space: "Supprime votre compte et tout ce que contient votre Innkeep, définitivement.",
+      member:
+        "Supprime votre compte. Cet Innkeep et ses données restent aux autres personnes qui le partagent.",
+      main: "Ce compte fait tourner l’Innkeep principal de ce serveur, qui contient tous les comptes : il ne peut pas être supprimé d’ici.",
+      lastAdmin:
+        "Il n’y a pas d’autre administrateur. Nommez quelqu’un d’autre administrateur dans Membres, ou retirez les autres, avant de supprimer votre compte.",
+    },
+    action: "Supprimer mon compte…",
+    dialog: "Supprimer votre compte ?",
+    gone: "Ce qui est supprimé, définitivement",
+    items: {
+      data: "Vos logements, réservations, calendriers, revenus, charges, crédits, ménages, messages et avis",
+      members: "Les invitations que vous avez faites et l’accès des autres membres, s’il y en a",
+      login: "Votre connexion : votre compte, et votre identifiant Clerk sur la version hébergée",
+      stripe: "Votre abonnement, résilié aussitôt : plus rien n’est prélevé",
+      self: "Votre compte et votre connexion. Les données de cet Innkeep restent aux autres",
+    },
+    apple:
+      "L’abonnement a été pris sur l’iPhone : c’est Apple qui le prélève. Résiliez-le vous-même dans Réglages, votre nom, Abonnements.",
+    confirm: (email: string): string => `Saisissez ${email} pour confirmer`,
+    submit: "Supprimer mon compte",
+    deleting: "Suppression…",
+    refused: {
+      confirm: "Ce n’est pas l’adresse de ce compte.",
+      billing:
+        "Votre abonnement n’a pas pu être résilié, donc rien n’a été supprimé. Résiliez-le dans Abonnement, puis réessayez.",
+      main: "Ce compte ne peut pas être supprimé.",
+      lastAdmin: "Nommez d’abord quelqu’un d’autre administrateur.",
+    } as Record<string, string>,
   },
   access: {
     title: "Accès bêta",
@@ -362,15 +510,6 @@ const fr: typeof en = {
       pending: (role, note, until) => `${role}${note ? `, pour ${note}` : ""}, jusqu’au ${until}`,
       revoke: "Annuler",
     },
-  },
-  shortcuts: {
-    title: "Raccourcis clavier",
-    commandMenu: "Ouvrir le menu de commandes",
-    goTo: (label) => `Aller à ${label}`,
-    add: "Ajouter une réservation (Réservations)",
-    move: "Déplacer le calendrier de quatre semaines",
-    today: "Revenir à aujourd’hui dans le calendrier",
-    close: "Fermer le panneau ouvert",
   },
 };
 

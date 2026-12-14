@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import { changePassword } from "../../api/mutations";
-import { sessionQuery } from "../../api/queries";
+import { securityQuery, sessionQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
 import { signOutStyles, useSignOut } from "../auth/sign-out";
 import { color, text } from "../../tokens.stylex";
@@ -41,13 +41,18 @@ const styles = stylex.create({
   },
 });
 
-/** Who is signed in, the way out, and their password. */
+/**
+ * Who is signed in, the way out, and their password. On the hosted Innkeep
+ * Clerk keeps the door and the person never had an Innkeep password, so the
+ * form is not shown there (`security.tsx` says how they sign in instead).
+ */
 export function Account() {
   const { m } = useI18n("settings");
   const t = m.settings.account;
   const { member, role } = useSuspenseQuery(sessionQuery).data;
   const leave = useSignOut();
   const change = useMutation(changePassword);
+  const provider = useQuery(securityQuery).data?.provider;
   if (!member) return null;
   const refused = change.error instanceof ApiError ? change.error : null;
   const error = !change.isError
@@ -79,52 +84,54 @@ export function Account() {
           {leave.isPending ? m.common.account.signingOut : m.common.account.signOut}
         </Button>
       </div>
-      <form
-        {...stylex.props(styles.form)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const sent = event.currentTarget;
-          const fields = new FormData(sent);
-          change.mutate(
-            {
-              current: String(fields.get("current") ?? ""),
-              password: String(fields.get("password") ?? ""),
-            },
-            { onSuccess: () => sent.reset() },
-          );
-        }}
-      >
-        <h3 {...stylex.props(styles.title)}>{t.change}</h3>
-        <div {...stylex.props(styles.fields)}>
-          <Field label={t.current} htmlFor="current-password">
-            <Input
-              id="current-password"
-              name="current"
-              type="password"
-              required
-              autoComplete="current-password"
-            />
-          </Field>
-          <Field label={t.next} htmlFor="new-password" hint={t.hint(MIN_PASSWORD)}>
-            <Input
-              id="new-password"
-              name="password"
-              type="password"
-              required
-              minLength={MIN_PASSWORD}
-              autoComplete="new-password"
-            />
-          </Field>
-        </div>
-        <SubmitButton pending={change.isPending} pendingLabel={t.saving}>
-          {t.save}
-        </SubmitButton>
-        {change.isSuccess && (
-          <p role="status" {...stylex.props(styles.small)}>
-            {t.saved}
-          </p>
-        )}
-      </form>
+      {provider === "innkeep" && (
+        <form
+          {...stylex.props(styles.form)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const sent = event.currentTarget;
+            const fields = new FormData(sent);
+            change.mutate(
+              {
+                current: String(fields.get("current") ?? ""),
+                password: String(fields.get("password") ?? ""),
+              },
+              { onSuccess: () => sent.reset() },
+            );
+          }}
+        >
+          <h3 {...stylex.props(styles.title)}>{t.change}</h3>
+          <div {...stylex.props(styles.fields)}>
+            <Field label={t.current} htmlFor="current-password">
+              <Input
+                id="current-password"
+                name="current"
+                type="password"
+                required
+                autoComplete="current-password"
+              />
+            </Field>
+            <Field label={t.next} htmlFor="new-password" hint={t.hint(MIN_PASSWORD)}>
+              <Input
+                id="new-password"
+                name="password"
+                type="password"
+                required
+                minLength={MIN_PASSWORD}
+                autoComplete="new-password"
+              />
+            </Field>
+          </div>
+          <SubmitButton pending={change.isPending} pendingLabel={t.saving}>
+            {t.save}
+          </SubmitButton>
+          {change.isSuccess && (
+            <p role="status" {...stylex.props(styles.small)}>
+              {t.saved}
+            </p>
+          )}
+        </form>
+      )}
       {(error || leave.error) && (
         <Notice tone="critical" role="alert">
           {error ?? leave.error?.message}

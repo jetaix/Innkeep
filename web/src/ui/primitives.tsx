@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, createContext, type ReactNode, use } from "react";
 import type { Source } from "@/db/schema";
 import { useI18n } from "../i18n";
 import { color, font, radius, shadow, text } from "../tokens.stylex";
@@ -62,6 +62,17 @@ const styles = stylex.create({
     marginBottom: "1.75rem",
   },
   headerText: { minWidth: 0 },
+  titleRow: {
+    flexBasis: "100%",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: "1.5rem",
+    rowGap: "0.75rem",
+  },
+  // The description stays as close under the title as without the row.
+  titleRowTight: { marginBottom: "-0.375rem" },
   // The display face at regular weight: size carries the hierarchy, never bold.
   pageTitle: {
     margin: 0,
@@ -162,6 +173,12 @@ export function Kbd({ xstyle, ...props }: Styled<ComponentProps<"kbd">>) {
   return <kbd {...props} {...stylex.props(styles.kbd, xstyle)} />;
 }
 
+/**
+ * What the frame adds at the top right of every page's header, beside the
+ * title: the free trial's days left (shell/trial-button.tsx).
+ */
+export const PageHeaderExtra = createContext<ReactNode>(null);
+
 export function PageHeader({
   title,
   description,
@@ -171,12 +188,22 @@ export function PageHeader({
   description?: ReactNode;
   children?: ReactNode;
 }) {
+  const extra = use(PageHeaderExtra);
   return (
     <header {...stylex.props(styles.header)}>
-      <div {...stylex.props(styles.headerText)}>
-        <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
-        {description && <p {...stylex.props(styles.description)}>{description}</p>}
-      </div>
+      {extra ? (
+        // The title takes a line of its own, with what the frame adds at its right.
+        <div {...stylex.props(styles.titleRow, description != null && styles.titleRowTight)}>
+          <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
+          {extra}
+        </div>
+      ) : null}
+      {(!extra || description) && (
+        <div {...stylex.props(styles.headerText)}>
+          {!extra && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>}
+          {description && <p {...stylex.props(styles.description)}>{description}</p>}
+        </div>
+      )}
       {children && <div {...stylex.props(styles.row)}>{children}</div>}
     </header>
   );

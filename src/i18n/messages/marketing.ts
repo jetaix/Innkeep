@@ -28,12 +28,6 @@ const en = {
     addToChrome: "Add to Chrome, free",
     addToSafari: "Add to Safari, free",
   },
-  badge: {
-    trial: { above: "Free trial", big: "7 days", below: "no commitment" },
-    sync: { above: "Airbnb + Booking.com", big: "1 calendar", below: "always in sync" },
-    commission: { above: "Innkeep takes", big: "0%", below: "commission" },
-    open: { above: "Code", big: "100%", below: "open source" },
-  },
   access: {
     label: "Your email address",
     placeholder: "you@example.com",
@@ -43,6 +37,27 @@ const en = {
     invalid: "That does not look like an email address. Check it and try again.",
     failed: "The request could not be sent. Try again in a moment.",
     note: "Used only to tell you when early access opens.",
+    /** The Telegram message the operator gets for each request. */
+    alert: (email: string, language: string, link: string | null): string =>
+      ["New early access request", email, `Language: ${language}`, link ? `Approve it: ${link}` : null]
+        .filter(Boolean)
+        .join("\n"),
+    test: "Test alert: early access requests reach this chat.",
+    /** The email sent to someone once they are approved. */
+    email: {
+      subject: "Your Innkeep account is ready to create",
+      body: (link: string): string =>
+        [
+          "Hello,",
+          "",
+          "You asked for early access to Innkeep. It is open: you can create your account now.",
+          link,
+          "",
+          "Use this email address to sign up. The first 7 days are free.",
+          "",
+          "Innkeep",
+        ].join("\n"),
+    },
   },
   ways: {
     title: "Two ways to use Innkeep.",
@@ -65,6 +80,16 @@ const en = {
     pause: "Pause the demo",
     scenes: "Scenes",
     net: "Net for November",
+    /** The pricing scene's figure: average nightly price on each platform, and the gap. */
+    prices: {
+      average: "Average price per night",
+      gap: (amount: string) => `${amount} more on Booking.com than on Airbnb`,
+    },
+    /** The reviews scene's figure: each platform's average, on its own scale. */
+    reviews: {
+      rating: (value: string, scale: number) => `${value} out of ${scale}`,
+      unanswered: (n: number) => `${n} review${n === 1 ? "" : "s"} without a reply`,
+    },
     scenesList: [
       {
         title: "Two calendars, one view",
@@ -76,7 +101,17 @@ const en = {
       },
       {
         title: "What the month pays",
-        caption: "Cleaning, commission and bills come off the revenue. What is left is yours.",
+        caption: "Cleaning, commission, bills and the loan come off the revenue. What is left is yours.",
+      },
+      {
+        title: "Your prices, side by side",
+        caption:
+          "The extension reads your nightly prices on Airbnb and Booking.com, so you see at once where they drift apart.",
+      },
+      {
+        title: "What guests say",
+        caption:
+          "The extension reads the reviews on your public listings. Both platforms in one place, with those still waiting for your reply.",
       },
       {
         title: "What to fix next",
@@ -150,12 +185,28 @@ const en = {
     },
     money: {
       title: "Know what a month is really worth",
-      body: "Enter cleaning, commission, subscriptions and one-off bills once. Every month then shows revenue, costs and what is left, including bookings that have not been paid out yet.",
+      body: "Enter cleaning, commission, subscriptions, one-off bills and your loan once. Every month then shows revenue, costs and what is left, including bookings that have not been paid out yet.",
       revenue: (nights: string) => `Revenue, ${nights}`,
       cleaning: (stays: string) => `Cleaning, ${stays}`,
       commission: "Platform commission",
       bills: "Subscriptions and bills",
+      loan: "Loan repayment",
       net: "Net for November",
+    },
+    /** The loan panel: a mortgage counted against revenue, with example figures. */
+    loan: {
+      title: "Your loan, in the same sums",
+      body: "Add a mortgage or a works loan with its amount, rate and duration, or import the bank’s amortisation table from its PDF. Each monthly payment, insurance included, counts as a cost until the last one, so every month shows whether the rent covers it. You also see what is still owed and what the loan costs you in interest.",
+      name: "Mortgage",
+      /** "€180,000 at 3.85% over 25 years" */
+      terms: (amount: string) => `${amount} at 3.85% over 25 years`,
+      perMonth: (amount: string) => `${amount} a month`,
+      insurance: (amount: string) => `of which ${amount} insurance`,
+      thisMonth: "November’s payment",
+      split: (interest: string, capital: string) => `${interest} interest, ${capital} capital`,
+      paid: (paid: number, total: number) => `${paid} of ${total} payments made`,
+      remaining: (amount: string) => `${amount} still owed`,
+      left: "Left in November, loan repaid",
     },
     suggestions: {
       title: "It tells you what to fix",
@@ -266,12 +317,6 @@ const fr: typeof en = {
     addToChrome: "Ajouter à Chrome gratuitement",
     addToSafari: "Ajouter à Safari gratuitement",
   },
-  badge: {
-    trial: { above: "Essai gratuit", big: "7 jours", below: "sans engagement" },
-    sync: { above: "Airbnb + Booking.com", big: "1 agenda", below: "toujours synchronisé" },
-    commission: { above: "Innkeep prend", big: "0 %", below: "de commission" },
-    open: { above: "Code", big: "100 %", below: "open source" },
-  },
   access: {
     label: "Votre adresse e-mail",
     placeholder: "vous@exemple.fr",
@@ -281,6 +326,30 @@ const fr: typeof en = {
     invalid: "Cela ne ressemble pas à une adresse e-mail. Vérifiez-la et réessayez.",
     failed: "La demande n’a pas pu être envoyée. Réessayez dans un instant.",
     note: "Utilisée uniquement pour vous prévenir de l’ouverture de l’accès anticipé.",
+    alert: (email, language, link) =>
+      [
+        "Nouvelle demande d’accès anticipé",
+        email,
+        `Langue : ${language}`,
+        link ? `Pour l’approuver : ${link}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    test: "Alerte de test : les demandes d’accès anticipé arrivent bien ici.",
+    email: {
+      subject: "Votre compte Innkeep vous attend",
+      body: (link) =>
+        [
+          "Bonjour,",
+          "",
+          "Vous avez demandé un accès anticipé à Innkeep : c’est ouvert, vous pouvez créer votre compte dès maintenant.",
+          link,
+          "",
+          "Inscrivez-vous avec cette adresse e-mail. Les 7 premiers jours sont gratuits.",
+          "",
+          "Innkeep",
+        ].join("\n"),
+    },
   },
   ways: {
     title: "Deux façons d’utiliser Innkeep.",
@@ -303,6 +372,14 @@ const fr: typeof en = {
     pause: "Mettre la démo en pause",
     scenes: "Scènes",
     net: "Net de novembre",
+    prices: {
+      average: "Prix moyen par nuit",
+      gap: (amount) => `${amount} de plus sur Booking.com que sur Airbnb`,
+    },
+    reviews: {
+      rating: (value, scale) => `${value} sur ${scale}`,
+      unanswered: (n) => `${n} avis sans réponse`,
+    },
     scenesList: [
       {
         title: "Deux calendriers, une seule vue",
@@ -315,7 +392,18 @@ const fr: typeof en = {
       },
       {
         title: "Ce que le mois rapporte",
-        caption: "Le ménage, la commission et les factures sont déduits des revenus. Le reste est à vous.",
+        caption:
+          "Le ménage, la commission, les factures et le crédit sont déduits des revenus. Le reste est à vous.",
+      },
+      {
+        title: "Vos prix, côte à côte",
+        caption:
+          "L’extension lit vos prix à la nuit sur Airbnb et Booking.com : vous voyez tout de suite où ils s’écartent.",
+      },
+      {
+        title: "Ce que disent vos voyageurs",
+        caption:
+          "L’extension lit les avis de vos annonces publiques. Les deux plateformes au même endroit, avec ceux qui attendent encore votre réponse.",
       },
       {
         title: "Ce qu’il reste à corriger",
@@ -388,12 +476,26 @@ const fr: typeof en = {
     },
     money: {
       title: "Sachez ce qu’un mois rapporte vraiment",
-      body: "Saisissez une seule fois le ménage, la commission, les abonnements et les factures ponctuelles. Chaque mois affiche ensuite les revenus, les charges et ce qu’il reste, y compris les réservations qui ne vous ont pas encore été versées.",
+      body: "Saisissez une seule fois le ménage, la commission, les abonnements, les factures ponctuelles et votre crédit. Chaque mois affiche ensuite les revenus, les charges et ce qu’il reste, y compris les réservations qui ne vous ont pas encore été versées.",
       revenue: (nights) => `Revenus, ${nights}`,
       cleaning: (stays) => `Ménage, ${stays}`,
       commission: "Commission des plateformes",
       bills: "Abonnements et factures",
+      loan: "Mensualité du crédit",
       net: "Net de novembre",
+    },
+    loan: {
+      title: "Votre crédit, dans les mêmes comptes",
+      body: "Ajoutez votre prêt immobilier ou votre prêt travaux avec son montant, son taux et sa durée, ou importez le tableau d’amortissement de la banque depuis son PDF. Chaque mensualité, assurance comprise, compte comme une charge jusqu’à la dernière : chaque mois, vous voyez si les loyers la couvrent. Vous suivez aussi le capital restant dû et ce que le crédit vous coûte en intérêts.",
+      name: "Prêt immobilier",
+      terms: (amount) => `${amount} à 3,85 % sur 25 ans`,
+      perMonth: (amount) => `${amount} par mois`,
+      insurance: (amount) => `dont ${amount} d’assurance`,
+      thisMonth: "Mensualité de novembre",
+      split: (interest, capital) => `${interest} d’intérêts, ${capital} de capital`,
+      paid: (paid, total) => `${paid} échéances payées sur ${total}`,
+      remaining: (amount) => `${amount} restant dû`,
+      left: "Reste en novembre, crédit payé",
     },
     suggestions: {
       title: "Il vous signale quoi corriger",

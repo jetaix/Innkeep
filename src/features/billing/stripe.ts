@@ -114,3 +114,18 @@ export type StripeInvoice = {
 };
 export const subscriptionOfInvoice = (invoice: StripeInvoice): string | null =>
   invoice.parent?.subscription_details?.subscription ?? invoice.subscription ?? null;
+
+/** Ends a subscription at once (`DELETE /v1/subscriptions/:id`): for an account being deleted. */
+export async function cancelStripeSubscription(id: string): Promise<void> {
+  const response = await fetch(`${API}/subscriptions/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { authorization: `Bearer ${stripeKey()}`, "stripe-version": STRIPE_VERSION },
+  });
+  if (response.ok) return;
+  const body = (await response.json().catch(() => null)) as {
+    error?: { code?: string; message?: string };
+  } | null;
+  // Already gone: nothing left to cancel.
+  if (response.status === 404 || body?.error?.code === "resource_missing") return;
+  throw new StripeError(body?.error?.message ?? `Stripe answered ${response.status}`);
+}

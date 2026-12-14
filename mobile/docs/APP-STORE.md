@@ -104,9 +104,16 @@ no crash reporting.
   APNs key, which Expo uses to send).
 
 - Tracking: none. No App Tracking Transparency prompt.
-- Privacy manifest: the app calls no "required reason" API of its own. Check
-  the archive Exact produces contains a `PrivacyInfo.xcprivacy`
-  (docs/reference.md, "Apple privacy manifests", in the Exact checkout).
+- Privacy manifest: `mobile/PrivacyInfo.xcprivacy` declares the "required
+  reason" APIs of the app's own Swift code and Swift packages, because Exact
+  passes only the app's reasons to its frameworks (`ExactSwiftDependencies`
+  in the app and the App Clip). Today: user defaults (`1C8F.1`, the App Group
+  shared with the widgets) and system boot time (`8FFB.1`, RevenueCatUI turns
+  touch timestamps into dates with `ProcessInfo.systemUptime`). A build fails
+  with "must declare its … reason" when a new package uses another one: find
+  the call, pick Apple's reason for it, add it there. Check the archive Exact
+  produces contains a `PrivacyInfo.xcprivacy` (docs/reference.md, "Apple
+  privacy manifests", in the Exact checkout).
 
 ## 4. Export compliance
 

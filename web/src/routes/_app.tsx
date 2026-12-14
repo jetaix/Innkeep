@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { NAV, type NavId } from "@/config/navigation";
 import { clearSampleData } from "../api/mutations";
@@ -13,11 +13,14 @@ import { mayOpen, VISITOR_HOME, VISITOR_PAGES } from "../roles";
 import { AccountMenu } from "../shell/account-menu";
 import { CommandMenu } from "../shell/command-menu";
 import { KeepFresh } from "../shell/keep-fresh";
+import { ThemeSwitch } from "../shell/preferences";
 import { RefusedNotice } from "../shell/refused";
+import { ShortcutsButton, ShortcutsHost } from "../shell/shortcuts";
+import { TrialButton } from "../shell/trial-button";
 import { SidebarNav } from "../shell/sidebar";
 import { color, radius, text } from "../tokens.stylex";
 import { ConfirmButton } from "../ui/actions";
-import { Loading } from "../ui/primitives";
+import { Loading, PageHeaderExtra } from "../ui/primitives";
 
 /**
  * The frame around every page of the dashboard: the menu, the command menu,
@@ -32,6 +35,15 @@ export const Route = createFileRoute("/_app")({
     if (session.signedIn) {
       const billing = await queryClient.ensureQueryData(billingQuery).catch(() => null);
       if (billing?.state === "expired") throw redirect({ to: "/subscribe" });
+      // A new host connects a first calendar before anything else: without one, no reservation comes in.
+      if (session.role === "admin" && session.setup) {
+        const at = session.setup.property;
+        throw redirect({
+          to: "/properties/new",
+          search: at ? { step: "calendars", id: at } : { step: "how" },
+          replace: true,
+        });
+      }
     }
     // A visitor has two pages: any other address leads back to the first.
     if (!mayOpen(session.role, location.pathname)) throw redirect({ to: VISITOR_HOME });
@@ -123,8 +135,23 @@ const styles = stylex.create({
   // An admin on a phone signs out from Settings; a visitor has no Settings, so the way out stays.
   shown: { display: "block" },
   // At the foot of the menu. An admin on a phone reaches Settings from the menu strip.
-  account: { display: { default: "none", [WIDE]: "block" }, marginTop: "auto" },
+  account: { display: { default: "none", [WIDE]: "block" } },
+  // The theme and the keyboard shortcuts, just above the account. A phone has neither a keyboard nor room.
+  tools: {
+    display: { default: "none", [WIDE]: "flex" },
+    alignItems: "center",
+    gap: "0.375rem",
+    marginTop: "auto",
+    paddingInline: "0.25rem",
+  },
 });
+
+/** The same element on every render, so the headers that show it are not drawn again for nothing. */
+const TRIAL = (
+  <Suspense>
+    <TrialButton />
+  </Suspense>
+);
 
 function AppFrame() {
   const { m } = useI18n();
@@ -153,6 +180,11 @@ function AppFrame() {
           </div>
         </div>
         <Menu only={visitor ? VISITOR_PAGES : undefined} />
+        <div {...stylex.props(styles.tools)}>
+          <ThemeSwitch />
+          <ShortcutsButton />
+        </div>
+        <ShortcutsHost only={visitor ? VISITOR_PAGES : undefined} />
         {session.signedIn && (
           <div {...stylex.props(styles.account, visitor && styles.shown)}>
             <AccountMenu name={session.member?.name} email={session.member?.email} hasSettings={!visitor} />
@@ -171,9 +203,12 @@ function AppFrame() {
         )}
         <main id="main" {...stylex.props(styles.main)}>
           {/* A page's own text and data arrive inside the frame, which is already on screen. */}
-          <Suspense fallback={<Loading />}>
-            <Outlet />
-          </Suspense>
+          {/* An admin of a space on its free trial sees the days left atop every page. */}
+          <PageHeaderExtra value={session.signedIn && session.role === "admin" ? TRIAL : null}>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+          </PageHeaderExtra>
         </main>
         {admin && (
           <Suspense>
@@ -226,6 +261,7 @@ function SampleDataBanner() {
   const { m, locale } = useI18n();
   const { data } = useQuery(navQuery(locale));
   const remove = useMutation(clearSampleData);
+  const navigate = useNavigate();
   if (!data?.sample) return null;
   return (
     <div role="status" {...stylex.props(styles.banner, styles.sample)}>
@@ -236,7 +272,8 @@ function SampleDataBanner() {
         size="sm"
         message={m.common.sample.confirm}
         pending={remove.isPending}
-        onConfirm={() => remove.mutate()}
+        // With the sample gone, a space without a calendar goes back to its first run.
+        onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate({ to: "/overview" }) })}
       >
         {m.common.sample.remove}
       </ConfirmButton>
