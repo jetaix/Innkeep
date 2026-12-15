@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETUP_DAYS, setupCalendar } from "./app";
+import { SETUP_DAYS, setupCalendar, setupMonths } from "./app";
 
 describe("setupCalendar", () => {
   it("places each period on the next four weeks and counts the nights taken once", () => {
@@ -29,5 +29,33 @@ describe("setupCalendar", () => {
 
   it("draws nothing before a calendar has brought anything in", () => {
     expect(setupCalendar([], "2026-01-01")).toMatchObject({ bars: [], nights: 0 });
+  });
+});
+
+describe("setupMonths", () => {
+  it("draws this month to the last that holds a stay, each night in its platform's colour", () => {
+    const months = setupMonths(
+      [
+        { source: "airbnb", kind: "reservation", checkIn: "2026-01-03", checkOut: "2026-01-06" },
+        { source: "booking", kind: "block", checkIn: "2026-03-30", checkOut: "2026-04-01" },
+      ],
+      "2026-01-01",
+    );
+    // The last night is March 31: April is not drawn.
+    expect(months.map((month) => month.key)).toEqual(["2026-01", "2026-02", "2026-03"]);
+    const night = (date: string) =>
+      months.flatMap((month) => month.cells).find((cell) => cell.date === date)?.lanes[0]?.tone;
+    expect(night("2026-01-03")).toBe("airbnb");
+    expect(night("2026-01-06")).toBe("");
+    expect(night("2026-03-31")).toBe("booking");
+  });
+
+  it("shows two months when nothing is booked, and reads an older Innkeep's four weeks", () => {
+    expect(setupMonths([], "2026-01-01")).toHaveLength(2);
+    const older = setupMonths(
+      [{ source: "booking", checkIn: "2026-01-02", checkOut: "2026-01-04" }],
+      "2026-01-01",
+    );
+    expect(older[0].cells.find((cell) => cell.date === "2026-01-02")?.lanes[0]?.tone).toBe("booking");
   });
 });
