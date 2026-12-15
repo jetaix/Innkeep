@@ -25,14 +25,14 @@ priced for agencies, while a host with one or two places needs only a few
 things done well.
 
 On the public pages, success is a visitor who watches the product at work,
-understands what it does and does not do, and then leaves an email address for
-hosted early access, or goes to GitHub to self-host.
+understands what it does and does not do, and then starts the hosted free
+trial, or goes to GitHub to self-host.
 
 ## Positioning
 
 Two ways to use it. The hosted version, at innkeep.club, is the one the
-landing page leads with; it is in early access and the page says so: visitors
-leave an email address to request it. It costs 10 € a month on the web (the App
+landing page leads with; anyone can create an account and start the free
+trial. It costs 10 € a month on the web (the App
 Store sets its own price per country, 9,99 € in France) after a 7-day free trial. The self-hosted version is
 offered as the second option, with a link to GitHub, and never shows a price,
 a trial or a paywall.
@@ -92,10 +92,7 @@ It states its limits openly and points to alternatives when they fit better.
   DESIGN.md); a double booking is violet, errors are red.
 - Decided for the hosted version: sign-in through Clerk (Google, Apple,
   passkeys, email), data in Postgres on Supabase with a schema per account,
-  and the price above. Undecided: when it opens to everyone; nothing on the
-  pages may promise a date.
-- Early-access requests are taken only on the public website (`LANDING_ONLY=1`)
-  and sent to the Telegram chat in `TELEGRAM_CHAT_ID`; that site keeps no database.
+  and the price above. Open to everyone since 15 Dec 2026: no waitlist.
 
 ## Brand Commitments
 

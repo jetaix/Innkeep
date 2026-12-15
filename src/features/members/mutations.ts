@@ -4,7 +4,6 @@ import { and, asc, count, eq, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 import { central, getDb, invitations, MAIN_STORE, newStore, ROLES, spaces, users } from "@/db";
 import { InvalidInput, parse, text } from "@/lib/form";
-import { isApproved } from "@/features/access/requests";
 import { ownerEmail, signUpMode } from "@/lib/session";
 import { hashPassword, passwordFits } from "./password";
 
@@ -31,14 +30,10 @@ const signingUp = z.object({
   password,
 });
 
-/** Refused: sign-up is closed, or in beta and this address was not let in. */
+/** Refused: sign-up is closed (`SIGN_UP=closed`). */
 export class NoAccessError extends Error {
-  constructor(readonly reason: "closed" | "beta") {
-    super(
-      reason === "closed"
-        ? "This Innkeep takes no new accounts."
-        : "This address has no access yet. Request access, then sign up once it is approved.",
-    );
+  constructor() {
+    super("This Innkeep takes no new accounts.");
     this.name = "NoAccessError";
   }
 }
@@ -87,11 +82,7 @@ export async function createAccount(data: { name: string; email: string; passwor
     const isOwner = owner != null && owner === data.email;
     const existing = await host();
     const takesHost = !existing && (owner == null || isOwner);
-    if (!takesHost && !isOwner) {
-      const mode = signUpMode();
-      if (mode === "closed") throw new NoAccessError("closed");
-      if (mode === "beta" && !(await isApproved(data.email))) throw new NoAccessError("beta");
-    }
+    if (!takesHost && !isOwner && signUpMode() === "closed") throw new NoAccessError();
 
     const now = Date.now();
     // The main database already has members (invited under the shared password): the owner joins them.

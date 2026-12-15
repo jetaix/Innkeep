@@ -5,9 +5,8 @@ import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { extensionStore, hasPublicDemo, safariStore, takesAccessRequests } from "../../site";
+import { extensionStore, hasPublicDemo, safariStore, hostedSite } from "../../site";
 import { color, font } from "../../tokens.stylex";
-import { AccessForm } from "./access-form";
 import { DemoFilm } from "./demo-film";
 import { GlassTitle } from "./glass-title";
 import { kit } from "./landing-kit";
@@ -116,7 +115,8 @@ const styles = stylex.create({
     lineHeight: 1.625,
     textWrap: "pretty",
   },
-  access: { marginTop: "1.75rem", scrollMarginTop: "7rem" },
+  trial: { marginTop: "2rem" },
+  trialActions: { justifyContent: "center" },
   under: { margin: "0.5rem 0 0", color: color.muted, fontSize: "0.8125rem" },
   actions: { justifyContent: "center", marginTop: "2rem" },
   film: {
@@ -221,9 +221,13 @@ export function LandingHero() {
         <LogoMark tone="color" xstyle={[styles.mark, styles.settles]} />
         <GlassTitle text={t.hero.title} xstyle={[styles.title, styles.settles, styles.second]} />
         <p {...stylex.props(styles.body, styles.settles, styles.third)}>{t.hero.body}</p>
-        {takesAccessRequests ? (
-          <div id="access" {...stylex.props(styles.access, styles.settles, styles.fourth)}>
-            <AccessForm />
+        {hostedSite ? (
+          <div {...stylex.props(styles.trial, styles.settles, styles.fourth)}>
+            <div {...stylex.props(kit.actions, styles.trialActions)}>
+              <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+                {t.nav.trial}
+              </Link>
+            </div>
             <p {...stylex.props(styles.under)}>
               <Link to="/" hash="ways" {...stylex.props(kit.link)}>
                 {t.hero.selfHosted}

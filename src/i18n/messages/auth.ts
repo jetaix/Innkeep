@@ -14,7 +14,7 @@ const en = {
   clerk: {
     opening: "Opening your Innkeep…",
     failed: "Signing in did not work. Try again.",
-    noAccess: "This address has no access yet. Request access, then sign up once it is approved.",
+    closed: "This Innkeep takes no new accounts. Ask one of its admins for an invitation.",
     unverified: "That account has no verified email address. Use another one.",
     another: "Use another account",
     app: "Sign in to continue in the Innkeep app.",
@@ -49,10 +49,6 @@ const en = {
     check: "Check your name, your email and your password.",
     tooMany: "Too many attempts just now. Wait a while, then try again.",
     closed: "This Innkeep takes no new accounts. Ask one of its admins for an invitation.",
-    beta: "Innkeep is in beta: an account can be created only with an email address that was given access.",
-    request: "Request access",
-    noAccess:
-      "This email address has no access yet. Request access, and create your account once you are told it is open.",
     haveAccount: "Already have an account?",
     signIn: "Sign in",
   },
@@ -99,8 +95,7 @@ const fr: typeof en = {
   clerk: {
     opening: "Ouverture de votre Innkeep…",
     failed: "La connexion n’a pas abouti. Réessayez.",
-    noAccess:
-      "Cette adresse n’a pas encore accès. Demandez l’accès, puis créez votre compte une fois la demande acceptée.",
+    closed: "Cet Innkeep n’accepte pas de nouveaux comptes. Demandez une invitation à l’un de ses admins.",
     unverified: "Ce compte n’a pas d’adresse e-mail vérifiée. Utilisez-en un autre.",
     another: "Utiliser un autre compte",
     app: "Connectez-vous pour continuer dans l’app Innkeep.",
@@ -136,10 +131,6 @@ const fr: typeof en = {
     check: "Vérifiez votre nom, votre e-mail et votre mot de passe.",
     tooMany: "Trop de tentatives pour l’instant. Patientez un moment, puis réessayez.",
     closed: "Cet Innkeep n’accepte pas de nouveaux comptes. Demandez une invitation à l’un de ses admins.",
-    beta: "Innkeep est en bêta : un compte ne peut être créé qu’avec une adresse e-mail qui a reçu un accès.",
-    request: "Demander un accès",
-    noAccess:
-      "Cette adresse e-mail n’a pas encore d’accès. Demandez un accès, puis créez votre compte une fois l’accès ouvert.",
     haveAccount: "Vous avez déjà un compte ?",
     signIn: "Se connecter",
   },

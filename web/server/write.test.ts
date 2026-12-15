@@ -256,17 +256,6 @@ describe("the write API", () => {
     process.env.PUBLIC_DEMO = "1";
   });
 
-  it("answers an early-access request from anyone, and checks the address", async () => {
-    const bad = await send("POST", "/access", { email: "not an address", locale: "fr" });
-    expect(await bad.json()).toMatchObject({ status: "error" });
-    // No bot is set here: the request is kept for the host to find in Settings, which is enough.
-    const good = await send("POST", "/access", { email: "host@example.com" });
-    expect(await good.json()).toMatchObject({ status: "sent" });
-    expect(await (await send("POST", "/access", { email: "a@b.co", company: "bot" })).json()).toMatchObject({
-      status: "error",
-    });
-  });
-
   it("removes the property at the end, for the host only", async () => {
     expect((await host("DELETE", `/properties/${flat}`)).status).toBe(200);
     expect(await count(properties)).toBe(0);

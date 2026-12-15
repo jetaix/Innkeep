@@ -30,16 +30,10 @@ export const sessionQuery = queryOptions({
   },
 });
 
-/** Who may create an account here: anyone, approved addresses, or nobody. */
+/** Who may create an account here: anyone, or nobody. */
 export const accountQuery = queryOptions({
   queryKey: ["account"],
   queryFn: () => unwrap(rpc.account.$get()),
-});
-
-/** Who asked for an account, and who was let in: the host's space alone can read it. */
-export const accessRequestsQuery = queryOptions({
-  queryKey: ["access-requests"],
-  queryFn: () => unwrap(rpc["access-requests"].$get()),
 });
 
 /** Who has access and the invitations still waiting: an admin's to read. */
@@ -239,9 +233,4 @@ export const operatorQuery = queryOptions({
 export const operatorAccountsQuery = queryOptions({
   queryKey: ["operator", "accounts"],
   queryFn: () => unwrap(rpc.admin.accounts.$get()),
-});
-/** The early access waitlist, on the operator's page. */
-export const operatorAccessQuery = queryOptions({
-  queryKey: ["operator", "access-requests"],
-  queryFn: () => unwrap(rpc.admin["access-requests"].$get()),
 });

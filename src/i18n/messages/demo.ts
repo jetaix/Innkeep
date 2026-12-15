@@ -1,7 +1,7 @@
 /** The public demo: the banner over the dashboard and what a visitor is told when they try to change something. */
 const en = {
   banner: "This is a demo with example bookings. Look around; nothing you change is saved.",
-  access: "Request early access",
+  trial: "Start the free trial",
   back: "Back to the website",
   signIn: "Sign in",
   refused: "This is a demo: changes are not saved.",
@@ -18,7 +18,7 @@ const en = {
 const fr: typeof en = {
   banner:
     "Démo avec des réservations fictives. Explorez librement : rien de ce que vous modifiez n’est enregistré.",
-  access: "Demander un accès anticipé",
+  trial: "Commencer l’essai gratuit",
   back: "Retour au site",
   signIn: "Se connecter",
   refused: "Mode démo : les modifications ne sont pas enregistrées.",

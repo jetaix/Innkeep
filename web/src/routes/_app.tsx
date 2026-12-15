@@ -242,8 +242,8 @@ function DemoBanner() {
     <div role="status" {...stylex.props(styles.banner)}>
       <p {...stylex.props(styles.plain)}>{m.demo.banner}</p>
       <p {...stylex.props(styles.links)}>
-        <Link to="/" hash="access" {...stylex.props(styles.link)}>
-          {m.demo.access}
+        <Link to="/signup" {...stylex.props(styles.link)}>
+          {m.demo.trial}
         </Link>
         <Link to="/login" {...stylex.props(styles.quietLink)}>
           {m.demo.signIn}

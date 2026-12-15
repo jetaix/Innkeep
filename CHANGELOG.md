@@ -9,6 +9,11 @@ minor version may change how things work.
 
 ### Changed
 
+- The hosted version is open to everyone: the early access waitlist is gone.
+  Every "Request early access" button now starts the free trial's sign-up, and
+  anyone can create an account. On your own server, sign-up is open by default
+  too; set `SIGN_UP=closed` to take nobody new (`SIGN_UP=beta` and the Beta
+  access list in Settings are removed).
 - Pricing, "What a guest really pays": each 3-night stay now shows your
   Booking.com calendar total next to Airbnb's, one line per platform, with what
   the guest pays and a Check button on each line. The gap between the two guest

@@ -114,13 +114,9 @@ account owns the data.
   the same place. A space with a single admin who forgets their password has
   nobody to ask: keep it somewhere safe.
 - **Other people.** Anyone else who signs up gets an empty Innkeep of their
-  own, in a separate database, never yours. `SIGN_UP` says who may:
-  - `beta`, the default: only the addresses you approve. People ask through
-    the access form on the public page; the requests wait under Settings,
-    Beta access, where you approve them or add an address yourself. Innkeep
-    sends no email, so tell the person yourself once they are approved.
-  - `open`: anyone.
-  - `closed`: nobody. Invitations into your own Innkeep keep working.
+  own, in a separate database, never yours. Anyone may, unless you set
+  `SIGN_UP=closed`: then nobody new can, and invitations into your own
+  Innkeep keep working.
 - **Where their data goes.** A PGlite folder in `spaces/` beside yours on
   your own server. On Postgres (Supabase or your own), each space gets a schema
   of its own and a login role that can reach that schema and nothing else, so
@@ -201,7 +197,7 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   keys page) lets the server check sessions without asking Clerk. Clerk's
   session opens an Innkeep session of its own. A first sign-in with an address
   Clerk verified opens the account that has it, so people who signed up with
-  a password keep their data, or creates one under the same `SIGN_UP` rules.
+  a password keep their data, or creates one unless `SIGN_UP=closed`.
   The iPhone app signs in on `/app-sign-in` in the system browser and comes
   back to `club.innkeep.main:/clerk` with a one-time code, which it trades at
   `POST /api/app/session/clerk/redeem`. A self-hosted Innkeep without Clerk's
@@ -209,14 +205,7 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
 - **The operator's page.** `/admin`, behind `ADMIN_USERNAME` and
   `ADMIN_PASSWORD`, shows how many accounts there are and who, with each
   one's plan. It sees no one's data. Changing either value signs the operator
-  out. It also holds the early access waitlist (while `SIGN_UP=beta`):
-  **Approve** lets an address sign up. With `EMAIL_FROM` (for example
-  `Innkeep <hello@innkeep.club>`) and `RESEND_SEND_API_KEY`, a Resend key
-  allowed to send from that domain (or a full-access `RESEND_API_KEY`), the person is emailed in the language they asked in; without
-  them, the page says to write to them yourself. New requests are also sent to
-  the Telegram chat of `TELEGRAM_CHAT_ID`; **Test the Telegram alert** sends a
-  real message and shows Telegram's reason when it is refused, and every
-  failed alert is logged as `[access] Telegram alert failed: …`.
+  out.
 
 ### A public demo
 

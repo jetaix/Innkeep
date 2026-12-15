@@ -5,7 +5,6 @@ import { HTTPException } from "hono/http-exception";
 import { validator } from "hono/validator";
 import { z } from "zod";
 import { appState, central, getDb } from "../../src/db";
-import { requestAccess } from "../../src/features/marketing/mutations";
 import {
   acceptInvitation,
   bringOwnerHome,
@@ -19,7 +18,6 @@ import { passwordFits } from "../../src/features/members/password";
 import { clerkPublishableKey } from "../../src/features/members/clerk";
 import { findAccount, findMemberByEmail, signUpState } from "../../src/features/members/queries";
 import { serverSecret } from "../../src/features/members/secret";
-import { LOCALES } from "../../src/i18n/config";
 import { memberSessionValue, recentFailures, SESSION_DAYS, tooManyAttempts } from "../../src/lib/session";
 import { admin } from "./admin";
 import type { Env } from "./env";
@@ -221,12 +219,6 @@ export const auth = new Hono<Env>()
     await attempts(Date.now());
     const member = await acceptInvitation(c.req.param("token"), c.req.valid("json"));
     return c.json({ ok: true as const, role: member.role, token: await sessionOf(member) });
-  })
-  // Early access to the hosted version: open to anyone, touches no data, sends one message.
-  .post("/access", async (c) => {
-    const sent = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
-    const locale = z.enum(LOCALES).catch("en").parse(sent?.locale);
-    return c.json(await requestAccess({ email: sent?.email, company: sent?.company ?? undefined }, locale));
   })
   .delete("/session", (c) => {
     deleteCookie(c, SESSION_COOKIE, { path: "/" });

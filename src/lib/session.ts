@@ -72,16 +72,13 @@ export const tooManyAttempts = (failures: number[], now: number) =>
 export const publicDemo = () => process.env.PUBLIC_DEMO === "1";
 
 /**
- * Who may create an account, from `SIGN_UP`:
- * - `beta` (the default): the addresses the host approved, after a request for access;
- * - `open`: anyone;
- * - `closed`: nobody.
- * The first account of an instance and invitations into a space are never held back.
+ * Who may create an account: anyone, unless `SIGN_UP=closed`. Closed or not,
+ * the first account of an instance and invitations into a space are never
+ * held back.
  */
-export type SignUpMode = "beta" | "open" | "closed";
+export type SignUpMode = "open" | "closed";
 export function signUpMode(): SignUpMode {
-  const set = process.env.SIGN_UP?.trim().toLowerCase();
-  return set === "open" || set === "closed" ? set : "beta";
+  return process.env.SIGN_UP?.trim().toLowerCase() === "closed" ? "closed" : "open";
 }
 
 /**
