@@ -48,52 +48,15 @@ describe("who gets the data already there, and who may sign up", () => {
     expect(await names(owner)).toEqual(["The host's flat"]);
   });
 
-  it("lets in only approved addresses while in beta, which is the default", async () => {
+  it("lets anyone sign up by default, each into an empty Innkeep of their own", async () => {
     process.env.SIGN_UP = "";
-    expect(await (await call("GET", "/account")).json()).toEqual({
-      mode: "beta",
-      first: false,
-      clerk: null,
-    });
-    const refused = await account("camille@example.com");
-    expect(refused.status).toBe(403);
-    expect(refused.headers.get("set-cookie")).toBeNull();
-
-    // They ask; the request waits in the host's Settings.
-    const asked = await call("POST", "/access", undefined, { email: "Camille@Example.com", locale: "fr" });
-    expect(await asked.json()).toMatchObject({ status: "sent" });
-    expect((await account("camille@example.com")).status).toBe(403);
-    const { requests } = (await (await call("GET", "/access-requests", owner)).json()) as {
-      requests: { id: number; email: string; status: string }[];
-    };
-    expect(requests).toMatchObject([{ email: "camille@example.com", status: "pending" }]);
-
-    // Another space's admin has no say in it.
-    expect((await call("GET", "/access-requests", other)).status).toBe(403);
-    expect((await call("PUT", `/access-requests/${requests[0]?.id}`, other)).status).toBe(403);
-    expect((await call("POST", "/access-requests", other, { email: "friend@example.com" })).status).toBe(403);
-    expect((await call("DELETE", `/access-requests/${requests[0]?.id}`, other)).status).toBe(403);
-    expect((await call("GET", "/access-requests")).status).toBe(401);
-    expect((await account("camille@example.com")).status).toBe(403);
-
-    // The host approves: now the address gets an empty space of its own.
-    expect((await call("PUT", `/access-requests/${requests[0]?.id}`, owner)).status).toBe(200);
+    expect(await (await call("GET", "/account")).json()).toEqual({ mode: "open", first: false, clerk: null });
     const joined = await account("camille@example.com");
     expect(joined.status).toBe(200);
     expect(await names(cookieOf(joined))).toEqual([]);
-  });
-
-  it("lets the host add an address directly, and take an approval back", async () => {
-    process.env.SIGN_UP = "beta";
-    expect((await call("POST", "/access-requests", owner, { email: "not an address" })).status).toBe(400);
-    expect((await call("POST", "/access-requests", owner, { email: "Friend@Example.com" })).status).toBe(200);
-    const { requests } = (await (await call("GET", "/access-requests", owner)).json()) as {
-      requests: { id: number; email: string; status: string }[];
-    };
-    const friend = requests.find((request) => request.email === "friend@example.com");
-    expect(friend?.status).toBe("approved");
-    expect((await call("DELETE", `/access-requests/${friend?.id}`, owner)).status).toBe(200);
-    expect((await account("friend@example.com")).status).toBe(403);
+    // The waitlist is gone: nothing answers there any more.
+    expect((await call("POST", "/access", owner, { email: "lou@example.com" })).status).toBe(404);
+    expect((await call("GET", "/access-requests", owner)).status).toBe(404);
   });
 
   it("takes nobody when closed, and still lets invitations in", async () => {

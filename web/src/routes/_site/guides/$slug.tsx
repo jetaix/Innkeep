@@ -257,8 +257,8 @@ function GuidePage() {
           <h2 {...stylex.props(styles.ctaTitle)}>{t.cta.title}</h2>
           <p {...stylex.props(styles.ctaBody)}>{t.cta.body}</p>
           <div {...stylex.props(styles.actions)}>
-            <Link to="/" hash="access" {...stylex.props(pillStyle("primary", "lg"))}>
-              {t.cta.install}
+            <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+              {t.cta.trial}
             </Link>
             <a href={site.repo} {...stylex.props(pillStyle("secondary", "lg"))}>
               {t.cta.demo}

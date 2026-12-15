@@ -6,8 +6,8 @@ hash), and the session cookie is signed by the server. Each account that signs
 up has its own space, kept in a database of its own, so one space's requests
 cannot read another's rows; the people invited into a space have a role, which
 the server enforces for every request. The first account created owns the main
-database (`OWNER_EMAIL` reserves it for one address); after it, only addresses
-the host approved can sign up unless `SIGN_UP` says otherwise. Innkeep does
+database (`OWNER_EMAIL` reserves it for one address); after it, anyone can
+sign up into an empty space of their own, unless `SIGN_UP=closed`. Innkeep does
 not verify email addresses. Only these routes are
 designed to be reachable without a session, each protected by its own secret:
 

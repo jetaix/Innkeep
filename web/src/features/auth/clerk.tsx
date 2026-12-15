@@ -288,7 +288,7 @@ function Inside({ mode, out, handoff }: ClerkDoorProps) {
     return (
       <>
         <Notice tone="critical" role="alert">
-          {/verified/.test(refused) ? t.unverified : refused ? t.noAccess : t.failed}
+          {/verified/.test(refused) ? t.unverified : refused ? t.closed : t.failed}
         </Notice>
         <Button
           size="lg"

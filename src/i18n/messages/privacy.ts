@@ -33,20 +33,13 @@ const en: Shape = {
   site: {
     title: "Privacy policy",
     description:
-      "What the Innkeep website keeps about you: the email address you leave for early access, and nothing else. No advertising, no tracking, no analytics service.",
+      "What the Innkeep website keeps about you, and what the hosted version stores when you create an account. No advertising, no tracking, no analytics service.",
     lead: "Innkeep is a channel manager for hosts with one or two places. This page says what this website does with data. The phone app and the browser extension each have their own page.",
     sections: [
       {
         heading: "In short",
         paragraphs: [
-          "This website shows no advertising, sets no tracking cookie, uses no analytics service and sells nothing to anyone. The only personal data it receives is the email address you type to ask for early access.",
-        ],
-      },
-      {
-        heading: "When you ask for early access",
-        paragraphs: [
-          "The email address you type is sent as one message, through the messaging service Telegram, to the person who maintains Innkeep, with the language of the page you were reading. The website has no database: the address is kept in that conversation and nowhere else.",
-          "It is used to write to you about the hosted version, and for nothing else. It is not shared, sold or added to a mailing list run by someone else. To have it deleted, ask at the address under Contact.",
+          "This website shows no advertising, sets no tracking cookie, uses no analytics service and sells nothing to anyone. The only personal data it receives is what you give when you create an account on the hosted version.",
         ],
       },
       {
@@ -79,7 +72,9 @@ const en: Shape = {
       {
         heading: "The hosted version",
         paragraphs: [
-          "The hosted version is not open yet, so it keeps nothing. This page will say what it stores, where, and how to delete it before the first account is created.",
+          "When you create an account, your name and email address are kept by Clerk, the sign-in service. What you put in your Innkeep (places, bookings, costs, cleanings) is kept in a database in the European Union (Supabase, in Ireland), apart from every other account's.",
+          "Payment goes through Stripe on the website, or through Apple in the iPhone app. Innkeep never sees your card number.",
+          "You can delete your account at any time in Settings, Account: your Innkeep's data, your sign-in and any subscription go with it.",
         ],
       },
       {
@@ -250,20 +245,13 @@ const fr: Shape = {
   site: {
     title: "Politique de confidentialité",
     description:
-      "Ce que le site d’Innkeep garde à votre sujet : l’adresse e-mail laissée pour l’accès anticipé, et rien d’autre. Ni publicité, ni suivi, ni service de mesure d’audience.",
+      "Ce que le site d’Innkeep garde à votre sujet, et ce que la version hébergée conserve quand vous créez un compte. Ni publicité, ni suivi, ni service de mesure d’audience.",
     lead: "Innkeep est un channel manager pour les hôtes qui louent un ou deux logements. Cette page dit ce que ce site fait des données. L’application mobile et l’extension de navigateur ont chacune leur page.",
     sections: [
       {
         heading: "En bref",
         paragraphs: [
-          "Ce site n’affiche aucune publicité, ne dépose aucun cookie de suivi, n’utilise aucun service de mesure d’audience et ne vend rien à personne. La seule donnée personnelle qu’il reçoit est l’adresse e-mail que vous saisissez pour demander un accès anticipé.",
-        ],
-      },
-      {
-        heading: "Quand vous demandez un accès anticipé",
-        paragraphs: [
-          "L’adresse e-mail que vous saisissez est envoyée en un message, par la messagerie Telegram, à la personne qui maintient Innkeep, avec la langue de la page que vous lisiez. Le site n’a pas de base de données : l’adresse est gardée dans cette conversation et nulle part ailleurs.",
-          "Elle sert à vous écrire au sujet de la version hébergée, et à rien d’autre. Elle n’est ni partagée, ni vendue, ni ajoutée à une liste de diffusion tenue par quelqu’un d’autre. Pour la faire supprimer, demandez-le à l’adresse indiquée sous Contact.",
+          "Ce site n’affiche aucune publicité, ne dépose aucun cookie de suivi, n’utilise aucun service de mesure d’audience et ne vend rien à personne. Les seules données personnelles qu’il reçoit sont celles que vous donnez en créant un compte sur la version hébergée.",
         ],
       },
       {
@@ -296,7 +284,9 @@ const fr: Shape = {
       {
         heading: "La version hébergée",
         paragraphs: [
-          "La version hébergée n’est pas encore ouverte : elle ne garde donc rien. Cette page dira ce qu’elle conserve, où, et comment le supprimer avant la création du premier compte.",
+          "Quand vous créez un compte, votre nom et votre adresse e-mail sont conservés par Clerk, le service de connexion. Ce que vous mettez dans votre Innkeep (logements, réservations, charges, ménages) est conservé dans une base de données située dans l’Union européenne (Supabase, en Irlande), à part de celles des autres comptes.",
+          "Le paiement passe par Stripe sur le site, ou par Apple dans l’app iPhone. Innkeep ne voit jamais votre numéro de carte.",
+          "Vous pouvez supprimer votre compte à tout moment dans Réglages, Compte : les données de votre Innkeep, votre connexion et votre éventuel abonnement disparaissent avec lui.",
         ],
       },
       {

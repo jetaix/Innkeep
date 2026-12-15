@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Glass, GlassField } from "../../brand/glass";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { site, takesAccessRequests } from "../../site";
+import { site, hostedSite } from "../../site";
 import { color, font, shadow } from "../../tokens.stylex";
 import { HandOff } from "../../ui/hand-off";
 import { Hidden } from "../../ui/primitives";
@@ -435,15 +435,12 @@ export function AiPage() {
           <Glass tint="blue" shape="pill" xstyle={styles.ctaSlab} />
           <h2 {...stylex.props(styles.h2, styles.ctaTitle)}>{t.cta.title}</h2>
           <div {...stylex.props(styles.actions)}>
-            {takesAccessRequests && (
-              <Link to="/" hash="access" {...stylex.props(pillStyle("primary", "lg"))}>
-                {t.cta.access}
+            {hostedSite && (
+              <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+                {t.cta.trial}
               </Link>
             )}
-            <a
-              href={site.repo}
-              {...stylex.props(pillStyle(takesAccessRequests ? "secondary" : "primary", "lg"))}
-            >
+            <a href={site.repo} {...stylex.props(pillStyle(hostedSite ? "secondary" : "primary", "lg"))}>
               {t.cta.self}
             </a>
           </div>

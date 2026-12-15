@@ -8,7 +8,7 @@ declare const __SITE__: {
   url: string;
   landingOnly: boolean;
   demo: boolean;
-  takesAccess: boolean;
+  hostedSite: boolean;
   extensionStore: string | null;
   safariStore: string | null;
 };

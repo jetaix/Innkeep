@@ -117,8 +117,8 @@ const en = {
     },
     needs: {
       title: "No Innkeep yet?",
-      body: "The app needs an Innkeep to connect to. Ask for early access to the hosted version, or run the free, open-source one yourself.",
-      access: "Request early access",
+      body: "The app needs an Innkeep to connect to. Try the hosted version free for 7 days, or run the free, open-source one yourself.",
+      trial: "Start the free trial",
       self: "Get Innkeep on GitHub",
       dashboard: "Open the dashboard",
     },
@@ -248,8 +248,8 @@ const fr: typeof en = {
     },
     needs: {
       title: "Pas encore d’Innkeep ?",
-      body: "L’app a besoin d’un Innkeep auquel se connecter. Demandez un accès anticipé à la version hébergée, ou installez vous-même la version libre et gratuite.",
-      access: "Demander un accès anticipé",
+      body: "L’app a besoin d’un Innkeep auquel se connecter. Essayez la version hébergée gratuitement pendant 7 jours, ou installez vous-même la version libre et gratuite.",
+      trial: "Commencer l’essai gratuit",
       self: "Obtenir Innkeep sur GitHub",
       dashboard: "Ouvrir le tableau de bord",
     },
