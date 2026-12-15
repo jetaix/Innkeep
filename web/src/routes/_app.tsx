@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app")({
         const at = session.setup.property;
         throw redirect({
           to: "/properties/new",
-          search: at ? { step: "calendars", id: at } : { step: "how" },
+          search: at ? { step: "calendars", id: at } : { step: "calendars" },
           replace: true,
         });
       }

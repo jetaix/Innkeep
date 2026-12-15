@@ -95,5 +95,11 @@ describe("what the calendar step shows once a link reads", () => {
       { source: "airbnb", checkIn: soon(2), checkOut: soon(5) },
       { source: "booking", checkIn: soon(10), checkOut: soon(12) },
     ]);
+    // Every coming period, for the months on the step after, still without a name.
+    expect(summary.ahead).toEqual([
+      { source: "airbnb", kind: "reservation", checkIn: soon(2), checkOut: soon(5) },
+      { source: "booking", kind: "block", checkIn: soon(10), checkOut: soon(12) },
+      { source: "airbnb", kind: "reservation", checkIn: soon(40), checkOut: soon(44) },
+    ]);
   });
 });
