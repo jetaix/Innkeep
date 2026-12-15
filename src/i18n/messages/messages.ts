@@ -38,6 +38,8 @@ const en = {
     step2:
       "Gmail sends a confirmation to that address. It appears just below: type the code into Gmail, or open the approval link.",
     step3: "Create a filter with From: express@airbnb.com, and choose Forward to your Innkeep address.",
+    step4:
+      "In Forwarding and POP/IMAP, leave Disable forwarding selected. The other choice sends your whole inbox to Innkeep, not only Airbnb's emails.",
     other:
       "Outlook, iCloud and other mailboxes have the same kind of rule: forward emails from express@airbnb.com.",
     code: "Gmail's confirmation",
@@ -88,6 +90,8 @@ const fr: typeof en = {
     step2:
       "Gmail envoie une confirmation à cette adresse. Elle s’affiche juste en dessous : saisissez le code dans Gmail, ou ouvrez le lien d’approbation.",
     step3: "Créez un filtre avec De : express@airbnb.com, et choisissez Transférer à votre adresse Innkeep.",
+    step4:
+      "Dans Transfert et POP/IMAP, laissez Désactiver le transfert coché. L’autre choix envoie toute votre boîte de réception à Innkeep, pas seulement les e-mails d’Airbnb.",
     other:
       "Outlook, iCloud et les autres messageries ont le même genre de règle : transférer les e-mails de express@airbnb.com.",
     code: "Confirmation de Gmail",
