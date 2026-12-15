@@ -6,8 +6,9 @@ and French) and the privacy policy in [PRIVACY.md](PRIVACY.md). What only you
 can supply is marked **You**.
 
 > **Since 29 November 2026 the app signs in with an account** (email and
-> password, on innkeep.club unless the host types their own address) and takes
-> requests for access. Parts of this guide were written for the earlier app,
+> password, on innkeep.club unless the host types their own address). Since
+> 15 December 2026 anyone can create an account; there are no requests for
+> access. Parts of this guide were written for the earlier app,
 > which connected to an address with a shared password. Sections 3, 5 and 6
 > below say what changed; the answers given to Apple are yours to review.
 
@@ -81,7 +82,7 @@ Price: free, all countries. No in-app purchases.
 The earlier app sent data only to the host's own Innkeep, and the answer was
 **"No, we do not collect data from this app"**. That no longer holds when the
 app signs in to innkeep.club, which the project runs: it then receives an
-email address (to sign in, or with a request for access) and what the host
+email address (to sign in or create an account) and what the host
 enters. Review this answer before submitting; "Contact Info: Email Address,
 linked to the user, for App Functionality, not used for tracking" and "User
 Content" are the likely declarations. The app still includes no analytics and
@@ -158,9 +159,8 @@ To review the app with sample data:
 3. More > Sign Out returns to the welcome screen. "Look Around a Demo" there
    shows the same kind of sample data without an account, read-only.
 
-"Ask for Access" sends an email address to the Innkeep's host, who answers by
-email. The welcome screen reads the gravity sensor to move its light as the
-phone tilts; nothing is recorded or sent.
+"Create an Account" opens innkeep.club's sign-up page in the system browser.
+The welcome screen reads no sensor.
 
 The app includes a Safari web extension (Settings > Apps > Safari >
 Extensions > Innkeep Club). It is off by default. Once the host turns it on

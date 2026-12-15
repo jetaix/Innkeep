@@ -4,8 +4,6 @@
 // Innkeep the host signed in to. Colours, type and bars are left to the platform; every
 // word is in strings/<locale>.json.
 use Badge, EmptyState, SummaryCard from "exact:content"
-use ShaderState from "@exact/shader"
-use gravitySensor, GravitySensor from "@exact/motion"
 use authenticate, localAuthStatus, LocalAuthentication, LocalAuthStatus from "@exact/local-auth"
 use subscribePush, pushSubscription, pushPermissionState, PushSubscription, PushPermissionStatus from "@exact/push"
 use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
@@ -41,7 +39,6 @@ keyframes slide
 routes nav
   tab today "/"
     signin "/sign-in"
-    access "/access"
     // A member invitation (`https://www.innkeep.club/join?token=…`): the app opens it, and on a
     // phone without the app, its App Clip does.
     join "/join"
@@ -166,6 +163,7 @@ shape Linked
 
 shape Media
   prefersReducedMotion: bool
+  width: number
 
 // Each answer names the Innkeep it came from, so one host's rows never show under another's.
 shape Me
@@ -469,26 +467,15 @@ shape Invite
   email: string
   role: string
 
-shape Ask
-  id: string
-  email: string
-  open: bool
-
 shape People
   server: string
   members: Member[]
   invites: Invite[]
-  asks: Ask[]
 
 fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
-fn clamp1(n: number): number = max(-1, min(1, n))
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
-// Whether the welcome's light, this far from a calendar, has reached it: within 46 points. A
-// calendar sits 105 points to a side of the light's home and 100 below.
-fn reaches(dx: number, dy: number): bool = dx * dx + dy * dy < 2116
-fn glideTo(from: number, to: number, share: number): number = max(to - from, from - to) < 0.004 ? to : from + (to - from) * share
 // The invitation's countdown: the words above the figure, and the figure.
 fn countLead(soon: number, leaving: bool): string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
 fn countFigure(soon: number): string = soon == 0 ? t("join.count.today") : soon == 1 ? t("join.count.tomorrow") : t("join.count.days", count=`${soon}`)
@@ -551,52 +538,12 @@ component App
   // as the last step, then never again.
   state offerFor = "" persist
   state opened = false
-  // The welcome's game: the two doorways start apart, and a light rests on the doorstep between
-  // them, with a calendar below each side, one named Airbnb and one Booking.com. Carrying the
-  // light through both links them (`linkA`, `linkB`) and brings the doorways together (`join`,
-  // 0 to 1). With both linked the light floods the screen (`flood`) and they have met: the ways
-  // in are offered. Let go before, it comes home, the links undo and the doorways part again.
-  state join = 0
-  state met = false
-  state linkA = false
-  state linkB = false
-  // How far a finger has carried the light from its place, where on it the finger holds, how
-  // brightly it burns while held (`glow`), and how much of it is left once its work is done (`ember`).
-  state carried = false
-  state lampX = 0
-  state lampY = 0
-  state gripX = 0
-  state gripY = 0
-  state glow = 0
-  state ember = 1
-  state entering = false
-  state flood = 0
-  // Whether the shader has ever drawn. It reports "not presented" for an instant after each
-  // change to what it is given, which happens every frame here: only the first time counts.
-  state lit = false
-  // The welcome's light: how far it has opened, and where the phone's tilt has it look.
-  state intro = 0
-  state tiltX = 0
-  state tiltY = 0
-  state glidedAt = 0
+  // Which page of the welcome's slides shows, for its dots.
+  state page = 0
   state now = 0
   resource time = exactTime() as shape Time else empty()
   resource media = exactViewport() as shape Media else empty()
-  // Whether the welcome's shader has drawn: until it has, a still picture stands in for it.
-  resource fx = exactSurface("shader") as shape ShaderState else empty()
-  // How the phone is held, read only while the welcome shows and motion is wanted.
-  resource gravity = gravitySensor(interval=50) when server == "" and not media.prefersReducedMotion as shape GravitySensor else empty()
   derive still = media.prefersReducedMotion
-  // How far the light is from home, 1 at 120 points.
-  derive far = min(1, (lampX * lampX + lampY * lampY) / 14400)
-  // How many of the two calendars the light has linked (see `reaches`).
-  derive links = (linkA ? 1 : 0) + (linkB ? 1 : 0)
-  // The words give way to the light as it leaves.
-  derive veil = max(far, flood)
-  derive held = gravity.x != 0 or gravity.y != 0 or gravity.z != 0
-  // Upright in a hand, a phone leans back about a third of the way: that is "level" here.
-  derive aimX = held ? clamp1(-gravity.x / 6) : 0
-  derive aimY = held ? clamp1((gravity.z - 3.3) / 6) : 0
   derive today = formatDate(time.epochAtZero + now, time.utcOffset, "iso")
   derive lang = t("locale")
 
@@ -687,7 +634,6 @@ component App
   mutation joined as shape SignIn then afterJoin
   mutation fullApp as shape Reply
   derive joinError = pending(joined) ? "" : failed(joined) ? "server" : match joined { case some(r) => r.error, case none => "" }
-  mutation asked as shape Reply then afterAsk
   mutation left as shape Reply then afterLeave
   // Every change goes through one slot, one at a time, and reads again whatever it may have changed.
   mutation wrote as shape Reply refreshes overview, stays, cancelled, cleaning, revenue, tips, places, people then afterWrite
@@ -700,9 +646,7 @@ component App
   derive connectError = pending(connected) ? "" : match connected { case some(r) => r.error, case none => "" }
   derive connectedTo = match connected { case some(r) => r.server, case none => "" }
   derive connectedAs = match connected { case some(r) => r.role, case none => "" }
-  derive askError = pending(asked) ? "" : match asked { case some(r) => r.error, case none => "" }
-  derive askSent = not pending(asked) and match asked { case some(r) => r.ok, case none => false }
-  derive busy = pending(connected) or pending(asked)
+  derive busy = pending(connected)
   // Handed over once the phone is signed in to the Innkeep that sells it, as admin.
   task delivering when due != "" and server != "" and admin and planKnown and plan.enabled key=due
     after(1, deliver)
@@ -814,84 +758,26 @@ component App
     nav = push(nav, url)
   action back
     nav = back(nav)
-  // The welcome's light opens once, then follows the phone: eased by the time that passed, not by frames.
-  task glide when server == "" and not still
-    every(frame, step)
-  action step
-    let at = performanceNow()
-    let passed = min(100, at - glidedAt)
-    glidedAt = at
-    if intro < 1
-      intro = min(1, intro + passed / 1800)
-    tiltX = glideTo(tiltX, aimX, min(1, passed / 180))
-    tiltY = glideTo(tiltY, aimY, min(1, passed / 180))
-    if fx.presented and not lit
-      lit = true
-    glow = glideTo(glow, carried ? 1 : 0, min(1, passed / 160))
-    ember = glideTo(ember, met ? 0 : 1, min(1, passed / 300))
-    if entering
-      // Let go far enough: the light fills the screen, and what it leaves behind is the way in.
-      let risen = min(1, flood + passed / 450)
-      flood = risen
-      if risen >= 1
-        entering = false
-        met = true
-        lampX = 0
-        lampY = 0
+  // The welcome's slides: the page that rests is the one its dots show, and a dot pages to its own.
+  action onSlides(scrollLeft: number, scrollTop: number)
+    if media.width > 0
+      page = max(0, min(3, floor(scrollLeft / media.width + 0.5)))
+  action toPage(i: number)
+    page = i
+    haptic("selection")
+    if still
+      scrollIntoView(`welcome-slide-${i}`)
     else
-      if flood > 0
-        flood = max(0, flood - passed / 900)
-      // Let go before both are linked, the light glides home and the doorways part; once met,
-      // they stay together. While it is carried, each calendar it links brings them halfway.
-      if not carried
-        lampX = glideTo(lampX, 0, min(1, passed / 140))
-        lampY = glideTo(lampY, 0, min(1, passed / 140))
-      join = glideTo(join, met ? 1 : links / 2, min(1, passed / 140))
-  // The light moves as far as the finger does from where it was taken, so it never jumps under it.
-  action grab(event: PointerEvent)
-    if not met and not entering
-      carried = true
-      gripX = event.clientX - lampX
-      gripY = event.clientY - lampY
+      scrollIntoView(`welcome-slide-${i}`, behavior="smooth")
+  // A new account: on the phone, the hosted sign-in page opens on its sign-up side; elsewhere (a
+  // browser, a test) the same sheet as signing in, whose hosted button makes an account the first time.
+  action createAccount
+    if not busy
       haptic("impact-light")
-  // Each calendar the light reaches is linked with a firm tap in the hand; the second one
-  // completes the link, with the success the phone plays, and the light floods the screen.
-  action carry(event: PointerEvent)
-    if carried
-      let x = event.clientX - gripX
-      let y = event.clientY - gripY
-      lampX = x
-      lampY = y
-      let reachedA = not linkA and reaches(x + 105, y - 100)
-      let reachedB = not linkB and reaches(x - 105, y - 100)
-      let nowA = linkA or reachedA
-      let nowB = linkB or reachedB
-      linkA = nowA
-      linkB = nowB
-      if reachedA or reachedB
-        if nowA and nowB
-          carried = false
-          entering = true
-          haptic("success")
-        else
-          haptic("impact-medium")
-  // Let go before both are linked, the links undo.
-  action drop(event: PointerEvent)
-    if carried
-      carried = false
-      linkA = false
-      linkB = false
-      haptic("impact-soft")
-  action slip(event: PointerEvent)
-    carried = false
-    linkA = false
-    linkB = false
-  // The same, without the gesture: for a keyboard, a screen reader, or anyone who would rather tap.
-  action meet
-    met = true
-    linkA = true
-    linkB = true
-    haptic("success")
+      if host.native
+        send connected = signInWithClerk("sign-up")
+      else
+        nav = push(nav, path("signin"))
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
   action enter(url: string)
     haptic("selection")
@@ -1006,12 +892,6 @@ component App
   action showOffer
     haptic("impact-light")
     offerFor = server
-  action ask(address: string, email: string)
-    if not busy
-      haptic("impact-light")
-      send asked = askAccess(address, email, lang)
-  action afterAsk
-    haptic(askSent ? "success" : "error")
   // Everything already done on a computer (the calendar in, and the extension too): the app
   // opens by itself. Otherwise the host goes on from the live calendar when they like.
   task seen when gated and setupKnown and setupReady and setup.extension
@@ -1127,9 +1007,7 @@ component App
     alerts = false
     live = false
     opened = false
-    intro = 0
-    join = 0
-    met = false
+    page = 0
     nav = select(nav, "today")
 
   // Changes. Each says which screen it came from, so a refusal is read where it was asked.
@@ -1204,12 +1082,6 @@ component App
   action removeMember(id: string)
     wroteOn = "people"
     send wrote = removeMember(server, id)
-  action approveAsk(id: string)
-    wroteOn = "people"
-    send wrote = approveAsk(server, id)
-  action removeAsk(id: string)
-    wroteOn = "people"
-    send wrote = removeAsk(server, id)
   // A form closes on a yes and stays as typed on a no; a deleted stay or cleaning has no screen left to show.
   action afterWrite
     if wroteOk
@@ -1245,116 +1117,65 @@ component App
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
               if server == ""
-                // Not connected: the welcome, in the app's place. The mark's two doorways are light
-                // (assets/welcome.wgsl) behind the words; the form sits on glass at the bottom.
+                // Not connected: the welcome, in the app's place. Four slides, each filled with one of the
+                // mark's colours, swiped one page at a time: three on what Innkeep does, the last on why it is
+                // safe to try (every line of it true and checkable). The ways in stay put below them.
                 if e.name == "today"
                   column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area-ignore="container" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
-                    status-bar-style="light-content"
-                    canvas surface=shader(src="assets/welcome.wgsl", energy=(busy ? 1 : 0), intro=(still ? 1 : intro), join=(still ? 1 : join), tilt=[tiltX, tiltY], lamp=[lampX, lampY], ember=(still ? 0 : ember), glow=glow, flood=flood, maxFps=60)
-                      position="absolute" inset=0 width="100%" height="100%" aria-hidden=true
-                    // Where the shader cannot draw (an older phone, an emulator), the same two doorways, still.
-                    if not (lit or fx.presented)
-                      view position="absolute" inset=0 aria-hidden=true testId="welcome-still"
-                        view position="absolute" top="20vh" left="18vw" width="36vw" height="50vw"
-                          border-radius="18vw 18vw 3vw 3vw" background-color="welcome.coral" opacity=0.85
-                        view position="absolute" top="20vh" left="46vw" width="36vw" height="50vw"
-                          border-radius="18vw 18vw 3vw 3vw" background-color="welcome.blue" opacity=0.8
-                    // What the app keeps in one place (arrivals, cleanings), as two
-                    // tiles adrift above the doorways: far and out of focus at first, they gather and
-                    // sharpen as the doorways come together.
-                    if not still
-                      view position="absolute" inset=0 aria-hidden=true pointer-events="none" overflow="hidden"
-                        WelcomeTile(symbol="symbol:person", top="11vh", left="7vw", depth=1, away=-26, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
-                        WelcomeTile(symbol="symbol:sparkles", top="7vh", left="54vw", depth=2, away=30, join=join, tiltX=tiltX, tiltY=tiltY, shown=intro)
-                    scroll flex=1 min-height=0 position="relative" keyboardDismissMode="interactive"
-                      column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=24
-                        opacity=(1 - 0.9 * veil) filter=(veil > 0 ? `blur(${veil * 12}px)` : "none")
-                        pointer-events=(carried or entering ? "none" : "auto")
-                        padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(24px + var(--exact-safe-area-inset-bottom)) 24px"
-                        column gap=8
-                          // The name is a wordmark: it grows with the reader's text size, up to what one line of a
-                          // phone holds. It is read as one word; its letters are only how it is drawn.
-                          row role="heading" aria-level=1 aria-label="Innkeep" testId="welcome-title"
-                            // The letters never change, so a letter's place is what names it.
-                            // exact-accept lower-key-position
-                            for ch, i in ["I", "n", "n", "k", "e", "e", "p"] key=i
-                              text ch aria-hidden=true font="-exact-large-title" font-weight=700
-                                font-size="min(-exact-large-title, 80px)" color="welcome.ink"
-                                animation=(still ? "none" : `letter 700ms ${350 + i * 55}ms both`)
-                          text t("welcome.tagline") font="-exact-title3" color="welcome.soft"
-                            animation=(still ? "none" : "rise 700ms 800ms both")
-                        if met or still
-                          // Two ways in, each a large card that says what it is for: an account (lit in
-                          // the mark's colours, the way most will take) or asking for one, on glass. The
-                          // demo is for looking.
-                          column gap=12 animation=(still ? "none" : "rise 500ms 150ms both")
-                            WayIn(press=enter(path("signin")), symbol="symbol:person", title=t("welcome.signIn"), detail=t("welcome.signIn.detail"), main=true, id="choose-signin")
-                            WayIn(press=enter(path("access")), symbol="symbol:mail", title=t("welcome.access"), detail=t("welcome.access.detail"), main=false, id="choose-access")
-                            button press=look disabled=busy testId="choose-demo" color="welcome.soft"
-                              text (pending(connected) ? t("connect.connecting") : t("welcome.demo"))
-                            if connectError != "" and isRoot(top(nav).name)
-                              text errorText(connectError) font="-exact-footnote" color="critical.text"
-                                text-align="center" role="alert" testId="demo-error"
-                        else
-                          // The way in is a small game, played above: these words say how, and the button
-                          // does the same for a keyboard, a screen reader, or anyone who would rather tap.
-                          column gap=12 animation=(still ? "none" : "rise 700ms 800ms both")
-                            text t("welcome.link") text-align="center" color="welcome.soft" aria-hidden=true
-                            button press=meet testId="slide-skip"
-                              text t("welcome.continue")
-                    // Innkeep and the two calendars it reads, as three points of one shape: the light at
-                    // the top, a calendar below each side, named in the same words as the text around
-                    // them (plain names, no marks: theirs are not Innkeep's to show). A line lights
-                    // between two points once the light has linked them. A picture: Continue does what
-                    // the gesture does. It has no size where the light has none (a screen wider than upright).
-                    view position="absolute" left="calc(50vw - 160px)" top="calc(30vh + 26vw - 60px)"
-                      width="clamp(0px, calc((100vh - 130vw) * 100), 320px)"
-                      // On a short screen (an iPhone SE) the ways in take its place: the flood was the moment.
-                      height=(met or still ? "clamp(0px, calc((100vh - 760px) * 100), 240px)" : "clamp(0px, calc((100vh - 130vw) * 100), 240px)")
-                      overflow="hidden" aria-hidden=true pointer-events="none" testId="welcome-constellation"
-                      opacity=(still ? 1 : intro) transition="opacity 300ms ease, scale 500ms ease"
-                      // Once the ways in are offered they need the room: the shape draws in towards the
-                      // light and the names give way to the ticks.
-                      scale=(met or still ? 0.7 : 1) transform-origin="160px 60px"
-                      WelcomeLink(left=35, top=108, length=145, angle="-43.6deg", lit=linkA)
-                      WelcomeLink(left=140, top=108, length=145, angle="43.6deg", lit=linkB)
-                      WelcomeLink(left=55, top=158, length=210, angle="0deg", lit=(linkA and linkB))
-                      WelcomeCalendar(name="Airbnb", left=0, lit=linkA, named=not (met or still), id="welcome-airbnb")
-                      WelcomeCalendar(name="Booking.com", left=210, lit=linkB, named=not (met or still), id="welcome-booking")
-                      // Once met (or held still), the mark stays at home, where the light was.
-                      if met or still
-                        view position="absolute" left=124 top=24 width=72 height=72 border-radius=36
-                          backgroundMaterial="glass" box-shadow="0 0 32px 8px rgba(255, 214, 170, 0.45)"
-                          view position="absolute" top=24 left=21 width=18 height=24 border-radius="9px 9px 2px 2px"
-                            background-color="welcome.coral"
-                          view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
-                            background-color="welcome.blue" opacity=0.85
-                    // The light, on the doorstep between the doorways (the shader draws its glow at the same
-                    // place): the mark's two shapes on glass, to pick up and carry. It is a picture, not a
-                    // control: Continue does what letting it go does. It is for a screen held upright: on one
-                    // wider than that (a phone unfolded), the doorstep is where the words are, so the light
-                    // has no size there and the shader draws none.
-                    if not still and ember > 0
-                      view position="absolute" left="calc(50vw - 36px)" top="calc(30vh + 26vw - 36px)" width=72 height=72
-                        aria-hidden=true animation="rise 700ms 1100ms both" pointer-events="none"
-                        display="flex" align-items="center" justify-content="center"
-                        view width="clamp(0px, calc((100vh - 130vw) * 100), 72px)" height="clamp(0px, calc((100vh - 130vw) * 100), 72px)"
-                          border-radius=36 position="relative" overflow="hidden" touch-action="none"
-                          pointer-events=(met ? "none" : "auto") backgroundMaterial="glass"
-                          translate=`${lampX}px ${lampY}px` scale=(carried ? 1.15 : 1) opacity=(met ? 0 : ember * (1 - flood))
-                          transition="scale 220ms ease"
-                          pointerdown=grab pointermove=carry pointerup=drop pointercancel=slip testId="welcome-lamp"
-                          view position="absolute" top=24 left=21 width=18 height=24 border-radius="9px 9px 2px 2px"
-                            background-color="welcome.coral"
-                          view position="absolute" top=24 left=33 width=18 height=24 border-radius="9px 9px 2px 2px"
-                            background-color="welcome.blue" opacity=0.85
+                    status-bar-style="light-content" testId="welcome"
+                    scroll id="welcome-slides" flex=1 min-height=0 overflow-x="auto" overflow-y="hidden"
+                      scroll-snap-type="x mandatory" scroll=onSlides testId="welcome-slides"
+                      row height="100%" width="400vw"
+                        WelcomeSlide(index=0, first=true, tone="welcome.slide1", title=t("welcome.s1.title"), body=t("welcome.s1.body"), still=still)
+                          WelcomeCalendarPicture()
+                        WelcomeSlide(index=1, first=true, tone="welcome.slide2", title=t("welcome.s2.title"), body=t("welcome.s2.body"), still=still)
+                          WelcomeCleaningPicture()
+                        WelcomeSlide(index=2, first=true, tone="welcome.slide3", title=t("welcome.s3.title"), body=t("welcome.s3.body"), still=still)
+                          WelcomeRevenuePicture()
+                        WelcomeSlide(index=3, first=false, tone="welcome.night", title=t("welcome.trust.title"), body="", still=still)
+                          column gap=14 testId="welcome-trust"
+                            WelcomeTrust(words=t("welcome.trust.calendars"))
+                            WelcomeTrust(words=t("welcome.trust.europe"))
+                            WelcomeTrust(words=t("welcome.trust.open"))
+                            WelcomeTrust(words=t("welcome.trust.trial"))
+                    // The name, over every slide, and what stays below them: where the slides are, then the
+                    // two ways in and the demo.
+                    text "Innkeep" position="absolute" top="calc(18px + var(--exact-safe-area-inset-top))" left=24
+                      font="-exact-title3" font-family="Funnel Display" font-weight=700 color="welcome.ink"
+                      role="heading" aria-level=1 pointer-events="none" testId="welcome-title"
+                    column gap=16 flex-shrink=0 position="absolute" left=0 right=0 bottom=0
+                      padding="0 24px calc(20px + var(--exact-safe-area-inset-bottom)) 24px"
+                      row gap=4 justify-content="center" testId="welcome-dots"
+                        for i in [0, 1, 2, 3] key=i
+                          button press=toPage(i) aria-label=t("welcome.page", page=`${i + 1}`, count="4")
+                            aria-current=(page == i ? "page" : "false") testId=`welcome-dot-${i}`
+                            width=28 height=28 display="flex" align-items="center" justify-content="center"
+                            background-color="transparent" border="none" padding=0
+                            view width=(page == i ? 20 : 8) height=8 border-radius=4 background-color="welcome.ink"
+                              opacity=(page == i ? 1 : 0.4) transition=(still ? "none" : "opacity 220ms ease")
+                              -exact-layout-transition=(still ? "none" : "220ms ease")
+                      column gap=10
+                        // Signing up and signing in are the same hosted page: the first sign-in makes the account.
+                        button press=createAccount disabled=busy testId="choose-signup" -exact-press-haptic="impact-light"
+                          height=54 padding="0 18px" border-radius=18 border="none"
+                          background-color="welcome.ink" color="welcome.night"
+                          text t("welcome.create") font="-exact-headline"
+                        button press=enter(path("signin")) disabled=busy testId="choose-signin" -exact-press-haptic="impact-light"
+                          height=54 padding="0 18px" border-radius=18 background-color="transparent"
+                          border="1.5px solid rgba(255, 255, 255, 0.75)" color="welcome.ink"
+                          text t("welcome.have") font="-exact-headline"
+                        button press=look disabled=busy testId="choose-demo" background-color="transparent" border="none"
+                          color="welcome.ink" min-height=44
+                          text (pending(connected) ? t("connect.connecting") : t("welcome.demo")) font="-exact-subheadline"
+                            text-decoration="underline"
+                        if connectError != "" and isRoot(top(nav).name)
+                          text errorText(connectError) font="-exact-footnote" color="welcome.ink"
+                            text-align="center" role="alert" testId="demo-error"
                 else if e.name == "signin"
                   SignInSheet(route=e.id, send=connect, sendClerk=connectClerk, clerk=host.native, cancel=back, busy=pending(connected), error=errorText(connectError))
                 else if e.name == "join"
                   JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, still=still, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
-                else if e.name == "access"
-                  AccessSheet(route=e.id, send=ask, signIn=follow, cancel=back, busy=pending(asked), error=errorText(askError), sent=askSent)
               else if e.name == "join"
                 JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, still=still, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "newStay"
@@ -2015,20 +1836,6 @@ component App
                               row delete=revokeInvite(i.id) align-items="center" gap=12 testId=`invited-${i.id}`
                                 text (i.email == "" ? t("people.invited.anyone") : i.email) flex=1 min-width=0
                                 text roleName(i.role) color="-exact-secondary-label"
-                        if people.asks.length > 0
-                          section
-                            header
-                              text t("people.asks")
-                            for a in people.asks key=a.id
-                              row delete=removeAsk(a.id) align-items="center" gap=12 testId=`ask-${a.id}`
-                                text a.email flex=1 min-width=0
-                                if a.open
-                                  text t("people.asks.open") color="-exact-secondary-label"
-                                else
-                                  button press=approveAsk(a.id) buttonStyle="bordered" testId=`approve-${a.id}`
-                                    text t("people.asks.approve")
-                            footer
-                              text t("people.asks.note")
 
                   if e.name == "sound"
                     list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
@@ -2304,93 +2111,78 @@ component SetupStep
         text title font="-exact-headline"
         text detail font="-exact-subheadline" color="-exact-secondary-label"
 
-// A small glass tile on the welcome. `depth` is how far it stands from the reader: a far one is
-// more out of focus and moves more as the phone tilts. `away` is where it drifts to while the
-// doorways are apart; it comes home, into focus, as they join.
-component WelcomeTile
+// One page of the welcome: full width, filled with its colour, a picture of the app above a large
+// title and a line under it. It scrolls on its own when the text is large; the room at its foot is
+// for the dots and buttons that stay over every page.
+component WelcomeSlide
   props
-    symbol: string
-    top: string
-    left: string
-    depth: number
-    away: number
-    join: number
-    tiltX: number
-    tiltY: number
-    shown: number
-  view
-    // A picture, not words: nothing here is read, and nothing grows with the text size.
-    row position="absolute" top=top left=left width=56 height=56 align-items="center" justify-content="center"
-      border-radius=18 backgroundMaterial="glass" color="welcome.ink" aria-hidden=true
-      opacity=(shown * (0.3 + 0.7 * join))
-      translate=`${(1 - join) * away - tiltX * depth * 7}px ${(1 - join) * depth * 8 + tiltY * depth * 5}px`
-      filter=`blur(${(1 - join) * depth * 1.6}px)`
-      image symbol width=24 height=24
-
-// A line of the welcome's shape, between two of its points: faint until the light links them.
-component WelcomeLink
-  props
-    left: number
-    top: number
-    length: number
-    angle: string
-    lit: bool
-  view
-    view position="absolute" left=left top=top width=length height=3 border-radius=2 rotate=angle
-      background-color="welcome.ink" opacity=(lit ? 0.95 : 0.16)
-      box-shadow=(lit ? "0 0 10px 2px rgba(255, 255, 255, 0.6)" : "none")
-      transition="opacity 250ms ease"
-
-// A calendar on the welcome, named in plain words under a glass tile; once linked it glows and
-// shows a tick, so a link is told by shape as well as light.
-component WelcomeCalendar
-  props
-    name: string
-    left: number
-    lit: bool
-    named: bool
-    id: string
-  view
-    // Placed to the point, as the lines that meet it are; a name larger than its box overflows
-    // both sides evenly, centred under the tile.
-    // exact-accept lower-text-px-width
-    column position="absolute" left=left top=128 width=110 align-items="center" gap=6 testId=id
-      row width=64 height=64 border-radius=20 align-items="center" justify-content="center" position="relative"
-        backgroundMaterial="glass" color="welcome.ink"
-        border=(lit ? "1.5px solid rgba(255, 255, 255, 0.85)" : "1px solid rgba(255, 255, 255, 0.22)")
-        box-shadow=(lit ? "0 0 26px 6px rgba(255, 255, 255, 0.35)" : "none")
-        scale=(lit ? 1.08 : 1) transition="scale 220ms ease"
-        image "symbol:calendar" width=26 height=26
-        if lit
-          row position="absolute" top=-6 right=-6 width=22 height=22 border-radius=11
-            align-items="center" justify-content="center" background-color="-exact-system-green" color="welcome.ink"
-            image "symbol:checkmark" width=12 height=12
-      text name color="welcome.soft" white-space="nowrap" opacity=(named ? 1 : 0) transition="opacity 300ms ease"
-
-// One way into the app, as a large card: what it does, a line on who it is for, and a chevron.
-// The main one is lit in the mark's colours (darkened so white text keeps its contrast); the
-// other is glass. It grows with the text size.
-component WayIn
-  props
-    press: action
-    symbol: string
+    index: number
+    tone: string
     title: string
-    detail: string
-    main: bool
-    id: string
+    body: string
+    still: bool
+    // Whether the picture comes before the words (the last page's list comes after its title).
+    first: bool
+  slot
   view
-    button press=press testId=id -exact-press-haptic="impact-light"
-      display="flex" flex-direction="row" align-items="center" gap=14 min-height=64
-      padding="14px 18px" border-radius=24 text-align="left" color="welcome.ink"
-      backgroundMaterial=(main ? "none" : "glass")
-      background-image=(main ? "linear-gradient(120deg, #c92c45, #2a50c8)" : "none")
-      border=(main ? "1px solid rgba(255, 255, 255, 0.35)" : "1px solid rgba(255, 255, 255, 0.28)")
-      box-shadow=(main ? "0 10px 30px rgba(110, 90, 230, 0.45)" : "none")
-      image symbol width=24 height=24 aria-hidden=true
-      column flex=1 gap=2
-        text title font="-exact-headline"
-        text detail font="-exact-subheadline" opacity=0.85
-      image "symbol:forward-chevron" width=14 height=14 opacity=0.7 aria-hidden=true
+    scroll id=`welcome-slide-${index}` width="100vw" height="100%" flex-shrink=0 overflow-x="hidden"
+      scroll-snap-align="start" scroll-snap-stop="always" background-color=tone testId=`welcome-slide-${index}`
+      column min-height="100%" box-sizing="border-box" justify-content="center" gap=28 color="welcome.ink"
+        padding="calc(64px + var(--exact-safe-area-inset-top)) 28px calc(250px + var(--exact-safe-area-inset-bottom)) 28px"
+        if first
+          view aria-hidden=true
+            children
+        column gap=14
+          text title role="heading" aria-level=2 font="-exact-large-title" font-family="Funnel Display" font-weight=700
+            line-height=1.08
+          if body != ""
+            text body font="-exact-title3" font-weight=400 opacity=0.92 line-height=1.35
+        if not first
+          children
+
+// A line of the last page: a tick, then a fact.
+component WelcomeTrust
+  props
+    words: string
+  view
+    row gap=12 align-items="flex-start"
+      row flex-shrink=0 width=26 height=26 border-radius=13 align-items="center" justify-content="center"
+        background-color="welcome.ink" color="welcome.night" aria-hidden=true
+        image "symbol:checkmark" width=13 height=13
+      text words font="-exact-body" flex=1 min-width=0
+
+// The first page's picture: a month in two colours, as the stays calendar draws Airbnb's and Booking.com's nights.
+component WelcomeCalendarPicture
+  view
+    column gap=6 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
+      for w in [0, 1, 2] key=w
+        row gap=6 position="relative"
+          for d in [0, 1, 2, 3, 4, 5, 6] key=d
+            view flex=1 height=24 border-radius=6 background-color="rgba(255, 255, 255, 0.14)"
+          view position="absolute" top=0 height=24 border-radius=7 background-color="welcome.ink"
+            left=(w == 0 ? "0%" : w == 1 ? "14%" : "43%") width=(w == 0 ? "40%" : w == 1 ? "56%" : "28%")
+          view position="absolute" top=0 height=24 border-radius=7 background-color="rgba(255, 255, 255, 0.45)"
+            left=(w == 0 ? "57%" : w == 1 ? "72%" : "0%") width=(w == 0 ? "43%" : w == 1 ? "28%" : "40%")
+
+// The second page's picture: three cleanings, two ticked off.
+component WelcomeCleaningPicture
+  view
+    column gap=10 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
+      for i in [0, 1, 2] key=i
+        row gap=12 align-items="center"
+          row width=26 height=26 border-radius=13 align-items="center" justify-content="center"
+            background-color=(i < 2 ? "welcome.ink" : "transparent") border=(i < 2 ? "none" : "2px solid rgba(255, 255, 255, 0.6)")
+            color="welcome.slide2"
+            if i < 2
+              image "symbol:checkmark" width=13 height=13
+          view height=12 border-radius=6 background-color="rgba(255, 255, 255, 0.5)" width=(i == 1 ? "45%" : "60%")
+
+// The third page's picture: six months of what was left, the last the tallest.
+component WelcomeRevenuePicture
+  view
+    row gap=10 align-items="flex-end" height=140 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
+      for h, i in [40, 62, 48, 80, 70, 100] key=i
+        view flex=1 height=`${h}%` border-radius=6 background-color=(i == 5 ? "welcome.ink" : "rgba(255, 255, 255, 0.45)")
 
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet
@@ -2465,72 +2257,6 @@ component SignInSheet
                 enterkeyhint="done" testId="address" flex=1 min-width=0
           footer
             text t("connect.own.note")
-
-// Asking for an account, as a sheet: one field, then what happens next.
-component AccessSheet
-  props
-    route: number
-    send: action
-    signIn: action
-    cancel: action
-    busy: bool
-    error: string
-    sent: bool
-  state email = ""
-  state own = false
-  state address = ""
-  state tried = false
-  action setEmail(v: string)
-    email = v
-  action setOwn(on: bool)
-    own = on
-  action setAddress(v: string)
-    address = v
-  action submit
-    if email.trim() != "" and not busy
-      tried = true
-      send((own ? address.trim() : ""), email.trim())
-  view
-    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
-      navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
-      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
-        button id="back" press=cancel aria-label=(tried and sent ? t("done") : t("cancel")) testId="door-back"
-          image "symbol:close"
-        text t("welcome.access") role="heading"
-      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
-        if tried and sent and not busy
-          // Asked: nothing more to type. The answer comes by email.
-          section
-            row padding-top=10 padding-bottom=10
-              text t("access.sent") flex=1 min-width=0 role="status" testId="access-sent"
-            footer
-              text t("access.next")
-          section
-            button press=signIn(path("signin")) testId="access-done"
-              text t("welcome.signIn")
-        else
-          section
-            row
-              input value=email input=setEmail submit=submit placeholder=t("connect.email") aria-label=t("connect.email")
-                inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="email"
-                autofocus=true enterkeyhint="send" testId="email" flex=1 min-width=0
-            footer
-              text (tried and not busy and error != "" ? error : t("access.intro"))
-                color=(tried and not busy and error != "" ? "critical.text" : "-exact-secondary-label") testId="ask-note"
-          section
-            button press=submit disabled=(email.trim() == "" or busy) testId="ask"
-              text (busy ? t("access.sending") : t("access.action"))
-          section
-            row
-              text t("connect.own")
-              input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
-            if own
-              row
-                input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
-                  inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
-                  enterkeyhint="done" testId="address" flex=1 min-width=0
-            footer
-              text t("connect.own.note")
 
 // Nothing to show yet: loading, or why not, with the way out.
 component Waiting
