@@ -21,7 +21,6 @@ new build, and the status of the app's workarounds.
 | File                                                 | What it is                                                                                                            |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | [app.contract](app.contract)                         | The screens, in Exact's Contract language                                                                             |
-| [assets/welcome.wgsl](assets/welcome.wgsl)           | The welcome screen's light, a GPU shader                                                                              |
 | [app.forma](app.forma)                               | Its own colours: the welcome, where a night was booked, and the ground, panels and glass every screen shares          |
 | [PrivacyInfo.xcprivacy](PrivacyInfo.xcprivacy)       | Why the app's own native code reads user defaults: the App Group shared with its Safari extension                     |
 | [assets/FunnelDisplay.ttf](assets/FunnelDisplay.ttf) | The display face, for the month's figure (SIL Open Font License)                                                      |
@@ -420,29 +419,23 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-Its name arrives a letter at a time, and two small glass tiles (an arrival,
-a cleaning) drift above the doorways at different depths: out of
-focus and apart at first, they gather and sharpen as the doorways join, and
-shift with the phone's tilt. It opens on a small game: the two doorways of the mark stand apart, and
-a light rests on the doorstep between them, with a calendar below each side,
-named Airbnb and Booking.com in plain words (no logos: Airbnb's trademark
-guidelines forbid its logo without written permission, and Booking.com's is
-treated the same). Drawing from the light through both calendars in one stroke
-links them: a firm tap in the hand and a glowing line at each one, the doorways
-coming halfway together with each, and the phone's success haptic when the
-second is reached, as the light floods the screen. Let go before, and the links
-undo and the light comes home. Once they meet, the ways in are offered as two
-large cards: Sign In, lit in the mark's colours, and Ask for Access on glass,
-each with a line on who it is for, and a demo to look around. A Continue button does
-the same for a keyboard or a screen reader, and Reduce Motion skips the game. Each way
-in opens as a sheet with a grouped form, as iOS presents a sign-in; the
-fields name what they hold, so the phone offers its saved passwords. Its light
-is [assets/welcome.wgsl](assets/welcome.wgsl): the mark's two doorways rise
-from a line of light, then follow the phone's tilt, read from the gravity
-sensor (`@exact/motion`) and eased once per frame in `app.contract`. Each
-choice and each answer has its haptic. Reduce Motion holds the light still and
-leaves the sensor unread; where the shader cannot draw, two still doorways
-stand in.
+Four slides, swiped one page at a time, each filled with one of the mark's
+colours (deepened in `app.forma` so white text keeps a 4.5:1 contrast): one
+calendar for Airbnb and Booking.com, cleanings that plan themselves, and what
+the host really earns, each over a small picture of that screen; then a last
+page on why it is safe to try. Every line there is true and checkable: no
+Airbnb or Booking.com password (only their calendar links), data on
+innkeep.club stored in the EU (the Supabase project is in eu-west-1, Ireland),
+open source, and 7 days free then cancel anytime. Change it only with
+something equally checkable. The slides use plain names, no Airbnb or
+Booking.com logos (Airbnb's trademark guidelines forbid its logo without
+written permission). Dots under the slides show the page and page to their
+own; the ways in never move: Create an Account (on the phone, the hosted
+sign-in page on its sign-up side, which makes the account), I Already Have an
+Account (the sign-in sheet, with the grouped form whose fields name what they
+hold, so the phone offers its saved passwords) and a demo to look around.
+There is no waitlist and no request for access any more. Reduce Motion pages
+without the slide.
 
 `bun exact.mjs web` shows the app in a browser, with the browser's controls.
 On a phone the same source draws the platform's own: UIKit's bars, lists,

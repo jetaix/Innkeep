@@ -14,6 +14,11 @@ minor version may change how things work.
   before; needs a new app build). The steps no longer offer to send the link to
   a computer or to sign out, and notice by themselves when something was done
   elsewhere. Their main buttons are larger.
+- The iPhone app's welcome is now four full-colour slides: one calendar for
+  Airbnb and Booking.com, cleanings that plan themselves, what you really earn,
+  and why it is safe to try. Create an Account and I Already Have an Account
+  stay below every slide. Ask for Access and the light game are gone: anyone
+  can create an account.
 - The hosted version is open to everyone: the early access waitlist is gone.
   Every "Request early access" button now starts the free trial's sign-up, and
   anyone can create an account. On your own server, sign-up is open by default
@@ -43,10 +48,6 @@ minor version may change how things work.
   extension had synced from a computer. A soft sound and a tap in the hand
   mark each step, with a switch to turn the sounds off, and a hosted space
   still ends on its free week from the App Store.
-- The iPhone app's welcome now asks you to link Innkeep with your Airbnb and
-  Booking.com calendars: one stroke from the light through both, with a tap in
-  the hand at each and a success buzz at the end. Sign In and Ask for Access are
-  now large cards that say who each is for. Continue still skips the gesture.
 - Innkeep now keeps its data in Postgres. On your own computer or server it
   is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
   still nothing to install. The first start of this version copies your
