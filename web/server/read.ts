@@ -55,6 +55,7 @@ import {
   getSetupProperty,
   getSetupSummary,
 } from "../../src/features/setup/queries";
+import { comingStays } from "../../src/features/reservations/next";
 import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { accountSecurity } from "../../src/features/members/security";
@@ -179,13 +180,16 @@ export const read = new Hono<Env>()
           : places.reduce((sum, place) => sum + occupancyAhead(place.id, guests, now, 30), 0) / places.length,
       urgent: active.filter((item) => item.severity === "urgent").length,
       months: revenue.summaries.map((summary) => ({ month: summary.month, net: summary.net })),
-      upcoming: guests
+      // Booking.com's closed periods too: for a host who only linked that calendar, they are the bookings.
+      upcoming: comingStays(stays, now)
         .filter((stay) => stay.checkIn >= now)
         .slice(0, 6)
         .map((stay) => ({
           id: stay.id,
           property: name(stay.propertyId),
           guest: stay.guestName || null,
+          source: stay.source,
+          kind: stay.kind,
           checkIn: stay.checkIn,
           checkOut: stay.checkOut,
         })),

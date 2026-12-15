@@ -55,7 +55,18 @@ export async function getSetupSummary(id: number) {
   const upcoming = OTA_CHANNELS.flatMap(taken)
     .filter((row) => row.checkIn < end)
     .map(({ source, checkIn, checkOut }) => ({ source, checkIn, checkOut }));
-  return { stays: stays.length, named: stays.filter((stay) => stay.guestName).length, found, upcoming };
+  // Every coming period the links brought in, for the months drawn on the step after: dates,
+  // platform and whether it is a booking, never a name.
+  const ahead = OTA_CHANNELS.flatMap(taken)
+    .map(({ source, kind, checkIn, checkOut }) => ({ source, kind, checkIn, checkOut }))
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  return {
+    stays: stays.length,
+    named: stays.filter((stay) => stay.guestName).length,
+    found,
+    upcoming,
+    ahead,
+  };
 }
 
 /**

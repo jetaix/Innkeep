@@ -909,6 +909,36 @@ export function setupCalendar(upcoming: Json[], today: string, locale = "en") {
   return { bars, nights: taken.size, weeks };
 }
 
+/**
+ * The setup's months: every coming period the calendar links brought in (dates and platform,
+ * never a name), from this month to the last that holds one, two at least. An Innkeep older
+ * than this sends only the next four weeks.
+ */
+export function setupMonths(ahead: Json[], today: string, locale = "en") {
+  const stays = ahead
+    .map((row, i) => ({
+      id: String(i + 1),
+      propertyId: "1",
+      // Drawn in the colour of where it came from, as the legend above says: Booking.com's link
+      // calls its bookings "closed" too.
+      kind: "reservation",
+      source: text(row.source),
+      checkIn: day(row.checkIn),
+      checkOut: day(row.checkOut),
+    }))
+    .filter(
+      (stay) => (stay.source === "airbnb" || stay.source === "booking") && stay.checkOut > stay.checkIn,
+    );
+  const months = monthGrids(stays as unknown as Shown[], today, locale);
+  const last = stays.reduce((end, stay) => (stay.checkOut > end ? stay.checkOut : end), "");
+  // The month a stay's last night is in: a departure on the 1st ends in the month before.
+  const lastNight = last === "" ? "" : dayKey(Date.parse(`${last}T00:00:00Z`) - DAY_MS).slice(0, 7);
+  const at = months.findIndex((month) => month.key === lastNight);
+  const beyond = lastNight !== "" && months.length > 0 && lastNight > months[months.length - 1].key;
+  const shown = beyond ? months.length : Math.max(2, at + 1);
+  return months.slice(0, shown);
+}
+
 /** Days an invitation's strip shows, today first. */
 const STRIP_DAYS = 14;
 
@@ -1182,6 +1212,10 @@ const sources: Sources = {
         id: String(count(stay.id)),
         property: text(stay.property),
         guest: text(stay.guest),
+        // A Booking.com closed period, for a host who only linked that calendar: an older Innkeep
+        // sends only guest stays.
+        source: text(stay.source),
+        kind: stay.kind === "block" ? "block" : "reservation",
         checkIn: day(stay.checkIn),
         checkOut: day(stay.checkOut),
       })),
@@ -1215,6 +1249,7 @@ const sources: Sources = {
     return {
       ...safari,
       ...setupCalendar(list(summary.upcoming), today, locale),
+      months: setupMonths(list(summary.ahead ?? summary.upcoming), today, locale),
       server,
       places: place !== null,
       place: place === null ? "" : String(count(place.id)),
@@ -1246,18 +1281,22 @@ const sources: Sources = {
     };
   },
 
-  // The first step of a new host on the phone: the place, by the name they call it.
-  addPlace: ([server, name], store): Promise<Result<"addPlace">> =>
-    name.trim() === ""
-      ? Promise.resolve({ ok: false, error: "name" })
-      : write(server, store, "/properties", "POST", { name: name.trim() }),
-
   // The step that cannot be skipped: at least one calendar link, read straight away by the Innkeep.
-  linkCalendars: async ([server, place, airbnb, booking], store): Promise<Result<"linkCalendars">> => {
+  // A host with no place yet gets one with the links, under `name`, which they can change later.
+  linkCalendars: async ([server, place, name, airbnb, booking], store): Promise<Result<"linkCalendars">> => {
     const sent = { airbnb: airbnb.trim(), booking: booking.trim() };
     if (sent.airbnb === "" && sent.booking === "") return { ok: false, error: "empty" };
     try {
-      const response = await ask(server, store, `/setup/${encodeURIComponent(place)}/calendars`, {
+      let id = place;
+      if (id === "") {
+        const made = await ask(server, store, "/properties", {
+          method: "POST",
+          body: JSON.stringify({ name }),
+        });
+        if (!made.ok) return { ok: false, error: reason(made.status) };
+        id = String(count(record(await made.json().catch(() => null)).id));
+      }
+      const response = await ask(server, store, `/setup/${encodeURIComponent(id)}/calendars`, {
         method: "PUT",
         body: JSON.stringify(sent),
       });

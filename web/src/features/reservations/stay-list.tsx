@@ -158,7 +158,8 @@ export function StayList({
             <span {...stylex.props(styles.who)}>
               <span {...stylex.props(styles.line)}>
                 <span {...stylex.props(styles.name, (off || !stay.guestName) && styles.missing)}>
-                  {stay.guestName || row.guestMissing}
+                  {stay.guestName ||
+                    (stay.kind === "block" ? row.closed(m.common.sources[stay.source]) : row.guestMissing)}
                 </span>
                 {clash && <Badge tone="clash">{row.doubleBooking}</Badge>}
               </span>
@@ -178,7 +179,10 @@ export function StayList({
                 {m.common.count.nights(nights)} · {when(stay, today, row)}
               </span>
             </span>
-            {off ? (
+            {stay.kind === "block" && !stay.guestName ? (
+              // Closed dates earn nothing Innkeep can count.
+              <span {...stylex.props(styles.amount)} />
+            ) : off ? (
               <span {...stylex.props(styles.amount)}>
                 {stay.amount ? fmt.money(stay.amount, property?.currency ?? "EUR") : null}
               </span>

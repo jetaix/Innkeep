@@ -70,14 +70,16 @@ bun run dev
 ```
 
 Open http://localhost:3000 and create your account (the first one owns this
-Innkeep). A new account opens on a short guide: name your place and paste
-its Airbnb and/or Booking.com calendar link. That step is required, since
-the calendar is what brings your reservations in: as soon as a link reads,
-the next four weeks fill in beside the form. The browser extension steps
-after it are optional. On the hosted version the guide ends on the free week,
-with a button to subscribe. The guide plays small sounds as you go (the
-speaker button turns them off). Every page of the app leads back to the guide
-until one calendar link is saved. Just looking? **Load sample data** on its
+Innkeep). A new account opens on a short guide: paste your Airbnb and/or
+Booking.com calendar link (the one step that can't be skipped, since the
+calendar is what brings your reservations in; your place is called "My
+rental" until you rename it in Properties). The next screen shows every coming
+reservation those links brought in, month by month. The browser extension
+comes next and can wait (**Later**). On the hosted version the guide ends on
+the free week (**Start my free week**, or subscribe), then opens the dashboard.
+The guide plays small sounds as you go (the speaker button turns them off).
+Every page of the app leads back to the guide until one calendar link is
+saved. Just looking? **Load sample data** on its
 first screen. Data lives in `data/postgres` (PGlite, Postgres running inside
 Innkeep); there is nothing else to set up, and no paid service is needed.
 
@@ -86,6 +88,11 @@ persistent disk.
 
 ## Features
 
+- **Overview.** Today's arrivals and departures (or, on a quiet day, what
+  comes next), the next fourteen nights, the month's figures and the next
+  reservations. Booking.com's closed periods count as coming bookings until
+  the extension names the guest, so a host who only linked Booking.com's
+  calendar never sees an empty page.
 - **Calendar.** Every stay across channels on one timeline, with double
   bookings flagged.
 - **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
@@ -155,15 +162,18 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 
 - **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
   then large cards to sign in, ask for access or look at a demo.
-- **First steps** for a new host, as on the web: name a place, then paste at
-  least one Airbnb or Booking.com calendar link (the one step that can't be
-  skipped). The next four weeks then fill in as a live calendar you can run a
-  finger along, and the extension is offered as an optional last step. A host
-  who set everything up on a computer still sees that live calendar, then goes
-  on (to the free week's offer on the hosted Innkeep). Small sounds (with a
-  switch) and haptics mark each step.
+- **First steps** for a new host, as on the web: paste an Airbnb or
+  Booking.com calendar link, or both (the one step that can't be skipped; the
+  place is called "My rental" until renamed). Every coming reservation the
+  links brought in then shows month by month, and the extension comes last
+  and can wait (**Later**). A host who set everything up on a computer still
+  sees their reservations, then goes on (to the free week's offer on the
+  hosted Innkeep). A host whose space has no place left goes through the same
+  steps again, without the offer. Small sounds (with a switch) and haptics
+  mark each step.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
-  who arrives), the month's figures and what needs attention.
+  who arrives), the month's figures, this month's calendar, the next arrivals
+  (Booking.com's closed periods among them) and what needs attention.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens

@@ -8,6 +8,10 @@ const en = {
     arrive: (names: string, count: number) => `${names} ${count > 1 ? "arrive" : "arrives"}`,
     leave: (names: string, count: number) => `${names} ${count > 1 ? "leave" : "leaves"}`,
     inProgress: (count: number) => `${count} ${count > 1 ? "stays" : "stay"} in progress`,
+    /** On a day with nothing on: the next arrival, so the line always says what comes. */
+    next: (who: string, date: string) => `Next arrival: ${who}, ${date}`,
+    /** The same, when what comes next is a period Booking.com's calendar closes. */
+    nextClosed: (source: string, date: string) => `Next on ${source}: closed from ${date}`,
   },
   /** The strip of the next fourteen nights; `row` is what a screen reader hears for one property. */
   fortnight: {
@@ -59,6 +63,8 @@ const fr: typeof en = {
     arrive: (names, count) => `${names} ${count > 1 ? "arrivent" : "arrive"}`,
     leave: (names, count) => `${names} ${count > 1 ? "partent" : "part"}`,
     inProgress: (count) => `${count} séjour${count > 1 ? "s" : ""} en cours`,
+    next: (who, date) => `Prochaine arrivée : ${who}, ${date}`,
+    nextClosed: (source, date) => `Ensuite sur ${source} : fermé à partir du ${date}`,
   },
   fortnight: {
     title: "Les quatorze prochaines nuits",

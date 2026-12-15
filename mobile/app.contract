@@ -182,6 +182,8 @@ shape Arrival
   id: string
   property: string
   guest: string
+  source: string
+  kind: string
   checkIn: string
   checkOut: string
 
@@ -420,6 +422,8 @@ shape Setup
   nights: number
   bars: SetupBar[]
   weeks: StripDay[]
+  // Every coming period the links brought in, month by month, for the step after the links.
+  months: MonthGrid[]
   extension: bool
   synced: bool
   guide: string
@@ -497,7 +501,6 @@ fn inviteTone(i: number): string = i == 0 ? "welcome.coral" : "welcome.blue"
 // What one calendar link brought in: Airbnb's coming reservations, Booking.com's closed periods.
 fn foundText(lane: string, n: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)) : (n == 0 ? t("setup.found.booking.none") : n == 1 ? t("setup.found.booking.one") : t("setup.found.booking", count=`${n}`))
 // The live calendar's day under the finger: taken on which platform, or free.
-fn dayTaken(bars: SetupBar[], d: number): string = bars.filter(b => b.lane == "airbnb" and b.from <= d and d < b.to).length > 0 ? (bars.filter(b => b.lane == "booking" and b.from <= d and d < b.to).length > 0 ? "Airbnb + Booking.com" : "Airbnb") : bars.filter(b => b.lane == "booking" and b.from <= d and d < b.to).length > 0 ? "Booking.com" : t("setup.live.free")
 fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
 fn sourceName(source: string): string = source == "airbnb" ? "Airbnb" : source == "booking" ? "Booking.com" : t("stay.source.direct")
@@ -591,7 +594,10 @@ component App
   derive buyNote = pending(bought) ? t("plan.buying") : pending(delivered) ? t("plan.delivering") : match bought { case some(b) => b.purchaseState == "pending" ? t("plan.pending") : "", case none => "" }
   derive buyError = pending(bought) or pending(delivered) ? "" : match failure(bought) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match failure(restored) { case some(f) => f.code == "AbortError" ? "" : t("plan.failed"), case none => match delivered { case some(d) => d.error == "" ? "" : t("plan.undelivered"), case none => "" } } }
   derive buying = pending(bought) or pending(restored) or pending(delivered)
-  derive gated = server != "" and admin and setupFor != server and not expired
+  // A host with no place, new or not, goes through the same steps again: the calendar links,
+  // what they brought in, then the extension.
+  derive placeless = overview.server == server and overview.properties == 0
+  derive gated = server != "" and admin and (setupFor != server or placeless) and not expired
   // The last step of a host's first steps, on the hosted Innkeep only: its free week, from the App
   // Store on the phone. An Innkeep that runs its own is free, and offers nothing.
   derive offering = server != "" and admin and offerFor == server and setupFor == server and planKnown and plan.enabled and plan.state == "trial"
@@ -605,21 +611,16 @@ component App
   derive setupKnown = setup.server == server
   // The calendar is in: a link saved, or bookings the extension has already read.
   derive setupReady = setup.linked or setup.synced
-  // The step a host is on, from what the Innkeep has: 1 the place, 2 its calendar (the one that
-  // cannot be skipped), 3 the rest, which can wait.
-  derive setupStage = not setup.places ? 1 : not setupReady ? 2 : 3
+  // The step a host is on: 1 the calendar links (the one that cannot be skipped), 2 the
+  // reservations they brought in, 3 the extension, which can wait.
+  state setupPast = 1
+  derive setupStage = not setupReady ? 1 : setupPast < 2 ? 2 : 3
   derive setupError = pending(setup) ? "" : match failure(setup) { case some(f) => loadText(f.code), case none => "" }
-  // What the host types on the first two steps.
-  state placeName = ""
+  // What the host types on the first step.
   state airbnbLink = ""
   state bookingLink = ""
-  mutation placed as shape Reply refreshes setup then afterPlace
   mutation calendared as shape Reply refreshes setup then afterCalendars
-  derive placeError = pending(placed) ? "" : failed(placed) ? t("error.server") : match placed { case some(r) => r.error == "name" ? t("setup.place.empty") : errorText(r.error), case none => "" }
   derive calendarError = pending(calendared) ? "" : failed(calendared) ? t("error.server") : match calendared { case some(r) => r.error == "empty" ? t("setup.calendar.empty") : r.error == "unreadable" ? t("setup.calendar.unreadable") : r.error == "input" ? t("setup.calendar.input") : errorText(r.error), case none => "" }
-  // The live calendar under a finger: the day touched (0 to 27, -1 when none) and the strip's width.
-  state scrub = -1
-  state stripWidth = 0
   // The sounds of the first steps (a soft tap, a chime once the calendar reads): on unless turned off.
   state setupSounds = true persist
   // Stays as a list, or as the months' calendar.
@@ -919,32 +920,28 @@ component App
   action lookAgain
     if not pending(setup)
       refresh setup
+  // The free week is offered once, at the end of a host's first steps; a place added again later
+  // goes straight back to the app.
   action finishSetup
     if setupKnown and setupReady
+      if setupFor != server
+        offerFor = server
       setupFor = server
-      offerFor = server
+      setupPast = 1
       haptic("success")
-  action setPlaceName(v: string)
-    placeName = v
+      pull()
+  action seeStays
+    haptic("selection")
+    setupPast = 2
   action setAirbnbLink(v: string)
     airbnbLink = v
   action setBookingLink(v: string)
     bookingLink = v
-  action savePlace
-    if not pending(placed)
-      cue("bubble")
-      haptic("impact-light")
-      send placed = addPlace(server, placeName)
-  action afterPlace
-    match placed
-      case some(r)
-        haptic(r.ok ? "success" : "error")
-      case none
   action readCalendars
     if not pending(calendared)
       cue("bubble")
       haptic("impact-light")
-      send calendared = linkCalendars(server, setup.place, airbnbLink, bookingLink)
+      send calendared = linkCalendars(server, setup.place, t("setup.place.default"), airbnbLink, bookingLink)
   // The calendar reads: the chime, the success in the hand, and the live calendar fills.
   action afterCalendars
     match calendared
@@ -964,17 +961,6 @@ component App
   action setSetupSounds(on: bool)
     haptic("selection")
     setupSounds = on
-  // Running a finger along the live calendar: each day it crosses ticks in the hand.
-  action fitStrip(w: number)
-    stripWidth = w
-  action touchStrip(x: number)
-    if stripWidth > 0
-      let d = max(0, min(27, floor(x * 28 / stripWidth)))
-      if d != scrub
-        scrub = d
-        haptic("selection")
-  action leaveStrip
-    scrub = -1
   action checkSetup
     haptic("impact-light")
     refresh setup
@@ -1280,6 +1266,13 @@ component App
                               view height=6 border-radius=3 background-color="sunken" overflow="hidden" aria-hidden=true
                                 view width=`${overview.occupancy * 100}%` height=6 border-radius=3 background-color="-exact-label"
                               text t("today.occupancy.nights") font="-exact-footnote" color="-exact-secondary-label"
+                          // This month's calendar, the nights taken in each platform's colour: the
+                          // dashboard is never an empty page, even before the first arrival.
+                          if stays.server == server
+                            for mo in stays.months.slice(0, 1) key=mo.key
+                              link href=path("stays") display="flex" flex-direction="column" border-radius=22 background-color="transparent" testId="today-calendar"
+                                aria-label=t("today.calendar")
+                                MonthCard(month=mo, name="today-month")
                           // Each place's day, from 08:00 to 22:00.
                           if overview.turns.length > 0
                             text t("today.turns") role="heading" aria-level=2 font="-exact-footnote" font-weight=600
@@ -1304,7 +1297,7 @@ component App
                                 hr
                               link href=path("stay", u.id) display="flex" align-items="center" gap=8 min-height=44 testId=`arrival-${u.id}`
                                 column flex=1 min-width=0 gap=2 padding="10px 0"
-                                  text guestName(u.guest) color="-exact-label"
+                                  text (u.kind == "block" and u.guest == "" ? t("today.closed", platform=sourceName(u.source)) : guestName(u.guest)) color="-exact-label"
                                   text `${u.property} · ${span(u.checkIn, u.checkOut)}`
                                     font="-exact-subheadline" color="-exact-secondary-label"
                                 image "symbol:forward-chevron" color="-exact-tertiary-label"
@@ -1326,31 +1319,7 @@ component App
                                 text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
                         for m in stays.months key=m.key
                           view padding="16px 16px 0"
-                            column gap=10 testId=`month-${m.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
-                              text m.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
-                              // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
-                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" aria-hidden=true
-                                for w, i in m.weekdays key=i
-                                  text w text-align="center" font="-exact-caption1" font-size="min(-exact-caption1, 20px)"
-                                    color="-exact-secondary-label"
-                              // No gap between the days of a week: a stay's glass runs from night to night as one slab.
-                              view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" row-gap=6
-                                for c in m.cells key=c.key
-                                  if c.day == 0
-                                    view aria-hidden=true
-                                  else
-                                    column gap=3 padding="2px 0 4px" min-height=44
-                                      aria-label=t("calendar.day", date=formatDate(c.date, 0, "month-day"), count=`${c.marks.length}`)
-                                      testId=`day-${c.date}`
-                                      text `${c.day}` font-variant-numeric="tabular-nums" font-weight=(c.today ? 700 : 400)
-                                        font-size="min(-exact-body, 22px)" text-align="center" align-self="center"
-                                        padding="1px 7px" border-radius=999 background-color=(c.today ? "sunken" : "transparent")
-                                        color=(c.past ? "-exact-secondary-label" : "-exact-label")
-                                      for l in c.lanes key=l.key
-                                        view height=9 margin-left=(l.start ? 3 : 0) margin-right=(l.end ? 3 : 0)
-                                          border-top-left-radius=(l.start ? 4 : 0) border-bottom-left-radius=(l.start ? 4 : 0)
-                                          border-top-right-radius=(l.end ? 4 : 0) border-bottom-right-radius=(l.end ? 4 : 0)
-                                          background-color=laneColor(l.tone)
+                            MonthCard(month=m, name="month")
                         // Room under December next year, so the last month clears the tab bar.
                         view height=24 aria-hidden=true
                     else
@@ -2016,20 +1985,6 @@ component App
                   column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     text t("setup.welcome") role="heading" aria-level=1 font="-exact-title1" font-weight=700
                       font-size="min(-exact-title1, 34px)" testId="setup-title"
-                    text t("setup.place.intro") color="-exact-secondary-label"
-                  column gap=8 background-color="panel" border-radius=14 padding="4px 16px"
-                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    input value=placeName input=setPlaceName submit=savePlace placeholder=t("setup.place.placeholder")
-                      aria-label=t("setup.place.label") autocapitalize="words" enterkeyhint="next" testId="setup-place-name"
-                      padding="12px 0" min-width=0
-                  if placeError != ""
-                    text placeError color="critical.text" role="alert" testId="setup-place-error"
-                  button press=savePlace buttonStyle="prominent-glass" -exact-control-size="large" disabled=(pending(placed) or placeName.trim() == "") testId="setup-place-save"
-                    text (pending(placed) ? t("setup.place.adding") : t("setup.continue"))
-                if setupStage == 2
-                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    text t("setup.calendar.title", name=setup.placeName) role="heading" aria-level=1 font="-exact-title1" font-weight=700
-                      font-size="min(-exact-title1, 34px)" testId="setup-title"
                     text t("setup.calendar.intro") color="-exact-secondary-label"
                   column background-color="panel" border-radius=14 padding="4px 16px"
                     animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
@@ -2044,25 +1999,40 @@ component App
                     text t("setup.calendar.find") font="-exact-headline"
                     text t("setup.calendar.where.airbnb") font="-exact-subheadline" color="-exact-secondary-label"
                     text t("setup.calendar.where.booking") font="-exact-subheadline" color="-exact-secondary-label"
+                // Every coming reservation the links brought in, month by month: what Innkeep already
+                // knows, before anything else is asked.
+                if setupStage == 2
+                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.stays.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                      font-size="min(-exact-title1, 34px)" testId="setup-title"
+                    text t("setup.stays.intro") color="-exact-secondary-label"
+                  column gap=4 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound) : t("setup.live.notLinked")), test="airbnb")
+                    LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")), test="booking")
+                  for m, i in setup.months key=m.key
+                    view animation=(still ? "none" : `rise 600ms ${120 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
+                      MonthCard(month=m, name="month")
+                  button press=seeStays buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-stays-next"
+                    text t("setup.continue")
+                // The extension: optional, and it can wait.
                 if setupStage == 3
-                  LiveCalendar(setup=setup, still=still, scrub=scrub, day=(scrub < 0 ? "" : formatDate(time.epochAtZero + now + scrub * 86400000, time.utcOffset, "month-day")), fit=fitStrip, touch=touchStrip, leave=leaveStrip)
-                  column gap=12 background-color="panel" border-radius=14 padding=16
-                    animation=(still ? "none" : "rise 600ms 500ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     row align-items="center" gap=8 flex-wrap="wrap"
-                      text t("setup.rest.title") role="heading" aria-level=2 font="-exact-headline" flex="1 1 auto"
+                      text (setup.carried ? t("setup.extension.safari") : t("setup.extension")) role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                        font-size="min(-exact-title1, 34px)" testId="setup-title" flex="0 1 auto"
                       Badge(label=t("setup.optional"), tint=none)
-                    text t("setup.rest.intro") font="-exact-subheadline" color="-exact-secondary-label"
-                    // On the iPhone that carries it, the extension is added here, in Safari, the film
-                    // of the steps floating over it. Elsewhere, the computer's way.
-                    column role="list"
-                      SetupStep(done=setup.extension, title=(setup.carried ? t("setup.extension.safari") : t("setup.extension")),
-                        detail=(setup.carried ? (setup.safari ? t("setup.safari.on") : t("setup.add.note")) : t("setup.extension.detail", address=setup.guide)), name="extension")
-                    if setup.carried and not setup.extension
-                      button press=addExtension buttonStyle="glass" -exact-control-size="large" disabled=pending(guided) testId="setup-add"
-                        text t("setup.add")
-                  button press=finishSetup buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-finish"
-                    animation=(still ? "none" : "rise 600ms 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    text t("setup.finish")
+                    text t("setup.rest.intro") color="-exact-secondary-label"
+                  // On the iPhone that carries it, the extension is added here, in Safari, the film
+                  // of the steps floating over it. Elsewhere, the computer's way.
+                  column role="list" background-color="panel" border-radius=14 padding="4px 16px"
+                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    SetupStep(done=setup.extension, title=(setup.carried ? t("setup.extension.safari") : t("setup.extension")),
+                      detail=(setup.carried ? (setup.safari ? t("setup.safari.on") : t("setup.add.note")) : t("setup.extension.detail", address=setup.guide)), name="extension")
+                  if setup.carried and not setup.extension
+                    button press=addExtension buttonStyle="prominent-glass" -exact-control-size="large" disabled=pending(guided) testId="setup-add"
+                      text t("setup.add")
+                  button press=finishSetup buttonStyle=(setup.extension or not setup.carried ? "prominent-glass" : "glass") -exact-control-size="large" testId="setup-finish"
+                    text (setup.extension ? t("setup.finish") : t("setup.later"))
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
 
@@ -2114,73 +2084,41 @@ component CalendarField
         inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false
         enterkeyhint=(last ? "done" : "next") testId=`setup-${name}-link` min-width=0
 
-// The live calendar: what the link brought in, over the next four weeks. A big figure counts
-// the nights taken; a lane per platform fills from the left, a period at a time; a finger run
-// along it names the day it rests on, with a tick in the hand at each one. Dates and platforms
-// only: never a guest's name.
-component LiveCalendar
+// One month of stays: seven equal columns, a lane per place under each day, in the colour of
+// where each night was booked.
+component MonthCard
   props
-    setup: Setup
-    still: bool
-    scrub: number
-    day: string
-    fit: action
-    touch: action
-    leave: action
-  action fitted(width: number, height: number)
-    fit(width)
-  action touched(event: PointerEvent)
-    touch(event.offsetX)
-  action left(event: PointerEvent)
-    leave()
+    month: MonthGrid
+    // What its test ids start with: the same month shows on Today and in Stays.
+    name: string
   view
-    column gap=18
-      column gap=4
-        text t("setup.live.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
-          font-size="min(-exact-title1, 34px)" testId="setup-title" animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-        // One sentence: what the link brought in, said plainly.
-        text (setup.nights == 1 ? t("setup.live.said.one") : t("setup.live.said", count=`${setup.nights}`)) font="-exact-title3" color="-exact-secondary-label"
-          testId="setup-nights" animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-      column gap=10 background-color="panel" border-radius=16 padding=16 box-shadow="panel.cast"
-        animation=(still ? "none" : "rise 600ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both")
-        // Under the finger: the day, and whether it is taken.
-        text (scrub < 0 ? t("setup.live.touch") : `${day} · ${dayTaken(setup.bars, scrub)}`) font="-exact-footnote"
-          color=(scrub < 0 ? "-exact-secondary-label" : "-exact-label") font-weight=(scrub < 0 ? 400 : 600) aria-hidden=true testId="setup-scrub"
-        view position="relative" aria-hidden=true
-          column gap=8
-            LiveLane(bars=setup.bars, lane="airbnb", linked=setup.airbnb, still=still, delay=300)
-            LiveLane(bars=setup.bars, lane="booking", linked=setup.booking, still=still, delay=520)
-          // The finger's day, a soft column across both lanes.
-          if scrub >= 0
-            view position="absolute" top=-4 bottom=-4 border-radius=6 background-color="rgba(127, 127, 127, 0.16)" // no-tells: a neutral veil, the same in both schemes
-              left=`${scrub * 100 / 28}%` width=`${100 / 28}%` pointer-events="none"
-          view position="absolute" inset=0 resize=fitted touch-action="pan-y"
-            pointerdown=touched pointermove=touched pointerup=left pointercancel=left testId="setup-strip"
-        row aria-hidden=true
-          for w in setup.weeks key=w.key
-            text w.label flex=1 font="-exact-caption1" color="-exact-secondary-label"
-        column gap=4
-          LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound) : t("setup.live.notLinked")), test="airbnb")
-          LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")), test="booking")
+    column gap=10 testId=`${name}-${month.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
+      text month.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
+      // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
+      view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" aria-hidden=true
+        for w, i in month.weekdays key=i
+          text w text-align="center" font="-exact-caption1" font-size="min(-exact-caption1, 20px)"
+            color="-exact-secondary-label"
+      // No gap between the days of a week: a stay's glass runs from night to night as one slab.
+      view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" row-gap=6
+        for c in month.cells key=c.key
+          if c.day == 0
+            view aria-hidden=true
+          else
+            column gap=3 padding="2px 0 4px" min-height=44
+              aria-label=t("calendar.day", date=formatDate(c.date, 0, "month-day"), count=`${c.marks.length}`)
+              testId=(name == "month" ? `day-${c.date}` : `${name}-day-${c.date}`)
+              text `${c.day}` font-variant-numeric="tabular-nums" font-weight=(c.today ? 700 : 400)
+                font-size="min(-exact-body, 22px)" text-align="center" align-self="center"
+                padding="1px 7px" border-radius=999 background-color=(c.today ? "sunken" : "transparent")
+                color=(c.past ? "-exact-secondary-label" : "-exact-label")
+              for l in c.lanes key=l.key
+                view height=9 margin-left=(l.start ? 3 : 0) margin-right=(l.end ? 3 : 0)
+                  border-top-left-radius=(l.start ? 4 : 0) border-bottom-left-radius=(l.start ? 4 : 0)
+                  border-top-right-radius=(l.end ? 4 : 0) border-bottom-right-radius=(l.end ? 4 : 0)
+                  background-color=laneColor(l.tone)
 
-// One platform's lane on the live calendar: its periods slide in from the left, one after another.
-component LiveLane
-  props
-    bars: SetupBar[]
-    lane: string
-    linked: bool
-    still: bool
-    delay: number
-  view
-    view position="relative" height=22 border-radius=7 background-color="sunken" overflow="hidden"
-      opacity=(linked ? 1 : 0.5)
-      for b, i in bars.filter(x => x.lane == lane) key=b.key
-        view position="absolute" top=0 bottom=0 border-radius=7
-          background-color=(lane == "airbnb" ? "source.airbnb" : "source.booking")
-          left=`${b.from * 100 / 28}%` width=`${(b.to - b.from) * 100 / 28}%`
-          animation=(still ? "none" : `slide 600ms ${delay + i * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
-
-// A platform under the live calendar, with what its link brought in.
+// A platform the setup's links came from, with what its link brought in.
 component LaneKey
   props
     name: string
