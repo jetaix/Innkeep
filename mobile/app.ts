@@ -1082,21 +1082,7 @@ const sources: Sources = {
   },
 
   // Asking for an account while sign-up is in beta: the host answers by email.
-  askAccess: async ([typed, email, locale]): Promise<Result<"askAccess">> => {
-    const server = typed === "" ? HOSTED : origin(typed);
-    if (!server) return { ok: false, error: "address" };
-    if (!EMAIL.test(email)) return { ok: false, error: "email" };
-    try {
-      const answer = await post(server, "/access", { email, locale });
-      if (answer.status === 404 || answer.status === 405) return { ok: false, error: await kind(server) };
-      const body = record(await answer.json().catch(() => null));
-      if (!answer.ok) return { ok: false, error: "server" };
-      return body.status === "sent" ? { ok: true, error: "" } : { ok: false, error: "server" };
-    } catch (e) {
-      if ((e as { code?: string }).code === "bake") throw e;
-      return { ok: false, error: "unreachable" };
-    }
-  },
+
 
   // RevenueCat's Customer Center; where it did not open, the view opens Apple's subscriptions page.
   customerCenter: async (

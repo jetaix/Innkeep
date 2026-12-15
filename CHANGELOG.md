@@ -9,6 +9,11 @@ minor version may change how things work.
 
 ### Changed
 
+- The iPhone app's welcome is now four full-colour slides: one calendar for
+  Airbnb and Booking.com, cleanings that plan themselves, what you really earn,
+  and why it is safe to try. Create an Account and I Already Have an Account
+  stay below every slide. Ask for Access and the light game are gone: anyone
+  can create an account.
 - Pricing, "What a guest really pays": each 3-night stay now shows your
   Booking.com calendar total next to Airbnb's, one line per platform, with what
   the guest pays and a Check button on each line. The gap between the two guest
