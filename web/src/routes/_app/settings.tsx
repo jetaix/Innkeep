@@ -273,7 +273,7 @@ function Settings() {
         ))}
       </nav>
 
-      {/* A boundary of its own per tab: a part still loading (Beta access) never holds the click back. */}
+      {/* A boundary of its own per tab: a part still loading never holds the click back. */}
       <Suspense key={tab} fallback={null}>
         {tab === "account" && <AccountTab />}
         {tab === "members" && <MembersTab />}
@@ -357,7 +357,7 @@ function DeletionSection() {
   );
 }
 
-/** Who else may open this Innkeep, and who may create an account while sign-up is in beta. */
+/** Who else may open this Innkeep. */
 function MembersTab() {
   const t = useI18n("settings").m.settings;
   return (
@@ -365,7 +365,6 @@ function MembersTab() {
       <Section id="members-heading" title={t.members.title} note={t.members.note} stacked>
         <Members />
       </Section>
-      <BetaAccess />
     </div>
   );
 }
@@ -431,23 +430,6 @@ function PhoneApp({ address }: { address: string }) {
           {t.settings.more}
         </Link>
       </p>
-    </Section>
-  );
-}
-
-// Seen only by a self-hosted host in beta: loaded when shown, to keep the page light.
-const Access = lazy(() =>
-  import("../../features/settings/access").then((module) => ({ default: module.Access })),
-);
-
-/** Who may create an account while sign-up is in beta: shown in the host's own space only. */
-function BetaAccess() {
-  const t = useI18n("settings").m.settings.access;
-  const { hostSpace, signUp } = useSuspenseQuery(settingsQuery).data;
-  if (!hostSpace || signUp !== "beta") return null;
-  return (
-    <Section id="access-heading" title={t.title} note={t.note} stacked>
-      <Access />
     </Section>
   );
 }

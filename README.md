@@ -39,7 +39,7 @@
 > iPhone app at 0.1.12) with one maintainer, and it still changes every week.
 > Expect rough edges, read [what it does not do](#what-it-does-not-do), and say
 > so when something breaks. The hosted version at [innkeep.club](https://innkeep.club)
-> is in early access: you can [ask for it](https://innkeep.club/#access) on the website.
+> is open to everyone: [create an account](https://www.innkeep.club/signup), the first 7 days are free.
 
 ![The Innkeep landing page: one calendar for every place you rent](docs/screenshots/landing.png)
 
@@ -265,7 +265,7 @@ The Settings page shows what is switched on.
 | `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)             |
 | `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                              |
 | `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries               |
-| `SIGN_UP`               | `beta`              | Who may sign up: approved addresses, `open` or `closed`             |
+| `SIGN_UP`               | `open`              | Who may sign up: anyone (`open`) or nobody new (`closed`)           |
 | `OWNER_EMAIL`           | unset               | Only this address may take the data already there                   |
 | `SESSION_SECRET`        | made and kept       | Signs the sessions                                                  |
 | `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                   |
@@ -275,7 +275,7 @@ The Settings page shows what is switched on.
 | `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
 | `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
 | `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications and access requests go to         |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications go to                             |
 | `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
 | `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
 | `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
@@ -305,10 +305,8 @@ Innkeep needs none of them and stays free.
 | `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
 | `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
 | `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
-| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: accounts and the early access list   |
+| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: every account and its plan           |
 | `ADMIN_PASSWORD`          | The operator's password                                                                  |
-| `EMAIL_FROM`              | With the key below, emails people when approved (`Innkeep <hello@innkeep.club>`)         |
-| `RESEND_SEND_API_KEY`     | A Resend key allowed to send from that domain (else `RESEND_API_KEY` if full access)     |
 | `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
 
 ### Browser extension
@@ -480,13 +478,10 @@ Everyone signs in with an account of their own, created on the sign-up page.
 Each account has its own Innkeep, empty and separate from the others. From
 Settings, Members, an admin invites other people into theirs with a link: an admin sees
 and changes everything, a visitor sees the cleaning and the properties only,
-and can mark a cleaning as done. Beyond the first account, only the addresses
-you approve can sign up (`SIGN_UP=beta`, the default); `SIGN_UP=closed` takes
-nobody. Requests from the website's early access form arrive in the Telegram
-chat (when set) and wait in Settings, or, on the hosted version, on the
-operator's page at `/admin`, where **Approve** lets the address in and emails
-the person when `EMAIL_FROM` is set; a **Test the Telegram alert** button there
-shows Telegram's answer when the alert does not arrive. Settings, Account
+and can mark a cleaning as done. Anyone can sign up and gets an empty Innkeep
+of their own; `SIGN_UP=closed` takes nobody new, and invitations keep working.
+On the hosted version, the operator's page at `/admin` lists every account and
+its plan. Settings, Account
 lists how each person signs in and how their account and data are
 protected: on the hosted version, the ways in Clerk has for them (email code,
 Google, Apple) and the region of the Supabase database, read from

@@ -30,8 +30,8 @@ export const siteEnv = {
   landingOnly,
   /** Visitors who are not signed in get a dashboard on sample data. */
   demo,
-  /** The public website presents the hosted version and takes early-access requests for it. */
-  takesAccess: landingOnly || demo,
+  /** The public website presents the hosted version and its free trial. */
+  hostedSite: landingOnly || demo,
   /** Where the browser extension is on the Chrome Web Store, once `EXTENSION_STORE_URL` says so. */
   extensionStore,
   /** Where to get the Safari extension, once `SAFARI_EXTENSION_URL` says so. */

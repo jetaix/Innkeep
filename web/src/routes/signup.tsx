@@ -7,7 +7,6 @@ import { signUp as signUpOptions } from "../api/mutations";
 import { accountQuery } from "../api/queries";
 import { Door, Doorway, doorStyles } from "../features/auth/door";
 import { loadMessages, useI18n } from "../i18n";
-import { takesAccessRequests } from "../site";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/form";
 import { Loading, Notice } from "../ui/primitives";
@@ -38,7 +37,7 @@ function SignUpPage() {
   const navigate = useNavigate();
   const { mode, first, clerk } = useSuspenseQuery(accountQuery).data;
   // The first account of an Innkeep is never held back; after it, the host's setting decides.
-  const held = first ? null : mode === "open" ? null : mode;
+  const closed = !first && mode === "closed";
   const signUp = useMutation(signUpOptions);
   const refused = signUp.error instanceof ApiError ? signUp.error : null;
   // The server answers in English; the page says it in the reader's language.
@@ -49,9 +48,7 @@ function SignUpPage() {
       : refused.status === 429
         ? t.tooMany
         : refused.status === 403
-          ? held === "closed"
-            ? t.closed
-            : t.noAccess
+          ? t.closed
           : refused.message.includes('"email"') && /@/.test(signUp.variables?.email ?? "")
             ? t.taken
             : refused.status === 400
@@ -62,18 +59,13 @@ function SignUpPage() {
     <>
       <title>{`${t.title} · Innkeep`}</title>
       <Door title={t.title} intro={t.intro}>
-        {held && (
+        {closed && (
           <Notice tone="warn" role="note" xstyle={doorStyles.notice}>
-            {held === "closed" ? t.closed : t.beta}{" "}
-            {held === "beta" && takesAccessRequests && (
-              <Link to="/" hash="access" {...stylex.props(doorStyles.link)}>
-                {t.request}
-              </Link>
-            )}
+            {t.closed}
           </Notice>
         )}
         {clerk ? (
-          held !== "closed" && (
+          !closed && (
             <Suspense fallback={<Loading />}>
               <ClerkDoor publishableKey={clerk} mode="sign-up" />
             </Suspense>
@@ -148,7 +140,7 @@ function SignUpPage() {
           </form>
         )}
         {/* Clerk's form, when shown, has its own "Already have an account? Sign in" under it. */}
-        {(!clerk || held === "closed") && (
+        {(!clerk || closed) && (
           <p {...stylex.props(doorStyles.other)}>
             {t.haveAccount}{" "}
             <Link to="/login" {...stylex.props(doorStyles.link)}>

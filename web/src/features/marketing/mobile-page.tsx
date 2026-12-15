@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Glass, GlassField, Panel } from "../../brand/glass";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { landingOnly, site, takesAccessRequests } from "../../site";
+import { landingOnly, site, hostedSite } from "../../site";
 import { color, font } from "../../tokens.stylex";
 import { Hidden } from "../../ui/primitives";
 import { kit } from "./landing-kit";
@@ -198,9 +198,9 @@ export function MobilePage() {
           </h2>
           <p {...stylex.props(kit.lead, styles.needsBody)}>{p.needs.body}</p>
           <div {...stylex.props(kit.actions, styles.actions)}>
-            {takesAccessRequests ? (
-              <Link to="/" hash="access" {...stylex.props(pillStyle("primary", "lg"))}>
-                {p.needs.access}
+            {hostedSite ? (
+              <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+                {p.needs.trial}
               </Link>
             ) : (
               !landingOnly && (

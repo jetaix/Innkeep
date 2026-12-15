@@ -211,23 +211,6 @@ const en = {
       lastAdmin: "Make someone else admin first.",
     } as Record<string, string>,
   },
-  access: {
-    title: "Beta access",
-    note: "Sign-up is in beta: only the addresses you approve can create an account. Each gets an empty Innkeep of their own, never yours.",
-    noEmail:
-      "Innkeep sends no email: once you approve someone, tell them yourself that they can create their account.",
-    waiting: "Waiting",
-    approved: "Approved",
-    none: "Nobody has asked yet.",
-    approve: "Approve",
-    remove: "Remove",
-    /** "asked on 5 Dec" */
-    asked: (date: string): string => `asked on ${date}`,
-    add: "Give access to an address",
-    submit: "Give access",
-    saving: "Saving…",
-    invalid: "That does not look like an email address.",
-  },
   members: {
     title: "Members",
     note: "Who can open this Innkeep, and what each of them may do.",
@@ -464,22 +447,6 @@ const fr: typeof en = {
       main: "Ce compte ne peut pas être supprimé.",
       lastAdmin: "Nommez d’abord quelqu’un d’autre administrateur.",
     } as Record<string, string>,
-  },
-  access: {
-    title: "Accès bêta",
-    note: "L’inscription est en bêta : seules les adresses que vous approuvez peuvent créer un compte. Chaque adresse reçoit son propre Innkeep vide, jamais le vôtre.",
-    noEmail:
-      "Innkeep n’envoie aucun e-mail : après avoir approuvé une adresse, prévenez vous-même la personne qu’elle peut créer son compte.",
-    waiting: "En attente",
-    approved: "Approuvées",
-    none: "Personne n’a encore demandé.",
-    approve: "Approuver",
-    remove: "Retirer",
-    asked: (date) => `demandé le ${date}`,
-    add: "Donner l’accès à une adresse",
-    submit: "Donner l’accès",
-    saving: "Enregistrement…",
-    invalid: "Cela ne ressemble pas à une adresse e-mail.",
   },
   members: {
     title: "Membres",

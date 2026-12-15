@@ -68,17 +68,16 @@ describe("who sees which data", () => {
     process.env.PUBLIC_DEMO = "1";
   });
 
-  it("gives the first account the main database, even in beta, and says so beforehand", async () => {
-    // This file's host signed up first, with no owner named and the default mode.
-    expect(await (await get("/account")).json()).toEqual({
-      mode: "beta",
-      first: false,
-      clerk: null,
-    });
+  it("gives the first account the main database, even when closed, and says so beforehand", async () => {
+    // This file's host signed up first, with no owner named; anyone may follow, unless sign-up is closed.
+    expect(await (await get("/account")).json()).toEqual({ mode: "open", first: false, clerk: null });
+    process.env.SIGN_UP = "closed";
+    expect(await (await get("/account")).json()).toEqual({ mode: "closed", first: false, clerk: null });
     expect(
       (await send("/account", { name: "N", email: "n@example.com", password: "a long enough password" }))
         .status,
     ).toBe(403);
+    process.env.SIGN_UP = "";
   });
 
   it("signs in with an email and a password, and counts the misses", async () => {
@@ -117,10 +116,10 @@ describe("who sees which data", () => {
 
   it("creates an account from the phone app under the same rules, and answers its token", async () => {
     const sent = { name: "N", email: "phone@example.com", password: "a long enough password" };
+    process.env.SIGN_UP = "closed";
     expect((await send("/account/native", sent)).status).toBe(403);
-    process.env.SIGN_UP = "open";
-    const made = await send("/account/native", sent);
     process.env.SIGN_UP = "";
+    const made = await send("/account/native", sent);
     expect(made.status).toBe(200);
     expect(made.headers.get("set-cookie")).toBeNull();
     const { token } = await made.json();

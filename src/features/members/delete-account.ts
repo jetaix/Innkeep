@@ -2,7 +2,6 @@ import "server-only";
 import { createClerkClient } from "@clerk/backend";
 import { and, count, eq, ne } from "drizzle-orm";
 import {
-  accessRequests,
   central,
   getDb,
   identities,
@@ -130,7 +129,6 @@ export async function deleteAccount(
       .from(identities)
       .where(and(eq(identities.userId, member.id), eq(identities.provider, "clerk")));
     await db.delete(identities).where(eq(identities.userId, member.id));
-    await db.delete(accessRequests).where(eq(accessRequests.email, member.email.toLowerCase()));
     if (plan.scope === "space") {
       await db.delete(invitations).where(eq(invitations.spaceId, member.spaceId));
       await db.delete(users).where(eq(users.spaceId, member.spaceId));

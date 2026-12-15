@@ -393,24 +393,6 @@ export const invitations = pgTable(
   (t) => [uniqueIndex("invitations_token").on(t.tokenHash)],
 );
 
-/**
- * Someone asking for an account while sign-up is in beta, and whether the
- * host let them in. Kept in the main database only.
- */
-export const accessRequests = pgTable(
-  "access_requests",
-  {
-    id: serial("id").primaryKey(),
-    /** Lower case. */
-    email: text("email").notNull(),
-    locale: text("locale").notNull().default("en"),
-    status: text("status").$type<"pending" | "approved">().notNull().default("pending"),
-    createdAt: bigint("created_at", { mode: "number" }).notNull(),
-    approvedAt: bigint("approved_at", { mode: "number" }),
-  },
-  (t) => [uniqueIndex("access_requests_email").on(t.email)],
-);
-
 export const dismissedSuggestions = pgTable("dismissed_suggestions", {
   key: text("key").primaryKey(),
   dismissedAt: bigint("dismissed_at", { mode: "number" }).notNull(),

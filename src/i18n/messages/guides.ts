@@ -28,7 +28,7 @@ type Shape = {
   updated: (date: string) => string;
   questions: string;
   more: string;
-  cta: { title: string; body: string; install: string; demo: string };
+  cta: { title: string; body: string; trial: string; demo: string };
   guides: Record<GuideSlug, Guide>;
 };
 
@@ -46,8 +46,8 @@ const en: Shape = {
   more: "More guides",
   cta: {
     title: "Innkeep does this for you.",
-    body: "One calendar for Airbnb and Booking.com, revenue after costs, and a flag when two bookings overlap. Hosted in early access, or free and self-hosted.",
-    install: "Request early access",
+    body: "One calendar for Airbnb and Booking.com, revenue after costs, and a flag when two bookings overlap. Hosted with a 7-day free trial, or free and self-hosted.",
+    trial: "Start the free trial",
     demo: "Self-host from GitHub",
   },
   guides: {
@@ -277,8 +277,8 @@ const fr: Shape = {
   more: "Autres guides",
   cta: {
     title: "Innkeep le fait pour vous.",
-    body: "Un seul calendrier pour Airbnb et Booking.com, les revenus une fois les charges déduites, et une alerte quand deux réservations se chevauchent. Hébergé en accès anticipé, ou gratuit et auto-hébergé.",
-    install: "Demander un accès anticipé",
+    body: "Un seul calendrier pour Airbnb et Booking.com, les revenus une fois les charges déduites, et une alerte quand deux réservations se chevauchent. Hébergé avec 7 jours d’essai gratuit, ou gratuit et auto-hébergé.",
+    trial: "Commencer l’essai gratuit",
     demo: "Auto-héberger depuis GitHub",
   },
   guides: {

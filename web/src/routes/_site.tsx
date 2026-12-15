@@ -5,7 +5,7 @@ import { Logo } from "../brand/logo";
 import { pillStyle } from "../brand/pill";
 import { loadMessages, useI18n } from "../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../shell/preferences";
-import { landingOnly, site, takesAccessRequests } from "../site";
+import { landingOnly, site, hostedSite } from "../site";
 import { color, text } from "../tokens.stylex";
 
 /**
@@ -149,10 +149,10 @@ function SiteHeader() {
               {t.nav.signIn}
             </Link>
           )}
-          {takesAccessRequests ? (
-            <Link to="/" hash="access" {...stylex.props(pillStyle("primary"), styles.action)}>
-              <span {...stylex.props(styles.short)}>{t.nav.accessShort}</span>
-              <span {...stylex.props(styles.long)}>{t.nav.access}</span>
+          {hostedSite ? (
+            <Link to="/signup" {...stylex.props(pillStyle("primary"), styles.action)}>
+              <span {...stylex.props(styles.short)}>{t.nav.trialShort}</span>
+              <span {...stylex.props(styles.long)}>{t.nav.trial}</span>
             </Link>
           ) : (
             <Link to="/overview" {...stylex.props(pillStyle("primary"), styles.action)}>

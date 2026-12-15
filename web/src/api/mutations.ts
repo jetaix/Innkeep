@@ -294,21 +294,6 @@ export const deleteOwnAccount = mutationOptions({
 export const resetMemberPassword = mutationOptions({
   mutationFn: (member: number) => unwrap(rpc.members[":id"].reset.$post({ param: id(member) })),
 });
-// Access while sign-up is in beta
-export const approveAccess = mutationOptions({
-  mutationFn: (request: number) => unwrap(rpc["access-requests"][":id"].$put({ param: id(request) })),
-  ...stale(["access-requests"]),
-});
-export const approveEmail = mutationOptions({
-  mutationFn: (email: string) => unwrap(rpc["access-requests"].$post({ json: { email } })),
-  ...stale(["access-requests"]),
-});
-export const removeAccess = mutationOptions({
-  meta: DELETION,
-  mutationFn: (request: number) => unwrap(rpc["access-requests"][":id"].$delete({ param: id(request) })),
-  ...stale(["access-requests"]),
-});
-
 // Members and invitations
 export const invite = mutationOptions({
   mutationFn: (json: { role: "admin" | "visitor"; email: string }) => unwrap(rpc.invitations.$post({ json })),
@@ -334,10 +319,6 @@ export const removeMember = mutationOptions({
 export const signOut = mutationOptions({
   mutationFn: () => unwrap(rpc.session.$delete()),
 });
-export const requestAccess = mutationOptions({
-  mutationFn: (json: { email: string; company?: string; locale: Locale }) =>
-    unwrap(rpc.access.$post({ json })),
-});
 
 // The hosted version's subscription: each answers with a Stripe page to go to.
 export const startCheckout = mutationOptions({
@@ -355,23 +336,6 @@ export const operatorSignIn = mutationOptions({
 export const operatorSignOut = mutationOptions({
   mutationFn: () => unwrap(rpc.admin.session.$delete()),
   ...stale(["operator"]),
-});
-export const operatorApprove = mutationOptions({
-  mutationFn: (request: number) => unwrap(rpc.admin["access-requests"][":id"].$put({ param: id(request) })),
-  ...stale(["operator", "access-requests"]),
-});
-export const operatorApproveEmail = mutationOptions({
-  mutationFn: (email: string) => unwrap(rpc.admin["access-requests"].$post({ json: { email } })),
-  ...stale(["operator", "access-requests"]),
-});
-export const operatorRemoveAccess = mutationOptions({
-  meta: DELETION,
-  mutationFn: (request: number) =>
-    unwrap(rpc.admin["access-requests"][":id"].$delete({ param: id(request) })),
-  ...stale(["operator", "access-requests"]),
-});
-export const operatorTelegramTest = mutationOptions({
-  mutationFn: () => unwrap(rpc.admin["telegram-test"].$post()),
 });
 
 // The hosted Innkeep signs people in with Clerk: its session token opens one of ours (`web/server/clerk.ts`).

@@ -403,6 +403,10 @@ ALTER TABLE messages ADD COLUMN IF NOT EXISTS author text NOT NULL DEFAULT '';
   `
 ALTER TABLE push_devices ADD COLUMN IF NOT EXISTS sound text NOT NULL DEFAULT 'default';
 `,
+  // 5: sign-up is open to anyone: no more early access requests to keep.
+  `
+DROP TABLE IF EXISTS access_requests;
+`,
 ];
 
 /**

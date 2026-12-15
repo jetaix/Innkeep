@@ -40,7 +40,7 @@ for (const page of PAGES) {
  * The public website is for everyone to find. A running Innkeep holds a
  * host's bookings: it asks search engines to stay away altogether.
  */
-const robots = siteEnv.takesAccess
+const robots = siteEnv.hostedSite
   ? [
       "User-agent: *",
       // With a public demo the dashboard is reachable too; only the public pages are worth finding.
@@ -60,7 +60,7 @@ const robots = siteEnv.takesAccess
 fs.writeFileSync(path.join(dist, "robots.txt"), `${robots.join("\n")}\n`);
 
 /** The public pages, for the public website only; a running Innkeep lists nothing. */
-const urls = (siteEnv.takesAccess ? PAGES : []).map((page) =>
+const urls = (siteEnv.hostedSite ? PAGES : []).map((page) =>
   [
     "  <url>",
     `    <loc>${siteEnv.url}${page.path}</loc>`,

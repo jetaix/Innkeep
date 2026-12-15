@@ -3,15 +3,15 @@ const en = {
   /** Translated twins of `site.tagline` and `site.description`, for the landing page's metadata. */
   tagline: "The open-source channel manager for hosts with one or two places",
   description:
-    "Innkeep keeps your Airbnb and Booking.com calendars in sync, shows what you will earn after costs and tells you what to fix. Hosted in early access, or free and self-hosted.",
+    "Innkeep keeps your Airbnb and Booking.com calendars in sync, shows what you will earn after costs and tells you what to fix. Hosted with a 7-day free trial, or free and self-hosted.",
   nav: {
     label: "Site",
     features: "Features",
     limits: "Limits",
     install: "Install",
     pricing: "Pricing",
-    access: "Request early access",
-    accessShort: "Early access",
+    trial: "Start the free trial",
+    trialShort: "Free trial",
     dashboard: "Open dashboard",
     signIn: "Sign in",
   },
@@ -28,43 +28,13 @@ const en = {
     addToChrome: "Add to Chrome, free",
     addToSafari: "Add to Safari, free",
   },
-  access: {
-    label: "Your email address",
-    placeholder: "you@example.com",
-    submit: "Request early access",
-    pending: "Sending…",
-    sent: "Thank you. We will write when your access opens.",
-    invalid: "That does not look like an email address. Check it and try again.",
-    failed: "The request could not be sent. Try again in a moment.",
-    note: "Used only to tell you when early access opens.",
-    /** The Telegram message the operator gets for each request. */
-    alert: (email: string, language: string, link: string | null): string =>
-      ["New early access request", email, `Language: ${language}`, link ? `Approve it: ${link}` : null]
-        .filter(Boolean)
-        .join("\n"),
-    test: "Test alert: early access requests reach this chat.",
-    /** The email sent to someone once they are approved. */
-    email: {
-      subject: "Your Innkeep account is ready to create",
-      body: (link: string): string =>
-        [
-          "Hello,",
-          "",
-          "You asked for early access to Innkeep. It is open: you can create your account now.",
-          link,
-          "",
-          "Use this email address to sign up. The first 7 days are free.",
-          "",
-          "Innkeep",
-        ].join("\n"),
-    },
-  },
   ways: {
     title: "Two ways to use Innkeep.",
     hosted: {
       title: "Hosted",
-      state: "Early access",
-      body: "We run Innkeep for you. Nothing to install, nothing to keep running. It opens to a first group of hosts before everyone else; leave your address to be one of them.",
+      state: "7 days free",
+      body: "We run Innkeep for you. Nothing to install, nothing to keep running. Create your account and try it free for 7 days.",
+      trial: "Start the free trial",
     },
     self: {
       title: "Self-hosted",
@@ -270,7 +240,7 @@ const en = {
   },
   close: {
     title: "Two calendars in. One you can trust.",
-    body: "Ask for early access to the hosted version, or run the free, open-source one today.",
+    body: "Try the hosted version free for 7 days, or run the free, open-source one today.",
     self: "Self-host from GitHub",
   },
   footer: {
@@ -291,15 +261,15 @@ const en = {
 const fr: typeof en = {
   tagline: "Le channel manager open source pour les hôtes qui ont un ou deux logements",
   description:
-    "Innkeep synchronise vos calendriers Airbnb et Booking.com, montre ce que vous gagnerez une fois les charges déduites et vous signale ce qu’il faut corriger. Hébergé en accès anticipé, ou gratuit et auto-hébergé.",
+    "Innkeep synchronise vos calendriers Airbnb et Booking.com, montre ce que vous gagnerez une fois les charges déduites et vous signale ce qu’il faut corriger. Hébergé avec 7 jours d’essai gratuit, ou gratuit et auto-hébergé.",
   nav: {
     label: "Site",
     features: "Fonctionnalités",
     limits: "Limites",
     install: "Installer",
     pricing: "Tarifs",
-    access: "Demander un accès anticipé",
-    accessShort: "Accès anticipé",
+    trial: "Commencer l’essai gratuit",
+    trialShort: "Essai gratuit",
     dashboard: "Tableau de bord",
     signIn: "Connexion",
   },
@@ -317,46 +287,13 @@ const fr: typeof en = {
     addToChrome: "Ajouter à Chrome gratuitement",
     addToSafari: "Ajouter à Safari gratuitement",
   },
-  access: {
-    label: "Votre adresse e-mail",
-    placeholder: "vous@exemple.fr",
-    submit: "Demander un accès anticipé",
-    pending: "Envoi…",
-    sent: "Merci. Nous vous écrirons à l’ouverture de votre accès.",
-    invalid: "Cela ne ressemble pas à une adresse e-mail. Vérifiez-la et réessayez.",
-    failed: "La demande n’a pas pu être envoyée. Réessayez dans un instant.",
-    note: "Utilisée uniquement pour vous prévenir de l’ouverture de l’accès anticipé.",
-    alert: (email, language, link) =>
-      [
-        "Nouvelle demande d’accès anticipé",
-        email,
-        `Langue : ${language}`,
-        link ? `Pour l’approuver : ${link}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    test: "Alerte de test : les demandes d’accès anticipé arrivent bien ici.",
-    email: {
-      subject: "Votre compte Innkeep vous attend",
-      body: (link) =>
-        [
-          "Bonjour,",
-          "",
-          "Vous avez demandé un accès anticipé à Innkeep : c’est ouvert, vous pouvez créer votre compte dès maintenant.",
-          link,
-          "",
-          "Inscrivez-vous avec cette adresse e-mail. Les 7 premiers jours sont gratuits.",
-          "",
-          "Innkeep",
-        ].join("\n"),
-    },
-  },
   ways: {
     title: "Deux façons d’utiliser Innkeep.",
     hosted: {
       title: "Hébergé",
-      state: "Accès anticipé",
-      body: "Nous faisons tourner Innkeep pour vous. Rien à installer, rien à laisser allumé. L’accès s’ouvre d’abord à un petit groupe d’hôtes ; laissez votre adresse pour en faire partie.",
+      state: "7 jours gratuits",
+      body: "Nous faisons tourner Innkeep pour vous. Rien à installer, rien à laisser allumé. Créez votre compte et essayez-le gratuitement pendant 7 jours.",
+      trial: "Commencer l’essai gratuit",
     },
     self: {
       title: "Auto-hébergé",
@@ -562,7 +499,7 @@ const fr: typeof en = {
   },
   close: {
     title: "Deux calendriers en entrée. Un seul, fiable, en sortie.",
-    body: "Demandez un accès anticipé à la version hébergée, ou lancez dès aujourd’hui la version gratuite et open source.",
+    body: "Essayez la version hébergée gratuitement pendant 7 jours, ou lancez dès aujourd’hui la version gratuite et open source.",
     self: "Auto-héberger depuis GitHub",
   },
   footer: {

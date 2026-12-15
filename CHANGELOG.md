@@ -14,6 +14,11 @@ minor version may change how things work.
   and why it is safe to try. Create an Account and I Already Have an Account
   stay below every slide. Ask for Access and the light game are gone: anyone
   can create an account.
+- The hosted version is open to everyone: the early access waitlist is gone.
+  Every "Request early access" button now starts the free trial's sign-up, and
+  anyone can create an account. On your own server, sign-up is open by default
+  too; set `SIGN_UP=closed` to take nobody new (`SIGN_UP=beta` and the Beta
+  access list in Settings are removed).
 - Pricing, "What a guest really pays": each 3-night stay now shows your
   Booking.com calendar total next to Airbnb's, one line per platform, with what
   the guest pays and a Check button on each line. The gap between the two guest
@@ -38,10 +43,6 @@ minor version may change how things work.
   extension had synced from a computer. A soft sound and a tap in the hand
   mark each step, with a switch to turn the sounds off, and a hosted space
   still ends on its free week from the App Store.
-- The iPhone app's welcome now asks you to link Innkeep with your Airbnb and
-  Booking.com calendars: one stroke from the light through both, with a tap in
-  the hand at each and a success buzz at the end. Sign In and Ask for Access are
-  now large cards that say who each is for. Continue still skips the gesture.
 - Innkeep now keeps its data in Postgres. On your own computer or server it
   is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
   still nothing to install. The first start of this version copies your

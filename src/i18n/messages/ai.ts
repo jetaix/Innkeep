@@ -220,7 +220,7 @@ const en = {
   },
   cta: {
     title: "Try it on your own bookings.",
-    access: "Request early access",
+    trial: "Start the free trial",
     self: "Self-host from GitHub",
   },
 };
@@ -444,7 +444,7 @@ const fr: typeof en = {
   },
   cta: {
     title: "Essayez-le sur vos propres réservations.",
-    access: "Demander un accès anticipé",
+    trial: "Commencer l’essai gratuit",
     self: "Auto-héberger depuis GitHub",
   },
 };

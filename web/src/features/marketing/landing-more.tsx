@@ -3,10 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { Glass, GlassField, Panel } from "../../brand/glass";
 import { pillStyle } from "../../brand/pill";
 import { useI18n } from "../../i18n";
-import { site, takesAccessRequests } from "../../site";
+import { site, hostedSite } from "../../site";
 import { color, font } from "../../tokens.stylex";
 import { HandOffActions } from "../../ui/hand-off";
-import { AccessForm } from "./access-form";
 import { kit } from "./landing-kit";
 import { useSettle } from "./settle";
 
@@ -110,7 +109,6 @@ const styles = stylex.create({
     lineHeight: 1.625,
   },
   muted: { color: color.muted },
-  wayForm: { width: "100%", marginTop: "2rem", marginInline: 0 },
   wayActions: { marginTop: "2rem" },
 
   // Install
@@ -338,7 +336,13 @@ export function LandingWays() {
           <p {...stylex.props(styles.state, styles.hosted)}>{t.hosted.state}</p>
           <h3 {...stylex.props(styles.wayTitle)}>{t.hosted.title}</h3>
           <p {...stylex.props(styles.wayBody, kit.tinted)}>{t.hosted.body}</p>
-          {takesAccessRequests && <AccessForm xstyle={styles.wayForm} />}
+          {hostedSite && (
+            <div {...stylex.props(kit.actions, styles.wayActions)}>
+              <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+                {t.hosted.trial}
+              </Link>
+            </div>
+          )}
         </GlassField>
         <Panel ref={self.ref} xstyle={[styles.way, self.style]}>
           <p {...stylex.props(styles.state, styles.free)}>{t.self.state}</p>
@@ -434,9 +438,9 @@ export function LandingClose() {
         <h2 {...stylex.props(kit.h2, styles.closeTitle)}>{t.close.title}</h2>
         <p {...stylex.props(kit.lead, kit.tinted, styles.closeLead)}>{t.close.body}</p>
         <div {...stylex.props(kit.actions, styles.closeActions)}>
-          {takesAccessRequests ? (
-            <Link to="/" hash="access" {...stylex.props(pillStyle("primary", "lg"))}>
-              {t.nav.access}
+          {hostedSite ? (
+            <Link to="/signup" {...stylex.props(pillStyle("primary", "lg"))}>
+              {t.nav.trial}
             </Link>
           ) : (
             <Link to="/overview" {...stylex.props(pillStyle("primary", "lg"))}>
