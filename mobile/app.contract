@@ -36,6 +36,13 @@ keyframes pop
 keyframes slide
   from opacity=0 translate="-24px 0px"
 
+// The welcome's buttons give a little under the finger and spring back.
+style WelcomePress
+  transition = "scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1)"
+  :active
+    -exact-press-scale = 0.97
+    transition = "scale 80ms ease-out"
+
 routes nav
   tab today "/"
     signin "/sign-in"
@@ -780,7 +787,11 @@ component App
   // The welcome's slides: the page that rests is the one its dots show, and a dot pages to its own.
   action onSlides(scrollLeft: number, scrollTop: number)
     if media.width > 0
-      page = max(0, min(3, floor(scrollLeft / media.width + 0.5)))
+      let next = max(0, min(3, floor(scrollLeft / media.width + 0.5)))
+      // A light tick each time a new page settles under the finger.
+      if next != page
+        haptic("selection")
+      page = next
   action toPage(i: number)
     page = i
     haptic("selection")
@@ -1143,26 +1154,33 @@ component App
                   column navigationKey=`${e.id}` navigationBar="none" -exact-safe-area-ignore="container" position="absolute" inset=0
                     display="flex" flex-direction="column" background-color="welcome.night" color-scheme="dark"
                     status-bar-style="light-content" testId="welcome"
+                    // The slides take the status bar's band too, so each colour runs to the screen's top edge:
+                    // a scroller keeps its content out of the band unless it ignores it as well.
                     scroll id="welcome-slides" flex=1 min-height=0 overflow-x="auto" overflow-y="hidden"
                       scroll-snap-type="x mandatory" scroll=onSlides testId="welcome-slides"
+                      -exact-safe-area-ignore="container"
                       row height="100%" width="400vw"
-                        WelcomeSlide(index=0, first=true, tone="welcome.slide1", title=t("welcome.s1.title"), body=t("welcome.s1.body"), still=still)
-                          WelcomeCalendarPicture()
-                        WelcomeSlide(index=1, first=true, tone="welcome.slide2", title=t("welcome.s2.title"), body=t("welcome.s2.body"), still=still)
-                          WelcomeCleaningPicture()
-                        WelcomeSlide(index=2, first=true, tone="welcome.slide3", title=t("welcome.s3.title"), body=t("welcome.s3.body"), still=still)
-                          WelcomeRevenuePicture()
-                        WelcomeSlide(index=3, first=false, tone="welcome.night", title=t("welcome.trust.title"), body="", still=still)
+                        WelcomeSlide(index=0, active=(page == 0), first=true, tone="welcome.slide1", title=t("welcome.s1.title"), body=t("welcome.s1.body"), still=still)
+                          WelcomeCalendarPicture(on=(page == 0 or still), still=still)
+                        WelcomeSlide(index=1, active=(page == 1), first=true, tone="welcome.slide2", title=t("welcome.s2.title"), body=t("welcome.s2.body"), still=still)
+                          WelcomeCleaningPicture(on=(page == 1 or still), still=still)
+                        WelcomeSlide(index=2, active=(page == 2), first=true, tone="welcome.slide3", title=t("welcome.s3.title"), body=t("welcome.s3.body"), still=still)
+                          WelcomeRevenuePicture(on=(page == 2 or still), still=still)
+                        WelcomeSlide(index=3, active=(page == 3), first=false, tone="welcome.night", title=t("welcome.trust.title"), body="", still=still)
                           column gap=14 testId="welcome-trust"
                             WelcomeTrust(words=t("welcome.trust.calendars"))
                             WelcomeTrust(words=t("welcome.trust.europe"))
                             WelcomeTrust(words=t("welcome.trust.open"))
                             WelcomeTrust(words=t("welcome.trust.trial"))
-                    // The name, over every slide, and what stays below them: where the slides are, then the
-                    // two ways in and the demo.
-                    text "Innkeep" position="absolute" top="calc(18px + var(--exact-safe-area-inset-top))" left=24
-                      font="-exact-title3" font-family="Funnel Display" font-weight=700 color="welcome.ink"
-                      role="heading" aria-level=1 pointer-events="none" testId="welcome-title"
+                    // The app's own icon and name, over every slide, clear of the clock.
+                    row gap=10 align-items="center" position="absolute" left=24
+                      top="calc(12px + var(--exact-safe-area-inset-top))" pointer-events="none" testId="welcome-brand"
+                      animation=(still ? "none" : "rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                      image "assets/icon-1024.png" alt="" width=36 height=36 border-radius=9
+                        box-shadow="0 6px 16px rgba(0, 0, 0, 0.22)"
+                      text "Innkeep" font="-exact-headline" font-family="Funnel Display" font-weight=700
+                        color="welcome.ink" role="heading" aria-level=1
+                    // What stays below the slides: where the slides are, then the two ways in and the demo.
                     column gap=16 flex-shrink=0 position="absolute" left=0 right=0 bottom=0
                       padding="0 24px calc(20px + var(--exact-safe-area-inset-bottom)) 24px"
                       row gap=4 justify-content="center" testId="welcome-dots"
@@ -1176,11 +1194,11 @@ component App
                               -exact-layout-transition=(still ? "none" : "220ms ease")
                       column gap=10
                         // Signing up and signing in are the same hosted page: the first sign-in makes the account.
-                        button press=createAccount disabled=busy testId="choose-signup" -exact-press-haptic="impact-light"
+                        button press=createAccount disabled=busy testId="choose-signup" -exact-press-haptic="impact-light" class=WelcomePress
                           height=54 padding="0 18px" border-radius=18 border="none"
                           background-color="welcome.ink" color="welcome.night"
                           text t("welcome.create") font="-exact-headline"
-                        button press=enter(path("signin")) disabled=busy testId="choose-signin" -exact-press-haptic="impact-light"
+                        button press=enter(path("signin")) disabled=busy testId="choose-signin" -exact-press-haptic="impact-light" class=WelcomePress
                           height=54 padding="0 18px" border-radius=18 background-color="transparent"
                           border="1.5px solid rgba(255, 255, 255, 0.75)" color="welcome.ink"
                           text t("welcome.have") font="-exact-headline"
@@ -2156,24 +2174,34 @@ component WelcomeSlide
     title: string
     body: string
     still: bool
+    // The page on screen: its words rise into place as it settles, and sink back as it leaves.
+    active: bool
     // Whether the picture comes before the words (the last page's list comes after its title).
     first: bool
   slot
+  derive shown = active or still
+  derive ease = "cubic-bezier(0.16, 1, 0.3, 1)"
   view
     scroll id=`welcome-slide-${index}` width="100vw" height="100%" flex-shrink=0 overflow-x="hidden"
-      scroll-snap-align="start" scroll-snap-stop="always" background-color=tone testId=`welcome-slide-${index}`
+      -exact-safe-area-ignore="container" scroll-snap-align="start" scroll-snap-stop="always" background-color=tone testId=`welcome-slide-${index}`
       column min-height="100%" box-sizing="border-box" justify-content="center" gap=28 color="welcome.ink"
-        padding="calc(64px + var(--exact-safe-area-inset-top)) 28px calc(250px + var(--exact-safe-area-inset-bottom)) 28px"
+        padding="calc(72px + var(--exact-safe-area-inset-top)) 28px calc(250px + var(--exact-safe-area-inset-bottom)) 28px"
         if first
-          view aria-hidden=true
+          view aria-hidden=true opacity=(shown ? 1 : 0.5) scale=(shown ? 1 : 0.94)
+            transition=(still ? "none" : `opacity 500ms ease, scale 700ms ${ease}`)
             children
         column gap=14
           text title role="heading" aria-level=2 font="-exact-large-title" font-family="Funnel Display" font-weight=700
-            line-height=1.08
+            line-height=1.08 opacity=(shown ? 1 : 0) translate=(shown ? "0px 0px" : "0px 18px")
+            transition=(still ? "none" : `opacity 500ms 80ms ease, translate 700ms 80ms ${ease}`)
           if body != ""
-            text body font="-exact-title3" font-weight=400 opacity=0.92 line-height=1.35
+            text body font="-exact-title3" font-weight=400 line-height=1.35
+              opacity=(shown ? 0.92 : 0) translate=(shown ? "0px 0px" : "0px 18px")
+              transition=(still ? "none" : `opacity 500ms 160ms ease, translate 700ms 160ms ${ease}`)
         if not first
-          children
+          column opacity=(shown ? 1 : 0) translate=(shown ? "0px 0px" : "0px 18px")
+            transition=(still ? "none" : `opacity 500ms 200ms ease, translate 700ms 200ms ${ease}`)
+            children
 
 // A line of the last page: a tick, then a fact.
 component WelcomeTrust
@@ -2188,6 +2216,10 @@ component WelcomeTrust
 
 // The first page's picture: a month in two colours, as the stays calendar draws Airbnb's and Booking.com's nights.
 component WelcomeCalendarPicture
+  props
+    // On screen: each booking draws across its nights, one week after the other.
+    on: bool
+    still: bool
   view
     column gap=6 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
       for w in [0, 1, 2] key=w
@@ -2196,28 +2228,44 @@ component WelcomeCalendarPicture
             view flex=1 height=24 border-radius=6 background-color="rgba(255, 255, 255, 0.14)"
           view position="absolute" top=0 height=24 border-radius=7 background-color="welcome.ink"
             left=(w == 0 ? "0%" : w == 1 ? "14%" : "43%") width=(w == 0 ? "40%" : w == 1 ? "56%" : "28%")
+            transform-origin="left center" scale=(on ? "1 1" : "0 1")
+            transition=(still ? "none" : `scale 700ms ${200 + w * 120}ms cubic-bezier(0.16, 1, 0.3, 1)`)
           view position="absolute" top=0 height=24 border-radius=7 background-color="rgba(255, 255, 255, 0.45)"
             left=(w == 0 ? "57%" : w == 1 ? "72%" : "0%") width=(w == 0 ? "43%" : w == 1 ? "28%" : "40%")
+            transform-origin="left center" scale=(on ? "1 1" : "0 1")
+            transition=(still ? "none" : `scale 700ms ${320 + w * 120}ms cubic-bezier(0.16, 1, 0.3, 1)`)
 
 // The second page's picture: three cleanings, two ticked off.
 component WelcomeCleaningPicture
+  props
+    // On screen: the two done cleanings tick themselves off, one after the other.
+    on: bool
+    still: bool
   view
     column gap=10 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
       for i in [0, 1, 2] key=i
         row gap=12 align-items="center"
           row width=26 height=26 border-radius=13 align-items="center" justify-content="center"
-            background-color=(i < 2 ? "welcome.ink" : "transparent") border=(i < 2 ? "none" : "2px solid rgba(255, 255, 255, 0.6)")
-            color="welcome.slide2"
+            border="2px solid rgba(255, 255, 255, 0.6)" position="relative" color="welcome.slide2"
             if i < 2
-              image "symbol:checkmark" width=13 height=13
+              row position="absolute" inset=-2 border-radius=13 align-items="center" justify-content="center"
+                background-color="welcome.ink" scale=(on ? 1 : 0) opacity=(on ? 1 : 0)
+                transition=(still ? "none" : `scale 420ms ${300 + i * 260}ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ${300 + i * 260}ms ease`)
+                image "symbol:checkmark" width=13 height=13
           view height=12 border-radius=6 background-color="rgba(255, 255, 255, 0.5)" width=(i == 1 ? "45%" : "60%")
 
 // The third page's picture: six months of what was left, the last the tallest.
 component WelcomeRevenuePicture
+  props
+    // On screen: the months grow from the baseline, left to right.
+    on: bool
+    still: bool
   view
     row gap=10 align-items="flex-end" height=140 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320
       for h, i in [40, 62, 48, 80, 70, 100] key=i
         view flex=1 height=`${h}%` border-radius=6 background-color=(i == 5 ? "welcome.ink" : "rgba(255, 255, 255, 0.45)")
+          transform-origin="center bottom" scale=(on ? "1 1" : "1 0.08")
+          transition=(still ? "none" : `scale 650ms ${180 + i * 70}ms cubic-bezier(0.16, 1, 0.3, 1)`)
 
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet
