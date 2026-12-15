@@ -88,6 +88,11 @@ persistent disk.
 
 ## Features
 
+- **Overview.** Today's arrivals and departures (or, on a quiet day, what
+  comes next), the next fourteen nights, the month's figures and the next
+  reservations. Booking.com's closed periods count as coming bookings until
+  the extension names the guest, so a host who only linked Booking.com's
+  calendar never sees an empty page.
 - **Calendar.** Every stay across channels on one timeline, with double
   bookings flagged.
 - **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
@@ -167,7 +172,8 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   steps again, without the offer. Small sounds (with a switch) and haptics
   mark each step.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
-  who arrives), the month's figures and what needs attention.
+  who arrives), the month's figures, this month's calendar, the next arrivals
+  (Booking.com's closed periods among them) and what needs attention.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens

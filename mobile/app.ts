@@ -1212,6 +1212,10 @@ const sources: Sources = {
         id: String(count(stay.id)),
         property: text(stay.property),
         guest: text(stay.guest),
+        // A Booking.com closed period, for a host who only linked that calendar: an older Innkeep
+        // sends only guest stays.
+        source: text(stay.source),
+        kind: stay.kind === "block" ? "block" : "reservation",
         checkIn: day(stay.checkIn),
         checkOut: day(stay.checkOut),
       })),

@@ -243,6 +243,27 @@ test "a host whose space has no place left goes through the steps again, without
   expect text "setup-progress" == "Step 1 of 3"
   expect text "setup-title" == "Welcome to Innkeep"
 
+test "today is never empty: this month's calendar, and Booking.com's closed periods among the next arrivals"
+  answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 1, "currency": "EUR", "arrivingToday": 0, "occupancy": 0.1, "urgent": 0, "today": "2026-01-01", "places": [], "months": [], "upcoming": [{"id": 9, "property": "My rental", "guest": null, "source": "booking", "kind": "block", "checkIn": "2026-01-09", "checkOut": "2026-01-12"}]}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree has "today-calendar"
+  expect tree has "today-month-2026-01"
+  expect tree has "arrival-9"
+  expect tree missing "no-arrivals"
+
 test "a public demo opens without an account, to look"
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
   tap "choose-demo"
