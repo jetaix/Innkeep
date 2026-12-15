@@ -338,7 +338,8 @@ Extensions ([steps](extension/README.md#safari-on-an-iphone-or-ipad)). On a Mac,
 Airbnb emails you each guest message. Forward those emails to the address the
 Messages page gives you (in Gmail, the code or the approval link Gmail sends
 to confirm forwarding shows on that page too), and the conversations appear in
-Innkeep. A reply opens your own mail app, so Airbnb passes it on to the guest;
+Innkeep. Forward with a filter on `express@airbnb.com` only, and leave Gmail's
+"Disable forwarding" selected: the other choice sends your whole inbox. A reply opens your own mail app, so Airbnb passes it on to the guest;
 Innkeep never sends anything by itself. Booking.com's emails are not read yet.
 
 It is off until a domain receives mail for it: set `INBOUND_EMAIL_DOMAIN`, then

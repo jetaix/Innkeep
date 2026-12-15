@@ -430,6 +430,7 @@ function Setup({ setup }: { setup: Setup }) {
             <li>{t.step1}</li>
             <li>{t.step2}</li>
             <li>{t.step3}</li>
+            <li>{t.step4}</li>
           </ol>
           <span {...stylex.props(styles.label)}>{t.code}</span>
           {setup.confirmation?.code ? (
