@@ -54,14 +54,14 @@ export const clerk = (
   ask: { check?: ClerkCheck; person?: ClerkPerson } = {},
 ) => {
   async function member(c: Context, sent: string, native = false) {
-    return limited(async () => bringOwnerHome(await memberOfClerk(sent, origins(c), { ...ask, native }))).catch(
-      (error: unknown) => {
-        if (error instanceof NoAccessError || error instanceof UnverifiedEmailError)
-          throw new HTTPException(403, { message: error.message });
-        if (error instanceof HTTPException) throw error;
-        throw new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
-      },
-    );
+    return limited(async () =>
+      bringOwnerHome(await memberOfClerk(sent, origins(c), { ...ask, native })),
+    ).catch((error: unknown) => {
+      if (error instanceof NoAccessError || error instanceof UnverifiedEmailError)
+        throw new HTTPException(403, { message: error.message });
+      if (error instanceof HTTPException) throw error;
+      throw new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
+    });
   }
 
   async function parse<T>(c: Context, schema: z.ZodType<T>): Promise<T> {

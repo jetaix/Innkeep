@@ -16,7 +16,9 @@ const lookups = vi.fn();
 vi.mock("@clerk/backend", () => ({
   verifyToken: async (token: string, options: { authorizedParties?: string[] }) => {
     const [kind, sub] = token.split(":");
-    const azp = { good: "http://localhost", native: undefined, elsewhere: "https://elsewhere.test" }[kind ?? ""];
+    const azp = { good: "http://localhost", native: undefined, elsewhere: "https://elsewhere.test" }[
+      kind ?? ""
+    ];
     if (!sub || !["good", "native", "elsewhere"].includes(kind ?? "")) throw new Error("bad token");
     // As Clerk's own check: a token naming no page passes only where no pages are asked for.
     if (options.authorizedParties && (!azp || !options.authorizedParties.includes(azp)))
@@ -105,7 +107,9 @@ describe("signing in with Clerk", () => {
     expect(handed.status).toBe(200);
     const { code } = (await handed.json()) as { code: string };
     expect((await call("/session/clerk/redeem", { code, verifier })).status).toBe(200);
-    expect((await call("/session/clerk/handoff", { token: "elsewhere:user_new", challenge })).status).toBe(401);
+    expect((await call("/session/clerk/handoff", { token: "elsewhere:user_new", challenge })).status).toBe(
+      401,
+    );
   });
 
   it("is not there on an Innkeep without Clerk's keys", async () => {
