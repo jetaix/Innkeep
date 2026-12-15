@@ -1081,23 +1081,6 @@ const sources: Sources = {
     }
   },
 
-  // Asking for an account while sign-up is in beta: the host answers by email.
-  askAccess: async ([typed, email, locale]): Promise<Result<"askAccess">> => {
-    const server = typed === "" ? HOSTED : origin(typed);
-    if (!server) return { ok: false, error: "address" };
-    if (!EMAIL.test(email)) return { ok: false, error: "email" };
-    try {
-      const answer = await post(server, "/access", { email, locale });
-      if (answer.status === 404 || answer.status === 405) return { ok: false, error: await kind(server) };
-      const body = record(await answer.json().catch(() => null));
-      if (!answer.ok) return { ok: false, error: "server" };
-      return body.status === "sent" ? { ok: true, error: "" } : { ok: false, error: "server" };
-    } catch (e) {
-      if ((e as { code?: string }).code === "bake") throw e;
-      return { ok: false, error: "unreachable" };
-    }
-  },
-
   // RevenueCat's Customer Center; where it did not open, the view opens Apple's subscriptions page.
   customerCenter: async (
     [key, customer, locale],
@@ -1574,8 +1557,6 @@ const sources: Sources = {
       read(server, store, "/session"),
     ]);
     const mine = count(record(session.member).id);
-    // Only the host's own space decides who may sign up: elsewhere this is refused, and there is nothing to list.
-    const asked = await read(server, store, "/access-requests").catch(() => ({ requests: [] }));
     return {
       server,
       members: list(body.members).map((member) => ({
@@ -1589,11 +1570,6 @@ const sources: Sources = {
         id: String(count(invite.id)),
         email: text(invite.email),
         role: text(invite.role),
-      })),
-      asks: list(record(asked).requests).map((request) => ({
-        id: String(count(request.id)),
-        email: text(request.email),
-        open: request.status === "approved",
       })),
     };
   },
@@ -1703,12 +1679,6 @@ const sources: Sources = {
 
   removeMember: ([server, id], store, _storage, native): Promise<Result<"removeMember">> =>
     erase(native, server, store, `/members/${encodeURIComponent(id)}`),
-
-  approveAsk: ([server, id], store): Promise<Result<"approveAsk">> =>
-    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "PUT", {}),
-
-  removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
-    erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
 
   // Signing in to the hosted Innkeep with Clerk: its page opens in the system browser (Clerk's
   // forms offer Google, Apple, passkeys and email), and comes back with a code that only the

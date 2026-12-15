@@ -32,8 +32,6 @@ answer fetch "https://inn.test/api/app/members/" method PUT with 200 {"ok": true
 answer fetch "https://inn.test/api/app/members/" method DELETE with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/invitations" method POST with 200 {"id": 4, "token": "t0k3n"}
 answer fetch "https://inn.test/api/app/invitations/" method DELETE with 200 {"ok": true}
-answer fetch "https://inn.test/api/app/access-requests" with 200 {"requests": [{"id": 1, "email": "camille@example.com", "status": "pending"}]}
-answer fetch "https://inn.test/api/app/access-requests/" method PUT with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
 // An Innkeep its host runs: no subscription to show.
 answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": false, "price": 10, "trialDays": 7, "state": "free", "daysLeft": 0, "trialEndsAt": null, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
@@ -41,30 +39,28 @@ answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": 
 answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
 answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
 
-test "the welcome offers a way in, and asking for access says it was asked"
-  answer fetch "https://www.innkeep.club/api/app/access" method POST with 200 {"status": "sent", "message": "Thanks."}
-  expect tree has "slide-skip"
-  expect tree missing "choose-signin"
-  tap "slide-skip"
-  tap "choose-access"
+test "the welcome's slides say what Innkeep does and why it is safe, with the ways in always shown"
+  expect tree has "welcome-slide-0"
+  expect tree has "welcome-trust"
+  expect tree has "choose-signup"
+  expect tree has "choose-signin"
+  expect tree has "choose-demo"
+  expect tree missing "choose-access"
+  expect state page == 0
+  tap "welcome-dot-3"
   clock settle
-  expect disabled "ask"
-  type "email" "not an email"
-  tap "ask"
-  clock data
-  expect text "ask-note" == "That is not an email address. Check it and try again."
-  type "email" "camille@example.com"
-  tap "ask"
-  clock data
-  expect text "access-sent" == "Asked. You will get an email when your access is open."
-  expect state server == ""
+  expect state page == 3
+  expect tree has "choose-signup"
+  // Off the phone, a new account starts on the same sheet as signing in.
+  tap "choose-signup"
+  clock settle
+  expect tree has "connect"
   tap "door-back"
   clock settle
-  expect tree has "choose-access"
+  expect tree has "choose-signup"
 
 test "a wrong password is refused in words, the right one opens today"
   answer fetch "https://inn.test/api/app/session/native" method POST with 401 {"error": "That email and password do not match. Check them and try again."}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   expect disabled "connect"
@@ -92,7 +88,6 @@ test "a wrong password is refused in words, the right one opens today"
   expect tree has "turn-1"
 
 test "today draws each place's day as a bar, and its glass opens the stay"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -123,7 +118,6 @@ test "a new host names a place, must link a calendar, sees it fill in, and the a
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
   answer fetch "https://inn.test/api/app/properties" method POST with 200 {"id": 1}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -194,7 +188,6 @@ test "a host who set everything up on a computer still sees their live calendar 
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -222,7 +215,6 @@ test "a host who set everything up on a computer still sees their live calendar 
 
 test "a public demo opens without an account, to look"
   answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
-  tap "slide-skip"
   tap "choose-demo"
   clock data
   expect text "demo-error" == "There is no demo to look at here."
@@ -239,7 +231,6 @@ test "a public demo opens without an account, to look"
 
 test "an address with nothing behind it says so"
   fail fetch "https://nowhere.test"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -254,50 +245,7 @@ test "an address with nothing behind it says so"
   clock data
   expect text "connect-error" == "That is not an address. Type it as you would in a browser."
 
-test "the welcome's light opens, then follows how the phone is held"
-  expect state intro == 0
-  clock +2500
-  expect state intro == 1
-  expect state tiltX >= -1
-  expect state tiltX <= 1
-
-test "drawing from the light through both calendars links them and offers the ways in"
-  clock +2500
-  expect state met == false
-  expect tree has "welcome-airbnb"
-  expect tree has "welcome-booking"
-  // Reaching one calendar and letting go undoes the link.
-  tap "welcome-lamp" drag -50 50 over 150 then -55 50 over 150 hold 100 during "state"
-  expect state linkB == false
-  clock +2000
-  expect state met == false
-  expect state linkA == false
-  expect state lampY == 0
-  expect state join <= 0.05
-  expect tree missing "choose-signin"
-  // One stroke through Airbnb, then Booking.com: the light floods and the ways in show.
-  tap "welcome-lamp" drag -50 50 over 150 then -55 50 over 150 then 105 0 over 150 then 105 0 over 150 hold 100
-  expect state linkA == true
-  expect state linkB == true
-  clock +3000
-  expect state met == true
-  expect state join == 1
-  expect state flood == 0
-  expect tree has "choose-signin"
-  expect tree has "choose-access"
-  expect tree missing "welcome-lamp"
-  expect tree missing "slide-skip"
-
-test "Continue links both calendars without the gesture"
-  clock +2500
-  tap "slide-skip"
-  expect state met == true
-  expect state linkA == true
-  expect state linkB == true
-  expect tree has "choose-signin"
-
 test "stays list who is there and who comes, and a row opens its stay"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -328,7 +276,6 @@ test "stays list who is there and who comes, and a row opens its stay"
   expect tree missing "delete-stay"
 
 test "the calendar marks each night taken, by where it was booked"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -360,7 +307,6 @@ test "the calendar marks each night taken, by where it was booked"
   expect tree has "month-2026-01"
 
 test "a stay is added, with its dates checked before it is sent"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -397,7 +343,6 @@ test "a stay is added, with its dates checked before it is sent"
   expect tree has "add-stay"
 
 test "a stay's notes are changed, and one the host added can be deleted"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -430,7 +375,6 @@ test "a stay's notes are changed, and one the host added can be deleted"
   expect tree has "add-stay"
 
 test "cancelled reservations are kept and listed"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -449,7 +393,6 @@ test "cancelled reservations are kept and listed"
   expect tree has "cancelled-3"
 
 test "a cleaning is ticked off on the Innkeep"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -474,7 +417,6 @@ test "a cleaning is ticked off on the Innkeep"
   expect tree missing "cleaning-error"
 
 test "a cleaning day is skipped from its own screen, and one is added by hand"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -508,7 +450,6 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
   expect tree missing "form-save"
 
 test "a cleaning's status changes back and forth from its own screen, and a failed reread is said there"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -543,7 +484,6 @@ test "a cleaning's status changes back and forth from its own screen, and a fail
 
 test "the host asks the cleaner to confirm from a cleaning day, in Messages"
   answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft", "checkInTime": "16:00"}], "cleaners": [{"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}], "assignments": [], "schedule": [{"propertyId": 1, "date": "2026-01-02", "status": "pending", "request": "none", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}, "after": {"guestName": "Grace Hopper"}, "next": {"guestName": "Linus", "checkIn": "2026-01-02"}}]}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -572,7 +512,6 @@ test "the host asks the cleaner to confirm from a cleaning day, in Messages"
 
 test "a refused change is said, and signing out returns to the welcome"
   answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -597,11 +536,10 @@ test "a refused change is said, and signing out returns to the welcome"
   tap "sign-out-confirm"
   clock data
   expect state server == ""
-  expect tree has "slide-skip"
+  expect tree has "choose-signup"
   expect tree missing "signing-out"
 
 test "revenue shows each month after costs, and a cost is added and removed"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -639,7 +577,6 @@ test "revenue shows each month after costs, and a cost is added and removed"
   expect tree missing "revenue-error"
 
 test "a cost and a loan open their forms filled, to be changed"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -698,7 +635,6 @@ test "a cost and a loan open their forms filled, to be changed"
   expect tree missing "revenue-error"
 
 test "a cost and a loan are deleted from their own forms, after asking, without a swipe"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -741,7 +677,6 @@ test "a cost and a loan are deleted from their own forms, after asking, without 
   expect tree missing "form-save"
 
 test "suggestions are listed, swiped away and brought back"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -766,7 +701,6 @@ test "suggestions are listed, swiped away and brought back"
   expect tree missing "tips-error"
 
 test "properties show their calendars, and syncing can be asked for"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -793,7 +727,6 @@ test "properties show their calendars, and syncing can be asked for"
   expect text "feed-booking" == "Not syncing"
 
 test "reviews and prices are read"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -817,8 +750,7 @@ test "reviews and prices are read"
   expect tree has "night-2026-01-06"
   expect tree missing "night-2026-01-02"
 
-test "members are listed, someone is invited by a link, and a request for access is let in"
-  tap "slide-skip"
+test "members are listed, and someone is invited by a link"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -840,9 +772,6 @@ test "members are listed, someone is invited by a link, and a request for access
   type "role-2" "admin"
   clock data
   expect tree missing "people-error"
-  tap "approve-1"
-  clock data
-  expect tree missing "people-error"
   tap "add-invite"
   clock settle
   type "invite-role" "admin"
@@ -851,7 +780,6 @@ test "members are listed, someone is invited by a link, and a request for access
   expect text "invite-link" == "https://inn.test/join?token=t0k3n"
 
 test "a password is changed, the new one long enough"
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -886,7 +814,6 @@ test "a password is changed, the new one long enough"
 test "someone who cleans sees the cleanings and the properties, not the figures"
   answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
   answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -912,7 +839,6 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
 
 test "the app can be locked to the phone's owner, and opens once they are recognised" on ios, android
   answer source localAuthStatus with {"available": true, "biometry": "faceID", "deviceCredential": true, "state": "granted", "presenceSecrets": true, "apple": null, "android": null}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -940,7 +866,6 @@ test "an admin turns on notifications for new and cancelled bookings, and the ph
   answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
   answer fetch "https://inn.test/api/app/push-device" method PUT with 500 {"error": "Something went wrong."}
   answer fetch "https://inn.test/api/app/push-device" method DELETE with 200 {"ok": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -973,7 +898,6 @@ test "an admin picks the notification sound: each tap plays it, and the pick is 
   answer source pushSubscription with {"apple": {"deviceToken": "ab12", "appId": "club.innkeep.main", "installationId": "6f1d3a52-8c0e-4b7a-9e21-5d4c3b2a1f00"}, "android": null}
   answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
   answer fetch "https://inn.test/api/app/push-device" method PUT with 200 {"ok": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1009,7 +933,6 @@ test "an admin picks the notification sound: each tap plays it, and the pick is 
 
 test "notifications turned off in the phone's settings are said, and the switch cannot be turned on"
   answer source pushPermissionState with {"available": true, "state": "denied"}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1029,7 +952,6 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   answer source exactActivities with {"linked": true, "pushToStartToken": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", "pushToStartActivities": [{"kind": "today", "generation": "g3n", "shape": "sh4pe"}], "activities": []}
   answer fetch "https://inn.test/api/app/live-activity" method PUT with 501 {"error": "unavailable"}
   answer fetch "https://inn.test/api/app/live-activity" method DELETE with 200 {"ok": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1059,7 +981,6 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
 
 test "on the hosted Innkeep, Account says how long the trial has left and offers to subscribe"
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1089,7 +1010,6 @@ test "on the hosted Innkeep, Account says how long the trial has left and offers
 
 test "a host who pays through the App Store can manage the subscription from Account"
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "paid", "daysLeft": 0, "trialEndsAt": null, "paidUntil": 1769904000000, "paidThrough": "apple", "ending": false, "manage": false, "appStore": {"key": "appl_test", "customer": "innkeep-space-7"}}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1112,7 +1032,6 @@ test "a host who pays through the App Store can manage the subscription from Acc
 
 test "after the trial, nothing opens until the host subscribes, and signing out stays possible"
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1136,7 +1055,6 @@ test "someone the host invited is told to ask them to subscribe"
   answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
   answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1155,7 +1073,6 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1191,7 +1108,6 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
 
 test "the app icon's menu opens a new stay, the stays, revenue and prices once a host is signed in"
   expect state quickActions.length == 0
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1206,7 +1122,6 @@ test "the app icon's menu opens a new stay, the stays, revenue and prices once a
 test "the app icon's menu has the cleanings alone for someone who cleans"
   answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
   answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1261,7 +1176,6 @@ test "a host who has used the app for weeks is asked for a rating on Revenue aft
   stored firstUsed 1765000000000
   stored daysUsed 6
   answer source storeReviewStatus with {"available": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1285,7 +1199,6 @@ test "a host who has used the app for weeks is asked for a rating on Revenue aft
 test "a new host is not asked for a rating, even after a good month"
   stored daysUsed 2
   answer source storeReviewStatus with {"available": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1308,7 +1221,6 @@ test "leaving Revenue before two seconds asks for nothing"
   stored firstUsed 1765000000000
   stored daysUsed 6
   answer source storeReviewStatus with {"available": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1333,7 +1245,6 @@ test "a month already asked about is not asked about again"
   stored daysUsed 6
   stored ratingAskedFor "2025-12"
   answer source storeReviewStatus with {"available": true}
-  tap "slide-skip"
   tap "choose-signin"
   clock settle
   tap "own-server"
