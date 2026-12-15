@@ -1268,6 +1268,19 @@ const sources: Sources = {
     };
   },
 
+  // The extension's screen under More: what the Innkeep last heard from it, from any browser, and
+  // on an iPhone whose app carries it, whether the Safari one has said it is on.
+  loadExtension: async ([server], store, _storage, native): Promise<Result<"loadExtension">> => {
+    const status = record((await read(server, store, "/extension")).status);
+    return {
+      ...safariOn(native),
+      server,
+      state: text(status.state) || "missing",
+      at: count(status.at),
+      guide: `${server === HOSTED_BEFORE ? HOSTED : server}/extension`,
+    };
+  },
+
   // The step that cannot be skipped: at least one calendar link, read straight away by the Innkeep.
   // A host with no place yet gets one with the links, under `name`, which they can change later.
   linkCalendars: async ([server, place, name, airbnb, booking], store): Promise<Result<"linkCalendars">> => {
