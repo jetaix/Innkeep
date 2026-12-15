@@ -180,6 +180,8 @@ shape Arrival
   id: string
   property: string
   guest: string
+  source: string
+  kind: string
   checkIn: string
   checkOut: string
 
@@ -1236,6 +1238,13 @@ component App
                               view height=6 border-radius=3 background-color="sunken" overflow="hidden" aria-hidden=true
                                 view width=`${overview.occupancy * 100}%` height=6 border-radius=3 background-color="-exact-label"
                               text t("today.occupancy.nights") font="-exact-footnote" color="-exact-secondary-label"
+                          // This month's calendar, the nights taken in each platform's colour: the
+                          // dashboard is never an empty page, even before the first arrival.
+                          if stays.server == server
+                            for mo in stays.months.slice(0, 1) key=mo.key
+                              link href=path("stays") display="flex" flex-direction="column" border-radius=22 background-color="transparent" testId="today-calendar"
+                                aria-label=t("today.calendar")
+                                MonthCard(month=mo, name="today-month")
                           // Each place's day, from 08:00 to 22:00.
                           if overview.turns.length > 0
                             text t("today.turns") role="heading" aria-level=2 font="-exact-footnote" font-weight=600
@@ -1260,7 +1269,7 @@ component App
                                 hr
                               link href=path("stay", u.id) display="flex" align-items="center" gap=8 min-height=44 testId=`arrival-${u.id}`
                                 column flex=1 min-width=0 gap=2 padding="10px 0"
-                                  text guestName(u.guest) color="-exact-label"
+                                  text (u.kind == "block" and u.guest == "" ? t("today.closed", platform=sourceName(u.source)) : guestName(u.guest)) color="-exact-label"
                                   text `${u.property} · ${span(u.checkIn, u.checkOut)}`
                                     font="-exact-subheadline" color="-exact-secondary-label"
                                 image "symbol:forward-chevron" color="-exact-tertiary-label"
@@ -1282,7 +1291,7 @@ component App
                                 text (mark == "block" ? t("stay.block") : mark == "clash" ? t("stay.clash") : sourceName(mark)) font="-exact-footnote" color="-exact-secondary-label"
                         for m in stays.months key=m.key
                           view padding="16px 16px 0"
-                            MonthCard(month=m)
+                            MonthCard(month=m, name="month")
                         // Room under December next year, so the last month clears the tab bar.
                         view height=24 aria-hidden=true
                     else
@@ -1901,7 +1910,7 @@ component App
                     LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")), test="booking")
                   for m, i in setup.months key=m.key
                     view animation=(still ? "none" : `rise 600ms ${120 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
-                      MonthCard(month=m)
+                      MonthCard(month=m, name="month")
                   button press=seeStays buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-stays-next"
                     text t("setup.continue")
                 // The extension: optional, and it can wait.
@@ -1979,8 +1988,10 @@ component CalendarField
 component MonthCard
   props
     month: MonthGrid
+    // What its test ids start with: the same month shows on Today and in Stays.
+    name: string
   view
-    column gap=10 testId=`month-${month.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
+    column gap=10 testId=`${name}-${month.key}` background-color="panel" border-radius=22 padding="16px 12px" box-shadow="panel.cast"
       text month.label role="heading" aria-level=2 font="-exact-headline" padding="0 4px"
       // Seven equal columns at any text size: the numbers stop growing where a week no longer fits.
       view display="grid" grid-template-columns="repeat(7, minmax(0, 1fr))" aria-hidden=true
@@ -1995,7 +2006,7 @@ component MonthCard
           else
             column gap=3 padding="2px 0 4px" min-height=44
               aria-label=t("calendar.day", date=formatDate(c.date, 0, "month-day"), count=`${c.marks.length}`)
-              testId=`day-${c.date}`
+              testId=(name == "month" ? `day-${c.date}` : `${name}-day-${c.date}`)
               text `${c.day}` font-variant-numeric="tabular-nums" font-weight=(c.today ? 700 : 400)
                 font-size="min(-exact-body, 22px)" text-align="center" align-self="center"
                 padding="1px 7px" border-radius=999 background-color=(c.today ? "sunken" : "transparent")

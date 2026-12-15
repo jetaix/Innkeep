@@ -27,6 +27,8 @@
   "today.urgent": "À corriger",
   "today.upcoming": "Prochaines arrivées",
   "today.none": "Aucune arrivée réservée.",
+  "today.closed": "Fermé sur {platform}",
+  "today.calendar": "Ouvrir le calendrier des séjours",
   "today.empty.title": "Aucun logement",
   "today.empty.message": "Ajoutez votre premier logement dans Innkeep sur le web.",
   "stays.empty.message": "Les réservations Airbnb et Booking.com apparaissent ici.",

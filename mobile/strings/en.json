@@ -27,6 +27,8 @@
   "today.urgent": "To fix",
   "today.upcoming": "Next arrivals",
   "today.none": "No arrivals booked.",
+  "today.closed": "Closed on {platform}",
+  "today.calendar": "Open the stays calendar",
   "today.empty.title": "No Properties Yet",
   "today.empty.message": "Add your first place in Innkeep on the web.",
   "stays.empty.message": "Bookings from Airbnb and Booking.com appear here.",
