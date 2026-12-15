@@ -171,6 +171,11 @@ A host turns it on under Settings, Apps, Safari, Extensions, allows it on
 Airbnb and Booking.com from the page menu in Safari, and connects it as in
 [extension/README.md](../extension/README.md).
 
+More › Safari Extension is the same help after setup: the extension's status
+(from the Innkeep's `/api/app/extension`, and this phone's App Group), the film
+(`showGuide`, the same native call as the first steps) and the steps. More ›
+Widgets lists the widgets and Apple's steps to add them.
+
 iOS does not tell an app whether its Safari extension is turned on, so the
 extension says so itself. Each time Safari starts it, its background script
 calls its native half

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import type { Reservation } from "@/db/schema";
 import { type Month, occupancyAhead } from "@/features/revenue/compute";
 import { addDays, rangesOverlap, today } from "@/lib/dates";
+import { comingStays } from "@/features/reservations/next";
 import { loadSampleData } from "../../api/mutations";
 import { propertiesQuery, revenueQuery, staysQuery, suggestionsQuery } from "../../api/queries";
 import { Glass } from "../../brand/glass";
@@ -182,7 +183,7 @@ function findConflicts(stays: Reservation[]): Set<number> {
 }
 
 function Overview() {
-  const { locale, m, fmt } = useI18n("overview");
+  const { locale, m, fmt } = useI18n("overview", "reservations");
   const t = m.overview;
   const { properties } = useSuspenseQuery(propertiesQuery).data;
   const { stays: recent } = useSuspenseQuery(recentStays()).data;
@@ -195,6 +196,8 @@ function Overview() {
   const stays = recent.filter((stay) => stay.checkOut > now);
   const conflicts = findConflicts(stays);
   const guests = stays.filter((stay) => stay.kind === "reservation");
+  // What the list shows: the guests, and Booking.com's closed periods, which are its bookings until named.
+  const coming = comingStays(stays, now);
   const arriving = guests.filter((stay) => stay.checkIn === now);
   const departures = recent.filter((stay) => stay.kind === "reservation" && stay.checkOut === now);
   const inHouse = guests.filter((stay) => stay.checkIn < now);
@@ -214,6 +217,17 @@ function Overview() {
     departures.length > 0 && t.today.leave(names(departures), departures.length),
     inHouse.length > 0 && t.today.inProgress(inHouse.length),
   ].filter((part): part is string => Boolean(part));
+  // A quiet day still says what comes next.
+  const next = coming.find((stay) => stay.checkIn > now);
+  if (todayLine.length === 0 && next) {
+    const on = fmt.date(next.checkIn, { weekday: "long", day: "numeric", month: "long" });
+    const place = properties.find((property) => property.id === next.propertyId)?.name ?? "";
+    todayLine.push(
+      next.kind === "block" && !next.guestName
+        ? t.today.nextClosed(m.common.sources[next.source], on)
+        : t.today.next(next.guestName || `${m.common.sources[next.source]}, ${place}`, on),
+    );
+  }
   const money = (amount: number) => fmt.money(amount, revenue.currency, { cents: false });
   const monthName = (month: Month) => fmt.date(`${month}-01`, { month: "long", year: "numeric" });
 
@@ -266,10 +280,10 @@ function Overview() {
               {t.reservations.all}
             </Link>
           </div>
-          {guests.length > 0 ? (
+          {coming.length > 0 ? (
             <div {...stylex.props(styles.foot)}>
               <StayList
-                stays={guests.slice(0, 6)}
+                stays={coming.slice(0, 6)}
                 properties={properties}
                 conflicts={conflicts}
                 today={now}

@@ -79,6 +79,8 @@ const en = {
     arrivesTomorrow: "Arrives tomorrow",
     inDays: (days: number) => `In ${days} days`,
     guestMissing: "Guest name missing",
+    /** A period Booking.com's calendar link closes: a booking, or dates the host closed. */
+    closed: (source: string) => `Closed on ${source}`,
     doubleBooking: "Double booking",
     /** "2 Nov to 23 Jan" */
     range: (from: string, to: string) => `${from} to ${to}`,
@@ -165,6 +167,7 @@ const fr: typeof en = {
     arrivesTomorrow: "Arrive demain",
     inDays: (days) => `Dans ${days} jours`,
     guestMissing: "Nom du voyageur manquant",
+    closed: (source) => `Fermé sur ${source}`,
     doubleBooking: "Double réservation",
     range: (from, to) => `${from} au ${to}`,
     estimated: "Estimé à partir du tarif par nuit",

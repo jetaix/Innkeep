@@ -7,6 +7,14 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Added
+
+- iPhone, More: two new screens. **Safari Extension** says whether the
+  extension is connected and turned on in Safari, plays the short film of its
+  steps over Safari, and lists the steps (on a computer, where the app has no
+  Safari extension). **Widgets** shows Innkeep's three widgets and how to add
+  them to the Home Screen and the Lock Screen.
+
 ### Changed
 
 - iPhone, first steps: "Add the Extension" now floats the short film of the
