@@ -210,6 +210,10 @@ The app is written with Expo's [Exact](https://exact.expo.dev/docs), not React
 Native. [mobile/README.md](mobile/README.md) explains how to run it, test it
 and build it; the [commands](#commands) below list the release ones.
 
+[`mobile-exact3/`](mobile-exact3/) is a port of the app to Exact 3, still in
+progress and not shipped: its [README](mobile-exact3/README.md) says what
+works and what Exact 3's iPhone host still refuses.
+
 ## Self-hosted or hosted
 
 |                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |

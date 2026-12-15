@@ -1,0 +1,44 @@
+# The phone app's build check, on Expo, for main only. A change to the app is
+# compiled and tested first; when that passes, the iPhone app is built so a
+# broken build is seen before a release, not during one. Nothing here needs an
+# Apple account. Android is left out for now. Pull requests are checked on
+# GitHub instead (.github/workflows/mobile.yml), which spends no Expo minutes.
+name: Mobile
+
+# Store screenshots and other docs (mobile/docs) change nothing the job
+# compiles or tests, so they don't start it.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "!mobile/docs/**"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  check:
+    name: Compile and test
+    runs_on: linux-medium
+    image: ubuntu-26.04-jdk-17-ndk-r27b-sdk-58
+    steps:
+      - uses: eas/checkout
+      - name: Prepare Exact
+        run: |
+          set -eu
+          # One place names the Exact commit: the build profiles in eas.json.
+          export EXACT_REF=$(bun -e 'console.log(require("./eas.json").build.base.env.EXACT_REF)')
+          sh .ci/prepare-native.sh web
+      - uses: eas/install_node_modules
+      - name: Compile the screens and type-check the data module
+        run: bun exact.mjs contract build app.contract --json --errors-only
+      - name: Run the app's tests
+        run: bun exact.mjs test web
+
+  ios:
+    name: Build for iPhone
+    needs: [check]
+    type: build
+    params:
+      platform: ios
+      profile: preview

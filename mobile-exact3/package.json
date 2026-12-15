@@ -1,0 +1,10 @@
+{
+  "name": "mobile-exact3",
+  "private": true,
+  "scripts": {
+    "check": "exact check app.contract",
+    "test": "exact test web",
+    "dev": "exact dev web",
+    "dev:ios": "exact dev ios"
+  }
+}

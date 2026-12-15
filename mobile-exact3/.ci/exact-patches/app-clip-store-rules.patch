@@ -1,0 +1,64 @@
+diff --git a/host/apple/build.mjs b/host/apple/build.mjs
+index 1bc5dae24..3a4eb36e3 100644
+--- a/host/apple/build.mjs
++++ b/host/apple/build.mjs
+@@ -305,7 +305,9 @@ export const entitlements = (app, team = null, debuggable = true, reach = null,
+     dict['com.apple.security.application-groups'] = [widgetGroup(app)];
+     const owner = app.widgetAppId ?? app.clipParent ?? app.id;
+     // An unsigned device archive has no profile prefix until it is signed.
+-    if (prefix || simulator) dict['keychain-access-groups'] = [`${prefix ?? SIMULATOR_PREFIX}.${owner}`, ...(simulator && !team ? [owner] : [])];
++    // An App Clip signs no Keychain group: App Store Connect refuses one (ITMS-90833). It keeps its items in its own
++    // default group, which iOS hands over to the full app once that is installed (iOS 15.4 and later).
++    if ((prefix || simulator) && !app.clipParent) dict['keychain-access-groups'] = [`${prefix ?? SIMULATOR_PREFIX}.${owner}`, ...(simulator && !team ? [owner] : [])];
+     // An activity a server advances (LLP 1126 D9): the app alone reads the update tokens, so the extension
+     // (`widgetAppId`) signs none. The value is the grant's too (`entitlementValue`), so one app with both has one.
+     if (grantEntitlements(app, ['aps-environment']).length && activityEntries(app).some(entry => entry.push === true)) dict['aps-environment'] = entitlementValue('aps-environment', debuggable);
+@@ -399,7 +401,8 @@ export const infoPlist = (app, device = false, { executable = appleExecutableNam
+     ...(activityEntries(app).length ? { NSSupportsLiveActivities: true, ...(activityEntries(app).some(e => e.frequent === true) ? { NSSupportsLiveActivitiesFrequentUpdates: true } : {}) } : {}) });
+   Object.assign(dict, transportSecurity(ios, localNetworking(ios, reach), { web: !tv }));
+   if (ios.localNetworking) dict.NSLocalNetworkUsageDescription = typeof ios.localNetworking === 'string' ? ios.localNetworking : 'Connects to your dev server on the local network.';
+-  Object.assign(dict, backgroundKeys(ios, reach, id, tv || clip), nfcKeys(ios, tv), startLocation(app), declaredOrigin(app), quietPush(app, tv || clip));
++  // An App Clip runs no background mode: App Store Connect refuses UIBackgroundModes in one (ITMS-90836).
++  Object.assign(dict, backgroundKeys(clip ? { ...ios, backgroundModes: [] } : ios, reach, id, tv || clip), nfcKeys(ios, tv), startLocation(app), declaredOrigin(app), quietPush(app, tv || clip));
+   // The schemes `canOpenURL` may ask about; iOS answers false for any other (`UIApplication.canOpenURL(_:)`)
+   if (ios.queriesSchemes?.length) dict.LSApplicationQueriesSchemes = ios.queriesSchemes;
+   if (!tv && !clip) Object.assign(dict, alternativeNames(ios), adAttributionKeys(ios, tv, clip), callsKeys(ios, tv, clip));
+diff --git a/host/apple/presence.mjs b/host/apple/presence.mjs
+index db5e18f13..2b2d039c7 100644
+--- a/host/apple/presence.mjs
++++ b/host/apple/presence.mjs
+@@ -349,7 +349,9 @@ export function entitlementValue(name, debuggable, identifier = null) {
+  * reads no token, none of push's (LLP 1133.004 §9 P2), CloudKit's or the iCloud key-value store's, which are the app's.
+  * The signature and the profile check both read this. */
+ export function grantEntitlements(app, names = []) {
+-  return app.clipParent || app.widgetAppId ? names.filter((name) => name !== 'aps-environment' && name !== KEY_VALUE_STORE && !name.startsWith('com.apple.developer.icloud-')) : names;
++  // Nor, for an App Clip, a Keychain group, which App Store Connect refuses in one (ITMS-90833).
++  return app.clipParent || app.widgetAppId ? names.filter((name) => name !== 'aps-environment' && name !== KEY_VALUE_STORE && !name.startsWith('com.apple.developer.icloud-')
++    && !(app.clipParent && name === KEYCHAIN)) : names;
+ }
+ 
+ /** @ref LLP 1133.034 D13 — the `payment.apple-pay` grants' merchant IDs, where they can be signed: on a simulator, or
+diff --git a/scripts/app-apple.test.mjs b/scripts/app-apple.test.mjs
+index 0e2b7d0d0..41b674fe4 100644
+--- a/scripts/app-apple.test.mjs
++++ b/scripts/app-apple.test.mjs
+@@ -826,12 +826,17 @@ test('an App Clip is its parent\'s app under a second identity: NSAppClip, the p
+   const wildcard = { ...app, manifest: { host: { ios: { associatedDomains: ['applinks:*.exact.test'], appClip: {} } } } };
+   assert.match(flat(entitlements(wildcard, 'TEAM', true)), /<array><string>applinks:\*.exact.test<\/string><\/array>/);
+   // The origin's association files: scripts/links.test.mjs.
+-  // With widgets, the clip shares the parent's App Group and Keychain group, and takes no push environment.
++  // With widgets, the clip shares the parent's App Group, and takes no Keychain group (ITMS-90833) and no push environment.
+   const entries = { ...app, manifest: { ...app.manifest, live_activities: [{ kind: 'departure', push: true }] } };
+   const grouped = flat(entitlements({ ...entries, id: clip.id, clipParent: app.id }, 'TEAM', true, null, { prefix: 'PREFIX' }));
+   assert.match(grouped, /<key>com.apple.security.application-groups<\/key><array><string>group.com.exact.test<\/string><\/array>/);
+-  assert.match(grouped, /<key>keychain-access-groups<\/key><array><string>PREFIX.com.exact.test<\/string><\/array>/);
++  assert.doesNotMatch(grouped, /keychain-access-groups/);
+   assert.doesNotMatch(grouped, /aps-environment/);
++  assert.match(flat(entitlements(entries, 'TEAM', true, null, { prefix: 'PREFIX' })), /<key>keychain-access-groups<\/key><array><string>PREFIX.com.exact.test<\/string><\/array>/);
++  // The app's background modes stay the app's: an App Clip takes none (ITMS-90836).
++  const audio = { ...app, manifest: { host: { ios: { ...app.manifest.host.ios, backgroundModes: ['audio'] } } } };
++  assert.match(flat(infoPlist(audio, false)), /<key>UIBackgroundModes<\/key><array><string>audio<\/string><\/array>/);
++  assert.doesNotMatch(infoPlist(audio, false, { id: clip.id, name: clip.name, executable: clip.executable, clip: true }), /UIBackgroundModes/);
+ });
+ 
+ test.skipIf(!packagingTools)('simulator App Clips embed their own entitlements and preserve the parent executable', async () => {

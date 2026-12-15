@@ -1,0 +1,1408 @@
+// Every test starts on an unconnected phone. The Innkeep at https://inn.test is these
+// canned answers; the day is 2026-01-01, the default.
+answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "admin", "member": {"id": 1, "name": "Ada", "email": "ada@inn.test"}}
+answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "admin", "token": "s3ss10n"}
+answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 2, "currency": "EUR", "arrivingToday": 1, "occupancy": 0.5, "urgent": 2, "today": "2026-01-01", "places": [{"propertyId": 1, "name": "Loft", "checkInTime": "15:00", "checkOutTime": "11:00", "leaving": {"id": 5, "guest": "Grace Hopper", "source": "booking", "checkIn": "2025-12-30", "checkOut": "2026-01-01"}, "arriving": {"id": 7, "guest": "Ada Lovelace", "source": "airbnb", "checkIn": "2026-01-01", "checkOut": "2026-01-06"}, "staying": null, "closed": false, "clash": false, "cleaning": {"status": "pending", "cleaner": "Marie"}}, {"propertyId": 2, "name": "Cabin", "checkInTime": "16:00", "checkOutTime": "10:00", "leaving": null, "arriving": null, "staying": null, "closed": false, "clash": false, "cleaning": null}], "months": [{"month": "2026-01", "net": 123400}, {"month": "2026-02", "net": 0}], "upcoming": [{"id": 7, "property": "Loft", "guest": "Ada Lovelace", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"id": 8, "property": "Cabin", "guest": null, "checkIn": "2026-01-10", "checkOut": "2026-01-12"}]}
+answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft", "address": "12 Quai de Jemmapes", "maxGuests": 4, "bedrooms": 1, "bathrooms": 1, "basePrice": 165, "currency": "EUR", "checkInTime": "15:00", "checkOutTime": "11:00", "houseRules": "No smoking."}, {"id": 2, "name": "Cabin", "address": "", "maxGuests": 2, "bedrooms": 1, "bathrooms": 1, "basePrice": 90, "currency": "EUR", "checkInTime": "16:00", "checkOutTime": "10:00", "houseRules": ""}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://a.test/1.ics", "lastSyncedAt": 0, "lastSyncError": null}, {"id": 2, "propertyId": 1, "channel": "booking", "icalUrl": "https://b.test/1.ics", "lastSyncedAt": 0, "lastSyncError": "404"}]}
+answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "booking", "kind": "reservation", "guestName": "Grace Hopper", "checkIn": "2025-12-30", "checkOut": "2026-01-02", "amount": 45000, "guests": 2, "externalCode": "", "notes": ""}, {"id": 6, "propertyId": 1, "source": "direct", "kind": "block", "guestName": "", "checkIn": "2026-01-02", "checkOut": "2026-01-03", "notes": "Plumber"}, {"id": 7, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Ada Lovelace", "checkIn": "2026-01-03", "checkOut": "2026-01-06", "amount": 61250, "guests": 3, "externalCode": "HMABC123", "notes": "Late arrival"}, {"id": 8, "propertyId": 2, "source": "direct", "kind": "reservation", "guestName": "", "checkIn": "2026-01-10", "checkOut": "2026-01-12", "amount": null, "guests": null, "externalCode": null, "notes": ""}], "conflicts": [7], "links": []}
+answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft"}, {"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 1, "date": "2025-12-30", "status": "done", "from": "11:00", "sameDay": false, "cleaner": null, "after": null}, {"propertyId": 1, "date": "2026-01-02", "status": "pending", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie"}, "after": {"guestName": "Grace Hopper"}}, {"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "pending", "from": "10:00", "sameDay": false, "cleaner": null, "after": null, "next": {"guestName": "Linus", "checkIn": "2026-01-14"}, "notes": "Windows too"}, {"propertyId": 2, "date": "2026-01-20", "status": "skipped", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+answer fetch "https://inn.test/api/app/cleanings/" method PUT with 200 {"ok": true}
+
+answer fetch "https://inn.test/api/app/settings" with 200 {"hostSpace": true, "signUp": "beta"}
+answer fetch "https://inn.test/api/app/stays/cancelled" with 200 {"stays": [{"id": 3, "propertyId": 2, "source": "airbnb", "kind": "reservation", "guestName": "Alan Turing", "checkIn": "2025-11-02", "checkOut": "2025-11-05", "status": "cancelled", "amount": 30000, "guests": 1, "externalCode": "", "notes": ""}]}
+answer fetch "https://inn.test/api/app/stays/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/stays/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/stays" method POST with 200 {"id": 9}
+answer fetch "https://inn.test/api/app/cleanings" method POST with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/revenue" with 200 {"currency": "EUR", "current": "2026-01", "summaries": [{"month": "2025-12", "gross": 90000, "estimated": 0, "charges": 20000, "net": 70000, "occupancy": 0.5, "arrivals": 3}, {"month": "2026-01", "gross": 10000, "estimated": 5000, "charges": 30000, "net": -15000, "occupancy": 0.25, "arrivals": 1}], "charges": [{"id": 4, "propertyId": null, "label": "Internet", "category": "utilities", "frequency": "monthly", "amount": 3500, "appliesTo": "all", "startsOn": "2025-06-01", "endsOn": null}, {"id": 5, "propertyId": 1, "label": "Booking.com", "category": "commission", "frequency": "percent", "amount": 1500, "appliesTo": "booking", "startsOn": "2025-01-01", "endsOn": null}], "loans": [{"id": 1, "propertyId": 1, "label": "Mortgage", "principal": 12000000, "rate": 385, "months": 240, "insurance": 3000, "payment": null, "startsOn": "2025-03-05"}], "properties": [{"id": 1, "name": "Loft"}, {"id": 2, "name": "Cabin"}]}
+answer fetch "https://inn.test/api/app/charges" method POST with 200 {"id": 6}
+answer fetch "https://inn.test/api/app/charges/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/charges/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/loans" method POST with 200 {"id": 2}
+answer fetch "https://inn.test/api/app/loans/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/loans/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/suggestions" with 200 {"active": [{"key": "conflict:7:8", "severity": "urgent", "area": "calendar", "title": "Double booking at Loft", "body": "Airbnb and Booking.com both sold Jan 3."}, {"key": "title:2", "severity": "info", "area": "listing", "title": "Cabin has a short title", "body": "Say what the place is and where."}], "dismissed": 1}
+answer fetch "https://inn.test/api/app/suggestions/dismiss" method POST with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/suggestions/restore" method POST with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/reviews" with 200 {"reviews": [{"id": 1, "propertyId": 1, "source": "airbnb", "author": "Mina", "rating": 4.8, "scale": 5, "reviewedOn": "2025-12-20", "title": "", "body": "Bright and quiet.", "dislike": ""}], "links": {}, "extension": "off"}
+answer fetch "https://inn.test/api/app/pricing" with 200 {"pricing": {"nights": [{"date": "2026-01-02", "airbnb": null, "booking": null, "gap": null}, {"date": "2026-01-06", "airbnb": 16500, "booking": 18000, "gap": 1500}], "summary": {"airbnb": {"nights": 1, "average": 16500}, "booking": {"nights": 1, "average": 18000}}}}
+answer fetch "https://inn.test/api/app/sync" method POST with 200 {"synced": true}
+answer fetch "https://inn.test/api/app/members" with 200 {"members": [{"id": 1, "name": "Ada", "email": "ada@inn.test", "role": "admin"}, {"id": 2, "name": "Marie", "email": "marie@inn.test", "role": "visitor"}], "invitations": [{"id": 3, "email": "", "role": "visitor"}]}
+answer fetch "https://inn.test/api/app/members/" method PUT with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/members/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/invitations" method POST with 200 {"id": 4, "token": "t0k3n"}
+answer fetch "https://inn.test/api/app/invitations/" method DELETE with 200 {"ok": true}
+answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
+// An Innkeep its host runs: no subscription to show.
+answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": false, "price": 10, "trialDays": 7, "state": "free", "daysLeft": 0, "trialEndsAt": null, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+// The host has set Innkeep up on the web: the extension is connected and has read their bookings.
+answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
+
+test "the welcome's slides say what Innkeep does and why it is safe, with the ways in always shown"
+  expect tree has "welcome-slide-0"
+  expect tree has "welcome-trust"
+  expect tree has "choose-signup"
+  expect tree has "choose-signin"
+  expect tree has "choose-demo"
+  expect tree missing "choose-access"
+  expect state page == 0
+  tap "welcome-dot-3"
+  clock settle
+  expect state page == 3
+  expect tree has "choose-signup"
+  // Off the phone, a new account starts on the same sheet as signing in.
+  tap "choose-signup"
+  clock settle
+  expect tree has "connect"
+  tap "door-back"
+  clock settle
+  expect tree has "choose-signup"
+
+test "a wrong password is refused in words, the right one opens today"
+  answer fetch "https://inn.test/api/app/session/native" method POST with 401 {"error": "That email and password do not match. Check them and try again."}
+  tap "choose-signin"
+  clock settle
+  expect disabled "connect"
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  expect disabled "connect"
+  type "password" "a guess"
+  tap "connect"
+  clock data
+  expect text "connect-error" == "That email and password do not match. Check them and try again."
+  expect state server == ""
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "admin", "token": "s3ss10n"}
+  type "password" "the right one"
+  type "password" key "Enter"
+  clock data
+  clock settle
+  expect state server == "https://inn.test"
+  expect state role == "admin"
+  expect tree has "turn-1"
+  expect text "net" == "€1,234"
+  expect tree has "arrival-7"
+  reload
+  expect tree missing "connect"
+  expect tree has "turn-1"
+
+test "today draws each place's day as a bar, and its glass opens the stay"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect text "occupancy" == "50%"
+  expect tree has "seg-1-out"
+  expect tree has "seg-1-clean"
+  expect tree has "seg-1-in"
+  expect tree missing "seg-2-stay"
+  expect text "pill-2" == "Free tonight"
+  expect text "day-1" == "Grace Hopper leaves at 11:00 · Ada Lovelace arrives at 15:00"
+  expect text "urgent" == "2"
+  tap "seg-1-in"
+  clock data
+  clock settle
+  expect text "detail-property" == "Loft"
+  expect text "detail-source" == "Airbnb"
+
+test "a new host links a calendar first, sees every reservation it brought in, can leave the extension for later, and the app opens"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  answer fetch "https://inn.test/api/app/properties" method POST with 200 {"id": 1}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state server == "https://inn.test"
+  expect tree has "setup"
+  // No name to give: the calendar links come first.
+  expect text "setup-progress" == "Step 1 of 3"
+  expect text "setup-title" == "Welcome to Innkeep"
+  expect tree missing "setup-place-name"
+  // The calendar cannot be skipped: nothing pasted, nothing goes on.
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Paste at least one calendar link, from Airbnb or Booking.com, to continue."
+  expect text "setup-progress" == "Step 1 of 3"
+  expect state setupFor == ""
+  // A link that does not read is said, and holds the host there.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
+  type "setup-booking-link" "https://admin.booking.com/wrong.ics"
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Innkeep could not read this link. Check that you copied the whole link, then try again."
+  expect text "setup-progress" == "Step 1 of 3"
+  // Airbnb's link reads: every coming reservation it brought in, month by month, dates only.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": false}
+  answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "My rental"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}]}
+  answer fetch "https://inn.test/api/app/setup/1" method GET with 200 {"property": {"id": 1, "name": "My rental"}, "listings": [], "summary": {"stays": 2, "named": 0, "found": {"airbnb": 2, "booking": 0}, "upcoming": [{"source": "airbnb", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}], "ahead": [{"source": "airbnb", "kind": "reservation", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"source": "airbnb", "kind": "reservation", "checkIn": "2026-03-10", "checkOut": "2026-03-12"}]}}
+  type "setup-booking-link" ""
+  type "setup-airbnb-link" "https://www.airbnb.com/calendar/ical/1.ics"
+  tap "setup-link"
+  clock data
+  clock settle
+  expect text "setup-progress" == "Step 2 of 3"
+  expect text "setup-title" == "Your reservations are in"
+  expect text "setup-found-airbnb" == "Airbnb: 2 coming reservations found."
+  expect text "setup-found-booking" == "Booking.com: not linked."
+  // This month through the last that holds a stay.
+  expect tree has "month-2026-01"
+  expect tree has "month-2026-03"
+  expect tree missing "month-2026-04"
+  tap "setup-stays-next"
+  clock settle
+  // The extension can wait: Later goes on.
+  expect text "setup-progress" == "Step 3 of 3"
+  expect tree has "setup-extension-todo"
+  expect text "setup-finish" == "Later"
+  expect state setupFor == ""
+  tap "setup-finish"
+  clock settle
+  expect state setupFor == "https://inn.test"
+  expect tree missing "setup"
+  // An Innkeep that runs its own is free: no trial is offered.
+  expect tree missing "trial"
+  expect tree has "turn-1"
+  reload
+  clock data
+  expect tree missing "setup"
+
+test "a host who set everything up on a computer still sees their reservations before going in"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect text "setup-progress" == "Step 1 of 3"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
+  // Nothing to press: the steps look again by themselves.
+  clock +5000
+  clock data
+  clock settle
+  // Nothing is skipped: the host sees what their calendar brought in, and goes on from there.
+  expect text "setup-progress" == "Step 2 of 3"
+  expect state setupFor == ""
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect state setupFor == "https://inn.test"
+  expect tree missing "setup"
+  expect tree has "turn-1"
+
+test "a host whose space has no place left goes through the steps again, without the free week"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect tree missing "setup"
+  // The places are gone: the calendar links come first again.
+  answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 0, "currency": "EUR", "arrivingToday": 0, "occupancy": 0, "urgent": 0, "today": "2026-01-01", "places": [], "months": [], "upcoming": []}
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "ready"}
+  reload
+  clock data
+  clock settle
+  expect tree has "setup"
+  expect text "setup-progress" == "Step 1 of 3"
+  expect text "setup-title" == "Welcome to Innkeep"
+
+test "today is never empty: this month's calendar, and Booking.com's closed periods among the next arrivals"
+  answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 1, "currency": "EUR", "arrivingToday": 0, "occupancy": 0.1, "urgent": 0, "today": "2026-01-01", "places": [], "months": [], "upcoming": [{"id": 9, "property": "My rental", "guest": null, "source": "booking", "kind": "block", "checkIn": "2026-01-09", "checkOut": "2026-01-12"}]}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree has "today-calendar"
+  expect tree has "today-month-2026-01"
+  expect tree has "arrival-9"
+  expect tree missing "no-arrivals"
+
+test "a public demo opens without an account, to look"
+  answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": false, "role": null, "member": null}
+  tap "choose-demo"
+  clock data
+  expect text "demo-error" == "There is no demo to look at here."
+  answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": false, "demo": true, "role": null, "member": null}
+  answer fetch "https://www.innkeep.club/api/app/overview" with 200 {"properties": 3, "currency": "EUR", "arrivingToday": 2, "occupancy": 0.4, "urgent": 0, "today": "2026-01-01", "places": [{"propertyId": 3, "name": "Mill", "checkInTime": "15:00", "checkOutTime": "11:00", "leaving": null, "arriving": null, "staying": {"id": 4, "guest": "Linus", "source": "direct", "checkIn": "2025-12-28", "checkOut": "2026-01-04"}, "closed": false, "clash": false, "cleaning": null}], "months": [], "upcoming": []}
+  answer fetch "https://www.innkeep.club/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://www.innkeep.club/api/app/stays" with 200 {"stays": [], "conflicts": [], "links": []}
+  answer fetch "https://www.innkeep.club/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [], "cleaners": [], "assignments": [], "schedule": []}
+  tap "choose-demo"
+  clock data
+  expect state server == "https://www.innkeep.club"
+  expect state role == "demo"
+  expect tree has "seg-3-stay"
+
+test "an address with nothing behind it says so"
+  fail fetch "https://nowhere.test"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "nowhere.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  expect text "connect-error" == "Can't reach that address. Check it and your connection, then try again."
+  type "address" "not an address"
+  tap "connect"
+  clock data
+  expect text "connect-error" == "That is not an address. Type it as you would in a browser."
+
+test "stays list who is there and who comes, and a row opens its stay"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-stays"
+  clock data
+  expect tree has "stay-5"
+  expect tree has "stay-7"
+  expect tree has "stay-8"
+  expect tree has "stay-6"
+  expect state staying.0 .id == "5"
+  expect state coming.0 .id == "7"
+  expect state blocked.0 .id == "6"
+  tap "stay-7"
+  clock settle
+  expect text "detail-property" == "Loft"
+  expect text "detail-source" == "Airbnb"
+  expect text "detail-nights" == "3"
+  expect text "detail-amount" == "€612.50"
+  expect tree has "detail-clash"
+  expect tree missing "delete-stay"
+
+test "the calendar marks each night taken, by where it was booked"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-stays"
+  clock data
+  tap "view-month"
+  expect tree has "month-2026-01"
+  expect tree has "month-2026-02"
+  // A year ahead is in the calendar: this month through the same month next year.
+  expect state stays.months.12 .key == "2027-01"
+  expect state stays.months.0 .cells.3 .day == 1
+  expect state stays.months.0 .cells.3 .marks == ["booking"]
+  expect state stays.months.0 .cells.4 .marks == ["block"]
+  expect state stays.months.0 .cells.5 .marks == ["airbnb"]
+  expect state stays.months.0 .cells.9 .marks == []
+  expect state stays.months.0 .cells.3 .lanes.0 .tone == "booking"
+  expect state stays.months.0 .cells.3 .lanes.0 .end == true
+  expect state stays.months.0 .cells.4 .lanes.0 .tone == "block"
+  expect state stays.months.0 .cells.5 .lanes.0 .start == true
+  reload
+  expect tree has "month-2026-01"
+
+test "a stay is added, with its dates checked before it is sent"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-stays"
+  clock data
+  tap "add-stay"
+  clock settle
+  expect text "form-check-in" == "2026-01-01"
+  expect text "form-check-out" == "2026-01-02"
+  type "form-check-out" "2026-01-01"
+  expect text "form-hint" == "Check-out comes after check-in."
+  expect disabled "form-save"
+  type "form-check-out" "2026-01-04"
+  type "form-guest" "Margaret Hamilton"
+  type "form-amount" "450"
+  answer fetch "https://inn.test/api/app/stays" method POST with 400 {"error": "Check \"amount\"."}
+  tap "form-save"
+  clock data
+  expect text "form-error" == "Innkeep did not accept that. Check what you typed and try again."
+  expect text "form-guest" == "Margaret Hamilton"
+  answer fetch "https://inn.test/api/app/stays" method POST with 200 {"id": 9}
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  expect tree has "add-stay"
+
+test "a stay's notes are changed, and one the host added can be deleted"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-stays"
+  clock data
+  tap "stay-8"
+  clock settle
+  tap "edit-stay"
+  clock settle
+  expect text "form-check-in" == "2026-01-10"
+  type "form-notes" "Brings a dog"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  expect tree has "delete-stay"
+  tap "delete-stay"
+  clock settle
+  tap "delete-stay-confirm"
+  clock data
+  clock settle
+  expect tree has "add-stay"
+
+test "cancelled reservations are kept and listed"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-stays"
+  clock data
+  tap "open-cancelled"
+  clock data
+  expect tree has "cancelled-3"
+
+test "a cleaning is ticked off on the Innkeep"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  expect tree has "cleaning-1-2026-01-02"
+  expect tree has "bar-1-2026-01-02"
+  expect tree has "cleaning-2-2026-01-12"
+  expect tree missing "cleaning-1-2025-12-30"
+  expect tree has "cleaning-2-2026-01-20"
+  expect state toClean == 2
+  tap "done-1-2026-01-02"
+  clock data
+  expect tree missing "cleaning-error"
+
+test "a cleaning day is skipped from its own screen, and one is added by hand"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-2-2026-01-12"
+  clock settle
+  expect text "day-when" == "Jan 12, 2026, from 10:00"
+  expect tree has "remove-cleaning"
+  tap "status-skipped"
+  clock data
+  expect text "day-error" == ""
+  back
+  clock settle
+  tap "add-cleaning"
+  clock settle
+  expect text "form-date" == "2026-01-01"
+  type "form-place" "2"
+  type "form-date" "2026-01-05"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+
+test "a cleaning's status changes back and forth from its own screen, and a failed reread is said there"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-2-2026-01-12"
+  clock settle
+  tap "status-done"
+  clock data
+  expect sent setCleaning.3 == "done"
+  expect text "day-error" == ""
+  // The Innkeep now holds it as done; back to to do from the same screen.
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "done", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+  tap "status-pending"
+  clock data
+  expect sent setCleaning.3 == "pending"
+  expect enabled "status-skipped"
+  // The cleanings can't be read again: the screen says so instead of showing an old status as the Innkeep's.
+  fail fetch "https://inn.test/api/app/cleaning"
+  tap "status-skipped"
+  clock data
+  expect sent setCleaning.3 == "skipped"
+  expect tree has "day-retry"
+
+test "the host asks the cleaner to confirm from a cleaning day, in Messages"
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 1, "name": "Loft", "checkInTime": "16:00"}], "cleaners": [{"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}], "assignments": [], "schedule": [{"propertyId": 1, "date": "2026-01-02", "status": "pending", "request": "none", "from": "11:00", "sameDay": true, "cleaner": {"id": 1, "name": "Marie", "phone": "+33 6 00 00 00 00"}, "after": {"guestName": "Grace Hopper"}, "next": {"guestName": "Linus", "checkIn": "2026-01-02"}}]}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "open-1-2026-01-02"
+  clock settle
+  expect text "ask-cleaner" == "Ask Marie to confirm"
+  expect text "ask-note" == "Opens Messages with the text written in. Nothing is sent until you press Send."
+  tap "ask-cleaner"
+  clock data
+  expect sent setRequest times == 1
+  expect sent setRequest.3 == "asked"
+  tap "request-confirmed"
+  clock data
+  expect sent setRequest.3 == "confirmed"
+  expect text "day-error" == ""
+
+test "a refused change is said, and signing out returns to the welcome"
+  answer fetch "https://inn.test/api/app/cleanings/" method PUT with 403 {"error": "This is a demo: changes are not saved."}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-cleaning"
+  clock data
+  tap "done-2-2026-01-12"
+  clock data
+  expect text "cleaning-error" == "Your role does not allow this. Ask an admin of your Innkeep."
+  tap "tab-more"
+  expect text "server" == "https://inn.test"
+  expect text "signed-as" == "Signed in as Ada, Admin."
+  tap "sign-out"
+  clock settle
+  tap "sign-out-confirm"
+  clock data
+  expect state server == ""
+  expect tree has "choose-signup"
+  expect tree missing "signing-out"
+
+test "revenue shows each month after costs, and a cost is added and removed"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  expect text "net-2025-12" == "€700"
+  expect text "net-2026-01" == "-€150"
+  expect text "figure-net" == "-€150"
+  expect text "figure-income" == "€150"
+  expect text "figure-costs" == "€300"
+  expect text "figure-share" == "Costs take 100% of what came in"
+  expect tree has "cost-4"
+  expect tree has "cost-5"
+  tap "add-cost"
+  clock settle
+  expect disabled "form-save"
+  type "form-label" "Insurance"
+  type "form-amount" "25"
+  type "form-frequency" "yearly"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "cost-4-delete"
+  clock data
+  expect tree missing "revenue-error"
+
+test "a cost and a loan open their forms filled, to be changed"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  tap "cost-5"
+  clock settle
+  expect text "form-label" == "Booking.com"
+  expect text "form-amount" == "15"
+  expect text "form-frequency" == "percent"
+  expect text "form-category" == "commission"
+  expect text "form-place" == "1"
+  type "form-amount" "17"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1"
+  clock settle
+  expect text "form-label" == "Mortgage"
+  expect text "form-principal" == "120000"
+  expect text "form-rate" == "3.85"
+  expect text "form-years" == "20"
+  expect text "form-payment" == ""
+  expect text "form-insurance" == "30"
+  expect text "form-starts" == "2025-03-05"
+  type "form-rate" ""
+  expect disabled "form-save"
+  type "form-rate" "3.2"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "add-loan"
+  clock settle
+  expect disabled "form-save"
+  type "form-label" "Works"
+  type "form-principal" "15000"
+  type "form-rate" "4"
+  type "form-years" "5"
+  tap "form-save"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1-delete"
+  clock data
+  expect tree missing "revenue-error"
+
+test "a cost and a loan are deleted from their own forms, after asking, without a swipe"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  tap "add-cost"
+  clock settle
+  expect tree missing "form-delete"
+  tap "form-cancel"
+  clock settle
+  tap "cost-4"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-cancel"
+  clock settle
+  expect tree has "form-save"
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+  tap "loan-1"
+  clock settle
+  tap "form-delete"
+  clock settle
+  tap "form-delete-confirm"
+  clock data
+  clock settle
+  expect tree missing "form-save"
+
+test "suggestions are listed, swiped away and brought back"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-tips"
+  clock data
+  expect tree has "tip-conflict:7:8"
+  expect tree has "tip-title:2"
+  tap "tip-title:2-delete"
+  clock data
+  expect tree missing "tips-error"
+  tap "restore-tips"
+  clock data
+  expect tree missing "tips-error"
+
+test "properties show their calendars, and syncing can be asked for"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-places"
+  clock data
+  expect tree has "place-1"
+  expect tree has "place-2"
+  tap "sync-now"
+  clock data
+  expect text "sync-note" == "Reads every calendar link again. Innkeep also does it by itself."
+  tap "place-1"
+  clock settle
+  expect text "place-price" == "€165"
+  expect text "feed-airbnb" == "Not read yet"
+  expect text "feed-booking" == "Not syncing"
+
+test "reviews and prices are read"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-reviews"
+  clock data
+  expect tree has "review-1"
+  back
+  clock settle
+  tap "more-pricing"
+  clock data
+  expect text "avg-airbnb" == "€165"
+  expect tree has "night-2026-01-06"
+  expect tree missing "night-2026-01-02"
+
+test "members are listed, and someone is invited by a link"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-people"
+  clock data
+  expect tree has "member-1"
+  expect tree has "member-2"
+  expect disabled "role-1"
+  expect tree has "invited-3"
+  type "role-2" "admin"
+  clock data
+  expect tree missing "people-error"
+  tap "add-invite"
+  clock settle
+  type "invite-role" "admin"
+  tap "invite-make"
+  clock data
+  expect text "invite-link" == "https://inn.test/join?token=t0k3n"
+
+test "a password is changed, the new one long enough"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-account"
+  clock settle
+  expect text "account-email" == "ada@inn.test"
+  expect disabled "password-save"
+  type "password-current" "the right one"
+  type "password-new" "short"
+  expect text "password-note" == "A password has at least 10 characters."
+  expect disabled "password-save"
+  answer fetch "https://inn.test/api/app/account/password/native" method PUT with 400 {"error": "Check \"current\"."}
+  type "password-new" "a much longer one"
+  tap "password-save"
+  clock data
+  expect text "password-note" == "That is not your current password. Check it and try again."
+  answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
+  type "password-current" "the right one!"
+  tap "password-save"
+  clock data
+  expect text "password-note" == "Password changed."
+
+test "someone who cleans sees the cleanings and the properties, not the figures"
+  answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state role == "visitor"
+  expect tree has "cleaning-1-2026-01-02"
+  expect tree missing "add-cleaning"
+  tap "open-1-2026-01-02"
+  clock settle
+  expect tree missing "ask-cleaner"
+  back
+  clock settle
+  tap "tab-more"
+  expect tree has "more-places"
+  expect tree has "more-account"
+  expect tree missing "more-revenue"
+  expect tree missing "more-people"
+  expect tree missing "more-extension"
+  expect tree missing "more-widgets"
+
+test "the app can be locked to the phone's owner, and opens once they are recognised" on ios, android
+  answer source localAuthStatus with {"available": true, "biometry": "faceID", "deviceCredential": true, "state": "granted", "presenceSecrets": true, "apple": null, "android": null}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "tab-more"
+  tap "lock"
+  expect state lock == true
+  expect tree missing "locked"
+  reload
+  expect tree has "locked"
+  presence allow
+  tap "unlock"
+  clock data
+  expect tree missing "locked"
+  expect tree has "turn-1"
+
+test "an admin turns on notifications for new and cancelled bookings, and the phone is handed to the Innkeep"
+  answer source pushPermissionState with {"available": true, "state": "granted"}
+  answer source pushSubscription with {"apple": {"deviceToken": "ab12", "appId": "club.innkeep.main", "installationId": "6f1d3a52-8c0e-4b7a-9e21-5d4c3b2a1f00"}, "android": null}
+  answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 500 {"error": "Something went wrong."}
+  answer fetch "https://inn.test/api/app/push-device" method DELETE with 200 {"ok": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  expect text "alerts-note" == "A notification when a booking arrives or is cancelled on Airbnb or Booking.com."
+  tap "alerts"
+  clock data
+  expect state alerts == true
+  expect text "alerts-note" == "This phone could not be registered for notifications. Try again later."
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 200 {"ok": true}
+  reload
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "alerts-note" == "A notification when a booking arrives or is cancelled on Airbnb or Booking.com."
+  tap "alerts"
+  clock data
+  expect state alerts == false
+
+test "an admin picks the notification sound: each tap plays it, and the pick is kept on the phone"
+  answer source pushPermissionState with {"available": true, "state": "granted"}
+  answer source pushSubscription with {"apple": {"deviceToken": "ab12", "appId": "club.innkeep.main", "installationId": "6f1d3a52-8c0e-4b7a-9e21-5d4c3b2a1f00"}, "android": null}
+  answer fetch "https://exp.host/--/api/v2/push/getExpoPushToken" method POST with 200 {"data": {"expoPushToken": "ExponentPushToken[ph0ne]"}}
+  answer fetch "https://inn.test/api/app/push-device" method PUT with 200 {"ok": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  expect tree missing "alert-sound"
+  tap "alerts"
+  clock data
+  expect text "alert-sound-name" == "Doorbell"
+  tap "alert-sound"
+  clock settle
+  expect tree has "sound-doorbell"
+  tap "sound-keys"
+  expect state alertSound == "keys"
+  expect sound has "assets/sounds/keys.wav"
+  tap "sound-none"
+  expect state alertSound == "none"
+  expect sound missing "assets/sounds/none.wav"
+  tap "sound-cha-ching"
+  clock data
+  reload
+  clock data
+  clock settle
+  expect state alertSound == "cha-ching"
+  expect tree has "sound-cha-ching"
+
+test "notifications turned off in the phone's settings are said, and the switch cannot be turned on"
+  answer source pushPermissionState with {"available": true, "state": "denied"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  expect disabled "alerts"
+  expect text "alerts-note" == "Notifications are off for Innkeep. Turn them on in Settings, then come back."
+
+test "an admin puts the day on the Lock Screen, and the Innkeep is told how to start it there"
+  answer source exactActivities with {"linked": true, "pushToStartToken": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", "pushToStartActivities": [{"kind": "today", "generation": "g3n", "shape": "sh4pe"}], "activities": []}
+  answer fetch "https://inn.test/api/app/live-activity" method PUT with 501 {"error": "unavailable"}
+  answer fetch "https://inn.test/api/app/live-activity" method DELETE with 200 {"ok": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's check-outs and check-ins appear on the Lock Screen in the morning and are ticked off as they pass. The evening before a departure, a reminder shows whether its cleaning is arranged."
+  tap "live"
+  clock data
+  expect state live == true
+  expect text "live-note" == "This Innkeep cannot start it yet: its host has to add Apple's push key."
+  answer fetch "https://inn.test/api/app/live-activity" method PUT with 200 {"ok": true}
+  reload
+  clock data
+  clock settle
+  tap "tab-more"
+  expect text "live-note" == "On a day when a guest leaves or arrives, the day's check-outs and check-ins appear on the Lock Screen in the morning and are ticked off as they pass. The evening before a departure, a reminder shows whether its cleaning is arranged."
+  tap "live"
+  clock data
+  expect state live == false
+
+test "on the hosted Innkeep, Account says how long the trial has left and offers to subscribe"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect tree missing "paywall"
+  // Signed in on a new phone, the free week is offered as the last step; Not Now goes on.
+  expect tree has "trial"
+  tap "trial-skip"
+  clock settle
+  tap "tab-more"
+  tap "more-account"
+  clock data
+  expect text "plan-state" == "Free trial, 5 days left"
+  expect tree has "plan-web"
+  expect tree missing "plan-manage"
+  // Premium is the App Store's: the web build, which sells nothing, shows no button for it.
+  back
+  clock settle
+  expect tree missing "premium"
+
+test "a host who pays through the App Store can manage the subscription from Account"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "paid", "daysLeft": 0, "trialEndsAt": null, "paidUntil": 1769904000000, "paidThrough": "apple", "ending": false, "manage": false, "appStore": {"key": "appl_test", "customer": "innkeep-space-7"}}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect tree missing "paywall"
+  expect tree missing "trial"
+  tap "tab-more"
+  expect tree missing "premium"
+  tap "more-account"
+  clock data
+  expect tree has "plan-manage"
+  expect tree missing "plan-subscribe"
+
+test "after the trial, nothing opens until the host subscribes, and signing out stays possible"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "paywall"
+  expect tree has "paywall-web"
+  expect tree missing "setup"
+  tap "paywall-sign-out"
+  clock settle
+  tap "sign-out-confirm"
+  clock data
+  expect state server == ""
+  expect tree missing "paywall"
+
+test "someone the host invited is told to ask them to subscribe"
+  answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "expired", "daysLeft": 0, "trialEndsAt": 1767225600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "marie@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "paywall"
+  expect tree missing "paywall-web"
+  expect tree missing "paywall-subscribe"
+
+test "on the hosted Innkeep, the free week is offered once as setup ends, and Not Now opens the app"
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 7, "trialEndsAt": 1767830400000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect tree has "setup"
+  expect tree missing "trial"
+  answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
+  // Nothing to press: the steps look again by themselves.
+  clock +5000
+  clock data
+  clock settle
+  expect tree missing "trial"
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect tree missing "setup"
+  expect tree has "trial"
+  expect text "trial-price" == "Your 7 free days have started. Subscribe any time from Account."
+  // The App Store's buttons are the phone's: the web build has no price to show.
+  expect tree missing "trial-restore"
+  tap "trial-skip"
+  clock settle
+  expect tree missing "trial"
+  expect tree has "turn-1"
+  reload
+  clock data
+  expect tree missing "trial"
+
+test "the app icon's menu opens a new stay, the stays, revenue and prices once a host is signed in"
+  expect state quickActions.length == 0
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state quickUrls == "/new-stay /stays /revenue /pricing"
+
+test "the app icon's menu has the cleanings alone for someone who cleans"
+  answer fetch "https://inn.test/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://inn.test/api/app/session/native" method POST with 200 {"ok": true, "role": "visitor", "token": "s3ss10n"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  expect state quickUrls == "/cleaning"
+
+// An invitation link, as the App Clip (or the app) opens it on a phone that is not signed in.
+test "an invitation link shows the next two stays, without guests, then lets the person join"
+  answer fetch "https://www.innkeep.club/api/app/invitations/abc/stays" method GET with 200 {"today": "2026-01-01", "stays": [{"property": "Loft", "checkIn": "2026-01-03", "checkOut": "2026-01-06", "nights": 3, "now": false}, {"property": "Cabin", "checkIn": "2026-01-10", "checkOut": "2026-01-11", "nights": 1, "now": false}]}
+  answer fetch "https://www.innkeep.club/api/app/invitations/abc/native" method POST with 200 {"ok": true, "role": "visitor", "token": "j01n"}
+  answer fetch "https://www.innkeep.club/api/app/invitations/abc" method GET with 200 {"role": "visitor", "email": "marie@inn.test", "reset": null}
+  answer fetch "https://www.innkeep.club/api/app/session" method GET with 200 {"signedIn": true, "demo": false, "role": "visitor", "member": {"id": 2, "name": "Marie", "email": "marie@inn.test"}}
+  answer fetch "https://www.innkeep.club/api/app/billing" method GET with 200 {"enabled": false, "state": "free"}
+  answer fetch "https://www.innkeep.club/api/app/stays" method GET with 200 {"stays": [], "conflicts": [], "links": []}
+  answer fetch "https://www.innkeep.club/api/app/cleaning" method GET with 200 {"today": "2026-01-01", "properties": [], "cleaners": [], "assignments": [], "schedule": []}
+  at "/join?token=abc"
+  clock data
+  expect text "join-title" == "You're Invited"
+  // The countdown: two days until the Loft's guests arrive.
+  expect text "join-count" == "2 days"
+  expect tree has "join-stay-2026-01-03-Loft"
+  expect tree has "join-stay-2026-01-10-Cabin"
+  expect tree missing "join-get-app"
+  expect text "join-email" == "marie@inn.test"
+  expect disabled "join-submit"
+  type "join-name" "Marie"
+  type "join-password" "short"
+  expect disabled "join-submit"
+  type "join-password" "a long enough password"
+  tap "join-submit"
+  clock data
+  expect state server == "https://www.innkeep.club"
+  expect state role == "visitor"
+  expect tree has "join-in"
+  tap "join-enter"
+  clock settle
+  expect tree missing "join-title"
+  expect state nav.tab == "cleaning"
+
+test "an invitation link that is used up says so"
+  answer fetch "https://www.innkeep.club/api/app/invitations/old" method GET with 404 {"error": "This link is no longer valid."}
+  at "/join?token=old"
+  clock data
+  expect text "join-invalid" == "This link is no longer valid. Ask whoever sent it for a new one."
+
+test "a host who has used the app for weeks is asked for a rating on Revenue after a good month"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  expect state ratingAskedFor == ""
+  clock +1500
+  expect state ratingAskedFor == "2025-12"
+  expect state ratingAskedAt != 0
+
+test "a new host is not asked for a rating, even after a good month"
+  stored daysUsed 2
+  answer source storeReviewStatus with {"available": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedFor == ""
+  expect state daysUsed == 3
+
+test "leaving Revenue before two seconds asks for nothing"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  answer source storeReviewStatus with {"available": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +1000
+  back
+  clock +3000
+  expect state ratingAskedFor == ""
+
+test "a month already asked about is not asked about again"
+  stored firstUsed 1765000000000
+  stored daysUsed 6
+  stored ratingAskedFor "2025-12"
+  answer source storeReviewStatus with {"available": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-revenue"
+  clock data
+  clock +3000
+  expect state ratingAskedAt == 0
+
+test "a host finds how to add the extension and the widgets under More"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-extension"
+  clock data
+  clock settle
+  expect text "ext-status" == "Connected"
+  // The web build carries no Safari extension: the computer's steps, and the guide as a link.
+  expect tree missing "ext-watch"
+  expect text "step-1" == "Open https://inn.test/extension in Chrome."
+  expect tree has "ext-guide"
+  expect tree has "ext-note"
+  back
+  clock settle
+  tap "more-widgets"
+  clock settle
+  expect tree has "widget-month"
+  expect tree has "widget-next"
+  expect tree has "widget-ahead"
+  expect text "step-1" == "Touch and hold an empty spot on the Home Screen until the apps jiggle."

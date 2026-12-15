@@ -1,0 +1,46 @@
+// The App Store subscription, through StoreKit 2. The same shapes as
+// Exact 2's @exact/purchases, so the screens read them unchanged.
+type PaymentCurrencyAmount = {
+  currency: string,
+  value: string,
+}
+
+type ItemDetails = {
+  itemId: string,
+  title: string,
+  price: PaymentCurrencyAmount,
+  description: string,
+  displayPrice: string,
+  subscriptionPeriod: string?,
+  freeTrialPeriod: string?,
+}
+
+type ApplePurchaseDetails = {
+  // The signed transaction the Innkeep checks with Apple (POST /billing/apple).
+  jwsRepresentation: string,
+}
+
+type PurchaseDetails = {
+  itemId: string,
+  purchaseToken: string,
+  purchaseState: string,
+  purchaseTime: number,
+  acknowledged: bool,
+  expirationTime: number?,
+  apple: ApplePurchaseDetails?,
+}
+
+type PurchasesStatus = {
+  available: bool,
+  canMakePayments: bool,
+  storefront: string?,
+}
+
+// Each read is an operation: app.ts awaits it for the screens' resources.
+module:
+  async purchasesStatus() -> PurchasesStatus
+  async unfinishedPurchases() -> PurchaseDetails[]
+  async getDetails(itemIds: string[]) -> ItemDetails[]
+  async purchase(itemId: string) -> PurchaseDetails
+  async restorePurchases() -> PurchaseDetails[]
+  async acknowledge(purchaseToken: string) -> bool
