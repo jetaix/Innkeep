@@ -157,13 +157,15 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 
 - **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
   then large cards to sign in, ask for access or look at a demo.
-- **First steps** for a new host, as on the web: name a place, then paste at
-  least one Airbnb or Booking.com calendar link (the one step that can't be
-  skipped). The next four weeks then fill in as a live calendar you can run a
-  finger along, and the extension is offered as an optional last step. A host
-  who set everything up on a computer still sees that live calendar, then goes
-  on (to the free week's offer on the hosted Innkeep). Small sounds (with a
-  switch) and haptics mark each step.
+- **First steps** for a new host, as on the web: paste an Airbnb or
+  Booking.com calendar link, or both (the one step that can't be skipped; the
+  place is called "My rental" until renamed). Every coming reservation the
+  links brought in then shows month by month, and the extension comes last
+  and can wait (**Later**). A host who set everything up on a computer still
+  sees their reservations, then goes on (to the free week's offer on the
+  hosted Innkeep). A host whose space has no place left goes through the same
+  steps again, without the offer. Small sounds (with a switch) and haptics
+  mark each step.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures and what needs attention.
 - **Stays:** a list or a month calendar (this month through the same month
