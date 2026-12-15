@@ -1014,10 +1014,8 @@ component App
       send asked = askAccess(address, email, lang)
   action afterAsk
     haptic(askSent ? "success" : "error")
-  // Everything already done on a computer (the calendar in, and the extension too): the app
-  // opens by itself. Otherwise the host goes on from the live calendar when they like.
-  task seen when gated and setupKnown and setupReady and setup.extension
-    after(1, finishSetup)
+  // Even with everything already done on a computer (the calendar in, the extension too), the host
+  // sees their own stays on the live calendar and goes on from there: nothing is skipped.
   action finishSetup
     if setupKnown and setupReady
       setupFor = server

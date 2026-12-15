@@ -102,6 +102,8 @@ test "today draws each place's day as a bar, and its glass opens the stay"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   expect text "occupancy" == "50%"
   expect tree has "seg-1-out"
   expect tree has "seg-1-clean"
@@ -188,7 +190,7 @@ test "a new host names a place, must link a calendar, sees it fill in, and the a
   clock data
   expect tree missing "setup"
 
-test "a host who set everything up on a computer goes straight in from the first steps"
+test "a host who set everything up on a computer still sees their live calendar before going in"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
@@ -208,6 +210,11 @@ test "a host who set everything up on a computer goes straight in from the first
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
   tap "setup-check"
   clock data
+  clock settle
+  // Nothing is skipped: the host sees what their calendar brought in, and goes on from there.
+  expect text "setup-progress" == "Step 3 of 3"
+  expect state setupFor == ""
+  tap "setup-finish"
   clock settle
   expect state setupFor == "https://inn.test"
   expect tree missing "setup"
@@ -300,6 +307,8 @@ test "stays list who is there and who comes, and a row opens its stay"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-stays"
   clock data
   expect tree has "stay-5"
@@ -328,6 +337,8 @@ test "the calendar marks each night taken, by where it was booked"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-stays"
   clock data
@@ -358,6 +369,8 @@ test "a stay is added, with its dates checked before it is sent"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-stays"
   clock data
@@ -394,6 +407,8 @@ test "a stay's notes are changed, and one the host added can be deleted"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-stays"
   clock data
   tap "stay-8"
@@ -425,6 +440,8 @@ test "cancelled reservations are kept and listed"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-stays"
   clock data
   tap "open-cancelled"
@@ -441,6 +458,8 @@ test "a cleaning is ticked off on the Innkeep"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-cleaning"
   clock data
@@ -464,6 +483,8 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-cleaning"
   clock data
@@ -496,6 +517,8 @@ test "a cleaning's status changes back and forth from its own screen, and a fail
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-cleaning"
   clock data
@@ -530,6 +553,8 @@ test "the host asks the cleaner to confirm from a cleaning day, in Messages"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-cleaning"
   clock data
   tap "open-1-2026-01-02"
@@ -557,6 +582,8 @@ test "a refused change is said, and signing out returns to the welcome"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-cleaning"
   clock data
   tap "done-2-2026-01-12"
@@ -583,6 +610,8 @@ test "revenue shows each month after costs, and a cost is added and removed"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-revenue"
@@ -619,6 +648,8 @@ test "a cost and a loan open their forms filled, to be changed"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-revenue"
@@ -677,6 +708,8 @@ test "a cost and a loan are deleted from their own forms, after asking, without 
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   tap "more-revenue"
   clock data
@@ -718,6 +751,8 @@ test "suggestions are listed, swiped away and brought back"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   tap "more-tips"
   clock data
@@ -740,6 +775,8 @@ test "properties show their calendars, and syncing can be asked for"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-places"
@@ -766,6 +803,8 @@ test "reviews and prices are read"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   tap "more-reviews"
   clock data
@@ -788,6 +827,8 @@ test "members are listed, someone is invited by a link, and a request for access
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-people"
@@ -819,6 +860,8 @@ test "a password is changed, the new one long enough"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-account"
@@ -907,6 +950,8 @@ test "an admin turns on notifications for new and cancelled bookings, and the ph
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   expect text "alerts-note" == "A notification when a booking arrives or is cancelled on Airbnb or Booking.com."
   tap "alerts"
@@ -937,6 +982,8 @@ test "an admin picks the notification sound: each tap plays it, and the pick is 
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   expect tree missing "alert-sound"
@@ -972,6 +1019,8 @@ test "notifications turned off in the phone's settings are said, and the switch 
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   expect disabled "alerts"
   expect text "alerts-note" == "Notifications are off for Innkeep. Turn them on in Settings, then come back."
@@ -989,6 +1038,8 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   expect text "live-note" == "On a day when a guest leaves or arrives, the day's check-outs and check-ins appear on the Lock Screen in the morning and are ticked off as they pass. The evening before a departure, a reminder shows whether its cleaning is arranged."
@@ -1018,6 +1069,8 @@ test "on the hosted Innkeep, Account says how long the trial has left and offers
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   expect tree missing "paywall"
   // Signed in on a new phone, the free week is offered as the last step; Not Now goes on.
   expect tree has "trial"
@@ -1045,6 +1098,8 @@ test "a host who pays through the App Store can manage the subscription from Acc
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   expect tree missing "paywall"
   expect tree missing "trial"
@@ -1117,6 +1172,9 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
   tap "setup-check"
   clock data
+  clock settle
+  expect tree missing "trial"
+  tap "setup-finish"
   clock settle
   expect tree missing "setup"
   expect tree has "trial"
@@ -1213,6 +1271,8 @@ test "a host who has used the app for weeks is asked for a rating on Revenue aft
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   tap "more-revenue"
   clock data
@@ -1235,6 +1295,8 @@ test "a new host is not asked for a rating, even after a good month"
   tap "connect"
   clock data
   clock settle
+  tap "setup-finish"
+  clock settle
   tap "tab-more"
   tap "more-revenue"
   clock data
@@ -1255,6 +1317,8 @@ test "leaving Revenue before two seconds asks for nothing"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-revenue"
@@ -1278,6 +1342,8 @@ test "a month already asked about is not asked about again"
   type "password" "the right one"
   tap "connect"
   clock data
+  clock settle
+  tap "setup-finish"
   clock settle
   tap "tab-more"
   tap "more-revenue"
