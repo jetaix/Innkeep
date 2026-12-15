@@ -198,9 +198,12 @@ until they close it. Exact has no picture in picture for a video on iOS, hence
 AVKit in the module. iOS gives picture in picture only to an app with the
 `audio` background mode (`host.ios.backgroundModes` in `app.json`) and a
 playing audio session, which the module holds only while the film floats.
-Where the phone has no picture in picture, or the film does not start within
-two seconds, Safari opens without it; off the iPhone the guide opens as a
-link. The Simulator has no picture in picture: try it on a phone.
+The player's picture is kept on top of the app's views, as the system lifts
+only a picture that is on screen; should it still refuse, the film keeps
+playing and floats as the app leaves for Safari. Where the phone has no
+picture in picture, or the film does not float within three seconds, Safari
+opens all the same; off the iPhone the guide opens as a link. The Simulator
+has no picture in picture: try it on a phone.
 
 The film is made from screenshots of Safari, kept in
 [docs/guide/raw](docs/guide/raw): build `../safari`'s "Innkeep (iOS)" scheme

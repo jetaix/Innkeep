@@ -9,6 +9,11 @@ minor version may change how things work.
 
 ### Changed
 
+- iPhone, first steps: "Add the Extension" now floats the short film of the
+  steps over Safari in picture in picture, as intended (it opened Safari alone
+  before; needs a new app build). The steps no longer offer to send the link to
+  a computer or to sign out, and notice by themselves when something was done
+  elsewhere. Their main buttons are larger.
 - The hosted version is open to everyone: the early access waitlist is gone.
   Every "Request early access" button now starts the free trial's sign-up, and
   anyone can create an account. On your own server, sign-up is open by default
