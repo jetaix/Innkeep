@@ -32,8 +32,6 @@ answer fetch "https://inn.test/api/app/members/" method PUT with 200 {"ok": true
 answer fetch "https://inn.test/api/app/members/" method DELETE with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/invitations" method POST with 200 {"id": 4, "token": "t0k3n"}
 answer fetch "https://inn.test/api/app/invitations/" method DELETE with 200 {"ok": true}
-answer fetch "https://inn.test/api/app/access-requests" with 200 {"requests": [{"id": 1, "email": "camille@example.com", "status": "pending"}]}
-answer fetch "https://inn.test/api/app/access-requests/" method PUT with 200 {"ok": true}
 answer fetch "https://inn.test/api/app/account/password/native" method PUT with 200 {"ok": true, "token": "n3w"}
 // An Innkeep its host runs: no subscription to show.
 answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": false, "price": 10, "trialDays": 7, "state": "free", "daysLeft": 0, "trialEndsAt": null, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
@@ -713,7 +711,7 @@ test "reviews and prices are read"
   expect tree has "night-2026-01-06"
   expect tree missing "night-2026-01-02"
 
-test "members are listed, someone is invited by a link, and a request for access is let in"
+test "members are listed, and someone is invited by a link"
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -731,9 +729,6 @@ test "members are listed, someone is invited by a link, and a request for access
   expect disabled "role-1"
   expect tree has "invited-3"
   type "role-2" "admin"
-  clock data
-  expect tree missing "people-error"
-  tap "approve-1"
   clock data
   expect tree missing "people-error"
   tap "add-invite"

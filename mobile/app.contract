@@ -467,16 +467,10 @@ shape Invite
   email: string
   role: string
 
-shape Ask
-  id: string
-  email: string
-  open: bool
-
 shape People
   server: string
   members: Member[]
   invites: Invite[]
-  asks: Ask[]
 
 fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
@@ -1088,12 +1082,6 @@ component App
   action removeMember(id: string)
     wroteOn = "people"
     send wrote = removeMember(server, id)
-  action approveAsk(id: string)
-    wroteOn = "people"
-    send wrote = approveAsk(server, id)
-  action removeAsk(id: string)
-    wroteOn = "people"
-    send wrote = removeAsk(server, id)
   // A form closes on a yes and stays as typed on a no; a deleted stay or cleaning has no screen left to show.
   action afterWrite
     if wroteOk
@@ -1848,20 +1836,6 @@ component App
                               row delete=revokeInvite(i.id) align-items="center" gap=12 testId=`invited-${i.id}`
                                 text (i.email == "" ? t("people.invited.anyone") : i.email) flex=1 min-width=0
                                 text roleName(i.role) color="-exact-secondary-label"
-                        if people.asks.length > 0
-                          section
-                            header
-                              text t("people.asks")
-                            for a in people.asks key=a.id
-                              row delete=removeAsk(a.id) align-items="center" gap=12 testId=`ask-${a.id}`
-                                text a.email flex=1 min-width=0
-                                if a.open
-                                  text t("people.asks.open") color="-exact-secondary-label"
-                                else
-                                  button press=approveAsk(a.id) buttonStyle="bordered" testId=`approve-${a.id}`
-                                    text t("people.asks.approve")
-                            footer
-                              text t("people.asks.note")
 
                   if e.name == "sound"
                     list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0

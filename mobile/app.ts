@@ -1560,8 +1560,6 @@ const sources: Sources = {
       read(server, store, "/session"),
     ]);
     const mine = count(record(session.member).id);
-    // Only the host's own space decides who may sign up: elsewhere this is refused, and there is nothing to list.
-    const asked = await read(server, store, "/access-requests").catch(() => ({ requests: [] }));
     return {
       server,
       members: list(body.members).map((member) => ({
@@ -1575,11 +1573,6 @@ const sources: Sources = {
         id: String(count(invite.id)),
         email: text(invite.email),
         role: text(invite.role),
-      })),
-      asks: list(record(asked).requests).map((request) => ({
-        id: String(count(request.id)),
-        email: text(request.email),
-        open: request.status === "approved",
       })),
     };
   },
@@ -1689,12 +1682,6 @@ const sources: Sources = {
 
   removeMember: ([server, id], store, _storage, native): Promise<Result<"removeMember">> =>
     erase(native, server, store, `/members/${encodeURIComponent(id)}`),
-
-  approveAsk: ([server, id], store): Promise<Result<"approveAsk">> =>
-    write(server, store, `/access-requests/${encodeURIComponent(id)}`, "PUT", {}),
-
-  removeAsk: ([server, id], store, _storage, native): Promise<Result<"removeAsk">> =>
-    erase(native, server, store, `/access-requests/${encodeURIComponent(id)}`),
 
   // Signing in to the hosted Innkeep with Clerk: its page opens in the system browser (Clerk's
   // forms offer Google, Apple, passkeys and email), and comes back with a code that only the
