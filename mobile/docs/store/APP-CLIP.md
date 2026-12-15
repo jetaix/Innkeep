@@ -41,7 +41,7 @@ After the first build that carries the clip is uploaded:
 1. **Apps › Innkeep › Distribution › (the iOS version) › App Clip**:
    choose the build (the clip comes with it).
 2. **Expérience App Clip par défaut**:
-   - Image d'en-tête: 1800 × 1200 px PNG or JPEG, no transparency, no text.
+   - Image d'en-tête: 1800 × 1200 px PNG or JPEG, no transparency, no text: [app-clip-header.png](app-clip-header.png) (design C "light month", chosen 15 Dec 2026).
    - Sous-titre (56 characters max), in English and French:
      - EN: `See the next stays and join the team`
      - FR: `Voyez les prochains séjours et rejoignez l'équipe`
