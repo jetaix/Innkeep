@@ -7,10 +7,12 @@
       "dependencies": {
         "@exact/local-auth": "file:.exact/checkout/packages/local-auth",
         "@exact/motion": "file:.exact/checkout/packages/motion",
+        "@exact/passkeys": "file:.exact/checkout/packages/passkeys",
         "@exact/purchases": "file:.exact/checkout/packages/purchases",
         "@exact/push": "file:.exact/checkout/packages/push",
         "@exact/quick-actions": "file:.exact/checkout/packages/quick-actions",
         "@exact/shader": "file:.exact/checkout/packages/shader",
+        "@exact/sign-in": "file:.exact/checkout/packages/sign-in",
         "@exact/store-review": "file:.exact/checkout/packages/store-review",
       },
       "devDependencies": {
@@ -59,6 +61,8 @@
 
     "@exact/motion": ["@exact/motion@file:.exact/checkout/packages/motion", {}],
 
+    "@exact/passkeys": ["@exact/passkeys@file:.exact/checkout/packages/passkeys", {}],
+
     "@exact/purchases": ["@exact/purchases@file:.exact/checkout/packages/purchases", {}],
 
     "@exact/push": ["@exact/push@file:.exact/checkout/packages/push", {}],
@@ -66,6 +70,8 @@
     "@exact/quick-actions": ["@exact/quick-actions@file:.exact/checkout/packages/quick-actions", {}],
 
     "@exact/shader": ["@exact/shader@file:.exact/checkout/packages/shader", {}],
+
+    "@exact/sign-in": ["@exact/sign-in@file:.exact/checkout/packages/sign-in", {}],
 
     "@exact/store-review": ["@exact/store-review@file:.exact/checkout/packages/store-review", {}],
 

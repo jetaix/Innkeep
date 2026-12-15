@@ -9,6 +9,7 @@ use subscribePush, pushSubscription, pushPermissionState, PushSubscription, Push
 use getDetails, unfinishedPurchases, purchase, restorePurchases, purchasesStatus, ItemDetails, PurchaseDetails, PurchasesStatus from "@exact/purchases"
 use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
 use requestReview, storeReviewStatus, StoreReviewStatus from "@exact/store-review"
+use getIdentityCapabilities, IdentityCapabilities from "@exact/sign-in"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -104,6 +105,13 @@ shape SignIn
   error: string
   server: string
   role: string
+
+// A sign-in code sent by e-mail (the hosted Innkeep, through Clerk): what to send back with it.
+shape Mailed
+  ok: bool
+  error: string
+  // Clerk's attempt, kept by the app until the code is typed.
+  attempt: string
 
 // Whether the app runs on the phone itself, where Apple's sign-in and the App Store are.
 shape Host
@@ -496,7 +504,7 @@ shape People
   members: Member[]
   invites: Invite[]
 
-fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "code" ? t("error.code") : code == "code-expired" ? t("error.code-expired") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
@@ -587,6 +595,8 @@ component App
   derive expired = server != "" and planKnown and plan.state == "expired"
   // The App Store and the system browser's sign-in are the phone's: the web build offers neither.
   resource host = appHost() as shape Host else empty()
+  // Whether the phone offers Apple's own sign-in sheet (it does on iOS, once the app is signed for it).
+  resource identities = getIdentityCapabilities() as shape IdentityCapabilities
   resource shop = purchasesStatus() when host.native as shape PurchasesStatus else empty()
   derive selling = host.native and shop.available and shop.canMakePayments and planKnown and plan.enabled
   resource products = getDetails(itemIds=["club.innkeep.hosted.monthly"]) when selling as shape ItemDetails[] else empty()
@@ -653,6 +663,9 @@ component App
   mutation helped as shape Reply then afterHelp
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
   mutation connected as shape SignIn then afterConnect
+  mutation mailed as shape Mailed then afterMail
+  derive mailAttempt = match mailed { case some(r) => r.attempt, case none => "" }
+  derive mailError = pending(mailed) ? "" : match mailed { case some(r) => r.error, case none => "" }
   // An invitation link, opened in the app or its App Clip: what it shows, and following it.
   derive inviteToken = top(nav).name == "join" ? searchParam(top(nav), "token") : ""
   resource invitation = loadInvitation(inviteToken) when inviteToken != "" as shape Invitation else empty()
@@ -798,15 +811,12 @@ component App
       scrollIntoView(`welcome-slide-${i}`)
     else
       scrollIntoView(`welcome-slide-${i}`, behavior="smooth")
-  // A new account: on the phone, the hosted sign-in page opens on its sign-up side; elsewhere (a
-  // browser, a test) the same sheet as signing in, whose hosted button makes an account the first time.
+  // A new account opens the same sheet as signing in, under its own title: Apple, Google and an
+  // e-mail code each make the account the first time.
   action createAccount
     if not busy
       haptic("impact-light")
-      if host.native
-        send connected = signInWithClerk("sign-up")
-      else
-        nav = push(nav, path("signin"))
+      nav = push(nav, "/sign-in?mode=up")
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
   action enter(url: string)
     haptic("selection")
@@ -815,11 +825,21 @@ component App
     if not busy
       haptic("impact-light")
       send connected = signIn(address, email, password)
-  // The hosted Innkeep's own sign-in (Clerk): Google, Apple, passkeys or email, in the system browser.
-  action connectClerk
+  // The hosted Innkeep's own sign-in (Clerk): Apple's or Google's own sheet, straight to that account.
+  action connectWith(provider: string)
     if not busy
       haptic("impact-light")
-      send connected = signInWithClerk("sign-in")
+      send connected = signInWithProvider(provider)
+  // Or a code by e-mail, typed in the sheet.
+  action mailCode(email: string)
+    if not busy and not pending(mailed)
+      send mailed = sendSignInCode(email)
+  action afterMail
+    haptic(mailError == "" ? "success" : "error")
+  action checkCode(code: string)
+    if not busy and mailAttempt != ""
+      haptic("impact-light")
+      send connected = checkSignInCode(mailAttempt, code)
   action look
     if not busy
       haptic("impact-light")
@@ -1209,7 +1229,7 @@ component App
                           text errorText(connectError) font="-exact-footnote" color="welcome.ink"
                             text-align="center" role="alert" testId="demo-error"
                 else if e.name == "signin"
-                  SignInSheet(route=e.id, send=connect, sendClerk=connectClerk, clerk=host.native, cancel=back, busy=pending(connected), error=errorText(connectError))
+                  SignInSheet(route=e.id, signUp=(searchParam(e, "mode") == "up"), send=connect, sendWith=connectWith, sendMail=mailCode, sendCode=checkCode, native=host.native, apple=(host.native and identities.providers.apple.active), cancel=back, busy=pending(connected), mailing=pending(mailed), mailed=(mailAttempt != ""), mailError=errorText(mailError), error=errorText(connectError))
                 else if e.name == "join"
                   JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, still=still, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "join"
@@ -2270,19 +2290,44 @@ component WelcomeRevenuePicture
 component SignInSheet
   props
     route: number
+    // Opened by Create an Account: the same ways in, under the sign-up title.
+    signUp: bool
     send: action
-    sendClerk: action
-    clerk: bool
+    sendWith: action
+    sendMail: action
+    sendCode: action
+    // On the phone: Google's sheet opens in the system browser.
+    native: bool
+    // Apple's own sheet, behind Apple's own button.
+    apple: bool
     cancel: action
     busy: bool
+    mailing: bool
+    // A code was sent: the sheet asks for it.
+    mailed: bool
+    mailError: string
     error: string
+  // The hosted Innkeep's e-mail and code, then an Innkeep the host runs (its address, e-mail, password).
+  state mail = ""
+  state code = ""
+  state askCode = false
   state email = ""
   state password = ""
   state own = false
   state address = ""
   // The refusal shown is the answer to what this sheet sent.
   state tried = false
-  derive ready = email.trim() != "" and password != "" and (not own or address.trim() != "")
+  derive mailReady = mail.trim() != "" and not mailing and not busy
+  derive codeStep = askCode and mailed and not own
+  derive ready = email.trim() != "" and password != "" and address.trim() != ""
+  action setMail(v: string)
+    mail = v
+  action setCode(v: string)
+    code = v
+    // Six digits, from the keyboard's suggestion or typed: checked at once.
+    if v.trim().length == 6 and not busy
+      tried = true
+      sendCode(v.trim())
   action setEmail(v: string)
     email = v
   action setPassword(v: string)
@@ -2291,54 +2336,118 @@ component SignInSheet
     own = on
   action setAddress(v: string)
     address = v
+  action withApple
+    tried = true
+    sendWith("apple")
+  action withGoogle
+    tried = true
+    sendWith("google")
+  action askMail
+    if mailReady
+      tried = false
+      askCode = true
+      code = ""
+      sendMail(mail.trim())
+  action submitCode
+    if code.trim() != "" and not busy
+      tried = true
+      sendCode(code.trim())
+  action otherMail
+    askCode = false
+    code = ""
+  // Back from the code: the e-mail again. Back from the ways in: the sheet closes.
+  action leave
+    if codeStep
+      otherMail()
+    else
+      cancel()
   action submit
     if ready and not busy
       tried = true
-      send((own ? address.trim() : ""), email.trim(), password)
-  action withClerk
-    if not busy
-      tried = true
-      sendClerk()
+      send(address.trim(), email.trim(), password)
   view
-    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="medium large"
+    column navigationKey=`${route}` navigationPresentation="modal" navigationDetent="large"
       navigationScroll=`form-${route}` position="absolute" inset=0 display="flex" flex-direction="column"
+      background-color="ground"
       header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
-        button id="back" press=cancel aria-label=t("cancel") testId="door-back"
-          image "symbol:close"
-        text t("welcome.signIn") role="heading"
-      list id=`form-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
-        section
-          row
-            input value=email input=setEmail placeholder=t("connect.email") aria-label=t("connect.email")
-              inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="username"
-              autofocus=true enterkeyhint="next" testId="email" flex=1 min-width=0
-          row
-            input type="password" value=password input=setPassword submit=submit placeholder=t("connect.password")
-              aria-label=t("connect.password") autocomplete="current-password" enterkeyhint="go"
-              testId="password" flex=1 min-width=0
-          footer
-            text (tried and not busy ? error : "") color="critical.text" role="alert" testId="connect-error"
-        section
-          button press=submit disabled=(not ready or busy) testId="connect"
-            text (busy ? t("connect.connecting") : t("welcome.signIn"))
-        // The hosted Innkeep's other ways in, on its own page: an account is made on the first sign-in.
-        if clerk and not own
-          section
-            button press=withClerk disabled=busy testId="clerk-sign-in"
-              text t("connect.clerk")
-            footer
-              text t("connect.clerk.note")
-        section
-          row
-            text t("connect.own")
-            input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
-          if own
-            row
-              input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
-                inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
-                enterkeyhint="done" testId="address" flex=1 min-width=0
-          footer
-            text t("connect.own.note")
+        button id="back" press=leave aria-label=(codeStep ? t("signin.otherMail") : t("cancel")) testId="door-back"
+          image (codeStep ? "symbol:back" : "symbol:close")
+      scroll id=`form-${route}` flex=1 min-height=0
+        column padding="8px 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px" gap=12
+          if codeStep
+            text t("signin.code.title") role="heading" aria-level=1 font="-exact-large-title" font-family="Funnel Display" font-weight=700
+              testId="code-title"
+            text t("signin.code.sent", email=mail.trim()) font="-exact-body" color="-exact-secondary-label" margin-bottom=12
+            input value=code input=setCode submit=submitCode placeholder=t("signin.code.placeholder") aria-label=t("signin.code.placeholder")
+              inputmode="numeric" autocomplete="one-time-code" maxlength=6 autofocus=true enterkeyhint="go" testId="code"
+              height=56 padding="0 16px" border-radius=14 border="none" background-color="panel"
+              font="-exact-title2" text-align="center"
+            text (tried and not busy ? error : "") color="critical.text" role="alert" testId="code-error"
+            button press=submitCode disabled=(code.trim() == "" or busy) testId="code-send"
+              height=52 border-radius=14 border="none" background-color="door.fill" color="door.ink"
+              text (busy ? t("connect.connecting") : t("signin.code.check")) font="-exact-headline"
+            button press=askMail disabled=(mailing or busy) testId="code-again" background-color="transparent" border="none" min-height=44
+              text (mailing ? t("signin.mailing") : t("signin.code.again")) font="-exact-subheadline" color="door.fill"
+          else
+            text (signUp ? t("signin.up.title") : t("signin.title")) role="heading" aria-level=1 font="-exact-large-title"
+              font-family="Funnel Display" font-weight=700 testId="signin-title"
+            text (signUp ? t("signin.up.lead") : t("signin.lead")) font="-exact-body" color="-exact-secondary-label" margin-bottom=12
+            if not own
+              // Apple first, Google the same size (Apple's and Google's rules), then the e-mail code.
+              if apple
+                // Apple's own button (its words, logo and colours, in the phone's language and scheme).
+                exact-sign-in-button provider="apple" context="continue" cornerRadius=14 press=withApple disabled=busy
+                  testId="with-apple" width="100%" height=52 flex-shrink=0
+              if native
+                button press=withGoogle disabled=busy testId="with-google" aria-label=t("signin.google")
+                  height=52 border-radius=14 border="1px solid" border-color="google.stroke" background-color="google.fill" color="google.ink"
+                  display="flex" align-items="center" justify-content="center" gap=12
+                  GoogleMark()
+                  text t("signin.google") font-size=17 font-weight=500
+                text (tried and not busy and not askCode ? error : "") color="critical.text" role="alert" testId="with-error"
+                row align-items="center" gap=12 margin="6px 0" aria-hidden=true
+                  view flex=1 height=1 background-color="hatch"
+                  text t("signin.or") font="-exact-footnote" color="-exact-secondary-label"
+                  view flex=1 height=1 background-color="hatch"
+              input value=mail input=setMail submit=askMail placeholder=t("signin.mail") aria-label=t("signin.mail")
+                inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="email"
+                enterkeyhint="send" testId="mail" height=52 padding="0 16px" border-radius=14 border="none" background-color="panel"
+                font="-exact-body"
+              text (askCode and not mailing ? mailError : "") color="critical.text" role="alert" testId="mail-error"
+              button press=askMail disabled=(not mailReady) testId="mail-send"
+                height=52 border-radius=14 border="none" background-color="door.fill" color="door.ink"
+                text (mailing ? t("signin.mailing") : t("signin.mail.send")) font="-exact-headline"
+              text t("signin.terms") font="-exact-footnote" color="-exact-secondary-label" text-align="center" margin-top=6
+            // An Innkeep the host runs: its own address, e-mail and password.
+            row align-items="center" gap=12 margin-top=18 min-height=44
+              text t("connect.own") flex=1
+              input type="checkbox" switch checked=own change=setOwn aria-label=t("connect.own") testId="own-server"
+            if own
+              column gap=10
+                input value=address input=setAddress placeholder=t("connect.address") aria-label=t("connect.address")
+                  inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="url"
+                  enterkeyhint="next" testId="address" height=52 padding="0 16px" border-radius=14 border="none" background-color="panel"
+                input value=email input=setEmail placeholder=t("connect.email") aria-label=t("connect.email")
+                  inputmode="email" autocapitalize="none" autocorrect="off" spellcheck=false autocomplete="username"
+                  enterkeyhint="next" testId="email" height=52 padding="0 16px" border-radius=14 border="none" background-color="panel"
+                input type="password" value=password input=setPassword submit=submit placeholder=t("connect.password")
+                  aria-label=t("connect.password") autocomplete="current-password" enterkeyhint="go"
+                  testId="password" height=52 padding="0 16px" border-radius=14 border="none" background-color="panel"
+                text (tried and not busy ? error : "") color="critical.text" role="alert" testId="connect-error"
+                button press=submit disabled=(not ready or busy) testId="connect"
+                  height=52 border-radius=14 border="none" background-color="door.fill" color="door.ink"
+                  text (busy ? t("connect.connecting") : t("welcome.signIn")) font="-exact-headline"
+            else
+              text t("connect.own.note") font="-exact-footnote" color="-exact-secondary-label"
+
+// Google's "G", in its four colours, as Google's branding asks (never redrawn or recoloured).
+component GoogleMark
+  view
+    svg width=20 height=20 viewBox="0 0 48 48" aria-hidden=true
+      path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
 
 // Nothing to show yet: loading, or why not, with the way out.
 component Waiting

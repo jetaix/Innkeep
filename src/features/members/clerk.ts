@@ -20,18 +20,25 @@ export const clerkEnabled = () => Boolean(env("CLERK_SECRET_KEY") && env("CLERK_
 /** What the sign-in and sign-up pages need to show Clerk's forms, or null where it is off. */
 export const clerkPublishableKey = () => (clerkEnabled() ? env("CLERK_PUBLISHABLE_KEY") : null);
 
-/** Who a Clerk session token is for, once its signature and the page it came from are checked. */
-export type ClerkCheck = (token: string, origins: string[]) => Promise<string>;
+/**
+ * Who a Clerk session token is for, once its signature and the page it came from are checked.
+ * `native`: the iPhone app's own sign-in (Clerk's Native API), whose tokens name no page.
+ */
+export type ClerkCheck = (token: string, origins: string[], native?: boolean) => Promise<string>;
 /** The person behind a Clerk user id, from Clerk's own records. */
 export type ClerkPerson = (userId: string) => Promise<Person>;
 
-export const checkClerkToken: ClerkCheck = async (token, origins) => {
+export const checkClerkToken: ClerkCheck = async (token, origins, native = false) => {
   const jwtKey = env("CLERK_JWT_KEY").replace(/\\n/g, "\n");
   const claims = await verifyToken(token, {
     secretKey: env("CLERK_SECRET_KEY"),
     ...(jwtKey ? { jwtKey } : {}),
-    authorizedParties: origins,
+    // A page's token must come from this Innkeep's pages. The app's names none; one that does
+    // name a page still has to name one of these.
+    ...(native ? {} : { authorizedParties: origins }),
   });
+  if (native && typeof claims.azp === "string" && claims.azp !== "" && !origins.includes(claims.azp))
+    throw new Error("A Clerk token from another page");
   if (typeof claims.sub !== "string" || claims.sub === "") throw new Error("A Clerk token names no user");
   return claims.sub;
 };
@@ -57,9 +64,13 @@ export const clerkPerson: ClerkPerson = async (userId) => {
 export async function memberOfClerk(
   token: string,
   origins: string[],
-  { check = checkClerkToken, person = clerkPerson }: { check?: ClerkCheck; person?: ClerkPerson } = {},
+  {
+    check = checkClerkToken,
+    person = clerkPerson,
+    native = false,
+  }: { check?: ClerkCheck; person?: ClerkPerson; native?: boolean } = {},
 ) {
-  const userId = await check(token, origins);
+  const userId = await check(token, origins, native);
   return (await memberOfIdentity("clerk", userId)) ?? signInWith(await person(userId));
 }
 

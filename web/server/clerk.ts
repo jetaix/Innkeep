@@ -19,7 +19,8 @@ import type { Env } from "./env";
  * Signing in with Clerk, on the hosted Innkeep (`src/features/members/clerk.ts`).
  *
  *   POST /api/app/session/clerk          {token}             the browser's Clerk session opens an Innkeep one
- *   POST /api/app/session/clerk/handoff  {token, challenge}  the same, for the iPhone app: a code to take back
+ *   POST /api/app/session/clerk/handoff  {token, challenge}  the same, for the iPhone app (its handoff page or its
+ *                                                            own Clerk sign-in): a code to take back
  *   POST /api/app/session/clerk/redeem   {code, verifier}    the app trades the code for its session token
  *
  * Off (not found) wherever Clerk's keys are not set.
@@ -52,15 +53,15 @@ export const clerk = (
   // Tests stand in for Clerk here.
   ask: { check?: ClerkCheck; person?: ClerkPerson } = {},
 ) => {
-  async function member(c: Context, sent: string) {
-    return limited(async () => bringOwnerHome(await memberOfClerk(sent, origins(c), ask))).catch(
-      (error: unknown) => {
-        if (error instanceof NoAccessError || error instanceof UnverifiedEmailError)
-          throw new HTTPException(403, { message: error.message });
-        if (error instanceof HTTPException) throw error;
-        throw new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
-      },
-    );
+  async function member(c: Context, sent: string, native = false) {
+    return limited(async () =>
+      bringOwnerHome(await memberOfClerk(sent, origins(c), { ...ask, native })),
+    ).catch((error: unknown) => {
+      if (error instanceof NoAccessError || error instanceof UnverifiedEmailError)
+        throw new HTTPException(403, { message: error.message });
+      if (error instanceof HTTPException) throw error;
+      throw new HTTPException(401, { message: "That sign-in could not be checked. Try again." });
+    });
   }
 
   async function parse<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
@@ -79,7 +80,8 @@ export const clerk = (
     })
     .post("/session/clerk/handoff", async (c) => {
       const sent = await parse(c, handoffSent);
-      const found = await member(c, sent.token);
+      // From the app's handoff page or from the app itself (Clerk's Native API).
+      const found = await member(c, sent.token, true);
       return c.json({ ok: true as const, code: sealHandoff(await serverSecret(), found.id, sent.challenge) });
     })
     .post("/session/clerk/redeem", async (c) => {
