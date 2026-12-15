@@ -164,6 +164,8 @@ shape Linked
 shape Media
   prefersReducedMotion: bool
   width: number
+  // One of iOS's accessibility text sizes (AX1 to AX5): screens that fit one page may scroll then.
+  accessibilityTextSize: bool
 
 // Each answer names the Innkeep it came from, so one host's rows never show under another's.
 shape Me
@@ -892,10 +894,8 @@ component App
   action showOffer
     haptic("impact-light")
     offerFor = server
-  // Everything already done on a computer (the calendar in, and the extension too): the app
-  // opens by itself. Otherwise the host goes on from the live calendar when they like.
-  task seen when gated and setupKnown and setupReady and setup.extension
-    after(1, finishSetup)
+  // Even with everything already done on a computer (the calendar in, the extension too), the host
+  // sees their own stays on the live calendar and goes on from there: nothing is skipped.
   action finishSetup
     if setupKnown and setupReady
       setupFor = server
@@ -1972,7 +1972,7 @@ component App
       // Set up: the free week is offered, once, before the app opens.
       if offering and not shut
         column position="absolute" inset=0 background-color="welcome.night" color-scheme="dark" testId="trial"
-          TrialOffer(price=(selling ? price : ""), busy=buying, note=buyNote, error=buyError, start=startTrial, skip=skipTrial, restore=restore, terms=openTerms, privacy=openPrivacy)
+          TrialOffer(price=(selling ? price : ""), large=media.accessibilityTextSize, busy=buying, note=buyNote, error=buyError, start=startTrial, skip=skipTrial, restore=restore, terms=openTerms, privacy=openPrivacy)
 
       // The trial is over: subscribe, from the App Store on the phone or on the web, or sign out.
       if expired and not shut
@@ -3245,6 +3245,8 @@ component Paywall
 component TrialOffer
   props
     price: string
+    // At the accessibility text sizes the words alone are taller than a phone: then, and only then, they scroll.
+    large: bool
     busy: bool
     note: string
     error: string
@@ -3255,27 +3257,31 @@ component TrialOffer
     privacy: action
   view
     column flex=1 min-height=0 position="relative" color="welcome.ink"
-      view position="absolute" inset=0 aria-hidden=true pointer-events="none" overflow="hidden"
-        view position="absolute" top="calc(6vh + var(--exact-safe-area-inset-top))" left="18vw" width="38vw" height="52vw"
-          border-radius="19vw 19vw 3vw 3vw" background-color="welcome.coral" opacity=0.85 filter="blur(2px)"
-        view position="absolute" top="calc(6vh + var(--exact-safe-area-inset-top))" left="44vw" width="38vw" height="52vw"
-          border-radius="19vw 19vw 3vw 3vw" background-color="welcome.blue" opacity=0.8 filter="blur(2px)"
-        view position="absolute" inset=0 background-image="radial-gradient(circle farthest-corner at 50% 28%, rgba(255, 180, 140, 0.3), rgba(255, 180, 140, 0) 50%)"
-      scroll flex=1 min-height=0 position="relative"
-        column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=20
-          padding="calc(24px + var(--exact-safe-area-inset-top)) 24px calc(16px + var(--exact-safe-area-inset-bottom)) 24px"
+      view position="absolute" inset=0 aria-hidden=true pointer-events="none"
+        background-image="radial-gradient(circle farthest-corner at 50% 22%, rgba(255, 180, 140, 0.3), rgba(255, 180, 140, 0) 50%)"
+      // Everything fits one screen, the smallest iPhone's included: the doorways take only the room the
+      // words leave, and give all of it up first. Nothing scrolls, so no scroll bar shows, but at the
+      // accessibility text sizes, where the words alone outgrow the screen.
+      column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId="trial-page"
+        column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=16
+          padding="calc(12px + var(--exact-safe-area-inset-top)) 24px calc(12px + var(--exact-safe-area-inset-bottom)) 24px"
+          view flex="1 1 0" min-height=0 max-height=260 aria-hidden=true pointer-events="none" testId="trial-art"
+            svg viewBox="14 -2 72 58" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)"
+              path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z" fill="welcome.coral" opacity=0.85
+              path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z" fill="welcome.blue" opacity=0.8
           column gap=8
             text t("trial.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
               font-size="min(-exact-title1, 34px)" animation="rise 600ms both"
             text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
-          column gap=14 padding="16px 18px" border-radius=22 background-color="rgba(255, 255, 255, 0.08)"
+          column gap=12 padding="14px 16px" border-radius=22 background-color="rgba(255, 255, 255, 0.08)"
             border="1px solid rgba(255, 255, 255, 0.14)" role="list" animation="rise 600ms 200ms both"
             TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
             TrialPoint(symbol="symbol:sparkles", tone="source.direct", words=t("trial.point.cleanings"))
             TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
           column gap=10 animation="rise 600ms 300ms both"
-            button press=start buttonStyle="prominent-glass" disabled=busy testId="trial-start"
-              text (busy ? t("plan.buying") : t("trial.start"))
+            // The one thing to do here: the largest control on the screen.
+            button press=start buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="trial-start"
+              text (busy ? t("plan.buying") : t("trial.start")) font-weight=600
             if error != "" or note != ""
               text (error != "" ? error : note) text-align="center" font="-exact-footnote"
                 color=(error != "" ? "critical.text" : "welcome.soft") role="status" testId="trial-note"
