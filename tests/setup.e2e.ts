@@ -9,7 +9,9 @@ async function openSignInStep(app: WebApp, browser: Browser, screen: TestFixture
   await screen.getByLabel("Name").fill(fresh("Orchard Cottage"));
   await screen.getByRole("button", "Continue").tap();
   await screen.getByRole("link", "Skip for now").tap();
-  await screen.getByRole("heading", "Add the browser extension", { level: 1 }).waitFor();
+  await screen.getByRole("heading", "Your reservations are in", { level: 1 }).waitFor();
+  await screen.getByRole("link", "Continue").tap();
+  await screen.getByRole("heading", "Add the browser extension Optional", { level: 1 }).waitFor();
   const address = new URL(await browser.url());
   address.searchParams.set("step", "accounts");
   await app.open(`${address.pathname}${address.search}`);

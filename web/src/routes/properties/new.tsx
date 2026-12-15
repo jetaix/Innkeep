@@ -21,6 +21,8 @@ import { Logo } from "../../brand/logo";
 import { signOutStyles, useSignOut } from "../../features/auth/sign-out";
 import { ChromeSteps, RunButtons, Steps } from "../../features/extension/guide-parts";
 import { CalendarPreview } from "../../features/properties/calendar-preview";
+import { StaysMonths } from "../../features/properties/stays-months";
+import type { ISODate } from "@/lib/dates";
 import { PLATFORMS } from "../../features/properties/shared";
 import { loadMessages, useI18n } from "../../i18n";
 import { color, font, radius, text } from "../../tokens.stylex";
@@ -30,21 +32,33 @@ import { Field, Input } from "../../ui/form";
 import { Badge, Hidden, Loading, Notice } from "../../ui/primitives";
 import { Spinner } from "../../ui/spinner";
 
-const STEPS = ["how", "name", "calendars", "extension", "accounts", "read", "done", "plan"] as const;
-/** The steps the progress counts: the free week at the very end is an offer, not a step. */
-const COUNTED = STEPS.filter((name) => name !== "plan");
+const STEPS = ["name", "calendars", "stays", "extension", "accounts", "read", "plan"] as const;
 type StepName = (typeof STEPS)[number];
+/**
+ * The steps the progress counts. Signing in and reading the pages belong to
+ * the extension's step, and the free week at the very end is an offer, not a
+ * step. A first run has no name to ask for: its place takes a name it can
+ * change later.
+ */
+const COUNTED: readonly StepName[] = ["name", "calendars", "stays", "extension"];
+const COUNTED_FIRST: readonly StepName[] = ["calendars", "stays", "extension"];
+const COUNTS_AS: Partial<Record<StepName, StepName>> = {
+  accounts: "extension",
+  read: "extension",
+  plan: "extension",
+};
 type Search = { step?: StepName; id?: number; problem?: 1; check?: "outdated" | "waiting" };
 
 /**
  * The "Add a property" guide: one screen per step, from the name to the
- * first read of the host's pages. It takes the whole screen, without the
- * menu, and is the host's own: a visitor of the demo is sent back to it.
+ * extension. It takes the whole screen, without the menu, and is the host's
+ * own: a visitor of the demo is sent back to it.
  *
- * It is also a new host's first run: while their space has no calendar link
- * (`session.setup`, see `getOnboarding`), every page of the app leads here,
- * the calendar step cannot be skipped, and the way out is signing out. The
- * steps after it (the extension, signing in, reading the pages) stay optional.
+ * It is also a new host's first run, as short as it can be: the calendar
+ * links, the reservations they brought in, the extension (which can wait),
+ * then the free week and the dashboard. While their space has no calendar
+ * link (`session.setup`, see `getOnboarding`), every page of the app leads
+ * here, the calendar step cannot be skipped, and the way out is signing out.
  */
 export const Route = createFileRoute("/properties/new")({
   validateSearch: (search: Record<string, unknown>): Search => {
@@ -62,10 +76,13 @@ export const Route = createFileRoute("/properties/new")({
     // Adding a property is an admin's.
     if (session.role === "visitor") throw redirect({ to: "/properties" });
   },
-  loaderDeps: ({ search }) => ({ step: search.step ?? "how", id: search.id }),
+  loaderDeps: ({ search }) => ({ step: search.step, id: search.id }),
   loader: async ({ context: { queryClient }, deps }) => {
     void loadMessages("setup", "properties", "extension");
-    if (deps.step === "how" || deps.step === "name") return;
+    const first = (await queryClient.ensureQueryData(sessionQuery)).setup != null;
+    if (deps.step === "name") return;
+    // A first run starts on its calendars: the place is made, with a name, as they are saved.
+    if (!deps.id && first && (deps.step ?? "calendars") === "calendars") return;
     // The later steps are about one property: without it, start from its name.
     if (!deps.id) throw redirect({ to: "/properties/new", search: { step: "name" } });
     try {
@@ -140,6 +157,25 @@ const styles = stylex.create({
   close: { width: "2rem", paddingInline: 0 },
   leave: { gap: "0.375rem" },
   optional: { marginInlineStart: "0.5rem", verticalAlign: "0.0625rem" },
+  // What each link brought in, above the months.
+  foundList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.375rem",
+    margin: "0 0 1.25rem",
+    padding: 0,
+    listStyle: "none",
+  },
+  foundItem: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: "0.5rem",
+    color: color.muted,
+    fontSize: text.base,
+  },
+  foundDot: { flexShrink: 0, width: "0.5rem", height: "0.5rem", borderRadius: radius.full },
+  dotAirbnb: { backgroundColor: color.airbnb },
+  dotBooking: { backgroundColor: color.booking },
   sample: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", margin: "1.5rem 0 0" },
   sampleText: { color: color.muted, fontSize: text.base },
   sampleButton: {
@@ -390,9 +426,12 @@ function Screen({
   children,
   aside,
   glass,
+  optional,
 }: {
   step: StepName;
   title: string;
+  /** A step that can wait: said beside its title. */
+  optional?: boolean;
   /** The title turns to glass under the pointer, as the landing page's: the guide's first and last screens. */
   glass?: boolean;
   intro: string;
@@ -406,8 +445,9 @@ function Screen({
 }) {
   const { m } = useI18n("setup");
   const t = m.setup;
-  const position = Math.min(STEPS.indexOf(step) + 1, COUNTED.length);
   const first = useFirstRun();
+  const counted = first ? COUNTED_FIRST : COUNTED;
+  const position = counted.indexOf(COUNTS_AS[step] ?? step) + 1;
   // A new step starts at its top, as a new page would.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes, not on every draw
   useEffect(() => window.scrollTo(0, 0), [step]);
@@ -421,7 +461,10 @@ function Screen({
       {glass ? (
         <GlassTitle text={title} xstyle={styles.title} />
       ) : (
-        <h1 {...stylex.props(styles.title)}>{title}</h1>
+        <h1 {...stylex.props(styles.title)}>
+          {title}
+          {optional && <Badge xstyle={styles.optional}>{t.optional}</Badge>}
+        </h1>
       )}
       <p {...stylex.props(styles.intro)}>{intro}</p>
       <div {...stylex.props(styles.content)}>{children}</div>
@@ -464,7 +507,7 @@ function Screen({
       <meta name="robots" content="noindex, nofollow" />
       <header {...stylex.props(styles.header)}>
         <Logo tone="color" />
-        <p {...stylex.props(styles.where)}>{t.progress(position, COUNTED.length)}</p>
+        <p {...stylex.props(styles.where)}>{t.progress(position, counted.length)}</p>
         <SoundSwitch />
         {first ? (
           <SignOut />
@@ -480,13 +523,13 @@ function Screen({
       </header>
       <div
         role="progressbar"
-        aria-label={t.progress(position, COUNTED.length)}
+        aria-label={t.progress(position, counted.length)}
         aria-valuemin={1}
-        aria-valuemax={COUNTED.length}
+        aria-valuemax={counted.length}
         aria-valuenow={position}
         {...stylex.props(styles.track)}
       >
-        {COUNTED.map((name, index) => (
+        {counted.map((name, index) => (
           <span key={name} aria-hidden {...stylex.props(styles.segment)}>
             {index < position && (
               <span {...stylex.props(styles.fill, index + 1 > before && before > 0 && styles.filling)} />
@@ -506,15 +549,32 @@ function Screen({
 }
 
 function Guide() {
-  const { step = "how", id } = Route.useSearch();
-  if (step === "how") return <How />;
+  const first = useFirstRun();
+  const { step = first ? "calendars" : "name", id } = Route.useSearch();
+  if (step === "calendars" && !id && first) return <FirstCalendars />;
   if (step === "name" || !id) return <Name />;
   if (step === "calendars") return <Calendars id={id} />;
-  if (step === "extension") return <Extension id={id} />;
+  if (step === "stays") return <Stays id={id} />;
   if (step === "accounts") return <Accounts id={id} />;
   if (step === "read") return <Read id={id} />;
   if (step === "plan") return <Plan id={id} />;
-  return <Done id={id} />;
+  return <Extension id={id} />;
+}
+
+/**
+ * Where the guide ends, from the extension's step and the ones after it: on
+ * a hosted space's first run during its free week, the offer; on any other
+ * first run, the dashboard; otherwise the property's own page.
+ */
+type Target = { to: string; search?: Search; params?: { id: number } };
+
+function useFinish(id: number): Target {
+  const first = useFirstRunEnded();
+  const billing = useQuery(billingQuery).data;
+  if (first && billing?.enabled && billing.state === "trial")
+    return { to: "/properties/new", search: { step: "plan", id } };
+  if (first) return { to: "/overview" };
+  return { to: "/properties/$id", params: { id } };
 }
 
 const primary = buttonStyle({ variant: "primary" });
@@ -559,64 +619,7 @@ function SignOut() {
   );
 }
 
-function How() {
-  const { m } = useI18n("setup");
-  const t = m.setup;
-  const first = useFirstRun();
-  const navigate = useNavigate();
-  const sample = useMutation(loadSampleData);
-  return (
-    <Screen
-      step="how"
-      title={first ? t.first.title : t.how.title}
-      glass={first}
-      intro={first ? t.first.intro : t.how.intro}
-      next={
-        <Link to="/properties/new" search={{ step: "name" }} {...stylex.props(primary)}>
-          {t.continue}
-        </Link>
-      }
-    >
-      <h2 {...stylex.props(styles.expect)}>{t.how.expect}</h2>
-      <ol {...stylex.props(styles.items)}>
-        {t.how.items.map((item, index) => (
-          <li key={item.title} {...stylex.props(styles.item)}>
-            <span aria-hidden {...stylex.props(styles.number)}>
-              {index + 1}
-            </span>
-            <div>
-              <h3 {...stylex.props(styles.itemTitle)}>
-                {item.title}
-                {item.optional && <Badge xstyle={styles.optional}>{t.optional}</Badge>}
-              </h3>
-              <p {...stylex.props(styles.itemBody)}>{item.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {first && (
-        <p {...stylex.props(styles.sample)}>
-          <span {...stylex.props(styles.sampleText)}>{t.first.sample}</span>
-          <button
-            type="button"
-            disabled={sample.isPending}
-            onClick={() => sample.mutate(undefined, { onSuccess: () => navigate({ to: "/overview" }) })}
-            {...stylex.props(styles.sampleButton)}
-          >
-            {sample.isPending ? m.common.loading : t.first.sampleLink}
-          </button>
-        </p>
-      )}
-      {sample.error && (
-        <Notice tone="critical" role="alert" xstyle={styles.below}>
-          {sample.error.message}
-        </Notice>
-      )}
-    </Screen>
-  );
-}
-
-/** Step 2: the name creates the property, and the guide goes on with it. */
+/** A property added after the first: its name creates it, and the guide goes on with it. */
 function Name() {
   const { m } = useI18n("setup", "properties");
   const t = m.setup;
@@ -635,7 +638,6 @@ function Name() {
             navigate({ to: "/properties/new", search: { step: "calendars", id: created.id } }),
         });
       }}
-      back={{ step: "how" }}
       next={
         <SubmitButton variant="primary" pending={create.isPending} pendingLabel={t.name.pending}>
           {t.continue}
@@ -662,13 +664,39 @@ function Name() {
   );
 }
 
-/**
- * Step 3: saves the links that were filled in and reads them. A link that
- * reads gets a tick and says what it brought in, and the calendar beside the
- * step fills with the stays it found; the step then goes on with Continue.
- * A link that cannot be read keeps the host on the step.
- */
+type Found = {
+  property: { id: number; name: string };
+  listings: { channel: string; icalUrl: string; lastSyncError: string | null }[];
+  summary: {
+    found: Record<OtaChannel, number>;
+    upcoming: { source: string; checkIn: ISODate; checkOut: ISODate }[];
+  };
+};
+
+/** The calendar step of a first run before its place exists: nothing is found yet. */
+const NOTHING: Found = {
+  property: { id: 0, name: "" },
+  listings: [],
+  summary: { found: { airbnb: 0, booking: 0 }, upcoming: [] },
+};
+
+/** A first run's first screen: the calendar links, the place made with them under a name it can change. */
+function FirstCalendars() {
+  return <CalendarsForm found={NOTHING} />;
+}
+
 function Calendars({ id }: { id: number }) {
+  return <CalendarsForm id={id} found={useSuspenseQuery(setupQuery(id)).data} />;
+}
+
+/**
+ * The calendars: saves the links that were filled in and reads them. A link
+ * that reads gets a tick and says what it brought in, and the calendar beside
+ * the step fills with the stays it found; the step then goes on with
+ * Continue. A first run goes on by itself to its reservations. A link that
+ * cannot be read keeps the host on the step.
+ */
+function CalendarsForm({ id, found }: { id?: number; found: Found }) {
   const { m } = useI18n("setup", "properties");
   const t = m.setup;
   const { problem } = Route.useSearch();
@@ -677,8 +705,16 @@ function Calendars({ id }: { id: number }) {
   // Read once: saving the first link ends the first run, and the step's words should not change under the host.
   const live = useFirstRun();
   const [first] = useState(live);
-  const found = useSuspenseQuery(setupQuery(id)).data;
-  const save = useMutation(connectCalendars);
+  const save = useMutation({
+    mutationFn: async (links: Record<"airbnb" | "booking", string>) => {
+      // A first run's place is made here, under a name the host can change later.
+      const property = id ?? (await createProperty.mutationFn?.(t.first.place, undefined as never))?.id;
+      if (!property) throw new Error(m.common.loading);
+      const result = await connectCalendars.mutationFn?.({ property, links }, undefined as never);
+      return { property, unreadable: Boolean(result?.unreadable) };
+    },
+  });
+  const sample = useMutation(loadSampleData);
   const [empty, setEmpty] = useState(false);
   // A field changed since the last save: its tick goes until it is saved and read again.
   const [dirty, setDirty] = useState(false);
@@ -694,7 +730,8 @@ function Calendars({ id }: { id: number }) {
   return (
     <Screen
       step="calendars"
-      title={t.calendars.title(found.property.name)}
+      title={first ? t.first.title : t.calendars.title(found.property.name)}
+      glass={first}
       intro={first ? t.first.calendarsIntro : t.calendars.intro}
       onSubmit={(event) => {
         event.preventDefault();
@@ -705,34 +742,40 @@ function Calendars({ id }: { id: number }) {
         };
         const saved = found.listings.some((listing) => listing.icalUrl);
         if (!links.airbnb && !links.booking && !saved) return setEmpty(true);
-        save.mutate(
-          { property: id, links },
-          {
-            onSuccess: async ({ unreadable }) => {
-              // The first run ends with the first link: the app's pages open again.
-              await Promise.all([
-                first ? client.fetchQuery({ ...sessionQuery, staleTime: 0 }) : null,
-                client.fetchQuery({ ...setupQuery(id), staleTime: 0 }),
-              ]);
-              if (unreadable) {
-                await navigate({ to: "/properties/new", search: { step: "calendars", id, problem: 1 } });
-              } else {
-                setDirty(false);
-                play("read");
-              }
-            },
+        save.mutate(links, {
+          onSuccess: async ({ property, unreadable }) => {
+            // The first run ends with the first link: the app's pages open again.
+            await Promise.all([
+              client.invalidateQueries({ queryKey: ["properties"] }),
+              client.invalidateQueries({ queryKey: ["stays"] }),
+              first ? client.fetchQuery({ ...sessionQuery, staleTime: 0 }) : null,
+              client.fetchQuery({ ...setupQuery(property), staleTime: 0 }),
+            ]);
+            if (unreadable) {
+              await navigate({
+                to: "/properties/new",
+                search: { step: "calendars", id: property, problem: 1 },
+              });
+            } else if (!id) {
+              // The links read: straight on to what they brought in.
+              play("read");
+              await navigate({ to: "/properties/new", search: { step: "stays", id: property } });
+            } else {
+              setDirty(false);
+              play("read");
+            }
           },
-        );
+        });
       }}
       next={
-        done ? (
-          <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(primary)}>
+        done && id ? (
+          <Link to="/properties/new" search={{ step: "stays", id }} {...stylex.props(primary)}>
             {t.continue}
           </Link>
         ) : (
           <>
-            {leaveBy && (
-              <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(buttonStyle())}>
+            {leaveBy && id && (
+              <Link to="/properties/new" search={{ step: "stays", id }} {...stylex.props(buttonStyle())}>
                 {leaveBy}
               </Link>
             )}
@@ -813,6 +856,69 @@ function Calendars({ id }: { id: number }) {
           </Notice>
         )}
       </div>
+      {first && !id && (
+        <p {...stylex.props(styles.sample)}>
+          <span {...stylex.props(styles.sampleText)}>{t.first.sample}</span>
+          <button
+            type="button"
+            disabled={sample.isPending}
+            onClick={() => sample.mutate(undefined, { onSuccess: () => navigate({ to: "/overview" }) })}
+            {...stylex.props(styles.sampleButton)}
+          >
+            {sample.isPending ? m.common.loading : t.first.sampleLink}
+          </button>
+        </p>
+      )}
+      {sample.error && (
+        <Notice tone="critical" role="alert" xstyle={styles.below}>
+          {sample.error.message}
+        </Notice>
+      )}
+    </Screen>
+  );
+}
+
+/**
+ * Every coming reservation the calendar links brought in, on the months they
+ * fall in: what Innkeep already knows, before anything else is asked.
+ */
+function Stays({ id }: { id: number }) {
+  const { m } = useI18n("setup");
+  const t = m.setup;
+  // Read again on arriving: the links have just been read.
+  const { listings, summary } = useSuspenseQuery({ ...setupQuery(id), staleTime: 0 }).data;
+  const linked = PLATFORMS.filter((channel) =>
+    listings.some((listing) => listing.channel === channel && listing.icalUrl),
+  );
+  // The guide's one chord, on seeing the reservations in.
+  useEffect(() => play("done"), []);
+  return (
+    <Screen
+      step="stays"
+      title={t.stays.title}
+      intro={t.stays.intro}
+      back={{ step: "calendars", id }}
+      next={
+        <Link to="/properties/new" search={{ step: "extension", id }} {...stylex.props(primary)}>
+          {t.continue}
+        </Link>
+      }
+    >
+      <ul {...stylex.props(styles.foundList)}>
+        {linked.map((channel) => (
+          <li key={channel} {...stylex.props(styles.foundItem)}>
+            <span
+              aria-hidden
+              {...stylex.props(styles.foundDot, channel === "airbnb" ? styles.dotAirbnb : styles.dotBooking)}
+            />
+            <span>
+              <strong {...stylex.props(styles.strong)}>{m.common.sources[channel]}</strong>{" "}
+              {t.calendars.found[channel](summary.found[channel])}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <StaysMonths stays={summary.ahead} />
     </Screen>
   );
 }
@@ -830,7 +936,7 @@ function ContinueWhen({
   children,
 }: {
   want: "extension" | "read";
-  to: Search;
+  to: Target;
   /** The platforms whose reservations must be read; with none, any read will do. */
   platforms?: readonly OtaChannel[];
   /** What it shows, told which platforms have been read since the step opened. */
@@ -867,7 +973,7 @@ function ContinueWhen({
     // What the next step shows was read before the extension called.
     void Promise.all(
       [["extension"], ["freshness"], ["setup"]].map((queryKey) => client.invalidateQueries({ queryKey })),
-    ).then(() => navigate({ to: "/properties/new", search: to, replace: true }));
+    ).then(() => navigate({ ...to, replace: true } as Parameters<typeof navigate>[0]));
   }
 
   return (
@@ -891,6 +997,7 @@ function Extension({ id }: { id: number }) {
   const { m } = useI18n("setup", "extension");
   const t = m.setup;
   const { check } = Route.useSearch();
+  const finish = useFinish(id);
   const navigate = useNavigate();
   const client = useQueryClient();
   const { status } = useSuspenseQuery(extensionQuery).data;
@@ -911,6 +1018,7 @@ function Extension({ id }: { id: number }) {
       step="extension"
       title={t.extension.title}
       intro={t.extension.intro}
+      optional
       onSubmit={
         ready
           ? undefined
@@ -919,7 +1027,7 @@ function Extension({ id }: { id: number }) {
               confirm.mutate();
             }
       }
-      back={{ step: "calendars", id }}
+      back={{ step: "stays", id }}
       next={
         ready ? (
           <Link to="/properties/new" search={{ step: "accounts", id }} {...stylex.props(primary)}>
@@ -927,8 +1035,8 @@ function Extension({ id }: { id: number }) {
           </Link>
         ) : (
           <>
-            <Link to="/properties/new" search={{ step: "read", id }} {...stylex.props(buttonStyle())}>
-              {t.skip}
+            <Link {...(finish as { to: "/overview" })} {...stylex.props(buttonStyle())}>
+              {t.later}
             </Link>
             <SubmitButton variant="primary" pending={confirm.isPending} pendingLabel={t.extension.pending}>
               {t.extension.done}
@@ -949,7 +1057,7 @@ function Extension({ id }: { id: number }) {
       )}
       {!ready && (
         <div {...stylex.props(styles.above)}>
-          <ContinueWhen want="extension" to={{ step: "accounts", id }}>
+          <ContinueWhen want="extension" to={{ to: "/properties/new", search: { step: "accounts", id } }}>
             {t.extension.watching}
           </ContinueWhen>
         </div>
@@ -1063,6 +1171,7 @@ function Accounts({ id }: { id: number }) {
 function Read({ id }: { id: number }) {
   const { m } = useI18n("setup", "extension");
   const t = m.setup;
+  const finish = useFinish(id);
   const { status } = useSuspenseQuery(extensionQuery).data;
   const ready = status.state === "ready";
   const { platforms, known } = usePlatforms(id);
@@ -1074,11 +1183,7 @@ function Read({ id }: { id: number }) {
       back={{ step: ready ? "accounts" : "extension", id }}
       next={
         // Once the buttons that start a run are on the screen, they are the step's one ink pill.
-        <Link
-          to="/properties/new"
-          search={{ step: "done", id }}
-          {...stylex.props(ready ? buttonStyle() : primary)}
-        >
+        <Link {...(finish as { to: "/overview" })} {...stylex.props(ready ? buttonStyle() : primary)}>
           {t.read.next}
         </Link>
       }
@@ -1093,7 +1198,7 @@ function Read({ id }: { id: number }) {
           </p>
           <p {...stylex.props(styles.phone)}>{m.extension.cta.computer}</p>
           <div {...stylex.props(styles.desktopBlock)}>
-            <ContinueWhen want="read" to={{ step: "done", id }} platforms={known ? platforms : []}>
+            <ContinueWhen want="read" to={finish} platforms={known ? platforms : []}>
               {(read) => (
                 <>
                   <strong {...stylex.props(styles.strong)}>{t.read.keepOpen}</strong>
@@ -1118,51 +1223,6 @@ function Read({ id }: { id: number }) {
   );
 }
 
-/** The last step: what Innkeep knows about the property so far. */
-function Done({ id }: { id: number }) {
-  const t = useI18n("setup").m.setup;
-  const first = useFirstRunEnded();
-  // Read again on arriving: the run of the step before has just added to it.
-  const { property, summary } = useSuspenseQuery({ ...setupQuery(id), staleTime: 0 }).data;
-  const billing = useQuery(billingQuery).data;
-  // The first run of a hosted space on its free week ends on the offer to subscribe.
-  const offer = first && billing?.enabled && billing.state === "trial";
-  // The guide's one chord, on arriving at its end.
-  useEffect(() => play("done"), []);
-  return (
-    <Screen
-      step="done"
-      title={t.done.title(property.name)}
-      glass
-      intro={t.done.intro}
-      back={{ step: "read", id }}
-      next={
-        offer ? (
-          <Link to="/properties/new" search={{ step: "plan", id }} {...stylex.props(primary)}>
-            {t.continue}
-          </Link>
-        ) : first ? (
-          <Link to="/calendar" {...stylex.props(primary)}>
-            {t.first.finish}
-          </Link>
-        ) : (
-          <Link to="/properties/$id" params={{ id }} {...stylex.props(primary)}>
-            {t.read.finish}
-          </Link>
-        )
-      }
-    >
-      <div {...stylex.props(styles.result)}>
-        <p {...stylex.props(styles.figure)}>{t.done.stays(summary.stays)}</p>
-        {summary.named > 0 && <p {...stylex.props(styles.named)}>{t.done.named(summary.named)}</p>}
-        {summary.named < summary.stays || summary.stays === 0 ? (
-          <p {...stylex.props(styles.unnamed)}>{t.done.unnamed}</p>
-        ) : null}
-      </div>
-    </Screen>
-  );
-}
-
 /**
  * After the first run of a hosted space: the free week that has started, what
  * it includes, and Stripe Checkout to subscribe now. "Not now" keeps the
@@ -1182,21 +1242,21 @@ function Plan({ id }: { id: number }) {
       title={t.title}
       glass
       intro={t.intro}
-      back={{ step: "done", id }}
+      back={{ step: "extension", id }}
       next={
         <>
-          <Link to="/calendar" {...stylex.props(buttonStyle())}>
-            {t.later}
-          </Link>
           <button
             type="button"
             aria-busy={checkout.isPending}
             disabled={checkout.isPending}
             onClick={() => checkout.mutate()}
-            {...stylex.props(primary)}
+            {...stylex.props(buttonStyle())}
           >
             {checkout.isPending ? t.opening : t.subscribe}
           </button>
+          <Link to="/overview" {...stylex.props(primary)}>
+            {t.start}
+          </Link>
         </>
       }
     >

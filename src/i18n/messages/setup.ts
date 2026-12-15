@@ -1,10 +1,11 @@
-/** The "Add a property" guide: one screen per step, from the name to the first read of the host's pages. */
+/** The "Add a property" guide: one screen per step, from the calendar links to the extension. */
 const en = {
   title: "Add a property",
   progress: (step: number, total: number) => `Step ${step} of ${total}`,
   back: "Back",
   continue: "Continue",
   skip: "Skip for now",
+  later: "Later",
   optional: "Optional",
   signOut: "Sign out",
   sounds: "Sounds",
@@ -23,7 +24,7 @@ const en = {
         : `${days} days free, then ${price} a month. Cancel anytime.`,
     subscribe: "Subscribe now",
     opening: "Opening…",
-    later: "Not now, open my calendar",
+    start: "Start my free week",
     failed: "Stripe could not be reached. Try again in a moment.",
   },
   /** Beside the calendar step: the property's next four weeks, filled as soon as a link reads. */
@@ -40,43 +41,25 @@ const en = {
   /** The same guide as a new host's first run: the calendar is the one step that cannot be skipped. */
   first: {
     title: "Welcome to Innkeep",
-    intro:
-      "First, connect the calendar of one place, from Airbnb, Booking.com or both: it brings your reservations in. Guest names, payouts and prices can follow if you like.",
     sample: "Just looking around?",
     sampleLink: "Load sample data",
     calendarsIntro:
-      "Paste at least one link: Innkeep needs a calendar to bring your reservations in. If you only use one platform, leave the other field empty.",
+      "Paste your Airbnb calendar link, your Booking.com one, or both. Your reservations come in straight away.",
     needLink: "Paste at least one calendar link, from Airbnb or Booking.com, to continue.",
-    finish: "Open my calendar",
+    /** The name a first run's place gets; the host can change it in Properties. */
+    place: "My rental",
   },
-  how: {
-    title: "How adding a property works",
-    intro:
-      "It takes a few steps and about ten minutes. Your Airbnb and Booking.com passwords stay with them: Innkeep never sees them.",
-    expect: "What to expect",
-    items: [
-      { optional: false, title: "Name your place", body: "A name only you see." },
-      {
-        optional: false,
-        title: "Paste your calendar links",
-        body: "Airbnb and Booking.com each give you a link. It brings your booked dates into Innkeep.",
-      },
-      {
-        optional: true,
-        title: "Add the browser extension",
-        body: "Calendar links only carry dates. The extension reads guest names, payouts and prices from your own pages, in your own browser.",
-      },
-      {
-        optional: true,
-        title: "Sign in to Airbnb and Booking.com",
-        body: "The extension only reads what you see. In that browser, you must be signed in to your host account on each platform you use.",
-      },
-      {
-        optional: true,
-        title: "Read your pages",
-        body: "One button takes a tab through your own Airbnb and Booking.com pages and fills Innkeep.",
-      },
-    ],
+  /** After the links: every coming reservation they brought in, month by month. */
+  stays: {
+    title: "Your reservations are in",
+    intro: "Everything your calendars brought in. Innkeep keeps it up to date by itself.",
+    // Read for each month, for a screen reader: the days are not.
+    month: (count: number) =>
+      count === 0
+        ? "Nothing booked."
+        : count === 1
+          ? "1 stay or closed period."
+          : `${count} stays or closed periods.`,
   },
   name: {
     title: "Name your place",
@@ -113,7 +96,8 @@ const en = {
   },
   extension: {
     title: "Add the browser extension",
-    intro: "Do these steps in Chrome, Edge, Brave or Arc, on a computer. About five minutes, once.",
+    intro:
+      "Calendar links only carry dates: the extension adds guest names, payouts and prices. In Chrome, Edge, Brave or Arc, on a computer, about five minutes, once. It can wait: the button in the corner of every page brings you back here.",
     other: "Using Safari, an iPhone or an iPad?",
     otherLink: "Open the full guide",
     done: "I've added the extension",
@@ -146,21 +130,11 @@ const en = {
     keepOpen: "Keep this page open",
     keepOpenBody:
       "Sign in to Airbnb or Booking.com if they ask. This page continues by itself once your reservations are read.",
-    next: "See the result",
+    next: "Continue",
     status: "What the extension has read",
     readOk: (platform: string) => `${platform}: reservations read.`,
     readNot: (platform: string) =>
       `${platform}: nothing read yet. If the run is over, you are not signed in there: sign in, then press the button again.`,
-  },
-  done: {
-    title: (name: string) => `${name} is ready`,
-    intro:
-      "This is what Innkeep knows so far. It keeps your dates up to date by itself from your calendar links.",
-    stays: (count: number) =>
-      count === 0 ? "No coming stay yet." : count === 1 ? "1 coming stay." : `${count} coming stays.`,
-    named: (count: number) => (count === 1 ? "1 with the guest's name." : `${count} with the guest's name.`),
-    unnamed:
-      "Guest names and payouts come from the extension: press “Refresh everything” in Innkeep after signing in to Airbnb and Booking.com.",
   },
 };
 
@@ -170,6 +144,7 @@ const fr: typeof en = {
   back: "Retour",
   continue: "Continuer",
   skip: "Passer pour l’instant",
+  later: "Plus tard",
   optional: "Facultatif",
   signOut: "Se déconnecter",
   sounds: "Sons",
@@ -187,7 +162,7 @@ const fr: typeof en = {
         : `${days} jours gratuits, puis ${price} par mois. Résiliable à tout moment.`,
     subscribe: "M’abonner maintenant",
     opening: "Ouverture…",
-    later: "Plus tard, ouvrir mon calendrier",
+    start: "Commencer ma semaine gratuite",
     failed: "Impossible de joindre Stripe. Réessayez dans un instant.",
   },
   preview: {
@@ -205,43 +180,22 @@ const fr: typeof en = {
   },
   first: {
     title: "Bienvenue sur Innkeep",
-    intro:
-      "Commencez par relier le calendrier d’un logement, sur Airbnb, sur Booking.com ou les deux : c’est lui qui fait entrer vos réservations. Les noms des voyageurs, les versements et les prix peuvent suivre, si vous le souhaitez.",
     sample: "Vous voulez d’abord faire le tour ?",
     sampleLink: "Charger des données d’exemple",
     calendarsIntro:
-      "Collez au moins un lien : sans calendrier, Innkeep ne peut pas récupérer vos réservations. Si vous n’utilisez qu’une plateforme, laissez l’autre champ vide.",
+      "Collez le lien de votre calendrier Airbnb, celui de Booking.com, ou les deux. Vos réservations arrivent aussitôt.",
     needLink: "Collez au moins un lien de calendrier, Airbnb ou Booking.com, pour continuer.",
-    finish: "Ouvrir mon calendrier",
+    place: "Mon logement",
   },
-  how: {
-    title: "Comment se passe l’ajout d’un logement",
-    intro:
-      "Quelques étapes et une dizaine de minutes. Vos mots de passe Airbnb et Booking.com restent chez eux : Innkeep ne les voit jamais.",
-    expect: "Ce qui vous attend",
-    items: [
-      { optional: false, title: "Nommez votre logement", body: "Un nom que vous êtes seul à voir." },
-      {
-        optional: false,
-        title: "Collez vos liens de calendrier",
-        body: "Airbnb et Booking.com vous donnent chacun un lien. Il fait entrer vos dates réservées dans Innkeep.",
-      },
-      {
-        optional: true,
-        title: "Ajoutez l’extension de navigateur",
-        body: "Les liens de calendrier ne contiennent que des dates. L’extension lit les noms des voyageurs, les versements et les prix sur vos propres pages, dans votre navigateur.",
-      },
-      {
-        optional: true,
-        title: "Connectez-vous à Airbnb et à Booking.com",
-        body: "L’extension ne lit que ce que vous voyez. Dans ce navigateur, connectez-vous à votre compte d’hôte sur chaque plateforme que vous utilisez.",
-      },
-      {
-        optional: true,
-        title: "Lisez vos pages",
-        body: "D’un seul bouton, un onglet parcourt vos pages Airbnb et Booking.com et remplit Innkeep.",
-      },
-    ],
+  stays: {
+    title: "Vos réservations sont là",
+    intro: "Tout ce que vos calendriers ont apporté. Innkeep le tient à jour tout seul.",
+    month: (count) =>
+      count === 0
+        ? "Rien de réservé."
+        : count === 1
+          ? "1 séjour ou période fermée."
+          : `${count} séjours ou périodes fermées.`,
   },
   name: {
     title: "Nommez votre logement",
@@ -279,7 +233,7 @@ const fr: typeof en = {
   extension: {
     title: "Ajoutez l’extension de navigateur",
     intro:
-      "Suivez ces étapes dans Chrome, Edge, Brave ou Arc, sur un ordinateur. Environ cinq minutes, une seule fois.",
+      "Les liens de calendrier ne contiennent que des dates : l’extension ajoute les noms des voyageurs, les versements et les prix. Dans Chrome, Edge, Brave ou Arc, sur un ordinateur, environ cinq minutes, une seule fois. Rien ne presse : le bouton en coin de chaque page vous ramène ici.",
     other: "Vous utilisez Safari, un iPhone ou un iPad ?",
     otherLink: "Ouvrir le guide complet",
     done: "J’ai ajouté l’extension",
@@ -312,25 +266,11 @@ const fr: typeof en = {
     keepOpen: "Gardez cette page ouverte",
     keepOpenBody:
       "Connectez-vous à Airbnb ou à Booking.com s’ils le demandent. Cette page passe à la suite une fois vos réservations lues.",
-    next: "Voir le résultat",
+    next: "Continuer",
     status: "Ce que l’extension a lu",
     readOk: (platform) => `${platform} : réservations lues.`,
     readNot: (platform) =>
       `${platform} : rien de lu pour l’instant. Si le parcours est terminé, c’est que vous n’y êtes pas connecté : connectez-vous, puis appuyez de nouveau sur le bouton.`,
-  },
-  done: {
-    title: (name) => `${name} est prêt`,
-    intro:
-      "Voici ce qu’Innkeep sait pour l’instant. Il garde vos dates à jour tout seul grâce à vos liens de calendrier.",
-    stays: (count) =>
-      count === 0
-        ? "Aucun séjour à venir pour l’instant."
-        : count === 1
-          ? "1 séjour à venir."
-          : `${count} séjours à venir.`,
-    named: (count) => (count === 1 ? "1 avec le nom du voyageur." : `${count} avec le nom du voyageur.`),
-    unnamed:
-      "Les noms des voyageurs et les versements viennent de l’extension : appuyez sur « Tout mettre à jour » dans Innkeep une fois connecté à Airbnb et à Booking.com.",
   },
 };
 
