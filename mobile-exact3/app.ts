@@ -1,6 +1,9 @@
+import { canAuthenticate } from "@exact/local-auth";
 import { acknowledge, getDetails, purchasesStatus, unfinishedPurchases } from "local/purchases";
+import { storeReviewStatus } from "local/store-review";
 import { getExpoPushTokenAsync } from "./push-expo.ts";
-import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
+import type { Args, Result, Source, Store, TypeScriptSources } from "./app.contract.d.ts";
+import { appNative, keptStore } from "./kept.ts";
 import manifest from "./app.json";
 
 /*
@@ -12,6 +15,10 @@ import manifest from "./app.json";
  * of their own: any https origin, or http for one on the home network.
  */
 const SESSION = "session";
+/** This installation's id, kept so Expo's push token stays the same when Apple's changes. */
+const INSTALLATION = "installation";
+/** The Expo project that sends the alerts (Exact 2 read it from app.json `extra`, which Exact 3 refuses). */
+const EAS_PROJECT = "28502d83-c21e-4aec-bd36-5cdbadf24249";
 /** The Innkeep's address, kept beside the session so that the widget, which has no screen state, can ask it. */
 const SERVER = "server";
 /** The phone's Expo push token, as the Innkeep was given it: kept so that turning alerts off, or signing out, can take it back. */
@@ -37,6 +44,7 @@ export const grants = [
   `secret.keep ${SERVER}`,
   `secret.keep ${PUSH}`,
   `secret.keep ${LIVE}`,
+  `secret.keep ${INSTALLATION}`,
   // Told when a booking arrives or is cancelled: the Innkeep sends it through Expo's push service.
   "device.notifications purpose.notifications",
   "device.push",
@@ -137,7 +145,10 @@ export async function guideShown(
   }
 }
 
-type Native = { available: boolean; later(request: Json): Promise<unknown> } | null | undefined;
+type Native =
+  | { available: boolean; call(request: Json): unknown; later(request: Json): Promise<unknown> }
+  | null
+  | undefined;
 
 /** Asks the phone's own module for a step of the delete wave (modules/apple/DeleteWave.swift). */
 async function wave(native: Native, ask: "wave-before" | "wave") {
@@ -1064,7 +1075,25 @@ export function monthGrids(stays: Shown[], today: string, locale: string) {
   });
 }
 
-const sources: Sources = {
+function installation(store: Store): string {
+  const kept = store.get(INSTALLATION);
+  if (kept) return kept;
+  const made = crypto.randomUUID();
+  store.set(INSTALLATION, made);
+  return made;
+}
+
+/** Each source as Exact 2 called it: its arguments as one list, then the store and the native modules. */
+type Legacy = {
+  [S in Source]: (
+    args: Args<S>,
+    store: Store,
+    storage: unknown,
+    native: Native,
+  ) => Result<S> | Promise<Result<S>>;
+};
+
+const sources: Legacy = {
   // Signing in with an account: the session comes back as a token, kept in the keychain.
   signIn: async ([typed, email, password], store): Promise<Result<"signIn">> => {
     const asked = typed === "" ? HOSTED : origin(typed);
@@ -1141,12 +1170,17 @@ const sources: Sources = {
   },
 
   // Alerts on: the phone's push address, exchanged for Expo's token, handed to the Innkeep.
-  registerPush: async ([server, subscription, locale, sound], store): Promise<Result<"registerPush">> => {
+  registerPush: async (
+    [server, deviceToken, sandbox, locale, sound],
+    store,
+  ): Promise<Result<"registerPush">> => {
     // Not allowed yet, or not a phone: nothing to hand over, and nothing wrong.
-    if (!subscription?.apple && !subscription?.android) return { ok: false, error: "" };
-    const { data: token } = await getExpoPushTokenAsync(subscription, manifest, {
-      development: APNS_SANDBOX === "1",
-    });
+    if (!deviceToken) return { ok: false, error: "" };
+    const { data: token } = await getExpoPushTokenAsync(
+      { apple: { deviceToken, appId: manifest.app.id, installationId: installation(store) } },
+      { extra: { eas: { projectId: EAS_PROJECT } } },
+      { development: sandbox || APNS_SANDBOX === "1" },
+    );
     const sent = await write(server, store, "/push-device", "PUT", {
       token,
       locale: locale === "fr" ? "fr" : "en",
@@ -1308,16 +1342,6 @@ const sources: Sources = {
       return { ok: false, error: "unreachable" };
     }
   },
-
-  monthWidget: async ([date], store): Promise<Result<"monthWidget">> => [
-    { date, props: await monthFigures(store, date) },
-  ],
-
-  nextWidget: async ([date], store): Promise<Result<"nextWidget">> => await nextFigures(store, date),
-
-  aheadWidget: async ([date], store): Promise<Result<"aheadWidget">> => [
-    { date, props: await aheadFigures(store) },
-  ],
 
   // Who is signed in here, and as what: decides which screens the app offers.
   loadMe: async ([server], store): Promise<Result<"loadMe">> => {
@@ -1772,7 +1796,8 @@ const sources: Sources = {
   // Where this phone runs the app: the system browser's sign-in and the App Store are the phone's.
   // The App Clip is the same app under another name: it sells nothing and offers the full app.
   appHost: async (_args, _store, _storage, native): Promise<Result<"appHost">> => ({
-    native: exactHost() === "native",
+    // Exact 3 has no exactHost(): the web build runs the data code beside a document, a phone does not.
+    native: typeof document === "undefined",
     clip: await inClip(native),
   }),
 
@@ -1917,7 +1942,84 @@ const sources: Sources = {
       return { ok: false, error: "unreachable" };
     }
   },
+
+  // The store, the lock and the rating prompt: module operations the screens read as resources.
+  storeProducts: async (): Promise<Result<"storeProducts">> => await getDetails({ itemIds: [MONTHLY] }),
+  shopStatus: async (): Promise<Result<"shopStatus">> => await purchasesStatus(),
+  purchaseQueue: async (): Promise<Result<"purchaseQueue">> => await unfinishedPurchases(),
+  reviewStatus: async (): Promise<Result<"reviewStatus">> => await storeReviewStatus(),
+  lockAbility: async (): Promise<Result<"lockAbility">> => await canAuthenticate(),
+  // Exact 3 asks for leave only when alerts are turned on, and cannot say beforehand.
+  pushPermission: async (): Promise<Result<"pushPermission">> => ({ available: true, state: "prompt" }),
 };
 
-export const answer: Answer = (source, args, store, storage, native) =>
-  sources[source](args, store, storage, native);
+/** Exact 3 calls one named export per source, with its arguments as they are. */
+function exported<S extends Source>(source: S): TypeScriptSources[S] {
+  const legacy = sources[source] as (
+    args: unknown[],
+    store: Store,
+    storage: unknown,
+    native: Native,
+  ) => unknown;
+  return ((...args: unknown[]) => legacy(args, keptStore(), null, appNative())) as TypeScriptSources[S];
+}
+
+// The Home and Lock Screen widgets' refreshes (app.json `widgets[].refresh`).
+export const monthWidget = async (date: number) => [{ date, props: await monthFigures(keptStore(), date) }];
+export const nextWidget = async (date: number) => await nextFigures(keptStore(), date);
+export const aheadWidget = async (date: number) => [{ date, props: await aheadFigures(keptStore()) }];
+
+export const acceptInvite = exported("acceptInvite");
+export const addCleaning = exported("addCleaning");
+export const appHost = exported("appHost");
+export const changePassword = exported("changePassword");
+export const customerCenter = exported("customerCenter");
+export const deleteCost = exported("deleteCost");
+export const deleteLoan = exported("deleteLoan");
+export const deleteStay = exported("deleteStay");
+export const deliverPurchases = exported("deliverPurchases");
+export const dismissTip = exported("dismissTip");
+export const forgetLive = exported("forgetLive");
+export const forgetPush = exported("forgetPush");
+export const invite = exported("invite");
+export const linkCalendars = exported("linkCalendars");
+export const loadCancelled = exported("loadCancelled");
+export const loadCleaning = exported("loadCleaning");
+export const loadExtension = exported("loadExtension");
+export const loadInvitation = exported("loadInvitation");
+export const loadMe = exported("loadMe");
+export const loadOverview = exported("loadOverview");
+export const loadPeople = exported("loadPeople");
+export const loadPlaces = exported("loadPlaces");
+export const loadPlan = exported("loadPlan");
+export const loadPricing = exported("loadPricing");
+export const loadRevenue = exported("loadRevenue");
+export const loadReviews = exported("loadReviews");
+export const loadSetup = exported("loadSetup");
+export const loadStays = exported("loadStays");
+export const loadTips = exported("loadTips");
+export const lockAbility = exported("lockAbility");
+export const openDemo = exported("openDemo");
+export const purchaseQueue = exported("purchaseQueue");
+export const pushPermission = exported("pushPermission");
+export const registerLive = exported("registerLive");
+export const registerPush = exported("registerPush");
+export const removeCleaning = exported("removeCleaning");
+export const removeMember = exported("removeMember");
+export const restoreTips = exported("restoreTips");
+export const reviewStatus = exported("reviewStatus");
+export const revokeInvite = exported("revokeInvite");
+export const saveCost = exported("saveCost");
+export const saveLoan = exported("saveLoan");
+export const saveStay = exported("saveStay");
+export const setCleaning = exported("setCleaning");
+export const setRequest = exported("setRequest");
+export const setRole = exported("setRole");
+export const shopStatus = exported("shopStatus");
+export const showFullApp = exported("showFullApp");
+export const showGuide = exported("showGuide");
+export const signIn = exported("signIn");
+export const signInWithClerk = exported("signInWithClerk");
+export const signOut = exported("signOut");
+export const storeProducts = exported("storeProducts");
+export const syncNow = exported("syncNow");

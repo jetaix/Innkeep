@@ -47,7 +47,8 @@ exact migrate . --from-exact2
   - `local/quick-actions`: the menu on a long press of the app icon.
   - `local/store-review`: the rating prompt.
 
-  Each has a `module.contract` and an iOS provider in Swift. Their reads are
+  Each has a `module.contract`, an iOS provider in Swift and a web provider
+  that sells and asks nothing. Their reads are
   operations, and `app.ts` awaits them for the screens.
 - Push now uses `@exact/notifications` `subscribePush`. Exact 3 has no
   permission query and no Expo token exchange, so the exchange is copied
@@ -73,13 +74,12 @@ exact migrate . --from-exact2
 
 ## Left to port in the app
 
-- **Data layer.** `app.ts` exports one `answer` dispatcher. Exact 3 wants
-  one named export per source, called with plain arguments. Simple reads
-  become Contract `source` blocks. The session and server address it
-  keeps (`secret.keep`) need Exact 3's kept secrets. The new wrappers the
-  contract already calls (`storeProducts`, `lockAbility`,
-  `pushPermission`, `shopStatus`, `purchaseQueue`, `reviewStatus`) are
-  still to write.
+- **Kept values.** `app.ts` now exports one function per source, as Exact 3
+  calls them (done Dec 16). They go through `kept.ts`, because Exact 3
+  doesn't yet show how a source reaches its store. Until it does, the
+  session lasts until the app is closed, and the Exact 2 native modules
+  answer "not here". The web build has no Face ID, so `@exact/local-auth`
+  still needs a web answer, or a way to list it for iOS only.
 - **Swift modules** in `modules/apple/` (Safari extension and its picture
   in picture, App Clip, App Shortcuts, Customer Center, the welcome's wave
   shaders) become `exact module` packages. RevenueCat's Customer Center
