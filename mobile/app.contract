@@ -896,6 +896,13 @@ component App
     offerFor = server
   // Even with everything already done on a computer (the calendar in, the extension too), the host
   // sees their own stays on the live calendar and goes on from there: nothing is skipped.
+  // Done elsewhere meanwhile (the extension turned on in Safari, a calendar linked on a
+  // computer): the steps look again every few seconds, so the host has nothing to press.
+  task recheck when gated and setupKnown and not setup.extension
+    every(5000, lookAgain)
+  action lookAgain
+    if not pending(setup)
+      refresh setup
   action finishSetup
     if setupKnown and setupReady
       setupFor = server
@@ -955,8 +962,6 @@ component App
   action checkSetup
     haptic("impact-light")
     refresh setup
-  action sendGuide
-    share(url=setup.guide)
   // Safari opens on the Innkeep's own guide, the film of the steps floating over it.
   action addExtension
     if not pending(guided)
@@ -1918,7 +1923,7 @@ component App
                       padding="12px 0" min-width=0
                   if placeError != ""
                     text placeError color="critical.text" role="alert" testId="setup-place-error"
-                  button press=savePlace buttonStyle="filled" disabled=(pending(placed) or placeName.trim() == "") testId="setup-place-save"
+                  button press=savePlace buttonStyle="prominent-glass" -exact-control-size="large" disabled=(pending(placed) or placeName.trim() == "") testId="setup-place-save"
                     text (pending(placed) ? t("setup.place.adding") : t("setup.continue"))
                 if setupStage == 2
                   column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
@@ -1932,7 +1937,7 @@ component App
                     CalendarField(label=t("setup.calendar.booking"), value=bookingLink, change=setBookingLink, tone="source.booking", name="booking", last=true)
                   if calendarError != ""
                     text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
-                  button press=readCalendars buttonStyle="filled" disabled=pending(calendared) testId="setup-link"
+                  button press=readCalendars buttonStyle="prominent-glass" -exact-control-size="large" disabled=pending(calendared) testId="setup-link"
                     text (pending(calendared) ? t("setup.calendar.reading") : t("setup.calendar.read"))
                   column gap=6
                     text t("setup.calendar.find") font="-exact-headline"
@@ -1946,28 +1951,19 @@ component App
                       text t("setup.rest.title") role="heading" aria-level=2 font="-exact-headline" flex="1 1 auto"
                       Badge(label=t("setup.optional"), tint=none)
                     text t("setup.rest.intro") font="-exact-subheadline" color="-exact-secondary-label"
+                    // On the iPhone that carries it, the extension is added here, in Safari, the film
+                    // of the steps floating over it. Elsewhere, the computer's way.
                     column role="list"
-                      SetupStep(done=setup.extension, title=t("setup.extension"), detail=t("setup.extension.detail", address=setup.guide), name="extension")
-                      // The other way to the same step, for a host with no computer at hand.
-                      if setup.carried
-                        SetupStep(done=setup.safari, title=t("setup.safari"), detail=(setup.safari ? t("setup.safari.on") : t("setup.safari.detail")), name="safari")
+                      SetupStep(done=setup.extension, title=(setup.carried ? t("setup.extension.safari") : t("setup.extension")),
+                        detail=(setup.carried ? (setup.safari ? t("setup.safari.on") : t("setup.add.note")) : t("setup.extension.detail", address=setup.guide)), name="extension")
                     if setup.carried and not setup.extension
-                      button press=addExtension buttonStyle="bordered" disabled=pending(guided) testId="setup-add"
+                      button press=addExtension buttonStyle="glass" -exact-control-size="large" disabled=pending(guided) testId="setup-add"
                         text t("setup.add")
-                    button press=sendGuide buttonStyle="bordered" testId="setup-send"
-                      text t("setup.send")
-                  button press=finishSetup buttonStyle="filled" testId="setup-finish"
+                  button press=finishSetup buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-finish"
                     animation=(still ? "none" : "rise 600ms 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     text t("setup.finish")
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
-                row justify-content="center" flex-wrap="wrap" gap="4px 20px" padding-top=4
-                  // Done on a computer meanwhile: the phone looks again.
-                  if setupStage < 3
-                    button press=checkSetup disabled=pending(setup) testId="setup-check"
-                      text (pending(setup) ? t("setup.checking") : t("setup.check")) font="-exact-footnote"
-                  button commandfor="sign-out" command="show-modal" testId="setup-sign-out"
-                    text t("settings.signOut") font="-exact-footnote"
 
       // Set up: the free week is offered, once, before the app opens.
       if offering and not shut

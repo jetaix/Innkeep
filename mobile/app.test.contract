@@ -171,7 +171,8 @@ test "a new host names a place, must link a calendar, sees it fill in, and the a
   expect text "setup-found-booking" == "Booking.com: not linked."
   // The extension is the rest, and can wait: the host goes on when they like.
   expect tree has "setup-extension-todo"
-  expect tree missing "setup-check"
+  expect tree missing "setup-send"
+  expect tree missing "setup-sign-out"
   expect state setupFor == ""
   tap "setup-finish"
   clock settle
@@ -201,7 +202,8 @@ test "a host who set everything up on a computer still sees their live calendar 
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
-  tap "setup-check"
+  // Nothing to press: the steps look again by themselves.
+  clock +5000
   clock data
   clock settle
   // Nothing is skipped: the host sees what their calendar brought in, and goes on from there.
@@ -1087,7 +1089,8 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
-  tap "setup-check"
+  // Nothing to press: the steps look again by themselves.
+  clock +5000
   clock data
   clock settle
   expect tree missing "trial"

@@ -104,6 +104,7 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
     private var ready: NSKeyValueObservation?
     private var page: URL?
     private var done: ((Bool) -> Void)?
+    private var back: NSObjectProtocol?
 
     /// Floats `film` and opens `page` in Safari, in that order, so that the
     /// film is already there when Safari comes forward. Without the film, or
@@ -138,12 +139,22 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
         try? session.setCategory(.playback, mode: .moviePlayback)
         try? session.setActive(true)
         player.isMuted = true
-        // The player's picture must be on screen for the system to lift it: two points, behind everything.
+        // The player's picture must be on screen for the system to lift it: a picture under the
+        // app's own views is not, and picture in picture is then never possible. Two points, on top.
         stage.isUserInteractionEnabled = false
         stage.isAccessibilityElement = false
         layer.frame = stage.bounds
         stage.layer.addSublayer(layer)
-        front.insertSubview(stage, at: 0)
+        front.addSubview(stage)
+        // Should the system refuse to lift it here, it lifts a film that plays on screen as the app
+        // leaves for Safari (canStartPictureInPictureAutomaticallyFromInline). Back in the app with
+        // no film floating, it stops.
+        back = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.page == nil, self.window?.isPictureInPictureActive != true else { return }
+            self.close()
+        }
         guard let window = AVPictureInPictureController(playerLayer: layer) else { return leave() }
         window.delegate = self
         window.canStartPictureInPictureAutomaticallyFromInline = true
@@ -154,8 +165,8 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
             self?.ready = nil
             window.startPictureInPicture()
         }
-        // The film that would not float in two seconds does not hold Safari back.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        // The film that would not float in three seconds does not hold Safari back.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             guard let self, self.page != nil else { return }
             self.ready = nil
             self.leave()
@@ -167,12 +178,14 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
         guard let page, let done else { return }
         self.page = nil
         self.done = nil
+        // Still playing: leaving for Safari lifts it, where the system would not before.
         Self.openSafari(page, done)
-        if window?.isPictureInPictureActive != true { close() }
     }
 
     private func close() {
         ready = nil
+        if let back { NotificationCenter.default.removeObserver(back) }
+        back = nil
         window?.delegate = nil
         if window?.isPictureInPictureActive == true { window?.stopPictureInPicture() }
         window = nil
@@ -200,7 +213,6 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
 
     func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
         leave()
-        close()
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {

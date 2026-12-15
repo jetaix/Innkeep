@@ -9,6 +9,11 @@ minor version may change how things work.
 
 ### Changed
 
+- iPhone, first steps: "Add the Extension" now floats the short film of the
+  steps over Safari in picture in picture, as intended (it opened Safari alone
+  before; needs a new app build). The steps no longer offer to send the link to
+  a computer or to sign out, and notice by themselves when something was done
+  elsewhere. Their main buttons are larger.
 - The iPhone app's welcome is now four full-colour slides: one calendar for
   Airbnb and Booking.com, cleanings that plan themselves, what you really earn,
   and why it is safe to try. Create an Account and I Already Have an Account
