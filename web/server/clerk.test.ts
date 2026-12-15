@@ -4,7 +4,9 @@ import { app } from "./app";
 
 /*
  * Clerk itself is not reached: its token check and its user records stand in
- * here. A token "good:<id>" is a Clerk session for user <id>; anything else is refused.
+ * here. A token "good:<id>" is a Clerk session for user <id> made on this Innkeep's pages,
+ * "native:<id>" one the iPhone app made itself (no page), "elsewhere:<id>" one made on another
+ * site's page; anything else is refused.
  */
 const people: Record<string, { email: string; verified: boolean; name: string }> = {
   user_new: { email: "New.Host@Example.com", verified: true, name: "New Host" },
@@ -12,10 +14,14 @@ const people: Record<string, { email: string; verified: boolean; name: string }>
 };
 const lookups = vi.fn();
 vi.mock("@clerk/backend", () => ({
-  verifyToken: async (token: string, options: { authorizedParties: string[] }) => {
-    if (!token.startsWith("good:")) throw new Error("bad token");
-    if (!options.authorizedParties.includes("http://localhost")) throw new Error("wrong page");
-    return { sub: token.slice(5) };
+  verifyToken: async (token: string, options: { authorizedParties?: string[] }) => {
+    const [kind, sub] = token.split(":");
+    const azp = { good: "http://localhost", native: undefined, elsewhere: "https://elsewhere.test" }[kind ?? ""];
+    if (!sub || !["good", "native", "elsewhere"].includes(kind ?? "")) throw new Error("bad token");
+    // As Clerk's own check: a token naming no page passes only where no pages are asked for.
+    if (options.authorizedParties && (!azp || !options.authorizedParties.includes(azp)))
+      throw new Error("wrong page");
+    return { sub, azp };
   },
   createClerkClient: () => ({
     users: {
@@ -89,6 +95,17 @@ describe("signing in with Clerk", () => {
     const redeemed = await call("/session/clerk/redeem", { code: handed.code, verifier });
     expect(redeemed.status).toBe(200);
     expect(await redeemed.json()).toMatchObject({ ok: true, role: "admin", token: expect.any(String) });
+  });
+
+  it("takes the app's own Clerk sign-in, which names no page, only on the app's handoff", async () => {
+    const verifier = randomBytes(32).toString("base64url");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    expect((await call("/session/clerk", { token: "native:user_new" })).status).toBe(401);
+    const handed = await call("/session/clerk/handoff", { token: "native:user_new", challenge });
+    expect(handed.status).toBe(200);
+    const { code } = (await handed.json()) as { code: string };
+    expect((await call("/session/clerk/redeem", { code, verifier })).status).toBe(200);
+    expect((await call("/session/clerk/handoff", { token: "elsewhere:user_new", challenge })).status).toBe(401);
   });
 
   it("is not there on an Innkeep without Clerk's keys", async () => {

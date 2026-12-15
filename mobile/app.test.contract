@@ -51,10 +51,11 @@ test "the welcome's slides say what Innkeep does and why it is safe, with the wa
   clock settle
   expect state page == 3
   expect tree has "choose-signup"
-  // Off the phone, a new account starts on the same sheet as signing in.
+  // A new account starts on the same sheet as signing in, under its own title.
   tap "choose-signup"
   clock settle
-  expect tree has "connect"
+  expect text "signin-title" == "Create your account"
+  expect tree has "mail"
   tap "door-back"
   clock settle
   expect tree has "choose-signup"
@@ -63,8 +64,8 @@ test "a wrong password is refused in words, the right one opens today"
   answer fetch "https://inn.test/api/app/session/native" method POST with 401 {"error": "That email and password do not match. Check them and try again."}
   tap "choose-signin"
   clock settle
-  expect disabled "connect"
   tap "own-server"
+  expect disabled "connect"
   type "address" "inn.test"
   type "email" "ada@inn.test"
   expect disabled "connect"
@@ -1264,3 +1265,73 @@ test "a month already asked about is not asked about again"
   clock data
   clock +3000
   expect state ratingAskedAt == 0
+
+test "the hosted Innkeep signs in with a code sent by e-mail, typed in the sheet"
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ins" method POST with 200 header "authorization" "d3v1c3" {"response": {"id": "sia_1", "status": "needs_first_factor", "supported_first_factors": [{"strategy": "email_code", "email_address_id": "idn_1"}]}}
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ins/sia_1/prepare_first_factor" method POST with 200 {"response": {"id": "sia_1", "status": "needs_first_factor"}}
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ins/sia_1/attempt_first_factor" method POST with 422 {"errors": [{"code": "form_code_incorrect"}]}
+  answer fetch "https://clerk.innkeep.club/v1/client/sessions/sess_1/tokens" method POST with 200 {"object": "token", "jwt": "j.w.t"}
+  answer fetch "https://www.innkeep.club/api/app/session/clerk/handoff" method POST with 200 {"ok": true, "code": "c0d3"}
+  answer fetch "https://www.innkeep.club/api/app/session/clerk/redeem" method POST with 200 {"ok": true, "role": "admin", "token": "s3ss10n"}
+  tap "choose-signin"
+  clock settle
+  expect text "signin-title" == "Welcome back"
+  expect disabled "mail-send"
+  type "mail" "ada@inn.test"
+  tap "mail-send"
+  clock data
+  clock settle
+  expect tree has "code-title"
+  type "code" "000000"
+  clock data
+  expect text "code-error" == "That code isn't right. Check the latest e-mail and try again."
+  expect state server == ""
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ins/sia_1/attempt_first_factor" method POST with 200 {"response": {"id": "sia_1", "status": "complete", "created_session_id": "sess_1"}}
+  type "code" "123456"
+  clock data
+  clock settle
+  expect state server == "https://www.innkeep.club"
+  expect state role == "admin"
+
+test "an address Clerk does not know gets a code that makes the account"
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ins" method POST with 422 {"errors": [{"code": "form_identifier_not_found"}]}
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ups" method POST with 200 {"response": {"id": "sua_1", "status": "missing_requirements"}}
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ups/sua_1/prepare_verification" method POST with 200 {"response": {"id": "sua_1", "status": "missing_requirements"}}
+  answer fetch "https://clerk.innkeep.club/v1/client/sign_ups/sua_1/attempt_verification" method POST with 200 {"response": {"id": "sua_1", "status": "complete", "created_session_id": "sess_2"}}
+  answer fetch "https://clerk.innkeep.club/v1/client/sessions/sess_2/tokens" method POST with 200 {"object": "token", "jwt": "j.w.t"}
+  answer fetch "https://www.innkeep.club/api/app/session/clerk/handoff" method POST with 200 {"ok": true, "code": "c0d3"}
+  answer fetch "https://www.innkeep.club/api/app/session/clerk/redeem" method POST with 200 {"ok": true, "role": "admin", "token": "s3ss10n"}
+  tap "choose-signup"
+  clock settle
+  type "mail" "new@inn.test"
+  type "mail" key "Enter"
+  clock data
+  clock settle
+  expect tree has "code-title"
+  // Back goes to the address, not out of the sheet.
+  tap "door-back"
+  clock settle
+  expect tree has "mail"
+  tap "mail-send"
+  clock data
+  clock settle
+  type "code" "123456"
+  clock data
+  clock settle
+  expect state server == "https://www.innkeep.club"
+
+test "a mistyped address is refused before anything is sent"
+  tap "choose-signin"
+  clock settle
+  type "mail" "not an address"
+  tap "mail-send"
+  clock data
+  expect text "mail-error" == "That is not an email address. Check it and try again."
+
+test "on the phone, Apple and Google come first, the same size"
+  answer source appHost with {"native": true, "clip": false}
+  tap "choose-signin"
+  clock settle
+  expect tree has "with-apple"
+  expect tree has "with-google"
+  expect tree has "mail"

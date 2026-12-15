@@ -153,8 +153,14 @@ persistent disk.
 Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club)
 signs in to innkeep.club or to your own Innkeep. It shows:
 
-- **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
-  then large cards to sign in, ask for access or look at a demo.
+- **A welcome:** four full-colour slides on what Innkeep does, then Create an
+  Account, I Already Have an Account and a demo.
+- **Sign-in inside the app** (hosted version): Apple's own button and sheet,
+  Continue with Google (Google's page in the system browser), or an e-mail
+  address and the 6-digit code Clerk sends, with no password. The first time
+  makes the account. Your own Innkeep signs in with its address, e-mail and
+  password. It needs Clerk's Native API on, the app registered in Clerk
+  (team ID and `club.innkeep.main`) and Sign in with Apple on the App ID.
 - **First steps** for a new host, as on the web: name a place, then paste at
   least one Airbnb or Booking.com calendar link (the one step that can't be
   skipped). The next four weeks then fill in as a live calendar you can run a
@@ -203,7 +209,7 @@ and build it; the [commands](#commands) below list the release ones.
 | -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
 | Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                                           |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                        |
 | Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
 | Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
 
@@ -304,7 +310,7 @@ Innkeep needs none of them and stays free.
 | `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
 | `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |
 | `REVENUECAT_ENTITLEMENT`  | The entitlement, `hosted` by default                                                     |
-| `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
+| `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, email code)                   |
 | `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
 | `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
 | `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: every account and its plan           |

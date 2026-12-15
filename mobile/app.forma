@@ -36,3 +36,13 @@ theme
   good.wash = light-dark(#dff3e8, #12281c)
   critical.text = light-dark(#c62a2f, #ff8589)
   critical.wash = light-dark(#ffe7e6, #2e1517)
+  // The ways in, as Apple and Google ask them drawn: Apple's black on light and white on dark;
+  // Google's light and dark themes (fill, 1 px stroke, label).
+  apple.fill = light-dark(#000000, #ffffff)
+  apple.ink = light-dark(#ffffff, #000000)
+  google.fill = light-dark(#ffffff, #131314)
+  google.stroke = light-dark(#747775, #8e918f)
+  google.ink = light-dark(#1f1f1f, #e3e3e3)
+  // The sign-in sheet's own button: the first slide's colour, lighter in dark.
+  door.fill = light-dark(#c92c45, #ffffff)
+  door.ink = light-dark(#ffffff, #000000)

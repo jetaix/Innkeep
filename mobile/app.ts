@@ -1,4 +1,5 @@
 import { acknowledge, unfinishedPurchases } from "@exact/purchases";
+import { credentials } from "@exact/passkeys";
 import { getExpoPushTokenAsync } from "@exact/push/expo";
 import type { Answer, Result, Sources, Store } from "./app.contract.d.ts";
 import manifest from "./app.json";
@@ -26,8 +27,10 @@ const LIVE_LAYOUT = 2;
  * APNS_SANDBOX=1. TestFlight and App Store builds are signed for production and leave it unset.
  */
 const APNS_SANDBOX = import.meta.env.APNS_SANDBOX ?? "";
-/** Where the hosted Innkeep's sign-in page (Clerk) sends the app back: its own address. */
-const CLERK_CALLBACK = "club.innkeep.main:/clerk";
+/** Where Google's sign-in (through Clerk) sends the app back: the address Clerk allows for this app. */
+const CLERK_CALLBACK = "club.innkeep.main://callback";
+/** The hosted Innkeep's Sign in with Apple client (Clerk's Apple connection); natively the token is for the app. */
+const APPLE_CLIENT = "club.innkeep.web";
 /** The hosted Innkeep's monthly subscription in App Store Connect, sold through RevenueCat. */
 export const MONTHLY = "club.innkeep.hosted.monthly";
 export const grants = [
@@ -44,9 +47,11 @@ export const grants = [
   "device.motion purpose.motion",
   // The lock the host may ask for: Face ID, Touch ID or the phone's passcode.
   "device.local-auth purpose.unlock",
-  // Signing in to the hosted Innkeep with Clerk (Google, Apple, passkeys, email): its page in the
-  // system browser, which comes back to the app's own address.
-  "auth.session https://www.innkeep.club",
+  // Signing in to the hosted Innkeep (Clerk): Apple's own sheet, and Google's page in the system
+  // browser, which comes back to the app's own address.
+  `auth.apple ${APPLE_CLIENT}`,
+  "auth.session https://accounts.google.com",
+  "auth.session https://clerk.innkeep.club",
   `auth.callback ${CLERK_CALLBACK}`,
 ].join("\n");
 
@@ -799,6 +804,158 @@ const post = (server: string, path: string, body: unknown, redirect: RequestRedi
     redirect,
     exactTimeout: 15000,
   });
+
+/**
+ * The hosted Innkeep's Clerk, as a native app speaks to it: no cookies, the client's token in
+ * `Authorization` both ways (Clerk's Native API, as its iOS SDK does: `_is_native`).
+ */
+const CLERK = "https://clerk.innkeep.club";
+type ClerkAnswer = { ok: boolean; device: string; response: Record<string, unknown>; errors: string[] };
+
+async function clerkCall(
+  device: string,
+  path: string,
+  form: Record<string, string> | null,
+  nonce = "",
+): Promise<ClerkAnswer> {
+  const url = new URL(`${CLERK}/v1${path}`);
+  url.searchParams.set("_is_native", "true");
+  if (nonce !== "") url.searchParams.set("rotating_token_nonce", nonce);
+  const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded" };
+  if (device !== "") headers.authorization = device;
+  const answer = await fetch(url.toString(), {
+    method: form ? "POST" : "GET",
+    headers,
+    body: form ? new URLSearchParams(form).toString() : undefined,
+    credentials: "omit",
+    exactTimeout: 15000,
+  });
+  const body = record(await answer.json().catch(() => null));
+  return {
+    ok: answer.ok,
+    device: answer.headers.get("authorization") || device,
+    // A session's token comes back bare; everything else under `response`.
+    response: body.response === undefined ? body : record(body.response),
+    errors: list(body.errors).map((e) => text(record(e).code)),
+  };
+}
+
+/**
+ * Apple's own sheet (Face ID), then Clerk: its ID token signs in the account it names, or makes
+ * one, keeping the name Apple gives the first time only (Clerk's Native API, `oauth_token_apple`).
+ */
+async function withApple(store: Store) {
+  // Asked at once, nothing awaited before it, as Apple's sheet needs the press.
+  const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  let credential: Record<string, unknown>;
+  try {
+    credential = record(
+      await credentials.get({
+        identity: {
+          mode: "active",
+          providers: [{ configURL: "https://appleid.apple.com", clientId: APPLE_CLIENT, params: { nonce } }],
+        },
+      }),
+    );
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    const name = (e as { name?: string }).name ?? "";
+    // Closed by the person, or replaced by another press: nothing to say.
+    return refused(["NetworkError", "NotAllowedError", "AbortError"].includes(name) ? "" : "server");
+  }
+  const token = record(credential.token);
+  const idToken = text(record(token.authorization).id_token);
+  if (idToken === "") return refused("server");
+  const person = record(token.user);
+  const name = record(person.name);
+  try {
+    let call = await clerkCall("", "/client/sign_ins", { strategy: "oauth_token_apple", token: idToken });
+    if (text(record(call.response.first_factor_verification).status) === "transferable")
+      call = await clerkCall(call.device, "/client/sign_ups", {
+        transfer: "true",
+        ...(text(name.firstName) ? { first_name: text(name.firstName) } : {}),
+        ...(text(name.lastName) ? { last_name: text(name.lastName) } : {}),
+      });
+    return await innkeepFromClerk(call, store);
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return refused("unreachable");
+  }
+}
+
+/**
+ * Google, through Clerk: Google's page in the system browser (Google refuses sign-in inside an
+ * app's own views), back to the app, then Clerk's session traded for the Innkeep's.
+ */
+async function withGoogle(store: Store) {
+  const state = crypto.randomUUID();
+  try {
+    let call = await clerkCall("", "/client/sign_ins", {
+      strategy: "oauth_google",
+      redirect_url: `${CLERK_CALLBACK}?state=${state}`,
+    });
+    const page = text(record(call.response.first_factor_verification).external_verification_redirect_url);
+    if (!call.ok || page === "") return refused("server");
+    let returned: URL;
+    try {
+      returned = new URL(await openAuthSession(page, { callback: CLERK_CALLBACK, state }));
+    } catch (e) {
+      if ((e as { code?: string }).code === "bake") throw e;
+      // Closed by the person: nothing to say.
+      return refused((e as { status?: number }).status === 499 ? "" : "unreachable");
+    }
+    const nonce = returned.searchParams.get("rotating_token_nonce") ?? "";
+    call = await clerkCall(call.device, `/client/sign_ins/${text(call.response.id)}`, null, nonce);
+    // Someone new: Clerk hands Google's account over to a sign-up.
+    if (text(record(call.response.first_factor_verification).status) === "transferable")
+      call = await clerkCall(call.device, "/client/sign_ups", { transfer: "true" });
+    return await innkeepFromClerk(call, store);
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return refused("unreachable");
+  }
+}
+
+/** Clerk's refusal, as the app says it. */
+const clerkError = (codes: string[]) =>
+  codes.includes("form_code_incorrect")
+    ? "code"
+    : codes.includes("verification_expired") || codes.includes("verification_failed")
+      ? "code-expired"
+      : codes.includes("form_param_format_invalid") || codes.includes("form_identifier_not_found")
+        ? "email"
+        : codes.includes("too_many_requests")
+          ? "too-many"
+          : "server";
+
+/**
+ * A finished Clerk sign-in or sign-up, traded for the Innkeep's own session: Clerk's session token
+ * is handed to the Innkeep with a PKCE challenge, and the code it answers opens only with the
+ * verifier kept here (web/server/clerk.ts).
+ */
+async function innkeepFromClerk(done: ClerkAnswer, store: Store) {
+  if (!done.ok) return refused(clerkError(done.errors));
+  const session = text(done.response.created_session_id);
+  if (text(done.response.status) !== "complete" || session === "") return refused("server");
+  const minted = await clerkCall(done.device, `/client/sessions/${session}/tokens`, {});
+  const jwt = text(minted.response.jwt);
+  if (!minted.ok || jwt === "") return refused("server");
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = base64url(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+  );
+  const handed = await post(HOSTED, "/session/clerk/handoff", { token: jwt, challenge });
+  const code = text(record(await handed.json().catch(() => null)).code);
+  if (handed.status === 403) return refused("no-access");
+  if (!handed.ok || code === "") return refused("server");
+  const answer = await post(HOSTED, "/session/clerk/redeem", { code, verifier });
+  const body = record(await answer.json().catch(() => null));
+  const token = text(body.token);
+  if (!answer.ok || token === "") return refused("server");
+  store.set(SESSION, token);
+  store.set(SERVER, HOSTED);
+  return { ok: true, error: "", server: HOSTED, role: text(body.role) || "admin" };
+}
 
 /**
  * Where an address answers, and its answer. An address that sends its visitors on to another
@@ -1680,37 +1837,62 @@ const sources: Sources = {
   removeMember: ([server, id], store, _storage, native): Promise<Result<"removeMember">> =>
     erase(native, server, store, `/members/${encodeURIComponent(id)}`),
 
-  // Signing in to the hosted Innkeep with Clerk: its page opens in the system browser (Clerk's
-  // forms offer Google, Apple, passkeys and email), and comes back with a code that only the
-  // verifier made here opens, traded for the same session a password gives.
-  signInWithClerk: async ([mode], store): Promise<Result<"signInWithClerk">> => {
-    const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
-    const challenge = base64url(
-      new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
-    );
-    const state = crypto.randomUUID();
-    const page = new URL(`${HOSTED}/app-sign-in`);
-    page.searchParams.set("challenge", challenge);
-    page.searchParams.set("state", state);
-    if (mode === "sign-up") page.searchParams.set("mode", "sign-up");
-    let back: URL;
+  // Signing in to the hosted Innkeep with Apple or Google, through Clerk: the provider's own sheet
+  // opens over the app (Google's in the system browser, as Google asks), then Clerk's session is
+  // traded for the Innkeep's.
+  signInWithProvider: async ([provider], store): Promise<Result<"signInWithProvider">> =>
+    provider === "apple" ? withApple(store) : withGoogle(store),
+
+  // A 6-digit code by e-mail: Clerk signs in the address it knows, and makes an account for one it
+  // does not. What comes back is kept by the sheet until the code is typed.
+  sendSignInCode: async ([typed]): Promise<Result<"sendSignInCode">> => {
+    const email = typed.trim();
+    const no = (error: string) => ({ ok: false, error, attempt: "" });
+    if (!EMAIL.test(email)) return no("email");
     try {
-      back = new URL(await openAuthSession(page.toString(), { callback: CLERK_CALLBACK, state }));
+      const signIn = await clerkCall("", "/client/sign_ins", { identifier: email });
+      if (signIn.ok) {
+        const factor = list(signIn.response.supported_first_factors)
+          .map(record)
+          .find((f) => f.strategy === "email_code");
+        if (!factor) return no("server");
+        const id = text(signIn.response.id);
+        const sent = await clerkCall(signIn.device, `/client/sign_ins/${id}/prepare_first_factor`, {
+          strategy: "email_code",
+          email_address_id: text(factor.email_address_id),
+        });
+        if (!sent.ok) return no(clerkError(sent.errors));
+        return { ok: true, error: "", attempt: JSON.stringify({ kind: "in", id, device: sent.device }) };
+      }
+      if (!signIn.errors.includes("form_identifier_not_found")) return no(clerkError(signIn.errors));
+      const signUp = await clerkCall(signIn.device, "/client/sign_ups", { email_address: email });
+      if (!signUp.ok) return no(clerkError(signUp.errors));
+      const id = text(signUp.response.id);
+      const sent = await clerkCall(signUp.device, `/client/sign_ups/${id}/prepare_verification`, {
+        strategy: "email_code",
+      });
+      if (!sent.ok) return no(clerkError(sent.errors));
+      return { ok: true, error: "", attempt: JSON.stringify({ kind: "up", id, device: sent.device }) };
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
-      // Closed by the person: nothing to say.
-      return refused((e as { status?: number }).status === 499 ? "" : "unreachable");
+      return no("unreachable");
     }
-    const code = back.searchParams.get("code") ?? "";
-    if (code === "") return refused(back.searchParams.get("error") === "refused" ? "no-access" : "server");
+  },
+
+  checkSignInCode: async ([attempt, code], store): Promise<Result<"checkSignInCode">> => {
+    const kept = record(JSON.parse(attempt || "{}"));
+    const id = text(kept.id);
+    if (id === "") return refused("server");
     try {
-      const answer = await post(HOSTED, "/session/clerk/redeem", { code, verifier });
-      const body = record(await answer.json().catch(() => null));
-      const token = text(body.token);
-      if (!answer.ok || token === "") return refused("server");
-      store.set(SESSION, token);
-      store.set(SERVER, HOSTED);
-      return { ok: true, error: "", server: HOSTED, role: text(body.role) || "admin" };
+      const call = await clerkCall(
+        text(kept.device),
+        kept.kind === "up"
+          ? `/client/sign_ups/${id}/attempt_verification`
+          : `/client/sign_ins/${id}/attempt_first_factor`,
+        { strategy: "email_code", code: code.trim() },
+      );
+      if (!call.ok) return refused(clerkError(call.errors));
+      return await innkeepFromClerk(call, store);
     } catch (e) {
       if ((e as { code?: string }).code === "bake") throw e;
       return refused("unreachable");
