@@ -16,12 +16,6 @@ describe("deleting an account", { session: "host" }, () => {
     browser,
   }) => {
     const email = `${fresh("leaver").replace(" ", "-")}@innkeep.test`;
-    // Sign-up is in beta: the host lets the address in first.
-    await app.open("/settings?tab=members");
-    await screen.getByLabel("Give access to an address").fill(email);
-    await screen.getByRole("button", "Give access").tap();
-    await screen.getByText(email).waitFor();
-
     await browser.clearCookies();
     await app.open("/signup");
     await screen.getByLabel("Your name").fill("Leaving Host");

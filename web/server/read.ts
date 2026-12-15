@@ -64,8 +64,7 @@ import { LOCALES } from "../../src/i18n/config";
 import { addDays, today } from "../../src/lib/dates";
 import { isPrivateAddress } from "../../src/lib/net";
 import { hostSetting } from "../../src/lib/host";
-import { machineToken, publicDemo, signUpMode } from "../../src/lib/session";
-import { getRequests } from "../../src/features/access/requests";
+import { machineToken, publicDemo } from "../../src/lib/session";
 import { serverSecret } from "../../src/features/members/secret";
 import { dataScope, inHostSpace } from "../../src/db";
 import { telegramBot } from "../../src/lib/telegram";
@@ -153,12 +152,6 @@ export const read = new Hono<Env>()
     const role = c.get("role");
     if (!member || !space || !role) throw hostOnly();
     return c.json(await deletionPlan({ id: member.id, spaceId: space.id, role }));
-  })
-
-  // Who asked for an account while sign-up is in beta: the host's own space alone decides.
-  .get("/access-requests", async (c) => {
-    if (!c.get("space") || !inHostSpace()) throw hostOnly();
-    return c.json({ requests: await getRequests() });
   })
 
   // The figures at the top of the overview, in one request.
@@ -546,7 +539,6 @@ export const read = new Hono<Env>()
     return c.json({
       // The host's own space takes its tokens from the server's settings; any other has its own, shown here.
       hostSpace: inHostSpace(),
-      signUp: signUpMode(),
       mcpTokenSet: Boolean(await machineTokenOf(c, "mcp")),
       mcpToken: inHostSpace() ? null : await machineTokenOf(c, "mcp"),
       extensionTokenSet: Boolean(await extensionToken(c)),

@@ -19,8 +19,8 @@ export const siteUrl = __SITE__.url;
 /** True when only the public pages are published: links into the dashboard are then left out. */
 export const landingOnly = __SITE__.landingOnly;
 
-/** The public website presents the hosted version and takes early-access requests for it. */
-export const takesAccessRequests = __SITE__.takesAccess;
+/** The public website presents the hosted version: its calls to action open the free trial's sign-up. */
+export const hostedSite = __SITE__.hostedSite;
 
 /** True when visitors who are not signed in get a dashboard on sample data. */
 export const hasPublicDemo = __SITE__.demo;
