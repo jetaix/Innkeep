@@ -838,6 +838,8 @@ test "someone who cleans sees the cleanings and the properties, not the figures"
   expect tree has "more-account"
   expect tree missing "more-revenue"
   expect tree missing "more-people"
+  expect tree missing "more-extension"
+  expect tree missing "more-widgets"
 
 test "the app can be locked to the phone's owner, and opens once they are recognised" on ios, android
   answer source localAuthStatus with {"available": true, "biometry": "faceID", "deviceCredential": true, "state": "granted", "presenceSecrets": true, "apple": null, "android": null}
@@ -1264,3 +1266,34 @@ test "a month already asked about is not asked about again"
   clock data
   clock +3000
   expect state ratingAskedAt == 0
+
+test "a host finds how to add the extension and the widgets under More"
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  tap "more-extension"
+  clock data
+  clock settle
+  expect text "ext-status" == "Connected"
+  // The web build carries no Safari extension: the computer's steps, and the guide as a link.
+  expect tree missing "ext-watch"
+  expect text "step-1" == "Open https://inn.test/extension in Chrome."
+  expect tree has "ext-guide"
+  expect tree has "ext-note"
+  back
+  clock settle
+  tap "more-widgets"
+  clock settle
+  expect tree has "widget-month"
+  expect tree has "widget-next"
+  expect tree has "widget-ahead"
+  expect text "step-1" == "Touch and hold an empty spot on the Home Screen until the apps jiggle."

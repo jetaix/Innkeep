@@ -65,6 +65,8 @@ routes nav
     invite "/invite"
     account "/account"
     sound "/notification-sound"
+    extension "/safari-extension"
+    widgets "/widgets"
 
 shape Time
   epochAtZero: number
@@ -424,6 +426,16 @@ shape Setup
   carried: bool
   safari: bool
 
+// The extension, for its own screen under More: what the Innkeep last heard from it (any
+// browser), and on an iPhone whose app carries the Safari one, whether that one said it is on.
+shape ExtensionHelp
+  server: string
+  state: string
+  at: number
+  carried: bool
+  safari: bool
+  guide: string
+
 shape Review
   id: string
   author: string
@@ -525,8 +537,9 @@ fn firstId(items: Choice[]): string = match first(items) { case some(c) => c.id,
 fn soundName(s: string): string = s == "doorbell" ? t("sound.doorbell") : s == "desk-bell" ? t("sound.desk-bell") : s == "keys" ? t("sound.keys") : s == "cha-ching" ? t("sound.cha-ching") : s == "chime" ? t("sound.chime") : s == "bubble" ? t("sound.bubble") : s == "morning" ? t("sound.morning") : s == "wave" ? t("sound.wave") : s == "none" ? t("sound.none") : t("sound.default")
 fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
 fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "editCost" or name == "newLoan" or name == "editLoan" or name == "invite"
+fn extStatus(state: string): string = state == "ready" ? t("help.ext.ready") : state == "outdated" ? t("help.ext.outdated") : state == "off" ? t("help.ext.off") : t("help.ext.missing")
 fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
-fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : name == "sound" ? t("sound.title") : t("more.account")
+fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : name == "sound" ? t("sound.title") : name == "extension" ? t("help.ext.title") : name == "widgets" ? t("help.widgets.title") : t("more.account")
 
 component App
   // The Innkeep this phone is signed in to, and as what; empty until someone signs in.
@@ -628,6 +641,9 @@ component App
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
   resource reviews = loadReviews(server, lang) when server != "" and open.includes("reviews") as shape Reviews else empty()
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
+  resource extensionHelp = loadExtension(server) when server != "" and not cleaner and open.includes("extension") as shape ExtensionHelp else empty()
+  // The film of the Safari steps from More, as from the first steps; Safari as a link where it cannot.
+  mutation helped as shape Reply then afterHelp
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
   mutation connected as shape SignIn then afterConnect
   // An invitation link, opened in the app or its App Clip: what it shows, and following it.
@@ -971,6 +987,18 @@ component App
   action afterGuide
     if not guidedOpen
       openURL(setup.guide)
+  // The film of the Safari steps, from the extension's screen under More.
+  action watchGuide
+    if not pending(helped)
+      haptic("impact-light")
+      send helped = showGuide(extensionHelp.guide, lang)
+  action afterHelp
+    match helped
+      case some(r)
+        if not r.ok
+          openURL(extensionHelp.guide)
+      case none
+        openURL(extensionHelp.guide)
   // The lock. It is asked for as the app opens, and again from the button if that was turned down.
   task knock when shut
     after(250, prove)
@@ -1526,6 +1554,10 @@ component App
                           if admin
                             MoreRow(name="people", href=path("people"), label=t("more.people"), symbol="symbol:people", count=0)
                           MoreRow(name="account", href=path("account"), label=t("more.account"), symbol="symbol:person", count=0)
+                      if not cleaner
+                        section
+                          MoreRow(name="extension", href=path("extension"), label=t("help.ext.title"), symbol="symbol:globe", count=0)
+                          MoreRow(name="widgets", href=path("widgets"), label=t("help.widgets.title"), symbol="symbol:smartphone", count=0)
                       section
                         row flex-wrap="wrap"
                           text t("settings.server") flex="1 1 6rem" min-width=0
@@ -1856,6 +1888,75 @@ component App
                         SoundRow(name="none", label=soundName("none"), picked=(alertSound == "none"), preview=false, pick=pickSound)
                         footer
                           text t("sound.note")
+
+                  if e.name == "extension"
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
+                      refresh=pull refreshing=pending(extensionHelp)
+                      section
+                        row flex-wrap="wrap" gap=8 align-items="center"
+                          text t("help.ext.status") flex="1 1 6rem" min-width=0
+                          if extensionHelp.server == server
+                            text extStatus(extensionHelp.state) testId="ext-status"
+                              color=(extensionHelp.state == "ready" ? "good.text" : extensionHelp.state == "outdated" ? "warn.text" : "-exact-secondary-label")
+                        if extensionHelp.carried
+                          row flex-wrap="wrap" gap=8
+                            text t("help.ext.here") flex="1 1 6rem" min-width=0
+                            text (extensionHelp.safari ? t("help.ext.here.on") : t("help.ext.here.off")) color="-exact-secondary-label" testId="ext-safari"
+                        footer
+                          text (extensionHelp.at > 0 ? t("help.ext.seen", date=formatDate(extensionHelp.at, time.utcOffset, "medium")) : t("help.ext.why")) testId="ext-note"
+                      if extensionHelp.carried
+                        section
+                          button press=watchGuide disabled=pending(helped) testId="ext-watch"
+                            image "symbol:play-fill"
+                            text t("help.ext.watch")
+                          footer
+                            text t("help.ext.watch.note")
+                      section
+                        header
+                          text (extensionHelp.carried ? t("help.ext.steps") : t("help.ext.computer"))
+                        if extensionHelp.carried
+                          HelpStep(n=1, label=t("help.ext.step1"))
+                          HelpStep(n=2, label=t("help.ext.step2"))
+                          HelpStep(n=3, label=t("help.ext.step3"))
+                          HelpStep(n=4, label=t("help.ext.step4"))
+                          HelpStep(n=5, label=t("help.ext.step5"))
+                        else
+                          HelpStep(n=1, label=t("help.ext.pc1", address=extensionHelp.guide))
+                          HelpStep(n=2, label=t("help.ext.pc2"))
+                          HelpStep(n=3, label=t("help.ext.pc3"))
+                        footer
+                          text t("help.ext.later")
+                      if extensionHelp.guide != ""
+                        section
+                          link href=extensionHelp.guide testId="ext-guide"
+                            text t("help.ext.open")
+                          footer
+                            text (extensionHelp.carried ? t("help.ext.mac", address=extensionHelp.guide) : t("help.ext.why"))
+
+                  if e.name == "widgets"
+                    list id=`content-${e.id}` appearance="auto" listStyle="inset-grouped" background-color="ground" flex=1 min-height=0
+                      section
+                        header
+                          text t("help.widgets.which")
+                        WidgetRow(name="month", title=t("help.widgets.month"), detail=t("help.widgets.month.detail"), where=t("help.widgets.both"))
+                        WidgetRow(name="next", title=t("help.widgets.next"), detail=t("help.widgets.next.detail"), where=t("help.widgets.both"))
+                        WidgetRow(name="ahead", title=t("help.widgets.ahead"), detail=t("help.widgets.ahead.detail"), where=t("help.widgets.both"))
+                        footer
+                          text t("help.widgets.private")
+                      section
+                        header
+                          text t("help.widgets.home")
+                        HelpStep(n=1, label=t("help.widgets.home1"))
+                        HelpStep(n=2, label=t("help.widgets.home2"))
+                        HelpStep(n=3, label=t("help.widgets.home3"))
+                      section
+                        header
+                          text t("help.widgets.lock")
+                        HelpStep(n=1, label=t("help.widgets.lock1"))
+                        HelpStep(n=2, label=t("help.widgets.lock2"))
+                        HelpStep(n=3, label=t("help.widgets.lock3"))
+                        footer
+                          text t("help.widgets.note")
 
                   if e.name == "account"
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`, plan=plan, planShown=(planKnown and plan.enabled), admin=admin, price=(selling ? price : ""), buying=buying, buyNote=buyNote, buyError=buyError, subscribe=subscribe, restore=restore, subscribeOnWeb=subscribeOnWeb, manage=manageSubscription)
@@ -2629,6 +2730,31 @@ component MoreRow
       if count > 0
         Badge(label=`${count}`, tint=some("clash.badge"))
       image "symbol:forward-chevron"
+
+// A numbered step of a how-to under More: the number in a small round, the words beside it.
+component HelpStep
+  props
+    n: number
+    label: string
+  view
+    row align-items="flex-start" gap=12 padding-top=6 padding-bottom=6
+      text `${n}` aria-hidden=true font="-exact-subheadline" font-variant-numeric="tabular-nums"
+        color="-exact-secondary-label" width="1.5rem" height="1.5rem" flex="0 0 auto" border-radius="0.75rem"
+        background-color="sunken" text-align="center" line-height="1.5rem"
+      text label color="-exact-label" font="-exact-body" flex=1 min-width=0 testId=`step-${n}`
+
+// One of the app's widgets, as its gallery names it, with what it shows and where it goes.
+component WidgetRow
+  props
+    name: string
+    title: string
+    detail: string
+    where: string
+  view
+    column gap=2 padding-top=6 padding-bottom=6 testId=`widget-${name}`
+      text title font="-exact-headline"
+      text detail font="-exact-subheadline" color="-exact-secondary-label"
+      text where font="-exact-footnote" color="-exact-secondary-label"
 
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
 component SoundRow
