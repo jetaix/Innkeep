@@ -1081,9 +1081,6 @@ const sources: Sources = {
     }
   },
 
-  // Asking for an account while sign-up is in beta: the host answers by email.
-
-
   // RevenueCat's Customer Center; where it did not open, the view opens Apple's subscriptions page.
   customerCenter: async (
     [key, customer, locale],
