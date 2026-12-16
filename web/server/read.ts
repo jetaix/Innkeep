@@ -69,7 +69,7 @@ import { machineToken, publicDemo } from "../../src/lib/session";
 import { serverSecret } from "../../src/features/members/secret";
 import { dataScope, inHostSpace } from "../../src/db";
 import { telegramBot } from "../../src/lib/telegram";
-import { badRequest, type Env, hostOnly, notFound } from "./env";
+import { badRequest, type Env, hostOnly, notFound, publicOrigin } from "./env";
 
 /** The folder Innkeep itself is in: the extension is loaded from a folder beside this one. */
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -510,7 +510,7 @@ export const read = new Hono<Env>()
       required: REQUIRED_EXTENSION,
       // What the setup guide gives the host to paste in the extension's settings. The address is
       // the public one when it is configured; otherwise the page uses the one it was opened at.
-      origin: process.env.APP_URL?.replace(/\/$/, "") ?? null,
+      origin: publicOrigin(c.req),
       token: token || null,
       ...installFacts(ROOT),
       // The host's own reservations page on each platform, to read one at a time.
@@ -557,6 +557,6 @@ export const read = new Hono<Env>()
         interval: Number(process.env.SYNC_INTERVAL_MINUTES ?? 15),
       },
       // The public address when one is configured; otherwise the page uses the one it was opened at.
-      appUrl: process.env.APP_URL?.replace(/\/$/, "") ?? null,
+      appUrl: publicOrigin(c.req),
     });
   });
