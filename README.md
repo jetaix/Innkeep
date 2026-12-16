@@ -556,6 +556,7 @@ goes through Bun.
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
 | `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| `bun exact.mjs test ios`           | `mobile/` | The same tests on an iPhone simulator, with its safe areas (Mac)          |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
 | `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
