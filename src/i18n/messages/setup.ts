@@ -79,19 +79,26 @@ const en = {
     anyway: "Continue anyway",
     read: "Calendar read",
     found: {
-      airbnb: (count: number) =>
+      airbnb: (count: number, _closed = 0) =>
         count === 0
           ? "Linked. No coming reservation yet."
           : count === 1
             ? "1 coming reservation found."
             : `${count} coming reservations found.`,
-      // Booking.com's link only says "closed", whether for a booking or by the host.
-      booking: (count: number) =>
-        count === 0
-          ? "Linked. No closed dates ahead yet."
-          : count === 1
-            ? "1 closed period found: a booking or dates you closed."
-            : `${count} closed periods found: bookings or dates you closed.`,
+      /*
+       * Booking.com's link says "closed" for a booking and for dates the host
+       * blocked alike, until the extension names the booking: those nights are
+       * unavailable, never called closed when they may be booked.
+       */
+      booking: (count: number, closed = 0) => {
+        const stays = count === 1 ? "1 coming reservation" : `${count} coming reservations`;
+        const why = closed === 1 ? "a booking or dates you blocked" : "bookings or dates you blocked";
+        const periods = closed === 1 ? "1 unavailable period" : `${closed} unavailable periods`;
+        if (closed === 0)
+          return count === 0 ? "Linked. Nothing booked or blocked ahead yet." : `${stays} found.`;
+        if (count === 0) return `${periods} found: ${why}.`;
+        return `${stays} and ${periods} found (${why}).`;
+      },
     },
   },
   extension: {
@@ -222,12 +229,20 @@ const fr: typeof en = {
           : count === 1
             ? "1 réservation à venir trouvée."
             : `${count} réservations à venir trouvées.`,
-      booking: (count) =>
-        count === 0
-          ? "Relié. Aucune date fermée à venir pour l’instant."
-          : count === 1
-            ? "1 période fermée trouvée : une réservation ou des dates que vous avez fermées."
-            : `${count} périodes fermées trouvées : des réservations ou des dates que vous avez fermées.`,
+      booking: (count, closed = 0) => {
+        const stays = count === 1 ? "1 réservation à venir" : `${count} réservations à venir`;
+        const why =
+          closed === 1
+            ? "une réservation ou des dates que vous avez bloquées"
+            : "des réservations ou des dates que vous avez bloquées";
+        const periods = closed === 1 ? "1 période indisponible" : `${closed} périodes indisponibles`;
+        if (closed === 0)
+          return count === 0
+            ? "Relié. Rien de réservé ni de bloqué à venir pour l’instant."
+            : `${stays} ${count === 1 ? "trouvée" : "trouvées"}.`;
+        if (count === 0) return `${periods} ${closed === 1 ? "trouvée" : "trouvées"} : ${why}.`;
+        return `${stays} et ${periods} trouvées (${why}).`;
+      },
     },
   },
   extension: {

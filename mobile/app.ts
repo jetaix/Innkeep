@@ -1416,6 +1416,7 @@ const sources: Sources = {
       booking: linkedOn("booking"),
       airbnbFound: count(record(summary.found).airbnb),
       bookingFound: count(record(summary.found).booking),
+      bookingClosed: count(record(summary.closed).booking),
       extension: state === "ready" || state === "outdated",
       synced: list(freshness.sources).some(
         (source) => source.kind === "reservations" && count(source.at) > 0,
