@@ -6,7 +6,7 @@ const en = {
   summary: {
     allFresh: "Everything is up to date.",
     toRefresh: (n: number) => `${n} source${n === 1 ? "" : "s"} to refresh.`,
-    how: "Each button opens your own page on the platform; the extension reads it and Innkeep updates when you come back.",
+    how: "Each Sync button opens one tab that reads just that data from your own page on the platform, then comes back here. The first time, it finds your listing by itself.",
     popup: {
       title: "Or let the extension do the rounds",
       body: "Use the two buttons below, or the same two in the Innkeep icon of your browser's toolbar:",
@@ -53,14 +53,15 @@ const en = {
       "A full run did not manage to read these. The platform may have asked you to sign in again: sign in there, then run once more.",
     pages: (n: number) => `${n} page${n === 1 ? "" : "s"} kept`,
     hint: "Opens your own page. The extension reads it; this tab updates when you come back.",
+    runHint: "Opens a tab that reads just this from your own page, then comes back here.",
+    lookup: (platform: string) => `Finds your listing on ${platform} first.`,
   },
   blocked: {
     extension: { text: "Needs the browser extension.", link: "Set it up" },
-    listingId: {
-      text: "Innkeep does not know this listing's id yet. Reading your reservations tells it.",
-      link: "",
+    extensionUpdate: {
+      text: "Finding this listing takes extension 0.18 or later.",
+      link: "Update it",
     },
-    listingUrl: { text: "Needs your public page address.", link: "Add it on the property" },
     calendarLink: { text: "No calendar link yet.", link: "Add it on the property" },
     claude: { text: "Claude is not connected.", link: "Connect it" },
   },
@@ -87,7 +88,7 @@ const fr: typeof en = {
   summary: {
     allFresh: "Tout est à jour.",
     toRefresh: (n) => `${n} source${n > 1 ? "s" : ""} à mettre à jour.`,
-    how: "Chaque bouton ouvre votre propre page sur la plateforme ; l’extension la lit et Innkeep se met à jour à votre retour.",
+    how: "Chaque bouton Synchroniser ouvre un onglet qui lit seulement cette donnée sur votre propre page de la plateforme, puis revient ici. La première fois, il retrouve tout seul votre annonce.",
     popup: {
       title: "Ou laissez l’extension faire la tournée",
       body: "Utilisez les deux boutons ci-dessous, ou les mêmes dans l’icône Innkeep de la barre d’outils du navigateur :",
@@ -156,14 +157,15 @@ const fr: typeof en = {
       "La lecture complète n’a pas pu les récupérer. La plateforme vous a peut-être demandé de vous reconnecter : connectez-vous-y, puis relancez.",
     pages: (n) => `${n} page${n > 1 ? "s" : ""} conservée${n > 1 ? "s" : ""}`,
     hint: "Ouvre votre propre page. L’extension la lit ; cet onglet se met à jour à votre retour.",
+    runHint: "Ouvre un onglet qui lit seulement cette donnée sur votre propre page, puis revient ici.",
+    lookup: (platform) => `Retrouve d’abord votre annonce sur ${platform}.`,
   },
   blocked: {
     extension: { text: "Nécessite l’extension de navigateur.", link: "L’installer" },
-    listingId: {
-      text: "Innkeep ne connaît pas encore l’identifiant de cette annonce. La lecture de vos réservations le lui apprend.",
-      link: "",
+    extensionUpdate: {
+      text: "Pour retrouver cette annonce, il faut l’extension 0.18 ou plus récente.",
+      link: "La mettre à jour",
     },
-    listingUrl: { text: "Nécessite l’adresse de votre page publique.", link: "L’ajouter sur le logement" },
     calendarLink: { text: "Pas encore de lien de calendrier.", link: "L’ajouter sur le logement" },
     claude: { text: "Claude n’est pas connecté.", link: "Le connecter" },
   },

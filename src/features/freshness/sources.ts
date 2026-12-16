@@ -1,6 +1,12 @@
 import "server-only";
 import { getDb, listings, nightlyPrices, reviews, type OtaChannel } from "@/db";
-import { getExtensionStatus, getLastFullRun, getLastUpdate } from "@/features/extension/status";
+import {
+  getExtensionStatus,
+  getLastFullRun,
+  getLastUpdate,
+  LOOKUP_EXTENSION,
+  olderThan,
+} from "@/features/extension/status";
 import { aiConfigured } from "@/features/insights/ai";
 import { getAdvice } from "@/features/insights/queries";
 import { getPricing } from "@/features/pricing/queries";
@@ -40,13 +46,16 @@ export type DataSource = {
    */
   tried?: boolean;
   action:
-    | { type: "open"; href: string }
     | { type: "sync"; listingId: number }
     | { type: "go"; href: string }
+    /**
+     * A short run of the extension through this row's own pages only. When the
+     * listing's number or public page is still unknown, the run first reads the
+     * one page that names it (see `extension/tour.ts`).
+     */
+    | { type: "run"; sourceId: string; lookup: boolean }
     /** Nothing to press yet, and why. */
-    /** Done from the extension's own popup ("Read everything"), not from a link. */
-    | { type: "popup" }
-    | { type: "blocked"; reason: "extension" | "listingId" | "listingUrl" | "calendarLink" | "claude" };
+    | { type: "blocked"; reason: "extension" | "extensionUpdate" | "calendarLink" | "claude" };
 };
 
 export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
@@ -60,13 +69,20 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
   const reviewRows = await db.select().from(reviews);
   const sources: DataSource[] = [];
 
-  /** A page the extension reads when the host opens it. */
-  const open = (href: string | undefined, missing: "listingId" | "listingUrl"): DataSource["action"] =>
+  // Learning a listing's number or public page on the way takes 0.18 or later.
+  const canLookUp = extension.state === "ready" && !olderThan(extension.version, LOOKUP_EXTENSION);
+
+  /**
+   * A row the extension refreshes with a run of its own. `known` says whether
+   * Innkeep already has what the row's pages need; without it the run looks
+   * it up first, which an older extension cannot do.
+   */
+  const run = (sourceId: string, known: boolean): DataSource["action"] =>
     !extensionReady
       ? { type: "blocked", reason: "extension" }
-      : href
-        ? { type: "open", href }
-        : { type: "blocked", reason: missing };
+      : known || canLookUp
+        ? { type: "run", sourceId, lookup: !known }
+        : { type: "blocked", reason: "extensionUpdate" };
 
   // Reservations: one page per platform, shared by every property on it.
   const reservationPages = await reservationLinks();
@@ -81,7 +97,10 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
       at,
       state: freshness(at, "reservations", now),
       automatic: false,
-      action: open(reservationPages.find((link) => link.channel === channel)?.href, "listingId"),
+      action: run(
+        `reservations:${channel}`,
+        reservationPages.some((link) => link.channel === channel),
+      ),
     });
   }
 
@@ -123,7 +142,10 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
         at: pricesAt,
         state: freshness(pricesAt, "prices", now),
         automatic: false,
-        action: open(calendars.find((link) => link.channel === channel)?.href, "listingId"),
+        action: run(
+          id("prices"),
+          calendars.some((link) => link.channel === channel),
+        ),
       });
 
       // What a guest pays: current only when every sample stay has a recent check.
@@ -154,7 +176,7 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
         at: listing.publicPreviewAt,
         state: freshness(listing.publicPreviewAt, "preview", now),
         automatic: false,
-        action: open(publicPages[channel], channel === "airbnb" ? "listingId" : "listingUrl"),
+        action: run(id("preview"), Boolean(publicPages[channel])),
       });
 
       // Admin pages kept as shown: every amenity, photo, policy.
@@ -169,11 +191,7 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
         automatic: false,
         progress: pagesSeen.length ? { done: pagesSeen.length, total: pagesSeen.length } : undefined,
         tried: pagesAt == null && lastFullRun != null && now - lastFullRun > RUN_MS,
-        action: !extensionReady
-          ? { type: "blocked", reason: "extension" }
-          : listing.externalId
-            ? { type: "popup" }
-            : { type: "blocked", reason: "listingId" },
+        action: run(id("adminPages"), Boolean(listing.externalId)),
       });
 
       // Guest reviews and the host's replies.
@@ -188,14 +206,11 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
         at: reviewsAt,
         state: freshness(reviewsAt, "reviews", now),
         automatic: false,
-        action: open(reviewPages[channel], channel === "airbnb" ? "listingId" : "listingUrl"),
+        action: run(id("reviews"), Boolean(reviewPages[channel])),
       });
 
       // The listing's settings, from Airbnb's editor (Booking.com's is not read).
       if (channel === "airbnb") {
-        const origin = URL.canParse(listing.listingUrl)
-          ? new URL(listing.listingUrl).origin
-          : "https://www.airbnb.com";
         sources.push({
           ...base,
           id: id("listingDetails"),
@@ -203,12 +218,7 @@ export async function getDataSources(now = Date.now()): Promise<DataSource[]> {
           at: listing.channelDetailsAt,
           state: freshness(listing.channelDetailsAt, "listingDetails", now),
           automatic: false,
-          action: open(
-            listing.externalId
-              ? `${origin}/hosting/listings/editor/${listing.externalId}/details`
-              : undefined,
-            "listingId",
-          ),
+          action: run(id("listingDetails"), Boolean(listing.externalId)),
         });
       }
     }
@@ -242,7 +252,6 @@ export function countToRefresh(sources: DataSource[]): number {
     (source) =>
       source.state !== "fresh" &&
       source.action.type !== "blocked" &&
-      source.action.type !== "popup" &&
       source.kind !== "advice" &&
       (!source.automatic || Boolean(source.error)),
   ).length;
