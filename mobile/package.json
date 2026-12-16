@@ -22,7 +22,8 @@
     "@exact/quick-actions": "file:.exact/checkout/packages/quick-actions",
     "@exact/store-review": "file:.exact/checkout/packages/store-review",
     "@exact/passkeys": "file:.exact/checkout/packages/passkeys",
-    "@exact/sign-in": "file:.exact/checkout/packages/sign-in"
+    "@exact/sign-in": "file:.exact/checkout/packages/sign-in",
+    "@exact/device": "file:.exact/checkout/packages/device"
   },
   "devDependencies": {
     "expo-modules-autolinking": "^58.1.0"

@@ -5,7 +5,7 @@ arrives, as one bar from morning to night) with the month's figures, the stays t
 or a month calendar), the cleanings to tick off, and under More the
 properties, reviews, revenue and costs, prices, suggestions, members and the
 account. A host signs in with their account, on innkeep.club or at the address
-of their own Innkeep, or asks for access from the welcome screen; the session
+of their own Innkeep, or creates an account from the welcome screen; the session
 is kept in the phone's keychain.
 
 Built with [Exact](https://github.com/expo/exact), Expo's framework that
@@ -424,23 +424,29 @@ policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## The welcome screen
 
-Four slides, swiped one page at a time, each filled with one of the mark's
-colours (deepened in `app.forma` so white text keeps a 4.5:1 contrast): one
-calendar for Airbnb and Booking.com, cleanings that plan themselves, and what
-the host really earns, each over a small picture of that screen; then a last
-page on why it is safe to try. Every line there is true and checkable: no
-Airbnb or Booking.com password (only their calendar links), data on
-innkeep.club stored in the EU (the Supabase project is in eu-west-1, Ireland),
-open source, and 7 days free then cancel anytime. Change it only with
-something equally checkable. The slides use plain names, no Airbnb or
-Booking.com logos (Airbnb's trademark guidelines forbid its logo without
-written permission). Dots under the slides show the page and page to their
-own; the ways in never move: Create an Account (on the phone, the hosted
-sign-in page on its sign-up side, which makes the account), I Already Have an
-Account (the sign-in sheet, with the grouped form whose fields name what they
-hold, so the phone offers its saved passwords) and a demo to look around.
-There is no waitlist and no request for access any more. Reduce Motion pages
-without the slide.
+A film of a rental loops behind one sentence (Airbnb and Booking.com, one
+calendar), one quiet line on why it is safe to try, and the ways in. Every word
+of that line is true and checkable: 7 days free, data on innkeep.club stored in
+the EU (the Supabase project is in eu-west-1, Ireland), and open source. Change
+it only with something equally checkable; no member counts, ratings or awards.
+No Airbnb or Booking.com logos either (Airbnb's trademark guidelines forbid its
+logo without written permission). The ways in: Create an Account (the sign-in
+sheet under its sign-up title), I Already Have an Account (the same sheet) and
+a demo to look around. There is no waitlist and no request for access.
+
+The film is `assets/welcome.mp4` (silent, 720 x 1560, ten seconds, about
+0.3 MB), drawn rather than filmed: `tools/welcome-film/film.html` animates the
+app's own screens in the mark's colours over the welcome's night (a month of
+stays from Airbnb and Booking.com, cleanings ticking themselves off, the
+months' revenue growing). It has no words, so one film serves every language,
+no logos, and its last frame is its first, so the loop never jumps. That frame
+is `assets/welcome.jpg`, the poster, so the screen is never blank while the
+player starts. Under Reduce Motion or Low Power Mode (`@exact/device`'s
+`powerState`) the welcome shows that still alone. After changing the page, run
+`bun tools/welcome-film.mjs` (Chromium and ffmpeg; CHROME names a Chromium
+binary). Exact links its video player into the app only when a screen uses
+`video`, so the first version with this welcome needed a new build; a new film
+alone ships over the air.
 
 `bun exact.mjs web` shows the app in a browser, with the browser's controls.
 On a phone the same source draws the platform's own: UIKit's bars, lists,
