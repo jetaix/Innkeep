@@ -13,7 +13,7 @@ const source = (extra: Partial<DataSource>): DataSource => ({
   at: null,
   state: "never",
   automatic: false,
-  action: { type: "popup" },
+  action: { type: "run", sourceId: "x", lookup: false },
   ...extra,
 });
 describe("oldReservations", () => {

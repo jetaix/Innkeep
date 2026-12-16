@@ -100,7 +100,7 @@ form.addEventListener("submit", async (event) => {
 });
 
 /**
- * "Version 0.17.2 · What's new" at the foot of the page: the version in
+ * "Version 0.18.1 · What's new" at the foot of the page: the version in
  * manifest.json, linked to its GitHub Release (`extension-v<version>`, made
  * by .github/workflows/releases.yml), in French when the browser is.
  * (Kept in both popup.js and options.js: Safari's Xcode project lists each file.)
