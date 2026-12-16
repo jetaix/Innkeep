@@ -204,8 +204,9 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sheet: Copy, or AirDrop to a computer); More › Widgets shows the three widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
-  the end of setting up, then managed in RevenueCat's Customer Center from the
-  account screen.
+  the end of setting up; during the trial, the top right of every tab shows
+  the days left and **Subscribe**, which opens that offer again; then managed
+  in RevenueCat's Customer Center from the account screen.
 
 After a good month on Revenue, the app asks once for an App Store rating
 with Apple's own prompt. It reads well with VoiceOver, very large text and

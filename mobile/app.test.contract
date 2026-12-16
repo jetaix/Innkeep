@@ -1489,3 +1489,34 @@ test "a host finds how to add the extension and the widgets under More"
   expect tree has "widget-next"
   expect tree has "widget-ahead"
   expect text "step-1" == "Touch and hold an empty spot on the Home Screen until the apps jiggle."
+
+test "on the phone, a host on the free week sees the days left and Subscribe at the top of every tab"
+  answer source appHost with {"native": true, "clip": false}
+  answer source purchasesStatus with {"available": true, "store": "app-store", "canMakePayments": true, "storefront": "FRA", "apple": null, "android": null}
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "trial-skip"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  tap "tab-stays"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  tap "tab-more"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  // Subscribe opens the free week's offer again, over the app.
+  tap "premium"
+  clock settle
+  expect tree has "trial"
