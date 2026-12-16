@@ -22,11 +22,13 @@ minor version may change how things work.
   before; needs a new app build). The steps no longer offer to send the link to
   a computer or to sign out, and notice by themselves when something was done
   elsewhere. Their main buttons are larger.
-- The iPhone app's welcome is now four full-colour slides: one calendar for
-  Airbnb and Booking.com, cleanings that plan themselves, what you really earn,
-  and why it is safe to try. Create an Account and I Already Have an Account
-  stay below every slide. Ask for Access and the light game are gone: anyone
-  can create an account.
+- The iPhone app's welcome is now a short looping film of Innkeep's own
+  screens (a month of stays, cleanings ticked off, revenue growing) behind one
+  sentence, "Airbnb and Booking.com, one calendar", a line on why it is safe to
+  try (7 days free, data in the EU, open source) and Create an Account / I
+  Already Have an Account. With Reduce Motion or Low Power Mode on, the film's
+  first frame shows still. Needs a new app build. Ask for Access and the light
+  game are gone: anyone can create an account.
 - The hosted version is open to everyone: the early access waitlist is gone.
   Every "Request early access" button now starts the free trial's sign-up, and
   anyone can create an account. On your own server, sign-up is open by default
