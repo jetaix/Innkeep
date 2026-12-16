@@ -200,7 +200,8 @@ GitHub Release (README.md, "Versions and releases", has the table):
 - **iPhone app:** `bun run release patch --no-build` in `mobile/`, merge, then
   run the iPhone build workflow, which tags `ios-vX.Y.Z`.
 - **Browser extension:** `bun run release:extension`; the Releases workflow tags
-  `extension-vX.Y.Z` with its ZIP.
+  `extension-vX.Y.Z` with its ZIP. Its popup and settings show "Version X.Y.Z ·
+  What's new", linked to that release (`showVersion` in popup.js and options.js).
 
 ## How the code is organised
 

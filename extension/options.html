@@ -235,6 +235,45 @@
       }
 
       /* What it does and does not do, stated plainly. */
+      /* Which version this is, linked to its GitHub Release: what a bug report needs first. */
+      footer {
+        margin: 1.5rem 0 0;
+      }
+      #version {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: color 150ms;
+      }
+      #version:hover {
+        color: var(--ink);
+      }
+      #version .news {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+      #version svg {
+        width: 12px;
+        height: 12px;
+        transition: transform 150ms;
+      }
+      #version:hover svg {
+        transform: translate(1px, -1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #version svg {
+          transition: none;
+        }
+        #version:hover svg {
+          transform: none;
+        }
+      }
       .limits {
         margin: 4rem 0 0;
         padding: 0;
@@ -326,6 +365,24 @@
         Airbnb's terms restrict automated data collection. You use this on your own account at your own risk.
       </li>
     </ul>
+    <footer>
+      <a id="version" target="_blank" rel="noreferrer" href="https://github.com/jetaix/Innkeep/releases">
+        <span id="versionName">Version</span>
+        <span aria-hidden="true">·</span>
+        <span class="news" id="versionNews">What’s new</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
+      </a>
+    </footer>
     <script src="options.js"></script>
   </body>
 </html>

@@ -270,6 +270,47 @@
       .about + button {
         margin-top: 12px;
       }
+      /* Which version this is, linked to its GitHub Release: what a bug report needs first. */
+      footer {
+        margin: 14px 6px 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      #version {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: color 150ms;
+      }
+      #version:hover {
+        color: var(--ink);
+      }
+      #version .news {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+      #version svg {
+        width: 12px;
+        height: 12px;
+        transition: transform 150ms;
+      }
+      #version:hover svg {
+        transform: translate(1px, -1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #version svg {
+          transition: none;
+        }
+        #version:hover svg {
+          transform: none;
+        }
+      }
       #stop {
         margin-top: 12px;
       }
@@ -394,6 +435,24 @@
         </button>
       </div>
     </main>
+    <footer>
+      <a id="version" target="_blank" rel="noreferrer" href="https://github.com/jetaix/Innkeep/releases">
+        <span id="versionName">Version</span>
+        <span aria-hidden="true">·</span>
+        <span class="news" id="versionNews">What’s new</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
+      </a>
+    </footer>
     <script src="popup.js"></script>
   </body>
 </html>
