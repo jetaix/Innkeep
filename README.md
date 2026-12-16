@@ -317,20 +317,21 @@ variables are set, and they are explained in
 [docs/DEPLOY.md](docs/DEPLOY.md#running-the-hosted-version). A self-hosted
 Innkeep needs none of them and stays free.
 
-| Variable                  | Purpose                                                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `STRIPE_SECRET_KEY`       | With the price below, the 7-day trial and the monthly plan on the web                    |
-| `STRIPE_PRICE_ID`         | The monthly price (10 € in EUR); signed-in pages show its amount and currency            |
-| `STRIPE_WEBHOOK_SECRET`   | Signing secret of the webhook at `/api/stripe/webhook`                                   |
-| `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
-| `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |
-| `REVENUECAT_ENTITLEMENT`  | The entitlement, `hosted` by default                                                     |
-| `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, email code)                   |
-| `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
-| `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
-| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: every account and its plan           |
-| `ADMIN_PASSWORD`          | The operator's password                                                                  |
-| `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
+| Variable                    | Purpose                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`         | With the price below, the 7-day trial and the monthly plan on the web                         |
+| `STRIPE_PRICE_ID`           | The monthly price (10 € in EUR); signed-in pages show its amount and currency                 |
+| `STRIPE_WEBHOOK_SECRET`     | Signing secret of the webhook at `/api/stripe/webhook`                                        |
+| `REVENUECAT_API_KEY`        | The iPhone app's public RevenueCat key, for the App Store subscription                        |
+| `REVENUECAT_WEBHOOK_AUTH`   | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                     |
+| `REVENUECAT_ENTITLEMENT`    | The entitlement, `hosted` by default                                                          |
+| `REVENUECAT_STRIPE_API_KEY` | Optional: RevenueCat's Stripe app key (`strp_…`), to list web subscriptions in RevenueCat too |
+| `CLERK_PUBLISHABLE_KEY`     | With the secret key, sign-in through Clerk (Google, Apple, email code)                        |
+| `CLERK_SECRET_KEY`          | Clerk's secret key                                                                            |
+| `CLERK_JWT_KEY`             | Optional: checks sessions without a call to Clerk                                             |
+| `ADMIN_USERNAME`            | With the password, the operator's page at `/admin`: every account and its plan                |
+| `ADMIN_PASSWORD`            | The operator's password                                                                       |
+| `APPLE_TEAM_ID`             | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`)      |
 
 ### Browser extension
 

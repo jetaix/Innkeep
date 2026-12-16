@@ -76,6 +76,7 @@ describe("the hosted version's subscription", () => {
       "STRIPE_PRICE_ID",
       "STRIPE_WEBHOOK_SECRET",
       "REVENUECAT_WEBHOOK_AUTH",
+      "REVENUECAT_STRIPE_API_KEY",
     ]) {
       delete process.env[name];
     }
@@ -211,6 +212,42 @@ describe("the hosted version's subscription", () => {
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
   });
 
+  it("copies each web subscription to RevenueCat when its Stripe key is set, without failing on it", async () => {
+    process.env.REVENUECAT_STRIPE_API_KEY = "strp_test";
+    const subscription = subscriptionOf(guest.space, "sub_3", "active", Date.now(), Date.now() + 30 * DAY);
+    stripeHas.set("sub_3", subscription);
+    const told: { headers: Record<string, string>; body: unknown }[] = [];
+    let answer = 200;
+    vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url !== "https://api.revenuecat.com/v1/receipts") return fakeStripe(input, init);
+      told.push({ headers: init?.headers as Record<string, string>, body: JSON.parse(String(init?.body)) });
+      return Promise.resolve(Response.json({ message: "down" }, { status: answer }));
+    });
+    try {
+      const event = { type: "customer.subscription.created", data: { object: subscription } };
+      expect((await stripeEvent(event)).status).toBe(200);
+      expect(told).toEqual([
+        {
+          headers: expect.objectContaining({ authorization: "Bearer strp_test", "x-platform": "stripe" }),
+          body: { app_user_id: `innkeep-space-${guest.space}`, fetch_token: "sub_3" },
+        },
+      ]);
+      // Invoices change nothing RevenueCat does not already read from Stripe.
+      const invoice = { object: "invoice", parent: { subscription_details: { subscription: "sub_3" } } };
+      await stripeEvent({ type: "invoice.paid", data: { object: invoice } });
+      expect(told).toHaveLength(1);
+      // RevenueCat down: the space is still updated and Stripe is not asked to send again.
+      answer = 503;
+      expect((await stripeEvent({ ...event, type: "customer.subscription.updated" })).status).toBe(200);
+      expect(told).toHaveLength(2);
+      expect(await (await call("GET", "/billing", guest.cookie)).json()).toMatchObject({ state: "paid" });
+    } finally {
+      vi.stubGlobal("fetch", fakeStripe);
+      delete process.env.REVENUECAT_STRIPE_API_KEY;
+    }
+  });
+
   it("answers an error, so Stripe sends again, when it cannot read the subscription", async () => {
     const missing = subscriptionOf(guest.space, "sub_gone", "active", Date.now(), Date.now() + DAY);
     const sent = await stripeEvent({ type: "customer.subscription.updated", data: { object: missing } });
@@ -238,6 +275,10 @@ describe("the hosted version's subscription", () => {
       appStore: { key: "appl_test", customer: `innkeep-space-${guest.space}` },
     });
     delete process.env.REVENUECAT_API_KEY;
+
+    // RevenueCat also sees the web subscriptions: their events are Stripe's webhook's to apply.
+    await revenueCat({ ...event, type: "EXPIRATION", store: "STRIPE", expiration_at_ms: Date.now() - DAY });
+    expect((await call("GET", "/overview", guest.cookie)).status).toBe(200);
 
     await revenueCat({ ...event, type: "EXPIRATION", expiration_at_ms: Date.now() - 5 * DAY });
     expect((await call("GET", "/overview", guest.cookie)).status).toBe(402);
