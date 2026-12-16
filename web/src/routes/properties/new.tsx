@@ -993,6 +993,9 @@ function usePlatforms(id: number): { platforms: readonly OtaChannel[]; known: bo
   return used.length ? { platforms: used, known: true } : { platforms: PLATFORMS, known: false };
 }
 
+/** How long "I've added the extension" waits for Innkeep's answer before saying it did not come. */
+const CHECK_TIMEOUT_MS = 15_000;
+
 /** Step 4: "I've added the extension" only goes on once the extension has really called. */
 function Extension({ id }: { id: number }) {
   const { m } = useI18n("setup", "extension");
@@ -1004,9 +1007,14 @@ function Extension({ id }: { id: number }) {
   const { status } = useSuspenseQuery(extensionQuery).data;
   const ready = status.state === "ready";
   const confirm = useMutation({
-    mutationFn: () => client.fetchQuery({ ...extensionQuery, staleTime: 0 }),
+    // Never "Checking…" for good: an Innkeep that does not answer in time says so.
+    mutationFn: () =>
+      Promise.race([
+        client.fetchQuery({ ...extensionQuery, staleTime: 0 }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), CHECK_TIMEOUT_MS)),
+      ]),
     onSuccess: ({ status: now }) =>
-      navigate({
+      void navigate({
         to: "/properties/new",
         search:
           now.state === "ready"
@@ -1051,7 +1059,12 @@ function Extension({ id }: { id: number }) {
           <Badge tone="good">{t.read.connected}</Badge>
         </p>
       )}
-      {!ready && check && (
+      {!ready && confirm.isError && (
+        <Notice tone="warn" role="alert" xstyle={styles.above}>
+          {t.extension.noAnswer}
+        </Notice>
+      )}
+      {!ready && check && !confirm.isError && (
         <Notice tone="warn" role="status" xstyle={styles.above}>
           {check === "outdated" ? t.extension.outdated : t.extension.waiting}
         </Notice>
