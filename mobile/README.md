@@ -434,16 +434,19 @@ logo without written permission). The ways in: Create an Account (the sign-in
 sheet under its sign-up title), I Already Have an Account (the same sheet) and
 a demo to look around. There is no waitlist and no request for access.
 
-The film is `assets/welcome.mp4` (silent, 720 x 1560, under 2 MB), and its first
-frame `assets/welcome.jpg` is its poster, so the screen is never blank while
-the player starts. Under Reduce Motion or Low Power Mode (`@exact/device`'s
-`powerState`) the welcome shows that still alone. Make both from a clip filmed
-upright on an iPhone with `bun tools/welcome-film.mjs <clip>` (needs ffmpeg):
-it crops, drops the sound and fades the end into the start so the loop does
-not jump. The film shows no faces and nothing of a guest's. Exact links its
-video player into the app only when a screen uses `video`, so the first
-version with this welcome needed a new build; a new film alone ships over the
-air.
+The film is `assets/welcome.mp4` (silent, 720 x 1560, ten seconds, about
+0.3 MB), drawn rather than filmed: `tools/welcome-film/film.html` animates the
+app's own screens in the mark's colours over the welcome's night (a month of
+stays from Airbnb and Booking.com, cleanings ticking themselves off, the
+months' revenue growing). It has no words, so one film serves every language,
+no logos, and its last frame is its first, so the loop never jumps. That frame
+is `assets/welcome.jpg`, the poster, so the screen is never blank while the
+player starts. Under Reduce Motion or Low Power Mode (`@exact/device`'s
+`powerState`) the welcome shows that still alone. After changing the page, run
+`bun tools/welcome-film.mjs` (Chromium and ffmpeg; CHROME names a Chromium
+binary). Exact links its video player into the app only when a screen uses
+`video`, so the first version with this welcome needed a new build; a new film
+alone ships over the air.
 
 `bun exact.mjs web` shows the app in a browser, with the browser's controls.
 On a phone the same source draws the platform's own: UIKit's bars, lists,

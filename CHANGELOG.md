@@ -22,7 +22,8 @@ minor version may change how things work.
   before; needs a new app build). The steps no longer offer to send the link to
   a computer or to sign out, and notice by themselves when something was done
   elsewhere. Their main buttons are larger.
-- The iPhone app's welcome is now a looping film of a rental behind one
+- The iPhone app's welcome is now a short looping film of Innkeep's own
+  screens (a month of stays, cleanings ticked off, revenue growing) behind one
   sentence, "Airbnb and Booking.com, one calendar", a line on why it is safe to
   try (7 days free, data in the EU, open source) and Create an Account / I
   Already Have an Account. With Reduce Motion or Low Power Mode on, the film's

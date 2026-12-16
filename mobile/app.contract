@@ -1193,7 +1193,7 @@ component App
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
               if server == ""
-                // Not connected: the welcome, in the app's place. A film of a rental loops behind one sentence
+                // Not connected: the welcome, in the app's place. A short film of the app's own screens loops behind one sentence
                 // on what Innkeep does, one line on why it is safe to try (every word of it true and checkable),
                 // and the ways in. Under Reduce Motion or Low Power Mode the film rests on its first frame.
                 if e.name == "today"
@@ -1202,13 +1202,13 @@ component App
                     status-bar-style="light-content" testId="welcome"
                     view position="absolute" inset=0 aria-hidden=true testId="welcome-film"
                       if filmStill
-                        image "assets/welcome.jpg" alt="" width="100%" height="100%" object-fit="cover" testId="welcome-still"
+                        image "assets/welcome.jpg" alt="" width="100%" height="100%" object-fit="cover" object-position="center top" testId="welcome-still"
                       else
                         video "assets/welcome.mp4" poster="assets/welcome.jpg" autoplay=true muted=true loop=true playsinline=true
-                          width="100%" height="100%" object-fit="cover" testId="welcome-video"
-                    // Dark enough at the foot for white words over any frame (4.5:1 or more on the film's lightest).
+                          width="100%" height="100%" object-fit="cover" object-position="center top" testId="welcome-video"
+                    // Dark enough at the foot for white words over any frame (4.5:1 or more over the film).
                     view position="absolute" inset=0 pointer-events="none" aria-hidden=true
-                      background-image="linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 16%, rgba(0, 0, 0, 0.4) 34%, rgba(0, 0, 0, 0.84) 56%, rgba(0, 0, 0, 0.95) 100%)"
+                      background-image="linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0.15) 48%, rgba(0, 0, 0, 0.75) 62%, rgba(0, 0, 0, 0.9) 100%)"
                     // The app's own icon and name, over the film, clear of the clock.
                     row gap=10 align-items="center" position="absolute" left=24
                       top="calc(12px + var(--exact-safe-area-inset-top))" pointer-events="none" testId="welcome-brand"
