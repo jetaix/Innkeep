@@ -1469,6 +1469,10 @@ test "a host finds how to add the extension and the widgets under More"
   expect text "step-1" == "Open https://inn.test/extension in Chrome."
   expect tree has "ext-guide"
   expect tree has "ext-note"
+  // What the extension's settings ask for, to copy: this Innkeep's address and the space's token.
+  expect text "ext-address" == "https://inn.test"
+  expect text "ext-token" == "x"
+  expect text "ext-token-copy" == "Copy or Send"
   back
   clock settle
   tap "more-widgets"
