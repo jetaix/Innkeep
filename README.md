@@ -176,10 +176,16 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sees their reservations, then goes on (to the free week's offer on the
   hosted Innkeep). A host whose space has no place left goes through the same
   steps again, without the offer. Small sounds (with a switch) and haptics
-  mark each step.
+  mark each step. Right after them, before the free week, one screen offers
+  notifications for new and cancelled reservations (**Turn On Notifications**
+  or **Not Now**); iOS asks for permission only after the tap.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures, this month's calendar, the next arrivals
-  (Booking.com's closed periods among them) and what needs attention.
+  (Booking.com's closed periods among them) and what needs attention. Until
+  the Innkeep has heard from the browser extension, a card says why to add it
+  (guests, payouts and prices, which calendar links don't carry) and what to
+  do first (be signed in to Airbnb and the Booking.com Extranet in that
+  browser), with **Add the Extension** or **Not Now**.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens
