@@ -205,7 +205,9 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   app, with the next two stays and a way to join (hosted version).
 - **The Safari extension**, which comes inside the app, and Face ID to lock it.
   More › Safari Extension says whether it is connected, plays the film of its
-  steps over Safari and lists them; More › Widgets shows the three widgets and
+  steps over Safari and lists them, and shows the Innkeep address and token
+  its settings ask for, selectable and with **Copy or Send** (the share
+  sheet: Copy, or AirDrop to a computer); More › Widgets shows the three widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
   the end of setting up, then managed in RevenueCat's Customer Center from the
