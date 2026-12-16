@@ -6,10 +6,6 @@ theme
   welcome.soft = #c9cdd8  scheme=fixed
   welcome.coral = #ff5d73  scheme=fixed
   welcome.blue = #3d6df2  scheme=fixed
-  // The welcome's slides: the mark's colours, deep enough for white text (4.5:1 or more).
-  welcome.slide1 = #c92c45  scheme=fixed
-  welcome.slide2 = #2a50c8  scheme=fixed
-  welcome.slide3 = #5a3fd6  scheme=fixed
   source.airbnb = #ff5d73  scheme=fixed
   source.booking = #3d6df2  scheme=fixed
   source.direct = #10a88f  scheme=fixed

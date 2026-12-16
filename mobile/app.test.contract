@@ -39,18 +39,15 @@ answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": 
 answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
 answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
 
-test "the welcome's slides say what Innkeep does and why it is safe, with the ways in always shown"
-  expect tree has "welcome-slide-0"
-  expect tree has "welcome-trust"
+test "the welcome plays its film behind one sentence, one line of reassurance and the ways in"
+  expect tree has "welcome-video"
+  expect tree missing "welcome-still"
+  expect text "welcome-title" == "Airbnb and Booking.com, one calendar."
+  expect text "welcome-promise" == "7 days free · Data in the EU · Open source"
   expect tree has "choose-signup"
   expect tree has "choose-signin"
   expect tree has "choose-demo"
   expect tree missing "choose-access"
-  expect state page == 0
-  tap "welcome-dot-3"
-  clock settle
-  expect state page == 3
-  expect tree has "choose-signup"
   // A new account starts on the same sheet as signing in, under its own title.
   tap "choose-signup"
   clock settle
@@ -58,6 +55,13 @@ test "the welcome's slides say what Innkeep does and why it is safe, with the wa
   expect tree has "mail"
   tap "door-back"
   clock settle
+  expect tree has "choose-signup"
+
+test "in Low Power Mode the welcome's film rests on its first frame"
+  answer source appHost with {"native": true, "clip": false}
+  answer source powerState with {"lowPowerMode": true, "thermalState": "nominal"}
+  expect tree has "welcome-still"
+  expect tree missing "welcome-video"
   expect tree has "choose-signup"
 
 test "a wrong password is refused in words, the right one opens today"
