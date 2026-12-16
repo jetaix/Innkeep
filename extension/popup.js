@@ -67,3 +67,25 @@ document.getElementById("settings").addEventListener("click", () => chrome.runti
 
 refresh();
 setInterval(refresh, 1500);
+
+/**
+ * "Version 0.17.2 · What's new" at the foot of the page: the version in
+ * manifest.json, linked to its GitHub Release (`extension-v<version>`, made
+ * by .github/workflows/releases.yml), in French when the browser is.
+ * (Kept in both popup.js and options.js: Safari's Xcode project lists each file.)
+ */
+function showVersion() {
+  const link = document.getElementById("version");
+  if (!link) return;
+  const { version } = chrome.runtime.getManifest();
+  const french = chrome.i18n.getUILanguage().toLowerCase().startsWith("fr");
+  const words = french
+    ? { news: "Nouveautés", label: `Nouveautés de l’extension Innkeep ${version}, sur GitHub` }
+    : { news: "What’s new", label: `What’s new in the Innkeep extension ${version}, on GitHub` };
+  link.href = `https://github.com/jetaix/Innkeep/releases/tag/extension-v${version}`;
+  link.setAttribute("aria-label", words.label);
+  link.title = words.label;
+  document.getElementById("versionName").textContent = `Version ${version}`;
+  document.getElementById("versionNews").textContent = words.news;
+}
+showVersion();

@@ -568,7 +568,7 @@ have their own version, and each version its own
 | -------------------------------- | ----------------------------------- | ---------------------------------------------- | ------------------ | ------------------------ |
 | Web app and server               | `package.json`                      | `bun run release:web`                          | `web-vX.Y.Z`       | Settings, website footer |
 | iPhone app                       | `mobile/eas.json` (`EXACT_VERSION`) | `bun run release patch --no-build` (`mobile/`) | `ios-vX.Y.Z`       | App Store, TestFlight    |
-| Browser extension (and Safari's) | `extension/manifest.json`           | `bun run release:extension`                    | `extension-vX.Y.Z` | Chrome's extensions page |
+| Browser extension (and Safari's) | `extension/manifest.json`           | `bun run release:extension`                    | `extension-vX.Y.Z` | Its popup and settings   |
 
 A release is made on `main` once the commit that raises the version is merged
 (the **Releases** workflow for the web app and the extension; the **iPhone

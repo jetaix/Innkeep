@@ -7,6 +7,12 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Added
+
+- The browser extension shows its version at the foot of its popup and its
+  settings, "Version 0.17.2 · What's new", linked to that version's notes on
+  GitHub (in French when the browser is).
+
 ## 0.3.0 - 2026-12-16
 
 ### Added
