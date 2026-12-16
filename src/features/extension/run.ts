@@ -11,7 +11,22 @@ import { appState, getDb } from "@/db";
  * of pages with the same key. A key works once, for two minutes, so the
  * address cannot be replayed or guessed by another site.
  */
-export type RunScope = "reservations" | "all";
+export type RunScope =
+  | "reservations"
+  | "all"
+  /** One row of the Data page: its pages, after learning the listing's number if needed. */
+  | `source:${string}`
+  /** The same row once the number was looked for: its pages only, never another look. */
+  | `source-after:${string}`;
+
+/** The rows of the Data page that a run of the extension can refresh on their own. */
+const SOURCE_ID =
+  /^(?:reservations:(?:airbnb|booking)|(?:prices|preview|reviews|adminPages|listingDetails):\d{1,9}:(?:airbnb|booking))$/;
+
+/** A Data page row id that a run may be made for, or null. */
+export function runnableSource(id: string | null | undefined): string | null {
+  return id && SOURCE_ID.test(id) ? id : null;
+}
 
 const PREFIX = "run:";
 const VALID_FOR_MS = 2 * 60_000;

@@ -54,6 +54,7 @@ const ALLOWED_PATHS = [
   "/api/ingest/reviews",
   "/api/ingest/page",
   "/api/ingest/similar",
+  "/api/ingest/identify",
 ];
 
 /**
