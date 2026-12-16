@@ -17,6 +17,13 @@ minor version may change how things work.
   the web app is a GitHub Release tagged `web-v<version>`, next to the iPhone
   app's (`ios-v…`) and the browser extension's (`extension-v…`). For
   maintainers: `bun run release:web` starts a new version.
+- Settings › Data: every row has its own **Sync**, which sends the extension
+  through that data's pages only (nightly prices, the listing preview, reviews,
+  admin pages, listing settings, each platform's reservations). When Innkeep
+  does not know the listing's number or Booking.com public page yet, the run
+  finds them first on the extranet home or Airbnb's calendar: no more "read
+  your reservations first" or "add your public page address". Extension 0.18
+  learns those two pages.
 - iPhone, More: two new screens. **Safari Extension** says whether the
   extension is connected and turned on in Safari, plays the short film of its
   steps over Safari, and lists the steps (on a computer, where the app has no

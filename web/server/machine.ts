@@ -7,9 +7,9 @@ import { CHANNELS } from "../../src/channels";
 import { exportEvents, findPropertyByToken, syncAll } from "../../src/channels/sync";
 import { OTA_CHANNELS, type OtaChannel, type SpaceRef, withData, withSpace } from "../../src/db";
 import { notifyCleanings } from "../../src/features/cleaning/notify";
-import { consumeRunKey, createRunKey } from "../../src/features/extension/run";
+import { consumeRunKey, createRunKey, type RunScope, runnableSource } from "../../src/features/extension/run";
 import { recordExtension, recordFullRun, recordUpdate } from "../../src/features/extension/status";
-import { tourSteps } from "../../src/features/extension/tour";
+import { sourceRun, tourSteps } from "../../src/features/extension/tour";
 import { createMcpServer } from "../../src/features/mcp/server";
 import { sendTodayActivities } from "../../src/features/notifications/live-activity";
 import {
@@ -25,6 +25,7 @@ import { latestEventId, notificationsAfter } from "../../src/features/notificati
 import { ingestPrices, ingestQuote, pricesSchema, quoteSchema } from "../../src/features/pricing/ingest";
 import { ingestSimilar, similarSchema } from "../../src/features/similar/ingest";
 import { ingestListing, listingSchema } from "../../src/features/properties/ingest";
+import { identifyListings, identifySchema } from "../../src/features/properties/link";
 import { ingestPage, pageSchema } from "../../src/features/properties/pages";
 import { ingestPreview, previewIngestSchema } from "../../src/features/properties/preview";
 import { ingestReservations, ingestSchema } from "../../src/features/reservations/ingest";
@@ -201,6 +202,7 @@ async function mcp(request: Request) {
  * The pages a run of the browser extension should go through.
  *
  *   GET /api/extension/tour?scope=reservations|all   (from the extension's popup)
+ *   GET /api/extension/tour?key=…                    (one row of the Data page: see `sourceRun`)
  *   GET /api/extension/tour?key=…                    (from a button in Innkeep)
  *   Authorization: Bearer $EXTENSION_TOKEN
  */
@@ -214,11 +216,34 @@ async function tour(request: Request) {
   const scope = keyed ?? (url.searchParams.get("scope") === "all" ? "all" : "reservations");
   if (scope === "all") await recordFullRun();
   const origin = process.env.APP_URL?.replace(/\/$/, "") ?? url.origin;
+  const dataPage = `${origin}/settings?tab=data`;
+
+  // One row of the Data page: its own pages, after learning the listing's number when needed.
+  if (scope.startsWith("source")) {
+    const after = scope.startsWith("source-after:");
+    const sourceId = scope.slice(scope.indexOf(":") + 1);
+    const { steps, lookup } = await sourceRun(sourceId);
+    if (steps.length) return Response.json({ ok: true, steps, doneUrl: dataPage });
+    if (lookup && !after) {
+      // The run reads the page that names the listing, then comes back here for the pages
+      // themselves: ending on a new key starts that second run in the same tab.
+      const next = await createRunKey(`source-after:${sourceId}`);
+      return Response.json({
+        ok: true,
+        steps: [lookup],
+        doneUrl: `${origin}/extension/run?scope=source&key=${next}`,
+      });
+    }
+    // Still nothing to open (signed out of the platform, or a listing it does not show): back
+    // on the Data page, where the row still says it was not read.
+    return Response.json({ ok: true, steps: [{ url: dataPage, label: "Innkeep: data" }], doneUrl: dataPage });
+  }
+
   return Response.json({
     ok: true,
-    steps: await tourSteps(scope),
+    steps: await tourSteps(scope as "reservations" | "all"),
     // Where the run ends: the page that shows what is now up to date.
-    doneUrl: `${origin}/${scope === "all" ? "settings?tab=data" : "reservations"}`,
+    doneUrl: scope === "all" ? dataPage : `${origin}/reservations`,
   });
 }
 
@@ -369,9 +394,12 @@ async function start(request: Request, c: Context) {
   if (request.headers.get("sec-fetch-site") !== "same-origin") {
     return Response.redirect(new URL("/settings?tab=data", url), 303);
   }
-  const scope = url.searchParams.get("scope") === "all" ? "all" : "reservations";
+  const asked = url.searchParams.get("scope");
+  const source = runnableSource(url.searchParams.get("source"));
+  const scope: RunScope =
+    asked === "source" && source ? `source:${source}` : asked === "all" ? "all" : "reservations";
   const target = new URL("/extension/run", url);
-  target.searchParams.set("scope", scope);
+  target.searchParams.set("scope", asked === "source" && source ? "source" : scope);
   const { space } = verdict;
   if (!space) return Response.redirect(new URL("/overview", url), 307);
   target.searchParams.set("key", await inSpace(space, () => createRunKey(scope)));
@@ -480,6 +508,7 @@ export const machine = new Hono()
   .on(["GET", "POST", "DELETE"], "/api/mcp", mcpRoute)
   .get("/api/extension/tour", extension(tour))
   .get("/api/extension/events", extension(events))
+  .post("/api/ingest/identify", extension(ingest(identifySchema, identifyListings)))
   .post("/api/ingest/listing", extension(listing))
   .post("/api/ingest/page", extension(ingest(pageSchema, ingestPage)))
   .post("/api/ingest/preview", extension(ingest(previewIngestSchema, ingestPreview)))
@@ -499,7 +528,10 @@ export const machine = new Hono()
   .all("/api/cron/:kind{daily|weekly|live}", notAllowed)
   .all("/api/mcp", notAllowed)
   .all("/api/extension/:route{tour|events}", notAllowed)
-  .all("/api/ingest/:kind{listing|page|preview|prices|quote|reservations|reviews|similar}", notAllowed)
+  .all(
+    "/api/ingest/:kind{identify|listing|page|preview|prices|quote|reservations|reviews|similar}",
+    notAllowed,
+  )
   .all("/api/inbound/:kind{email|resend}", notAllowed)
   .all("/api/ical/:token/:file", notAllowed)
   .all("/extension/start", notAllowed)

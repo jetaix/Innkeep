@@ -345,3 +345,24 @@ InnkeepUI.reservations({
     }),
   });
 })();
+
+// The calendar with no listing chosen ("/multicalendar"): the one Airbnb page that names
+// the host's listings with their numbers. Innkeep learns its listing's number from it, so
+// the editor, the calendar and the public page can be opened without reading anything else first.
+(() => {
+  const numbers = () => {
+    const data = document.getElementById("data-injector-instances")?.textContent ?? "";
+    return [...new Set([...data.matchAll(/"listingId":"?(\d{5,25})"?/g)].map((match) => match[1]))];
+  };
+  InnkeepUI.mount({
+    quiet: true,
+    keepOpen: true,
+    isActive: () =>
+      /^\/multicalendar\/?$/.test(location.pathname) && InnkeepUI.trusted() && numbers().length > 0,
+    autoKey: () => numbers().join(","),
+    collect: () => ({
+      path: "/api/ingest/identify",
+      payload: { source: "airbnb", listings: numbers().map((listingId) => ({ listingId })) },
+    }),
+  });
+})();
