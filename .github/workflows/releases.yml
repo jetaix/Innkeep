@@ -1,5 +1,10 @@
 name: Releases
 
+# Each version of the web app and server gets its own GitHub Release, tagged
+# `web-v<version>`, on the commit of main that raises `version` in
+# package.json (`bun run release:web`); its notes are that version's part of
+# CHANGELOG.md. The app shows its version and links to that release.
+#
 # Each version of the browser extension gets its own GitHub Release, tagged
 # `extension-v<version>`, on the commit of main that brings it
 # (scripts/github-release.mjs). A version that already has its release is left
@@ -14,6 +19,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "package.json"
+      - "CHANGELOG.md"
       - "extension/**"
       - "scripts/github-release.mjs"
       - "scripts/package-extension.mjs"
@@ -29,6 +36,22 @@ permissions:
   contents: write
 
 jobs:
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Release its version, if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-release.mjs web
+
   extension:
     name: Browser extension
     runs-on: ubuntu-latest

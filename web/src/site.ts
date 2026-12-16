@@ -16,6 +16,15 @@ export const site = {
 /** The public address of this deployment, without a trailing slash. */
 export const siteUrl = __SITE__.url;
 
+/** The version of Innkeep this build was made from (`package.json`, `bun run release:web`). */
+export const version = __SITE__.version;
+
+/**
+ * What changed in this version: its GitHub Release, on the public repository,
+ * so a self-hosted server links to the same notes as innkeep.club.
+ */
+export const releaseUrl = `${site.repo}/releases/tag/web-v${version}`;
+
 /** True when only the public pages are published: links into the dashboard are then left out. */
 export const landingOnly = __SITE__.landingOnly;
 

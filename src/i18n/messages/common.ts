@@ -74,6 +74,13 @@ const en = {
     body: "The address may be mistyped, or the page may have been moved.",
     home: "Go to the home page",
   },
+  /** Which version of Innkeep this is, linked to what changed in it (its GitHub Release). */
+  version: {
+    name: (version: string) => `Version ${version}`,
+    whatsNew: "What’s new",
+    /** The link's full name, for screen readers and its tooltip. */
+    label: (version: string) => `What’s new in Innkeep ${version}, on GitHub`,
+  },
   preferences: {
     theme: "Theme",
     system: "System",
@@ -159,6 +166,11 @@ const fr: typeof en = {
     title: "Cette page n’existe pas",
     body: "L’adresse contient peut-être une faute de frappe, ou la page a été déplacée.",
     home: "Aller à l’accueil",
+  },
+  version: {
+    name: (version: string) => `Version ${version}`,
+    whatsNew: "Nouveautés",
+    label: (version: string) => `Nouveautés d’Innkeep ${version}, sur GitHub`,
   },
   preferences: {
     theme: "Thème",

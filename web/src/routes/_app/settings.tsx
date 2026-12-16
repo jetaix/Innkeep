@@ -24,6 +24,7 @@ import { DataSection } from "../../features/settings/data-section";
 import { Webhook } from "../../features/settings/webhook";
 import { loadMessages, useI18n } from "../../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../../shell/preferences";
+import { VersionLink } from "../../shell/version";
 import { site } from "../../site";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
@@ -84,6 +85,7 @@ const DESK = "@media (min-width: 64rem)";
  */
 const styles = stylex.create({
   page: { display: "flex", flexDirection: "column", gap: "2.5rem", maxWidth: "68rem" },
+  version: { marginTop: "-0.5rem" },
   tabs: {
     display: "flex",
     alignSelf: "flex-start",
@@ -286,6 +288,11 @@ function Settings() {
           </Section>
         )}
       </Suspense>
+
+      {/* Which version this is, under every tab: what a bug report or a question needs first. */}
+      <footer {...stylex.props(styles.version)}>
+        <VersionLink />
+      </footer>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Logo } from "../brand/logo";
 import { pillStyle } from "../brand/pill";
 import { loadMessages, useI18n } from "../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../shell/preferences";
+import { VersionLink } from "../shell/version";
 import { landingOnly, site, hostedSite } from "../site";
 import { color, text } from "../tokens.stylex";
 
@@ -100,7 +101,7 @@ const styles = stylex.create({
     transitionProperty: "color",
     transitionDuration: "150ms",
   },
-  switches: { display: "flex", alignItems: "center", gap: "0.5rem" },
+  switches: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem 0.75rem" },
 });
 
 function SiteFrame() {
@@ -199,6 +200,7 @@ function SiteFooter() {
         </a>
       </nav>
       <div {...stylex.props(styles.switches)}>
+        <VersionLink />
         <LanguageSwitch />
         <ThemeSwitch />
       </div>
