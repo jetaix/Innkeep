@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { MOVED, SECURITY_HEADERS } from "../server/pages";
+import { MOVED, PHONE_WEB_HOST, SECURITY_HEADERS } from "../server/pages";
 import { driverVersions } from "./drivers";
 
 /**
@@ -23,8 +23,43 @@ const prerendered = (fs.readdirSync(dist, { recursive: true }) as string[])
   .filter((file) => path.basename(file) === "index.html" && file !== "index.html")
   .map((file) => `/${path.dirname(file).split(path.sep).join("/")}`);
 
+/**
+ * The phone app's web build, which the "Phone app on the web" workflow makes from `mobile/` and
+ * keeps as an asset of the `phone-web` release. It is served at the root of its own host. A build
+ * that cannot fetch it deploys the site without it: the site must never wait on the phone app.
+ */
+const PHONE_WEB_ASSET =
+  process.env.PHONE_WEB_ASSET ??
+  "https://github.com/jetaix/Innkeep/releases/download/phone-web/phone-web.tar.gz";
+const phoneWeb = path.join(out, "static", "phone-web");
+const hasPhoneWeb = await (async () => {
+  if (landingOnly) return false;
+  try {
+    const answer = await fetch(PHONE_WEB_ASSET, { signal: AbortSignal.timeout(60_000) });
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+    const archive = path.join(out, "phone-web.tar.gz");
+    fs.writeFileSync(archive, Buffer.from(await answer.arrayBuffer()));
+    fs.mkdirSync(phoneWeb, { recursive: true });
+    execFileSync("tar", ["-xzf", archive, "-C", phoneWeb]);
+    fs.rmSync(archive);
+    return fs.existsSync(path.join(phoneWeb, "shell.html"));
+  } catch (error) {
+    console.warn(`The phone app's web build was left out: ${(error as Error).message}`);
+    fs.rmSync(phoneWeb, { recursive: true, force: true });
+    return false;
+  }
+})();
+const onPhoneWeb = [{ type: "host", value: PHONE_WEB_HOST }];
+
 const routes: object[] = [
   { src: "/(.*)", headers: SECURITY_HEADERS, continue: true },
+  // The phone app's host: a file where there is one, else the shell, which draws the page.
+  ...(hasPhoneWeb
+    ? [
+        { src: "^/(.*\\.[a-z0-9]+)$", has: onPhoneWeb, dest: "/phone-web/$1" },
+        { src: "^/.*$", has: onPhoneWeb, dest: "/phone-web/shell.html" },
+      ]
+    : []),
   // Files carry a hash of their content in their name: a browser may keep them for good.
   {
     src: "/assets/(.*)",
@@ -88,5 +123,5 @@ routes.push(
 // The scheduler's entry stays in `vercel.json`, which Vercel reads beside this output: saying it twice is refused.
 fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ version: 3, routes }, null, 2));
 console.log(
-  `Wrote .vercel/output: ${prerendered.length + 1} static pages${landingOnly ? "" : ", 1 function"}.`,
+  `Wrote .vercel/output: ${prerendered.length + 1} static pages${landingOnly ? "" : ", 1 function"}${hasPhoneWeb ? `, the phone app for ${PHONE_WEB_HOST}` : ""}.`,
 );

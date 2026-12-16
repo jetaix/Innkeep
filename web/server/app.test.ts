@@ -151,3 +151,27 @@ describe("who sees which data", () => {
     expect((await (await get("/ahead")).json()).gross).toBeGreaterThan(0);
   });
 });
+
+describe("the phone app's web build", () => {
+  const ask = (origin: string) =>
+    app.request("/api/app/session", {
+      method: "OPTIONS",
+      headers: {
+        origin,
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization",
+      },
+    });
+
+  it("may read the API from its own origin, with a bearer token", async () => {
+    const answer = await ask("https://app.innkeep.club");
+    expect(answer.headers.get("access-control-allow-origin")).toBe("https://app.innkeep.club");
+    expect(answer.headers.get("access-control-allow-headers")).toContain("authorization");
+    expect(answer.headers.get("access-control-allow-credentials")).toBeNull();
+  });
+
+  it("is the only other origin that may", async () => {
+    const answer = await ask("https://elsewhere.example");
+    expect(answer.headers.get("access-control-allow-origin")).not.toBe("https://elsewhere.example");
+  });
+});

@@ -1,0 +1,67 @@
+name: Phone app on the web
+
+# The phone app's own web build (Exact's web target), served at the root of
+# app.innkeep.club. This builds it from mobile/ on main and keeps it as the
+# `phone-web` release's asset; the site's next Vercel build fetches it
+# (web/scripts/vercel-output.ts), so each Vercel deploy carries the last one built.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "!mobile/docs/**", ".github/workflows/phone-web.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: phone-web
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - name: Prepare Exact
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\n[ "$1" = PATH ] || echo "$1=$2" >> "$GITHUB_ENV"\n' > "$RUNNER_TEMP/bin/set-env"
+          chmod +x "$RUNNER_TEMP/bin/set-env"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          sh .ci/prepare-native.sh web
+          echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: Install the app's packages
+        run: bun install --frozen-lockfile
+      - name: Build for the web
+        run: |
+          set -eu
+          bun exact.mjs web-build --out "$RUNNER_TEMP/phone-web"
+          tar -czf "$RUNNER_TEMP/phone-web.tar.gz" -C "$RUNNER_TEMP/phone-web" .
+      - name: Publish as the phone-web release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          notes="The phone app's web build from ${GITHUB_SHA}, served at https://app.innkeep.club. Rebuilt on each change to mobile/."
+          if gh release view phone-web >/dev/null 2>&1; then
+            gh release edit phone-web --notes "$notes" --prerelease --latest=false
+          else
+            gh release create phone-web --title "Phone app on the web" --notes "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release upload phone-web "$RUNNER_TEMP/phone-web.tar.gz" --clobber
+      - name: Redeploy the site with it
+        # Vercel deploys main as soon as it moves, before this build is done. A deploy hook
+        # (Vercel › Project › Settings › Git › Deploy Hooks, kept as this secret) deploys again with it.
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "${HOOK:-}" ]; then curl -fsS -X POST "$HOOK" >/dev/null && echo "Vercel redeploy asked."; else echo "No VERCEL_DEPLOY_HOOK: the next deploy of main carries this build."; fi

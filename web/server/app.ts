@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { withData, withSpace } from "../../src/db";
 import { openWhenExpired } from "../../src/features/billing/rules";
@@ -7,6 +8,7 @@ import { auth } from "./auth";
 import { billing, stores } from "./billing";
 import { adminOnly, type Env } from "./env";
 import { machine } from "./machine";
+import { PHONE_WEB_HOST } from "./pages";
 import { read } from "./read";
 import { decide, SESSION_COOKIE, visitorMay } from "./scope";
 import { write } from "./write";
@@ -22,6 +24,16 @@ import { write } from "./write";
  */
 export const app = new Hono<Env>()
   .basePath("/api/app")
+  // The phone app's web build lives on its own origin and sends a bearer token, never a cookie:
+  // that origin may read the answers, and no other one may.
+  .use(
+    "*",
+    cors({
+      origin: `https://${PHONE_WEB_HOST}`,
+      allowHeaders: ["authorization", "content-type"],
+      maxAge: 600,
+    }),
+  )
   .route("/", auth)
   .use("*", async (c, next) => {
     // A browser sends its session as a cookie; the phone app, which keeps none, as a bearer token.

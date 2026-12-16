@@ -1,3 +1,5 @@
+#if os(iOS)
+
 import AVFoundation
 import AVKit
 import Foundation
@@ -228,3 +230,29 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
 }
 
 let exactModule: ExactModule.Type = Safari.self
+
+#else
+
+import Foundation
+
+/// The Mac app's module. The Mac has no Safari extension to carry in the app, no App Clip, no
+/// Customer Center and no delete wave here (they are the iPhone's): it says so, and the app
+/// leaves those out.
+final class Safari: ExactModule {
+    override func call(_ request: [String: Any]) -> [String: Any] {
+        ["carried": false, "seenAt": 0]
+    }
+
+    override func later(_ request: [String: Any], reply: ExactReply) {
+        switch request["ask"] as? String {
+        case "clip": reply.send(["clip": false])
+        case "customer-center", "guide": reply.send(["ok": false, "error": ""])
+        case "wave", "wave-before", "full-app": reply.send(["ok": false])
+        default: reply.send(call(request))
+        }
+    }
+}
+
+let exactModule: ExactModule.Type = Safari.self
+
+#endif

@@ -212,6 +212,16 @@ for people with low vision.
 No guest name ever shows on the Lock Screen (widgets, Live Activity or
 notification previews). Every word is in English and French.
 
+**On the web and the Mac.** The same app is built for the web and served at
+[app.innkeep.club](https://app.innkeep.club) (hosted version: sign in with the
+e-mail code; subscribing happens on innkeep.club). The **Phone app on the web**
+workflow builds it from `mobile/` on each change and keeps it as the
+`phone-web` release; the site's next Vercel deploy serves it, at once if the
+optional `VERCEL_DEPLOY_HOOK` repository secret holds a Vercel deploy hook. A
+Mac app is built on a Mac with `bun exact.mjs mac --run` in `mobile/`; it
+leaves out what only the iPhone has (Safari extension, App Clip, Customer
+Center, Live Activity, the delete wave).
+
 The app is written with Expo's [Exact](https://exact.expo.dev/docs), not React
 Native. [mobile/README.md](mobile/README.md) explains how to run it, test it
 and build it; the [commands](#commands) below list the release ones.
@@ -537,6 +547,8 @@ goes through Bun.
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
 | `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| `bun run build`                    | `mobile/` | Builds the app for the web into `mobile/dist` (what app.innkeep.club serves) |
+| `bun exact.mjs mac --run`          | `mobile/` | Builds the Mac app and opens it (Mac with Xcode)                          |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
 | `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |

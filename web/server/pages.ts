@@ -12,6 +12,13 @@ export const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 } as const;
 
+/**
+ * Where the phone app's own web build is served (Exact's web target, from `mobile/`): an
+ * origin of its own, because Exact's sign-in needs the root of one. It calls the API from there
+ * with a bearer token and no cookies, so the API lets that origin read its answers (`app.ts`).
+ */
+export const PHONE_WEB_HOST = "app.innkeep.club";
+
 /** Pages that became sections of another page: old links and bookmarks still land in the right place. */
 export const MOVED = [
   { from: "/assistant", to: "/suggestions#claude" },
