@@ -549,6 +549,8 @@ goes through Bun.
 | `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                          |
 | `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                       |
 | `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
+| `bun run release:web`              | root      | Starts a new web version: package.json and CHANGELOG.md (patch, minor…)   |
+| `bun run release:extension`        | root      | Starts a new extension version and builds its ZIP                         |
 | `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
 | `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
@@ -562,6 +564,26 @@ goes through Bun.
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
 the **iPhone build** workflow on GitHub Actions (Run workflow on `main`): it
 builds, sends to TestFlight and tags an `ios-vX.Y.Z` release.
+
+### Versions and releases
+
+The web app (with its server), the iPhone app and the browser extension each
+have their own version, and each version its own
+[GitHub Release](https://github.com/jetaix/Innkeep/releases):
+
+| Part                             | Version in                          | Raised by                                      | Release tag        | Shown in                 |
+| -------------------------------- | ----------------------------------- | ---------------------------------------------- | ------------------ | ------------------------ |
+| Web app and server               | `package.json`                      | `bun run release:web`                          | `web-vX.Y.Z`       | Settings, website footer |
+| iPhone app                       | `mobile/eas.json` (`EXACT_VERSION`) | `bun run release patch --no-build` (`mobile/`) | `ios-vX.Y.Z`       | App Store, TestFlight    |
+| Browser extension (and Safari's) | `extension/manifest.json`           | `bun run release:extension`                    | `extension-vX.Y.Z` | Chrome's extensions page |
+
+A release is made on `main` once the commit that raises the version is merged
+(the **Releases** workflow for the web app and the extension; the **iPhone
+build** workflow for the app). A web release's notes are its part of
+[CHANGELOG.md](CHANGELOG.md): write what changed under "Unreleased" in each
+pull request, and `bun run release:web` names that part with the new version.
+The version in Settings links to its release, so a self-hosted server shows the
+notes of the version it was built from.
 
 ## Stack
 

@@ -6,6 +6,7 @@ declare module "virtual:stylex:runtime";
 /** What the public pages know about this deployment: set in `vite.config.ts`. */
 declare const __SITE__: {
   url: string;
+  version: string;
   landingOnly: boolean;
   demo: boolean;
   hostedSite: boolean;

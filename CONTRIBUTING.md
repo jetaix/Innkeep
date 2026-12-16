@@ -181,6 +181,27 @@ must pass the same checks as any pull request to `main`. A merge through the
 API has to use the asynchronous merge endpoint. A stack's branches must all be
 in this repository; stacks across forks are not supported.
 
+## Versions and releases
+
+The web app and server, the iPhone app and the browser extension are versioned
+apart, with [Semantic Versioning](https://semver.org/), and each version gets a
+GitHub Release (README.md, "Versions and releases", has the table):
+
+- **Web app and server:** `version` in the root `package.json`. Each pull
+  request that changes something people see adds a line under "Unreleased" in
+  [CHANGELOG.md](CHANGELOG.md). To release, on a branch: `bun run release:web`
+  (`patch` by default; `minor` for new features while before 1.0, or a version
+  written out), which raises the version and turns "Unreleased" into
+  `## X.Y.Z - date`, one heading per kind of change. Open the pull request
+  `chore: version X.Y.Z`; once it is merged, the Releases workflow tags
+  `web-vX.Y.Z` and publishes that part of the changelog as the release notes.
+  Settings and the website footer show "Version X.Y.Z · What's new", linked
+  to that release.
+- **iPhone app:** `bun run release patch --no-build` in `mobile/`, merge, then
+  run the iPhone build workflow, which tags `ios-vX.Y.Z`.
+- **Browser extension:** `bun run release:extension`; the Releases workflow tags
+  `extension-vX.Y.Z` with its ZIP.
+
 ## How the code is organised
 
 Innkeep is the app in `web/`: pages in `web/src/routes`, their parts in

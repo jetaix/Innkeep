@@ -1,6 +1,6 @@
 {
   "name": "innkeep",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "dev": "cd web && node --run dev",
     "build": "node scripts/zip-extension.mjs && cd web && node --run build",
@@ -9,6 +9,7 @@
     "app": "node scripts/start.mjs",
     "package:extension": "node scripts/package-extension.mjs",
     "release:extension": "node scripts/release-extension.mjs",
+    "release:web": "node scripts/release-web.mjs",
     "build:safari": "node scripts/build-safari.mjs",
     "build:device:ios": "cd mobile && bun run build:device:ios",
     "store:screenshots": "node scripts/store-images.mjs \"^mobile/.*/[0-9]-\"",
