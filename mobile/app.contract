@@ -507,6 +507,9 @@ shape People
   invites: Invite[]
 
 fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "code" ? t("error.code") : code == "code-expired" ? t("error.code-expired") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+// The free week's days left, then the way to subscribe: "5 days left · Subscribe".
+fn premiumText(days: number): string = days <= 0 ? t("premium.last") : days == 1 ? t("premium.one") : t("premium.days", days=`${days}`)
+fn premiumLabel(days: number): string = days <= 0 ? t("premium.label.last") : days == 1 ? t("premium.label.one") : t("premium.label", days=`${days}`)
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
@@ -1315,10 +1318,11 @@ component App
                     if e.name == "people"
                       button press=show(path("invite")) aria-label=t("people.invite") testId="add-invite"
                         image "symbol:add"
-                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of More.
-                    if e.name == "more" and premium
-                      button press=showOffer buttonStyle="prominent-glass" aria-label=t("premium.label") testId="premium"
-                        text t("premium")
+                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of every tab,
+                    // with the days of the free week left and the way to subscribe.
+                    if isRoot(e.name) and premium
+                      button press=showOffer buttonStyle="prominent-glass" aria-label=premiumLabel(plan.daysLeft) testId="premium"
+                        text premiumText(plan.daysLeft)
 
                   if e.name == "today"
                     if overview.server != server

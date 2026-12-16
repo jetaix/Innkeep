@@ -210,8 +210,9 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sheet: Copy, or AirDrop to a computer); More › Widgets shows the three widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
-  the end of setting up, then managed in RevenueCat's Customer Center from the
-  account screen.
+  the end of setting up; during the trial, the top right of every tab shows
+  the days left and **Subscribe**, which opens that offer again; then managed
+  in RevenueCat's Customer Center from the account screen.
 
 After a good month on Revenue, the app asks once for an App Store rating
 with Apple's own prompt. It reads well with VoiceOver, very large text and
@@ -226,13 +227,13 @@ and build it; the [commands](#commands) below list the release ones.
 
 ## Self-hosted or hosted
 
-|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
-| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
-| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                        |
-| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                                            |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                                                   |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                                                  |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                                                   |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone (days left atop every tab) |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                                                  |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.
