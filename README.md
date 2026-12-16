@@ -533,26 +533,26 @@ report a vulnerability.
 Run from the repository's root unless the folder says otherwise. Everything
 goes through Bun.
 
-| Command                            | Folder    | What it does                                                              |
-| ---------------------------------- | --------- | ------------------------------------------------------------------------- |
-| `bun install`                      | root      | Installs, and points git at the hooks in `.githooks`                      |
-| `bun run dev`                      | root      | Runs the app at http://localhost:3000, reloading on save                  |
-| `bun run app`                      | root      | Builds if needed and starts it (what `start.command` and `start.bat` run) |
-| `bun run build && bun run start`   | root      | Builds, then serves it for production                                     |
-| `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                          |
-| `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                       |
-| `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
-| `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
-| `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
-| `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
-| `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
-| `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| Command                            | Folder    | What it does                                                                 |
+| ---------------------------------- | --------- | ---------------------------------------------------------------------------- |
+| `bun install`                      | root      | Installs, and points git at the hooks in `.githooks`                         |
+| `bun run dev`                      | root      | Runs the app at http://localhost:3000, reloading on save                     |
+| `bun run app`                      | root      | Builds if needed and starts it (what `start.command` and `start.bat` run)    |
+| `bun run build && bun run start`   | root      | Builds, then serves it for production                                        |
+| `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                             |
+| `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                          |
+| `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                         |
+| `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                             |
+| `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                       |
+| `bun run store:screenshots`        | root      | Draws the App Store screenshots                                              |
+| `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                           |
+| `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                                  |
 | `bun run build`                    | `mobile/` | Builds the app for the web into `mobile/dist` (what app.innkeep.club serves) |
-| `bun exact.mjs mac --run`          | `mobile/` | Builds the Mac app and opens it (Mac with Xcode)                          |
-| `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
-| `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
-| `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
-| `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                 |
+| `bun exact.mjs mac --run`          | `mobile/` | Builds the Mac app and opens it (Mac with Xcode)                             |
+| `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                                |
+| `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)     |
+| `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key     |
+| `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                    |
 
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
 the **iPhone build** workflow on GitHub Actions (Run workflow on `main`): it
