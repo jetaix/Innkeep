@@ -74,7 +74,10 @@ Innkeep). A new account opens on a short guide: paste your Airbnb and/or
 Booking.com calendar link (the one step that can't be skipped, since the
 calendar is what brings your reservations in; your place is called "My
 rental" until you rename it in Properties). The next screen shows every coming
-reservation those links brought in, month by month. The browser extension
+reservation those links brought in, month by month. Booking.com's link says
+"closed" for a booking and for dates you blocked alike, so until the extension
+names them those nights are counted as "unavailable", never as closed; nights
+Booking.com closes past its booking window are left out. The browser extension
 comes next and can wait (**Later**). On the hosted version the guide ends on
 the free week (**Start my free week**, or subscribe), then opens the dashboard.
 The guide plays small sounds as you go (the speaker button turns them off).
