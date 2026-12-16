@@ -76,6 +76,12 @@ routes nav
     extension "/safari-extension"
     widgets "/widgets"
 
+// The installed build's version and build number (EXACT_VERSION, EXACT_BUILD_NUMBER), answered by
+// Exact itself; an update over the air keeps them. "" on the web build when they are not set.
+shape Delivery
+  version: string
+  buildNumber: string
+
 shape Time
   epochAtZero: number
   utcOffset: number
@@ -587,6 +593,7 @@ component App
   state opened = false
   state now = 0
   resource time = exactTime() as shape Time else empty()
+  resource delivery = exactDelivery() as shape Delivery
   resource media = exactViewport() as shape Media else empty()
   derive still = media.prefersReducedMotion
   // Low Power Mode: the welcome's film rests on its first frame, as it does under Reduce Motion.
@@ -1631,6 +1638,14 @@ component App
                               aria-label=t("live.title") testId="live"
                           footer
                             text (liveError == "" ? t("live.note") : liveError) testId="live-note"
+                      // Which version this is, linked to its GitHub Release (ios-v<version>): what a bug report needs first.
+                      if delivery.version != ""
+                        section
+                          link href=`https://github.com/jetaix/Innkeep/releases/tag/ios-v${delivery.version}` testId="version"
+                            text t("version.whatsNew") flex=1 min-width=0
+                            text (delivery.buildNumber == "" ? t("version.short", version=delivery.version) : t("version.value", version=delivery.version, build=delivery.buildNumber)) color="-exact-secondary-label" testId="version-number"
+                          footer
+                            text t("version.note")
                       section
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out"
                           text t("settings.signOut")
