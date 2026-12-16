@@ -176,10 +176,16 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sees their reservations, then goes on (to the free week's offer on the
   hosted Innkeep). A host whose space has no place left goes through the same
   steps again, without the offer. Small sounds (with a switch) and haptics
-  mark each step.
+  mark each step. Right after them, before the free week, one screen offers
+  notifications for new and cancelled reservations (**Turn On Notifications**
+  or **Not Now**); iOS asks for permission only after the tap.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures, this month's calendar, the next arrivals
-  (Booking.com's closed periods among them) and what needs attention.
+  (Booking.com's closed periods among them) and what needs attention. Until
+  the Innkeep has heard from the browser extension, a card says why to add it
+  (guests, payouts and prices, which calendar links don't carry) and what to
+  do first (be signed in to Airbnb and the Booking.com Extranet in that
+  browser), with **Add the Extension** or **Not Now**.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens
@@ -204,8 +210,9 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sheet: Copy, or AirDrop to a computer); More › Widgets shows the three widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
-  the end of setting up, then managed in RevenueCat's Customer Center from the
-  account screen.
+  the end of setting up; during the trial, the top right of every tab shows
+  the days left and **Subscribe**, which opens that offer again; then managed
+  in RevenueCat's Customer Center from the account screen.
 
 After a good month on Revenue, the app asks once for an App Store rating
 with Apple's own prompt. It reads well with VoiceOver, very large text and
@@ -220,13 +227,13 @@ and build it; the [commands](#commands) below list the release ones.
 
 ## Self-hosted or hosted
 
-|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
-| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
-| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                        |
-| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                                            |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                                                   |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                                                  |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                                                   |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone (days left atop every tab) |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                                                  |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.

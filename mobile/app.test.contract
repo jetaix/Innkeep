@@ -1044,6 +1044,85 @@ test "notifications turned off in the phone's settings are said, and the switch 
   expect disabled "alerts"
   expect text "alerts-note" == "Notifications are off for Innkeep. Turn them on in Settings, then come back."
 
+test "a new host is asked for notifications once, after the first steps and before the free week, and can say not now"
+  answer source pushPermissionState with {"available": true, "state": "prompt"}
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 7, "trialEndsAt": null, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect tree has "notify"
+  expect tree missing "trial"
+  expect text "notify-title" == "Know the moment a booking arrives"
+  expect text "notify-on" == "Turn On Notifications"
+  tap "notify-later"
+  clock settle
+  expect tree missing "notify"
+  expect state alerts == false
+  expect tree has "trial"
+  reload
+  clock data
+  clock settle
+  expect tree missing "notify"
+
+test "turning notifications on from the first steps asks the phone only then"
+  answer source pushPermissionState with {"available": true, "state": "prompt"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  expect state alerts == false
+  tap "notify-on"
+  expect state alerts == true
+  clock data
+  clock settle
+  expect tree missing "notify"
+
+test "a host whose Innkeep has not heard from the extension sees why and what to do first on Today, and can put it off"
+  answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree has "today-extension"
+  expect text "step-1" == "Sign in to Airbnb and to the Booking.com Extranet in Safari on this iPhone, or in Chrome on a computer."
+  expect text "today-extension-add" == "Add the Extension"
+  tap "today-extension-later"
+  clock settle
+  expect tree missing "today-extension"
+  reload
+  clock data
+  clock settle
+  expect tree missing "today-extension"
+
 test "an admin puts the day on the Lock Screen, and the Innkeep is told how to start it there"
   answer source exactActivities with {"linked": true, "pushToStartToken": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", "pushToStartActivities": [{"kind": "today", "generation": "g3n", "shape": "sh4pe"}], "activities": []}
   answer fetch "https://inn.test/api/app/live-activity" method PUT with 501 {"error": "unavailable"}
@@ -1481,3 +1560,34 @@ test "a host finds how to add the extension and the widgets under More"
   expect tree has "widget-next"
   expect tree has "widget-ahead"
   expect text "step-1" == "Touch and hold an empty spot on the Home Screen until the apps jiggle."
+
+test "on the phone, a host on the free week sees the days left and Subscribe at the top of every tab"
+  answer source appHost with {"native": true, "clip": false}
+  answer source purchasesStatus with {"available": true, "store": "app-store", "canMakePayments": true, "storefront": "FRA", "apple": null, "android": null}
+  answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "trial-skip"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  tap "tab-stays"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  tap "tab-more"
+  clock settle
+  expect text "premium" == "5 days left · Subscribe"
+  // Subscribe opens the free week's offer again, over the app.
+  tap "premium"
+  clock settle
+  expect tree has "trial"

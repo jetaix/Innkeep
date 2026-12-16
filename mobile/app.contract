@@ -507,6 +507,9 @@ shape People
   invites: Invite[]
 
 fn errorText(code: string): string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "code" ? t("error.code") : code == "code-expired" ? t("error.code-expired") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+// The free week's days left, then the way to subscribe: "5 days left · Subscribe".
+fn premiumText(days: number): string = days <= 0 ? t("premium.last") : days == 1 ? t("premium.one") : t("premium.days", days=`${days}`)
+fn premiumLabel(days: number): string = days <= 0 ? t("premium.label.last") : days == 1 ? t("premium.label.one") : t("premium.label", days=`${days}`)
 fn planText(p: Plan): string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
@@ -571,6 +574,11 @@ component App
   // The Innkeep whose setup was just seen through on this phone: its free week is offered once,
   // as the last step, then never again.
   state offerFor = "" persist
+  // The Innkeep whose first steps were just seen through on this phone: notifications are asked
+  // for once, before the free week, on a screen of their own; the phone's own prompt only follows a tap.
+  state alertsFor = "" persist
+  // The Innkeep on whose Today the host put the extension's card off for later.
+  state extLater = "" persist
   state opened = false
   // Which page of the welcome's slides shows, for its dots.
   state page = 0
@@ -618,7 +626,13 @@ component App
   derive gated = server != "" and admin and (setupFor != server or placeless) and not expired
   // The last step of a host's first steps, on the hosted Innkeep only: its free week, from the App
   // Store on the phone. An Innkeep that runs its own is free, and offers nothing.
-  derive offering = server != "" and admin and offerFor == server and setupFor == server and planKnown and plan.enabled and plan.state == "trial"
+  derive offering = server != "" and admin and offerFor == server and setupFor == server and planKnown and plan.enabled and plan.state == "trial" and not asking
+  // Notifications, asked for once at the end of the first steps: only where the phone can still
+  // ask (allowed or refused already, nothing to ask), and not yet on.
+  derive asking = server != "" and admin and alertsFor == server and setupFor == server and not gated and not expired and alertsAllowed.available and alertsAllowed.state == "prompt" and not alerts
+  // Today's card for the extension: a host whose Innkeep has not heard from it yet, until it has,
+  // or until they put it off.
+  derive extensionDue = admin and extLater != server and extensionHelp.server == server and extensionHelp.state == "missing"
   // The same offer, any time, from Premium at the top of More: for the host during the trial,
   // where the App Store sells it.
   derive premium = admin and me.signedIn and selling and plan.state == "trial"
@@ -660,7 +674,7 @@ component App
   resource places = loadPlaces(server, lang) when server != "" and (open.includes("places") or open.includes("place")) as shape Places else empty()
   resource reviews = loadReviews(server, lang) when server != "" and open.includes("reviews") as shape Reviews else empty()
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
-  resource extensionHelp = loadExtension(server) when server != "" and not cleaner and open.includes("extension") as shape ExtensionHelp else empty()
+  resource extensionHelp = loadExtension(server) when server != "" and not cleaner and (open.includes("extension") or (admin and extLater != server)) as shape ExtensionHelp else empty()
   // The film of the Safari steps from More, as from the first steps; Safari as a link where it cannot.
   mutation helped as shape Reply then afterHelp
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
@@ -712,7 +726,7 @@ component App
   resource alertsAllowed = pushPermissionState() when server != "" and admin as shape PushPermissionStatus else empty()
   resource subscription = pushSubscription() when server != "" and admin and alerts as shape option<PushSubscription>
   resource alertsOn = registerPush(server, subscription, lang, alertSound) when server != "" and admin and alerts as shape Reply else empty()
-  mutation subscribed as shape PushSubscription
+  mutation subscribed as shape PushSubscription then afterSubscribe
   mutation alertsOff as shape Reply
   derive alertsDenied = alertsAllowed.state == "denied"
   // The day's departures and arrivals on the Lock Screen: an admin's choice, kept on this phone.
@@ -779,6 +793,7 @@ component App
       refresh pricing
       refresh people
       refresh plan
+      refresh extensionHelp
   action noteUse
     if today != lastUsed
       lastUsed = today
@@ -958,6 +973,7 @@ component App
     if setupKnown and setupReady
       if setupFor != server
         offerFor = server
+        alertsFor = server
       setupFor = server
       setupPast = 1
       haptic("success")
@@ -1040,6 +1056,28 @@ component App
       send subscribed = subscribePush()
     if not on
       send alertsOff = forgetPush(server)
+  // The onboarding's notifications screen: the phone's own prompt, only now that the host asked for it.
+  action askAlerts
+    if not pending(subscribed)
+      haptic("impact-light")
+      alerts = true
+      send subscribed = subscribePush()
+  // Whatever the phone answered, the screen is done: refused, the switch in More says how to turn them on.
+  action afterSubscribe
+    match subscribed
+      case some(sub)
+        if alertsFor != ""
+          haptic("success")
+      case none
+        alerts = false
+    alertsFor = ""
+  action skipAlerts
+    haptic("selection")
+    alertsFor = ""
+  // Today's extension card: put off on this phone, for this Innkeep.
+  action laterExtension
+    haptic("selection")
+    extLater = server
   // A tap picks the sound and plays it, so the list can be listened through.
   action pickSound(s: string)
     haptic("selection")
@@ -1059,6 +1097,7 @@ component App
     setupFor = ""
     lock = false
     alerts = false
+    alertsFor = ""
     live = false
     opened = false
     page = 0
@@ -1166,7 +1205,7 @@ component App
     main navigationKey=`${top(nav).id}` navigationBack="back" navigate=follow testId="app" width="100%" height="100%"
       display="flex" flex-direction="column" background-color="ground"
       // While the setup checklist holds the host, nothing of the app is drawn beneath it.
-      column flex=1 min-height=0 position="relative" display=((gated or offering) and not shut ? "none" : "flex")
+      column flex=1 min-height=0 position="relative" display=((gated or offering or asking) and not shut ? "none" : "flex")
         for tb in nav.tabs key=tb.name
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
@@ -1279,10 +1318,11 @@ component App
                     if e.name == "people"
                       button press=show(path("invite")) aria-label=t("people.invite") testId="add-invite"
                         image "symbol:add"
-                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of More.
-                    if e.name == "more" and premium
-                      button press=showOffer buttonStyle="prominent-glass" aria-label=t("premium.label") testId="premium"
-                        text t("premium")
+                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of every tab,
+                    // with the days of the free week left and the way to subscribe.
+                    if isRoot(e.name) and premium
+                      button press=showOffer buttonStyle="prominent-glass" aria-label=premiumLabel(plan.daysLeft) testId="premium"
+                        text premiumText(plan.daysLeft)
 
                   if e.name == "today"
                     if overview.server != server
@@ -1308,6 +1348,10 @@ component App
                               view height=6 border-radius=3 background-color="sunken" overflow="hidden" aria-hidden=true
                                 view width=`${overview.occupancy * 100}%` height=6 border-radius=3 background-color="-exact-label"
                               text t("today.occupancy.nights") font="-exact-footnote" color="-exact-secondary-label"
+                          // The extension, while the Innkeep has not heard from it: why it matters, and what
+                          // must be true first (signed in to both platforms in that browser).
+                          if extensionDue
+                            ExtensionCard(add=watchGuide, later=laterExtension, busy=pending(helped), still=still)
                           // This month's calendar, the nights taken in each platform's colour: the
                           // dashboard is never an empty page, even before the first arrival.
                           if stays.server == server
@@ -1983,7 +2027,7 @@ component App
                     Account(name=me.name, email=me.email, role=roleName(myRole), change=changePassword, busy=pending(rekeyed), error=rekeyError, done=rekeyOk, scroll=`content-${e.id}`, plan=plan, planShown=(planKnown and plan.enabled), admin=admin, price=(selling ? price : ""), buying=buying, buyNote=buyNote, buyError=buyError, subscribe=subscribe, restore=restore, subscribeOnWeb=subscribeOnWeb, manage=manageSubscription)
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" or shut or gated or offering or expired or not isRoot(top(nav).name) ? "none" : "flex")
+      row role="tablist" testId="tabs" display=(server == "" or shut or gated or offering or asking or expired or not isRoot(top(nav).name) ? "none" : "flex")
         button role="tab" aria-controls="panel-today" aria-selected=(nav.tab == "today") press=pick("today")
           testId="tab-today" flex=1 display=(cleaner ? "none" : "flex")
           image "symbol:home"
@@ -2087,6 +2131,11 @@ component App
                     text (setup.extension ? t("setup.finish") : t("setup.later"))
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
+
+      // Set up: notifications are asked for, once, before the free week.
+      if asking and not shut
+        column position="absolute" inset=0 background-color="ground" testId="notify"
+          NotifyAsk(busy=pending(subscribed), still=still, large=media.accessibilityTextSize, turnOn=askAlerts, skip=skipAlerts)
 
       // Set up: the free week is offered, once, before the app opens.
       if offering and not shut
@@ -3546,6 +3595,77 @@ component TrialOffer
                   text t("trial.privacy") font="-exact-footnote"
               button press=skip disabled=busy testId="trial-skip"
                 text t("trial.skip") font="-exact-footnote"
+
+// Today's card for the extension: why (calendar links carry only dates), the three things to do,
+// the first being signed in to Airbnb and Booking.com in that browser, and the way to the guide.
+component ExtensionCard
+  props
+    add: action
+    later: action
+    busy: bool
+    still: bool
+  view
+    column background-color="panel" border-radius=22 padding=16 gap=10 box-shadow="panel.cast" testId="today-extension"
+      animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+      column gap=4
+        text t("today.ext.title") role="heading" aria-level=2 font="-exact-headline" color="-exact-label"
+        text t("today.ext.why") font="-exact-subheadline" color="-exact-secondary-label"
+      text t("today.ext.before") font="-exact-footnote" font-weight=600 color="-exact-secondary-label" padding="4px 0 0"
+      column role="list" gap=8
+        HelpStep(n=1, label=t("today.ext.step1"))
+        HelpStep(n=2, label=t("today.ext.step2"))
+        HelpStep(n=3, label=t("today.ext.step3"))
+      column gap=2 padding="4px 0 0"
+        button press=add buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="today-extension-add"
+          text t("today.ext.add")
+        button press=later testId="today-extension-later"
+          text t("today.ext.later")
+
+// The last of a host's first steps before the free week: what a notification looks like, then the
+// phone's own prompt, only once the host taps. Skipping is one tap, and More keeps the switch.
+component NotifyAsk
+  props
+    busy: bool
+    still: bool
+    large: bool
+    turnOn: action
+    skip: action
+  view
+    column flex=1 min-height=0 overflow-y=(large ? "auto" : "hidden") testId="notify-page"
+      column min-height="100%" box-sizing="border-box" gap=16
+        padding="calc(20px + var(--exact-safe-area-inset-top)) 20px calc(12px + var(--exact-safe-area-inset-bottom)) 20px"
+        // Two examples, as they would arrive: the newest slides in first, the older one after it.
+        column gap=8 padding="16px 12px" border-radius=22 background-color="sunken" role="img" aria-label=t("notify.examples")
+          NotifySample(title=t("notify.new"), body=t("notify.new.body"), age=t("notify.now"), delay=150, still=still)
+          NotifySample(title=t("notify.cancelled"), body=t("notify.cancelled.body"), age=t("notify.ago"), delay=320, still=still)
+        column gap=8 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+          text t("notify.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+            font-size="min(-exact-title1, 34px)" testId="notify-title"
+          text t("notify.intro") color="-exact-secondary-label"
+        view flex=1
+        column gap=4
+          button press=turnOn buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="notify-on"
+            text t("notify.on") font-weight=600
+          button press=skip disabled=busy testId="notify-later"
+            text t("notify.later")
+
+// One example notification on the notifications screen, drawn like the system's own banner.
+component NotifySample
+  props
+    title: string
+    body: string
+    age: string
+    delay: number
+    still: bool
+  view
+    column gap=2 padding="10px 14px" border-radius=18 background-color="panel" box-shadow="panel.cast" aria-hidden=true
+      animation=(still ? "none" : `rise 700ms ${delay}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
+      row align-items="center" gap=6
+        image "symbol:notifications" font="-exact-caption1" color="-exact-secondary-label"
+        text "INNKEEP" font="-exact-caption1" font-weight=600 color="-exact-secondary-label" flex=1
+        text age font="-exact-caption1" color="-exact-secondary-label"
+      text title font="-exact-subheadline" font-weight=600 color="-exact-label"
+      text body font="-exact-subheadline" color="-exact-label"
 
 // One thing the free week opens, on the offer's glass.
 component TrialPoint
