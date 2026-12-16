@@ -285,39 +285,39 @@ To run Innkeep online for you and your partner, with Telegram
 notifications, see [docs/DEPLOY.md](docs/DEPLOY.md).
 The Settings page shows what is switched on.
 
-| Variable                | Default             | Purpose                                                             |
-| ----------------------- | ------------------- | ------------------------------------------------------------------- |
-| `DATA_DIR`              | `./data`            | Folder the local database (PGlite) is kept in                       |
-| `DATABASE_URL`          | unset               | A Postgres server (Supabase…) instead of the folder                 |
-| `PORT`                  | `3000`              | Port `bun run start` listens on                                     |
-| `HOSTNAME_BIND`         | `0.0.0.0`           | Address `bun run start` listens on                                  |
-| `APP_URL`               | from the request    | Public URL used in export links                                     |
-| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)             |
-| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                              |
-| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries               |
-| `SIGN_UP`               | `open`              | Who may sign up: anyone (`open`) or nobody new (`closed`)           |
-| `OWNER_EMAIL`           | unset               | Only this address may take the data already there                   |
-| `SESSION_SECRET`        | made and kept       | Signs the sessions                                                  |
-| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                   |
-| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                            |
-| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                               |
-| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                             |
-| `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
-| `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
-| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications go to                             |
-| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
-| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
-| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
-| `APNS_KEY_ID`           | unset               | That key's ID                                                       |
-| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                                   |
-| `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                              |
-| `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at  |
-| `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret         |
-| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body              |
-| `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead           |
-| `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in |
-| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages               |
+| Variable                | Default             | Purpose                                                                                                                                                                                                                       |
+| ----------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATA_DIR`              | `./data`            | Folder the local database (PGlite) is kept in                                                                                                                                                                                 |
+| `DATABASE_URL`          | unset               | A Postgres server (Supabase…) instead of the folder                                                                                                                                                                           |
+| `PORT`                  | `3000`              | Port `bun run start` listens on                                                                                                                                                                                               |
+| `HOSTNAME_BIND`         | `0.0.0.0`           | Address `bun run start` listens on                                                                                                                                                                                            |
+| `APP_URL`               | from the request    | Public URL used in export links and given to the extension, Claude and the iPhone app (when the page is opened at the same name with or without `www.`, that address is given instead, since one only redirects to the other) |
+| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)                                                                                                                                                                       |
+| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                                                                                                                                                                                        |
+| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries                                                                                                                                                                         |
+| `SIGN_UP`               | `open`              | Who may sign up: anyone (`open`) or nobody new (`closed`)                                                                                                                                                                     |
+| `OWNER_EMAIL`           | unset               | Only this address may take the data already there                                                                                                                                                                             |
+| `SESSION_SECRET`        | made and kept       | Signs the sessions                                                                                                                                                                                                            |
+| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                                                                                                                                                                             |
+| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                                                                                                                                                                                      |
+| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                                                                                                                                                                                         |
+| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                                                                                                                                                                                       |
+| `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)                                                                                                                                                                         |
+| `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                                                                                                                                                                                   |
+| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                                                                                                                                                                          |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications go to                                                                                                                                                                                       |
+| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                                                                                                                                                                                   |
+| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                                                                                                                                                                                 |
+| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity                                                                                                                                                                        |
+| `APNS_KEY_ID`           | unset               | That key's ID                                                                                                                                                                                                                 |
+| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                                                                                                                                                                                             |
+| `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                                                                                                                                                                                        |
+| `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at                                                                                                                                                            |
+| `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret                                                                                                                                                                   |
+| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body                                                                                                                                                                        |
+| `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead                                                                                                                                                                     |
+| `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in                                                                                                                                                           |
+| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages                                                                                                                                                                         |
 
 The hosted version adds the settings below. Each feature is off until its
 variables are set, and they are explained in

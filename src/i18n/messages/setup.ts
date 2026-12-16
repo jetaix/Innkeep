@@ -102,6 +102,7 @@ const en = {
     otherLink: "Open the full guide",
     done: "I've added the extension",
     pending: "Checking…",
+    noAnswer: "Innkeep did not answer in time. Check your connection, then press the button again.",
     waiting:
       "Innkeep has not heard from the extension yet. Do the step “Connect it to this Innkeep” and press “Save and test”: it should answer “Connected”. Then press the button again.",
     outdated:
@@ -238,6 +239,8 @@ const fr: typeof en = {
     otherLink: "Ouvrir le guide complet",
     done: "J’ai ajouté l’extension",
     pending: "Vérification…",
+    noAnswer:
+      "Innkeep n’a pas répondu à temps. Vérifiez votre connexion, puis appuyez de nouveau sur le bouton.",
     waiting:
       "L’extension n’a pas encore répondu. Suivez l’étape « Reliez-la à cet Innkeep » et appuyez sur « Save and test » : elle doit répondre « Connected ». Appuyez ensuite de nouveau sur le bouton.",
     outdated:

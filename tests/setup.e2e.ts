@@ -19,6 +19,24 @@ async function openSignInStep(app: WebApp, browser: Browser, screen: TestFixture
 }
 
 describe("adding a property", { session: "host" }, () => {
+  test("“I've added the extension” says what is missing instead of waiting forever", async ({
+    app,
+    screen,
+  }) => {
+    await app.open("/properties/new?step=name");
+    await screen.getByLabel("Name").fill(fresh("Olive Grove"));
+    await screen.getByRole("button", "Continue").tap();
+    await screen.getByRole("link", "Skip for now").tap();
+    await screen.getByRole("link", "Continue").tap();
+    await screen.getByRole("heading", "Add the browser extension Optional", { level: 1 }).waitFor();
+    await screen.getByRole("button", "I've added the extension").tap();
+
+    await expect(
+      screen.getByText("Innkeep has not heard from the extension yet.", { exact: false }),
+    ).toBeVisible();
+    await expect(screen.getByRole("button", "I've added the extension")).toBeEnabled();
+  });
+
   test("the guide does not go on until the host says they are signed in", async ({
     app,
     browser,
