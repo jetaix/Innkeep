@@ -13,6 +13,8 @@ shows a "Send to Innkeep" button on three pages of your own host accounts:
 | Your public Airbnb listing, opened from Innkeep with dates   | The total a guest is shown for that stay, and the price before any discount                                                                                                                                             |
 | Your public Booking.com page, opened from Innkeep with dates | The cheapest offer's total for that stay, and the price before any discount                                                                                                                                             |
 | An Airbnb search, opened from a property's page in Innkeep   | For each rental the search lists: its Airbnb number, the card's title and name, rating and review count, bedrooms when shown, and the price of the stay. No card is opened, and a search you start yourself is not read |
+| Booking.com extranet → Home                                  | The property's number (in the page's address) and the address of its public page, so Innkeep knows which listing is yours                                                                                               |
+| Airbnb → Calendar, with no listing chosen, during a run      | The number of each listing in the calendar, so Innkeep knows which listing is yours                                                                                                                                     |
 | Either public page, opened from Innkeep                      | The listing as guests see it: title, photos, rating and review count, description, highlights and the amenities shown up front. Not host details                                                                        |
 
 Innkeep adds reservation details to stays it already imported from the
@@ -142,6 +144,14 @@ tab; the extension sends what it shows and closes the tab, and Innkeep
 refreshes when you are back on it. The Airbnb button opens the **All** tab.
 The Booking.com button asks for arrivals from a year ago to 18 months ahead,
 first page only.
+
+Each row of **Settings › Data** has its own **Sync** too. It opens one tab
+that goes through that data's pages only (the calendar for nightly prices,
+the public page for the preview, and so on) and ends back on the Data page.
+When Innkeep does not know the listing's number or Booking.com public page
+yet, the run first opens the extranet home (`admin.booking.com`) or Airbnb's
+calendar, which name them, then a second run reads the data. That first step
+needs version 0.18 or later.
 
 Starting from nothing? Open your listing in Airbnb's listing editor first: it
 creates the property from the real listing. Then paste the calendar links in

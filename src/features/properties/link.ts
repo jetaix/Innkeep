@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
-import { getDb, type Listing, listings, type OtaChannel } from "@/db";
+import { z } from "zod";
+import { getDb, type Listing, listings, OTA_CHANNELS, type OtaChannel } from "@/db";
 
 /**
  * Whether two addresses are the same public Booking.com page. The language
@@ -68,4 +69,79 @@ export async function findListingForPage(
   const [match] = candidates;
   await db.update(listings).set({ externalId: listingId }).where(eq(listings.id, match.id));
   return { ...match, externalId: listingId };
+}
+
+export const identifySchema = z.object({
+  source: z.enum(OTA_CHANNELS),
+  /** Every listing the page names: one on Booking.com's extranet, all of the host's on Airbnb's calendar. */
+  listings: z
+    .array(
+      z.object({
+        listingId: z
+          .string()
+          .trim()
+          .regex(/^\d{3,25}$/),
+        /** Booking.com: the public page the extranet links to. */
+        publicUrl: z.url().max(500).nullish(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+
+/**
+ * A page of the host's own account that names their listings and nothing
+ * else: the extranet home on Booking.com, the calendar on Airbnb. Innkeep
+ * learns from it the platform's number for a listing it has none for yet,
+ * and Booking.com's public page address, so every other page can be read
+ * without the host first reading their reservations or pasting an address.
+ * It never guesses: a number is only given to a listing when the page names
+ * one listing and Innkeep has exactly one on that platform without a number.
+ */
+export async function identifyListings(
+  input: z.input<typeof identifySchema>,
+): Promise<{ ok: true; linked: number } | { ok: false; error: string }> {
+  const { source, listings: named } = identifySchema.parse(input);
+  const db = getDb();
+  const all = await db.select().from(listings).where(eq(listings.channel, source));
+  let linked = 0;
+
+  for (const item of named) {
+    const known = all.find((listing) => listing.externalId === item.listingId);
+    if (known) {
+      if (item.publicUrl && !known.listingUrl && isPublicPage(source, item.publicUrl)) {
+        await db.update(listings).set({ listingUrl: item.publicUrl }).where(eq(listings.id, known.id));
+        linked++;
+      }
+    }
+  }
+
+  const unknown = named.filter((item) => !all.some((listing) => listing.externalId === item.listingId));
+  const unlinked = all.filter((listing) => !listing.externalId);
+  if (named.length === 1 && unknown.length === 1 && unlinked.length === 1) {
+    const [item] = unknown;
+    const [listing] = unlinked;
+    const listingUrl =
+      !listing.listingUrl && item.publicUrl && isPublicPage(source, item.publicUrl)
+        ? item.publicUrl
+        : listing.listingUrl;
+    await db
+      .update(listings)
+      .set({ externalId: item.listingId, listingUrl })
+      .where(and(eq(listings.id, listing.id), isNull(listings.externalId)));
+    linked++;
+  }
+  if (linked === 0 && unknown.length > 0 && unlinked.length > 0) {
+    return { ok: false, error: "Innkeep could not tell which of your listings this is." };
+  }
+  return { ok: true, linked };
+}
+
+/** A listing's own public page on the platform, without the tracking part of the address. */
+function isPublicPage(source: OtaChannel, address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const url = new URL(address);
+  return source === "booking"
+    ? url.hostname === "www.booking.com" && /^\/hotel\/[a-z]{2}\/[\w-]+(\.[a-z-]+)?\.html$/.test(url.pathname)
+    : false;
 }
