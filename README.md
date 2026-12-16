@@ -130,7 +130,10 @@ persistent disk.
   for the same stay.
 - **Data freshness.** A section of Settings lists everything read from the platforms and
   from Claude, how old it is and the button that refreshes it; the sidebar
-  counts what has gone stale.
+  counts what has gone stale. Each row syncs on its own: its **Sync** button
+  sends the extension through that data's pages only. When Innkeep does not
+  know the listing's number or public page yet, the run first finds them on
+  the Booking.com extranet home or Airbnb's calendar (extension 0.18 or later).
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones and
   by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
@@ -350,7 +353,8 @@ Calendar links carry dates only. The **Innkeep** extension in
 pages: reservations with guest names and payouts, past and cancelled stays,
 nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
-(quick) and **Read everything** (a guided run through your pages in one tab).
+(quick) and **Read everything** (a guided run through your pages in one tab);
+each row of Settings › Data also has its own **Sync** for just that data.
 See [extension/README.md](extension/README.md) for setup and for the risk you
 take by using it: the platforms' terms restrict automated data collection.
 
