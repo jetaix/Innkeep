@@ -198,7 +198,8 @@ GitHub Release (README.md, "Versions and releases", has the table):
   Settings and the website footer show "Version X.Y.Z · What's new", linked
   to that release.
 - **iPhone app:** `bun run release patch --no-build` in `mobile/`, merge, then
-  run the iPhone build workflow, which tags `ios-vX.Y.Z`.
+  run the iPhone build workflow, which tags `ios-vX.Y.Z`. More shows "What's New ·
+  Version X.Y.Z (build)", read from `exactDelivery()`, linked to that release.
 - **Browser extension:** `bun run release:extension`; the Releases workflow tags
   `extension-vX.Y.Z` with its ZIP. Its popup and settings show "Version X.Y.Z ·
   What's new", linked to that release (`showVersion` in popup.js and options.js).

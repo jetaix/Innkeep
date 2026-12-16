@@ -486,5 +486,9 @@
   "signin.code.placeholder": "Code à 6 chiffres",
   "signin.code.check": "Continuer",
   "signin.code.again": "Recevoir un nouveau code",
-  "signin.otherMail": "Utiliser une autre adresse"
+  "signin.otherMail": "Utiliser une autre adresse",
+  "version.whatsNew": "Nouveautés",
+  "version.value": "Version {version} ({build})",
+  "version.short": "Version {version}",
+  "version.note": "Ouvre les notes de cette version sur GitHub."
 }
