@@ -84,14 +84,14 @@ project runs, the app sends data that the project receives. Keep these answers
 in line with `mobile/docs/PRIVACY.md` (checked 16 December 2026). Every type
 below is **linked to the user**, **not used for tracking**:
 
-| Category | Type | Purpose | Why |
-| --- | --- | --- | --- |
-| Contact Info | Email Address | App Functionality | Sign-in (Clerk) |
-| Contact Info | Name | App Functionality | Sign-in (Clerk, Apple/Google give it) |
-| User Content | Other User Content | App Functionality | Stays, costs, cleanings the host enters; what the Safari extension sends |
-| Identifiers | User ID | App Functionality | Clerk user, `innkeep-space-<id>` in RevenueCat |
-| Identifiers | Device ID | App Functionality | Push tokens (Expo, Live Activity) |
-| Purchases | Purchase History | App Functionality, Analytics | Apple receipt sent to RevenueCat ([RevenueCat says both purposes](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)) |
+| Category     | Type               | Purpose                      | Why                                                                                                                                                               |
+| ------------ | ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact Info | Email Address      | App Functionality            | Sign-in (Clerk)                                                                                                                                                   |
+| Contact Info | Name               | App Functionality            | Sign-in (Clerk, Apple/Google give it)                                                                                                                             |
+| User Content | Other User Content | App Functionality            | Stays, costs, cleanings the host enters; what the Safari extension sends                                                                                          |
+| Identifiers  | User ID            | App Functionality            | Clerk user, `innkeep-space-<id>` in RevenueCat                                                                                                                    |
+| Identifiers  | Device ID          | App Functionality            | Push tokens (Expo, Live Activity)                                                                                                                                 |
+| Purchases    | Purchase History   | App Functionality, Analytics | Apple receipt sent to RevenueCat ([RevenueCat says both purposes](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)) |
 
 Not collected: location, contacts, health, financial info, browsing or
 search history, usage data, diagnostics (no crash reporting), sensitive
