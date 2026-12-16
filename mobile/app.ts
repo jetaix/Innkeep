@@ -1428,13 +1428,19 @@ const sources: Sources = {
   // The extension's screen under More: what the Innkeep last heard from it, from any browser, and
   // on an iPhone whose app carries it, whether the Safari one has said it is on.
   loadExtension: async ([server], store, _storage, native): Promise<Result<"loadExtension">> => {
-    const status = record((await read(server, store, "/extension")).status);
+    const answer = await read(server, store, "/extension");
+    const status = record(answer.status);
+    const home = server === HOSTED_BEFORE ? HOSTED : server;
     return {
       ...safariOn(native),
       server,
       state: text(status.state) || "missing",
       at: count(status.at),
-      guide: `${server === HOSTED_BEFORE ? HOSTED : server}/extension`,
+      guide: `${home}/extension`,
+      // What the extension's settings ask for, to copy now or send to a computer: the Innkeep's
+      // public address, and the space's own token (empty where this Innkeep has none).
+      address: text(answer.origin) || home,
+      token: text(answer.token),
     };
   },
 
