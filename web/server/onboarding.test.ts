@@ -87,18 +87,39 @@ describe("what the calendar step shows once a link reads", () => {
           checkOut: soon(12),
           createdAt: 0,
         },
+        // A booking the extension has named: counted as a reservation, not as closed nights.
+        {
+          propertyId: place.id,
+          source: "booking",
+          guestName: "Grace",
+          checkIn: soon(20),
+          checkOut: soon(23),
+          createdAt: 0,
+        },
+        // Booking.com's own closed run past its booking window: not the host's, left out.
+        {
+          propertyId: place.id,
+          source: "booking",
+          kind: "block",
+          checkIn: soon(366),
+          checkOut: soon(500),
+          createdAt: 0,
+        },
       ]);
     const { summary } = await (await request(`/setup/${place.id}`)).json();
     expect(summary.found).toEqual({ airbnb: 2, booking: 1 });
-    expect(summary.stays).toBe(2);
+    expect(summary.closed).toEqual({ airbnb: 0, booking: 1 });
+    expect(summary.stays).toBe(3);
     expect(summary.upcoming).toEqual([
       { source: "airbnb", checkIn: soon(2), checkOut: soon(5) },
       { source: "booking", checkIn: soon(10), checkOut: soon(12) },
+      { source: "booking", checkIn: soon(20), checkOut: soon(23) },
     ]);
     // Every coming period, for the months on the step after, still without a name.
     expect(summary.ahead).toEqual([
       { source: "airbnb", kind: "reservation", checkIn: soon(2), checkOut: soon(5) },
       { source: "booking", kind: "block", checkIn: soon(10), checkOut: soon(12) },
+      { source: "booking", kind: "reservation", checkIn: soon(20), checkOut: soon(23) },
       { source: "airbnb", kind: "reservation", checkIn: soon(40), checkOut: soon(44) },
     ]);
   });
