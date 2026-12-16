@@ -669,6 +669,7 @@ type Found = {
   listings: { channel: string; icalUrl: string; lastSyncError: string | null }[];
   summary: {
     found: Record<OtaChannel, number>;
+    closed: Record<OtaChannel, number>;
     upcoming: { source: string; checkIn: ISODate; checkOut: ISODate }[];
   };
 };
@@ -677,7 +678,7 @@ type Found = {
 const NOTHING: Found = {
   property: { id: 0, name: "" },
   listings: [],
-  summary: { found: { airbnb: 0, booking: 0 }, upcoming: [] },
+  summary: { found: { airbnb: 0, booking: 0 }, closed: { airbnb: 0, booking: 0 }, upcoming: [] },
 };
 
 /** A first run's first screen: the calendar links, the place made with them under a name it can change. */
@@ -834,7 +835,7 @@ function CalendarsForm({ id, found }: { id?: number; found: Found }) {
               {ok && (
                 <p id={`${channel}-found`} role="status" {...stylex.props(styles.found)}>
                   <Hidden>{`${t.calendars.read}. `}</Hidden>
-                  {t.calendars.found[channel](found.summary.found[channel])}
+                  {t.calendars.found[channel](found.summary.found[channel], found.summary.closed[channel])}
                 </p>
               )}
               {problem && listing?.icalUrl && listing.lastSyncError && (
@@ -913,7 +914,7 @@ function Stays({ id }: { id: number }) {
             />
             <span>
               <strong {...stylex.props(styles.strong)}>{m.common.sources[channel]}</strong>{" "}
-              {t.calendars.found[channel](summary.found[channel])}
+              {t.calendars.found[channel](summary.found[channel], summary.closed[channel])}
             </span>
           </li>
         ))}

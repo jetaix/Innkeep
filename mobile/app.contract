@@ -432,6 +432,7 @@ shape Setup
   // What each link brought in: Airbnb's coming reservations, Booking.com's closed periods.
   airbnbFound: number
   bookingFound: number
+  bookingClosed: number
   // The next four weeks, drawn as the live calendar: the nights taken, each period, and a date
   // at the start of each week.
   nights: number
@@ -518,8 +519,11 @@ fn loadText(code: string): string = code == "" ? "" : code == "signed-out" ? t("
 fn countLead(soon: number, leaving: bool): string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
 fn countFigure(soon: number): string = soon == 0 ? t("join.count.today") : soon == 1 ? t("join.count.tomorrow") : t("join.count.days", count=`${soon}`)
 fn inviteTone(i: number): string = i == 0 ? "welcome.coral" : "welcome.blue"
-// What one calendar link brought in: Airbnb's coming reservations, Booking.com's closed periods.
-fn foundText(lane: string, n: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)) : (n == 0 ? t("setup.found.booking.none") : n == 1 ? t("setup.found.booking.one") : t("setup.found.booking", count=`${n}`))
+// What one calendar link brought in: its coming reservations, and Booking.com's nights shown closed without a name (a booking or dates the host blocked).
+fn staysText(n: number): string = n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)
+fn closedText(n: number): string = n == 1 ? t("setup.found.closed.one") : t("setup.found.closed", count=`${n}`)
+fn bothText(n: number, closed: number): string = t("setup.found.both", stays=(n == 1 ? t("setup.found.stays.one") : t("setup.found.stays", count=`${n}`)), periods=(closed == 1 ? t("setup.found.periods.one") : t("setup.found.periods", count=`${closed}`)), why=(closed == 1 ? t("setup.found.why.one") : t("setup.found.why")))
+fn foundText(lane: string, n: number, closed: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : staysText(n)) : n == 0 ? (closed == 0 ? t("setup.found.booking.none") : closedText(closed)) : closed == 0 ? staysText(n) : bothText(n, closed)
 // The live calendar's day under the finger: taken on which platform, or free.
 fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string): string = name == "" ? t("stay.guest.unknown") : name
@@ -2080,8 +2084,8 @@ component App
                       font-size="min(-exact-title1, 34px)" testId="setup-title"
                     text t("setup.stays.intro") color="-exact-secondary-label"
                   column gap=4 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound) : t("setup.live.notLinked")), test="airbnb")
-                    LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")), test="booking")
+                    LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound, 0) : t("setup.live.notLinked")), test="airbnb")
+                    LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound, setup.bookingClosed) : t("setup.live.notLinked")), test="booking")
                   for m, i in setup.months key=m.key
                     view animation=(still ? "none" : `rise 600ms ${120 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
                       MonthCard(month=m, name="month")
