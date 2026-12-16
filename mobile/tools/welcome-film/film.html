@@ -1,4 +1,5 @@
-<html><head><style>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Innkeep welcome film</title><style>
 html,body{margin:0;width:720px;height:1560px;overflow:hidden;background:#0b0d13}
 .glow{position:absolute;border-radius:50%;filter:blur(90px)}
 .card{position:absolute;left:90px;width:540px;top:300px;border-radius:44px;padding:32px;box-sizing:border-box;
@@ -33,7 +34,7 @@ const stays=[[0,0,3,'#ff5d73'],[0,4,3,'#3d6df2'],[1,1,4,'#3d6df2'],[1,5,2,'#ff5d
 $('bars').innerHTML=stays.map((s,i)=>`<div class="bar" id="b${i}" style="left:${s[1]*(CW+G)+4}px;top:${s[0]*(H+G)}px;width:${s[2]*(CW+G)-G-8}px;background:${s[3]}"></div>`).join('');
 $('cln').innerHTML=[0,1,2].map(i=>`<div class="row"><div class="tick"><i id="t${i}"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M6 13.5l4.6 4.6L20 8.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div><div style="flex:1"><div class="line" style="width:${[70,52,62][i]}%"></div><div class="sub" style="width:${[44,58,36][i]}%"></div></div><div style="width:46px;height:46px;border-radius:14px;background:${['#ff5d73','#3d6df2','#ff5d73'][i]};opacity:.85"></div></div>`).join('');
 const rh=[38,55,46,70,62,100];
-$('rbars').innerHTML=rh.map((h,i)=>`<div class="rb" id="r${i}" style="height:${h}%;background:${i==5?'linear-gradient(180deg,#ff8a9a,#ff5d73)':'rgba(255,255,255,.32)'}"></div>`).join('');
+$('rbars').innerHTML=rh.map((h,i)=>`<div class="rb" id="r${i}" style="height:${h}%;background:${i===5?'linear-gradient(180deg,#ff8a9a,#ff5d73)':'rgba(255,255,255,.32)'}"></div>`).join('');
 $('rlab').innerHTML=rh.map(()=>'<div style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2)"></div>').join('');
 const dots=[...Array(36)].map((_,i)=>({x:Math.random()*720,y:Math.random()*1000,r:1.5+Math.random()*2.5,p:Math.random()*6.28,k:Math.random()}));
 const ease=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,4);
