@@ -41,7 +41,8 @@ store review, `sms:` links all do).
 - **Every screen, tab, detail and sheet is a route**, never a screen chosen by
   `if page == …`. Create and edit are sheets; a row pushes its detail.
 - **Safe areas and the keyboard are the platform's.** Measure no inset; the
-  forms are in `contract vocab edges` and `recipes/safe-areas.md`.
+  forms are in `contract vocab edges` and `recipes/safe-areas.md`. See
+  "Safe areas" below for Innkeep's rules.
 - **Haptics:** platform controls bring their own feedback. Add
   `haptic("selection")` for a choice in a control of the app's own,
   `haptic("success")` / `"error"` for a task's outcome, and
@@ -52,6 +53,37 @@ store review, `sms:` links all do).
   resource the write changes; clear a field only on an ok reply in `then`).
   Show loading on `not current(x)`, not `pending(x)`.
 - **Every word** goes in [strings/](../strings), English and French (`t()`).
+
+## Safe areas
+
+In December 2026 the notifications step of the first steps hid its button under
+the home indicator on a real iPhone, while every web test passed. Its page was
+`min-height="100%"` inside a box with `overflow-y="hidden"`: iOS resolved the
+100 % against the whole screen, not the safe area, and the clipping hid the
+overflow. The rules, which `tools/safe-areas.test.ts` (run by `bun run test` at
+the root) enforces:
+
+- **A page drawn over the whole app goes through `FullScreen`** (in
+  `app.contract`): it grows from the screen's height with `flex="1 0 auto"`,
+  pads by `var(--exact-safe-area-inset-top)` and `-bottom`, scrolls only at the
+  accessibility text sizes, and is the only box allowed to clip its height.
+  A button pinned to the foot goes last, with `margin-top="auto"`. Pages that
+  scroll anyway use `scroll` with the bottom inset in their padding; short
+  centred messages need neither. A new page under `main` fails the test until
+  it is listed there with one of those three kinds.
+- **Never size a box from the screen**: no `min-height="100%"`, no `vh` heights.
+  `height="100%"` on a child filling a fixed box (an image in its frame) is fine.
+- **Read insets with `var(--exact-safe-area-inset-*)`**, never
+  `env(safe-area-inset-*)` (0 on a native host under `viewport-fit="auto"`).
+- **A route that takes its safe area** (`-exact-safe-area-ignore="container…"`,
+  like the welcome film) pads its own content by the insets of the edges it
+  takes.
+- **Check the layout at phone sizes** in `app.test.contract`: `size 375x667`
+  (iPhone SE, the smallest) and `size 393x852` (home indicator), with
+  `expect layout "<last control>" bottom <= layout "<page>" bottom`. On the
+  Mac, `bun exact.mjs test ios` runs the same checks with the real status bar
+  and home indicator, and `verify ios` reads every screen: run it before a
+  build.
 
 ## Checks before a pull request
 

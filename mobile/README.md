@@ -28,6 +28,7 @@ new build, and the status of the app's workarounds.
 | [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                                       |
 | [strings/](strings)                                  | Every word, in English and French                                                                                     |
 | [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                                                 |
+| [tools/safe-areas.test.ts](tools/safe-areas.test.ts) | Keeps every full-screen page clear of the status bar and home indicator (`bun run test` at the root; docs/EXACT.md)   |
 | [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                                                        |
 
 ## Work on it
