@@ -79,30 +79,23 @@ Price: free, all countries. No in-app purchases.
 
 ## 3. App privacy (**You**, in App Store Connect, App Privacy)
 
-The earlier app sent data only to the host's own Innkeep, and the answer was
-**"No, we do not collect data from this app"**. That no longer holds when the
-app signs in to innkeep.club, which the project runs: it then receives an
-email address (to sign in or create an account) and what the host
-enters. Review this answer before submitting; "Contact Info: Email Address,
-linked to the user, for App Functionality, not used for tracking" and "User
-Content" are the likely declarations. The app still includes no analytics and
-no crash reporting.
+Answer "Yes, we collect data from this app": on innkeep.club, which the
+project runs, the app sends data that the project receives. Keep these answers
+in line with `mobile/docs/PRIVACY.md` (checked 16 December 2026). Every type
+below is **linked to the user**, **not used for tracking**:
 
-- Motion: the welcome reads the gravity sensor to move its light. Nothing is
-  kept or sent; `strings/*.json` holds the purpose (`purpose.motion`).
+| Category | Type | Purpose | Why |
+| --- | --- | --- | --- |
+| Contact Info | Email Address | App Functionality | Sign-in (Clerk) |
+| Contact Info | Name | App Functionality | Sign-in (Clerk, Apple/Google give it) |
+| User Content | Other User Content | App Functionality | Stays, costs, cleanings the host enters; what the Safari extension sends |
+| Identifiers | User ID | App Functionality | Clerk user, `innkeep-space-<id>` in RevenueCat |
+| Identifiers | Device ID | App Functionality | Push tokens (Expo, Live Activity) |
+| Purchases | Purchase History | App Functionality, Analytics | Apple receipt sent to RevenueCat ([RevenueCat says both purposes](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)) |
 
-- Safari extension: once the host turns it on, it reads their own Airbnb and
-  Booking.com host pages and sends what they show to the Innkeep they typed
-  in its settings. On innkeep.club that is data the project receives: count
-  it with "User Content" above. The privacy policy has a section for it.
-
-- Notifications: off until an admin turns them on under More. The phone's
-  push token goes to Expo (to exchange it) and to the Innkeep; the Innkeep
-  sends the guest's name, dates and property through Expo's push service.
-  On innkeep.club that is a "Device ID", linked to the user, for App
-  Functionality. The App ID needs the Push Notifications capability, and the
-  provisioning profiles made after it (`eas credentials` also asks for an
-  APNs key, which Expo uses to send).
+Not collected: location, contacts, health, financial info, browsing or
+search history, usage data, diagnostics (no crash reporting), sensitive
+info. The rating prompt and Face ID stay with Apple.
 
 - Tracking: none. No App Tracking Transparency prompt.
 - Privacy manifest: `mobile/PrivacyInfo.xcprivacy` declares the "required
@@ -126,11 +119,9 @@ The app uses only HTTPS and the system's keychain. The build sets
 
 - Content rights: the app shows no third-party content. Answer "No".
 - Advertising identifier: not used.
-- Sign-in: the app signs in with an Innkeep account (email and password). It
-  offers no third-party sign-in, so Sign in with Apple does not apply
-  (guideline 4.8). Accounts are not created in the app, only requested; if
-  account creation is added, guideline 5.1.1(v) asks for a way to delete the
-  account from the app as well.
+- Sign-in: on innkeep.club the app offers Sign in with Apple, Google and an
+  email code (Clerk), and creates accounts. Guideline 5.1.1(v) then asks for
+  a way to delete the account from the app itself.
 - EU Digital Services Act: declare whether you are a trader. A free app with
   no revenue published by an individual is usually "not a trader"; that is
   your call.
@@ -173,8 +164,8 @@ nothing anywhere else, reads no password or cookie, and adds only its own
 complete without it.
 
 The animated background of the welcome screen is a GPU shader drawn by the
-app; it loads no web content. The app collects no data and contains no
-third-party SDK.
+app; it loads no web content. The app has no analytics or advertising; its
+only third-party SDK is RevenueCat, for the subscription screen.
 ```
 
 ## The review account
