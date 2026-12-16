@@ -3524,10 +3524,12 @@ component TrialOffer
       // words leave, and give all of it up first. Nothing scrolls, so no scroll bar shows, but at the
       // accessibility text sizes, where the words alone outgrow the screen.
       column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId="trial-page"
-        column min-height="100%" box-sizing="border-box" justify-content="flex-end" gap=16
+        column flex="1 0 auto" box-sizing="border-box" justify-content="flex-end" gap=16
           padding="calc(12px + var(--exact-safe-area-inset-top)) 24px calc(12px + var(--exact-safe-area-inset-bottom)) 24px"
-          view flex="1 1 0" min-height=0 max-height=260 aria-hidden=true pointer-events="none" testId="trial-art"
-            svg viewBox="14 -2 72 58" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)"
+          // The drawing sits over its box rather than in it: an svg in the flow is as tall as its width
+          // makes it on iOS, which pushed the small print below the screen.
+          view flex="1 1 0" min-height=0 max-height=260 position="relative" overflow="hidden" aria-hidden=true pointer-events="none" testId="trial-art"
+            svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)"
               path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z" fill="welcome.coral" opacity=0.85
               path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z" fill="welcome.blue" opacity=0.8
           column gap=8
