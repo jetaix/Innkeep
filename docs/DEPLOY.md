@@ -189,6 +189,16 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   The entitlement is `hosted` unless `REVENUECAT_ENTITLEMENT` says otherwise.
   The app hands its purchase to `POST /api/app/billing/apple` (`{ jws }`), and
   RevenueCat knows each space as `innkeep-space-<id>`.
+- **Web subscriptions in RevenueCat too (optional).** To see Stripe and App
+  Store subscribers in one RevenueCat dashboard, connect Stripe in RevenueCat
+  (Project settings, Apps & providers, Stripe; the project owner only), add
+  the Stripe product to the `hosted` entitlement, and set
+  `REVENUECAT_STRIPE_API_KEY` to the public key of RevenueCat's Stripe app
+  (`strp_…`). Each Stripe event that starts, changes or ends a subscription
+  then sends it to RevenueCat under the same `innkeep-space-<id>`. Stripe's
+  webhook still decides the space's plan: the RevenueCat webhook skips events
+  whose store is `STRIPE`, and a RevenueCat error is logged without failing
+  Stripe's webhook.
 - **Signing in with Clerk.** With `CLERK_PUBLISHABLE_KEY` and
   `CLERK_SECRET_KEY` set, the sign-in and sign-up pages show Clerk's forms
   instead of the email and password ones. Turn on what Clerk should offer in
