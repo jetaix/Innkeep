@@ -177,6 +177,12 @@ More › Safari Extension is the same help after setup: the extension's status
 (`showGuide`, the same native call as the first steps) and the steps. More ›
 Widgets lists the widgets and Apple's steps to add them.
 
+More › App Icon (iPhone only) switches the Home Screen icon with
+`@exact/app-icon`. The icons are `alternate_icons` in `app.json` (Night,
+Sunrise), each an Icon Composer project and a flat 1024 px PNG drawn by
+`node mobile/tools/icon.mjs`. Adding, renaming or redrawing one needs a new
+build, never an over-the-air update.
+
 iOS does not tell an app whether its Safari extension is turned on, so the
 extension says so itself. Each time Safari starts it, its background script
 calls its native half
