@@ -207,6 +207,8 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   Spotlight and Siri; `innkeep://` links open a screen directly.
 - **Notification sounds:** pick one of eight Innkeep sounds, the iPhone's own
   or none for booking notifications.
+- **App icon:** More › App Icon offers Innkeep's own icon, Night (dark) and
+  Sunrise (coral to blue) for the Home Screen.
 - **An App Clip:** a member invitation link opens it on an iPhone without the
   app, with the next two stays and a way to join (hosted version).
 - **The Safari extension**, which comes inside the app, and Face ID to lock it.

@@ -11,6 +11,7 @@ use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
 use requestReview, storeReviewStatus, StoreReviewStatus from "@exact/store-review"
 use getIdentityCapabilities, IdentityCapabilities from "@exact/sign-in"
 use powerState, PowerState from "@exact/device"
+use appIcon, setAppIcon, AppIconStatus from "@exact/app-icon"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -729,6 +730,10 @@ component App
   task shortcuts when host.native key=`${server}|${myRole}|${lang}`
     after(1, setQuickActions)
   resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
+  // The Home Screen icon: Innkeep's own or an alternate from app.json's alternate_icons (iOS only;
+  // `available` is false everywhere else, and the section stays hidden).
+  resource shownIcon = appIcon() as shape AppIconStatus else empty()
+  mutation iconSet as shape AppIconStatus refreshes shownIcon
   mutation proved as shape LocalAuthentication then afterProve
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
   // Once allowed, the phone's push address is handed to the Innkeep on every launch, as it can change.
@@ -1082,6 +1087,13 @@ component App
     alertSound = s
     if s != "default" and s != "none"
       playSound(`assets/sounds/${s}.wav`, group="preview")
+  // Only from a tap: iOS shows its own alert for every change of icon.
+  action pickIcon(name: string)
+    haptic("selection")
+    if name == "primary"
+      send iconSet = setAppIcon()
+    else
+      send iconSet = setAppIcon(icon=name)
   action setLive(on: bool)
     haptic("selection")
     live = on
@@ -1601,6 +1613,17 @@ component App
                         section
                           MoreRow(name="extension", href=path("extension"), label=t("help.ext.title"), symbol="symbol:globe", count=0)
                           MoreRow(name="widgets", href=path("widgets"), label=t("help.widgets.title"), symbol="symbol:smartphone", count=0)
+                      if shownIcon.available
+                        section testId="app-icon"
+                          header
+                            text t("icon.title")
+                          IconRow(name="primary", label=t("icon.innkeep"), picked=(shownIcon.icon == none), pick=pickIcon)
+                          if shownIcon.icons.includes("Night")
+                            IconRow(name="Night", label=t("icon.night"), picked=(shownIcon.icon == some("Night")), pick=pickIcon)
+                          if shownIcon.icons.includes("Sunrise")
+                            IconRow(name="Sunrise", label=t("icon.sunrise"), picked=(shownIcon.icon == some("Sunrise")), pick=pickIcon)
+                          footer
+                            text t("icon.note")
                       section
                         row flex-wrap="wrap"
                           text t("settings.server") flex="1 1 6rem" min-width=0
@@ -2822,6 +2845,27 @@ component WidgetRow
       text title font="-exact-headline"
       text detail font="-exact-subheadline" color="-exact-secondary-label"
       text where font="-exact-footnote" color="-exact-secondary-label"
+
+// One Home Screen icon: its picture at Settings' size, its name, and a tick on the one shown.
+component IconRow
+  props
+    name: string
+    label: string
+    picked: bool
+    pick: action
+  view
+    button role="radio" aria-checked=picked aria-label=label press=pick(name) testId=`icon-${name}`
+      display="flex" align-items="center" gap=12
+      // Each picture named in full, so the build carries it.
+      if name == "Night"
+        image "assets/icon-night.png" alt="" width=29 height=29 border-radius=7
+      else if name == "Sunrise"
+        image "assets/icon-sunrise.png" alt="" width=29 height=29 border-radius=7
+      else
+        image "assets/icon-1024.png" alt="" width=29 height=29 border-radius=7
+      text label color="-exact-label" flex=1 min-width=0
+      if picked
+        image "symbol:checkmark"
 
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
 component SoundRow
