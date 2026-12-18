@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation } from "@tanstack/react-query";
 import { Circle, CircleCheck, CircleSlash } from "lucide-react";
-import type { Cleaner, CleaningRequest, CleaningStatus, Property } from "@/db/schema";
-import type { Cleaning } from "@/features/cleaning/compute";
+import type { Cleaner, CleaningStatus, Property } from "@/db/schema";
+import { type Cleaning, cleaningStep, stepChange } from "@/features/cleaning/compute";
 import { cleaningDay, cleaningRequest, cleaningWindow } from "@/features/cleaning/text";
 import type { Messages } from "@/i18n/messages";
 import { removeManualCleaning, updateCleaning } from "../../api/mutations";
@@ -13,6 +13,7 @@ import { ConfirmButton, CopyButton, SubmitButton } from "../../ui/actions";
 import { Button, buttonStyle } from "../../ui/button";
 import { Field, Select, Textarea } from "../../ui/form";
 import { Badge, Hidden, Notice } from "../../ui/primitives";
+import { StepPicker } from "./step-picker";
 
 const WIDE = "@media (min-width: 40rem)";
 const PRINT = "@media print";
@@ -120,7 +121,6 @@ const styles = stylex.create({
     justifyContent: "space-between",
     gap: "0.5rem",
   },
-  label: { margin: 0, color: color.muted, fontSize: text.sm, fontWeight: 500 },
   message: {
     maxWidth: "60ch",
     margin: "0.5rem 0 0",
@@ -129,20 +129,6 @@ const styles = stylex.create({
     whiteSpace: "pre-line",
   },
   hint: { margin: "0.5rem 0 0", color: color.muted, fontSize: text.sm },
-  status: { minWidth: 0, margin: "0.75rem 0 0", padding: 0, borderWidth: 0 },
-  // Read by a screen reader as the group's name; the same words are drawn just below.
-  legend: {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    margin: -1,
-    padding: 0,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-  },
-  statusLabel: { marginBottom: "0.375rem" },
-  choices: { display: "flex", flexWrap: "wrap", gap: "0.375rem" },
   details: { display: { default: "block", [PRINT]: "none" }, marginTop: "0.5rem" },
   summary: {
     width: "fit-content",
@@ -168,8 +154,14 @@ const styles = stylex.create({
   problem: { marginTop: "0.5rem" },
 });
 
-const REQUESTS = ["none", "asked", "confirmed"] as const satisfies readonly CleaningRequest[];
-const REQUEST_TONE = { none: "neutral", asked: "warn", confirmed: "good" } as const;
+const STEP_TONE = {
+  none: "neutral",
+  asked: "neutral",
+  waiting: "warn",
+  confirmed: "good",
+  refused: "critical",
+  done: "good",
+} as const;
 
 /** One cleaning day: when, where, who, the message for the cleaner and what the host can do about it. */
 export function Row({
@@ -205,10 +197,11 @@ export function Row({
   const day = { property: entry.propertyId, date: entry.date };
 
   const status = useMutation(updateCleaning);
-  const asked = useMutation(updateCleaning);
+  const step = useMutation(updateCleaning);
+  const current = cleaningStep(entry);
   const edit = useMutation(updateCleaning);
   const remove = useMutation(removeManualCleaning);
-  const failed = status.error ?? asked.error ?? edit.error ?? remove.error;
+  const failed = status.error ?? step.error ?? edit.error ?? remove.error;
 
   const statusButton = (to: CleaningStatus, label: string, variant?: "primary") => (
     <Button
@@ -240,20 +233,31 @@ export function Row({
               {cleaningDay(entry.date, fmt)}
             </span>
             <span {...stylex.props(styles.muted)}>{place.name}</span>
-            {entry.status === "done" && <Badge tone="good">{t.done}</Badge>}
-            {entry.status === "skipped" && <Badge>{t.skipped}</Badge>}
-            {pending && <Badge tone={REQUEST_TONE[entry.request]}>{r.status[entry.request]}</Badge>}
+            {entry.status === "skipped" ? (
+              <Badge>{t.skipped}</Badge>
+            ) : statusOnly ? (
+              <Badge tone={STEP_TONE[current]}>{r.status[current]}</Badge>
+            ) : (
+              // Message sent, waiting, confirmed, refused or done: one status, changed in place.
+              <StepPicker
+                value={current}
+                words={r.status}
+                busy={step.isPending}
+                onChange={(to) => step.mutate({ ...day, fields: stepChange(to) })}
+              />
+            )}
           </p>
         </div>
 
         <div {...stylex.props(styles.actions)}>
+          {/* The host marks done with the status; someone who may only tick it off keeps the button. */}
           {pending ? (
             <>
-              {statusButton("done", t.markDone, "primary")}
+              {statusOnly && statusButton("done", t.markDone, "primary")}
               {statusButton("skipped", t.skip)}
             </>
           ) : (
-            statusButton("pending", t.reopen)
+            (statusOnly || entry.status === "skipped") && statusButton("pending", t.reopen)
           )}
           {entry.kind === "manual" && !statusOnly && (
             <ConfirmButton
@@ -353,27 +357,6 @@ export function Row({
             </div>
           </div>
           <p {...stylex.props(styles.message)}>{request}</p>
-          <fieldset {...stylex.props(styles.status)}>
-            <legend {...stylex.props(styles.legend)}>{r.status.label}</legend>
-            <p aria-hidden {...stylex.props(styles.label, styles.statusLabel)}>
-              {r.status.label}
-            </p>
-            <div {...stylex.props(styles.choices)}>
-              {REQUESTS.map((option) => (
-                <Button
-                  key={option}
-                  size="sm"
-                  variant={option === entry.request ? "primary" : "secondary"}
-                  aria-pressed={option === entry.request}
-                  disabled={asked.isPending}
-                  aria-busy={asked.isPending && asked.variables.fields.request === option}
-                  onClick={() => asked.mutate({ ...day, fields: { request: option } })}
-                >
-                  {r.status[option]}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
         </details>
       )}
 
