@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Cleaner, CleanerAssignment, CleaningRecord } from "@/db/schema";
-import { buildSchedule, cleaningNotices, scheduleDays, unassigned } from "./compute";
+import {
+  buildSchedule,
+  CLEANING_STEPS,
+  cleaningNotices,
+  cleaningStep,
+  scheduleDays,
+  stepChange,
+  unassigned,
+} from "./compute";
 
 const place = (id: number, extra = {}) => ({
   id,
@@ -207,5 +215,23 @@ describe("scheduleDays", () => {
       records: [record(1, "2027-03-05", { request: "confirmed" })],
     });
     expect(result.map((entry) => entry.date)).toEqual(["2027-03-12"]);
+describe("cleaning steps", () => {
+  it("reads done from the cleaning and the rest from the request", () => {
+    expect(cleaningStep({ status: "pending", request: "none" })).toBe("none");
+    expect(cleaningStep({ status: "pending", request: "waiting" })).toBe("waiting");
+    expect(cleaningStep({ status: "pending", request: "refused" })).toBe("refused");
+    expect(cleaningStep({ status: "done", request: "confirmed" })).toBe("done");
+  });
+
+  it("stores each step so that reading it back gives the same step", () => {
+    for (const step of CLEANING_STEPS) {
+      const change = stepChange(step);
+      expect(cleaningStep({ status: change.status, request: change.request ?? "confirmed" })).toBe(step);
+    }
+  });
+
+  it("keeps the request when marked done, and reopens the cleaning for any other step", () => {
+    expect(stepChange("done")).toEqual({ status: "done" });
+    expect(stepChange("refused")).toEqual({ status: "pending", request: "refused" });
   });
 });

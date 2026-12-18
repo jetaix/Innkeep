@@ -108,7 +108,8 @@ persistent disk.
   month by month chart), then tabs for upcoming, past and cancelled stays,
   as a list or by month, with nights and expected payout.
 - **Cleaning.** A cleaning after every check-out of every booked stay, however
-  far ahead, the time there is to do it, who does it, done or skipped, and a
+  far ahead, the time there is to do it, who does it, one status you change
+  in place (message sent, waiting for reply, confirmed, refused, done), and a
   schedule to copy or print for your cleaner. A cancelled stay takes its
   cleaning with it. A Telegram message tells you each time one has to be
   arranged in the next four months. The
@@ -202,7 +203,8 @@ signs in to innkeep.club or to your own Innkeep. It shows:
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens
-  Messages to ask the cleaner to confirm, and the request's status. Under
+  Messages to ask the cleaner to confirm, and the same status as on the web
+  (message sent, waiting for reply, confirmed, refused, done). Under
   **More**: the properties, reviews, revenue and costs, prices, suggestions,
   members and the account.
 - **Widgets** on the Home Screen and the Lock Screen: this month, the next
@@ -499,7 +501,7 @@ Innkeep.
 | `list_properties`             | Reads   | Your places: capacity, nightly rate, the listing's title, description and house rules, and how each platform's calendar link is doing.                            |
 | `list_reservations`           | Reads   | Stays and blocked dates in a period, across Airbnb, Booking.com and direct bookings, with guest names, payouts, confirmation codes and a flag on double bookings. |
 | `list_cancelled_reservations` | Reads   | The stays that were cancelled, which the calendar and the figures leave out.                                                                                      |
-| `get_cleaning_schedule`       | Reads   | A cleaning for each departure: the day, when the place is free, who cleans, whether a guest arrives the same day, and whether it is done.                         |
+| `get_cleaning_schedule`       | Reads   | A cleaning for each departure: the day, when the place is free, who cleans, whether a guest arrives the same day, whether it is done, and where the request to the cleaner stands. |
 | `get_revenue`                 | Reads   | Revenue, costs, net and occupancy month by month, and what each platform brought in and cost.                                                                     |
 | `list_costs`                  | Reads   | What is counted against revenue: each cost with how often it falls, and each loan with what it costs a month.                                                     |
 | `list_reviews`                | Reads   | What guests wrote on Airbnb and Booking.com, with ratings and your replies.                                                                                       |
@@ -512,7 +514,7 @@ Innkeep.
 | `add_reservation`             | Changes | Adds a stay you took directly. It refuses dates that overlap another stay.                                                                                        |
 | `update_reservation`          | Changes | Changes a stay's guest name, notes and payout, and the dates of a stay you added. A platform's booking keeps its dates.                                           |
 | `delete_reservation`          | Changes | Removes a stay or a block you added. A platform's booking is refused: that is cancelled on the platform.                                                          |
-| `set_cleaning_status`         | Changes | Marks a cleaning done, skipped, or to do again.                                                                                                                   |
+| `set_cleaning_status`         | Changes | Marks a cleaning done, skipped, or to do again, and where the request to the cleaner stands (sent, waiting, confirmed, refused).                                  |
 | `add_cleaning`                | Changes | Plans a cleaning no departure asks for.                                                                                                                           |
 | `add_cost`                    | Changes | Adds a cost: what it is, how much, how often.                                                                                                                     |
 | `delete_cost`                 | Changes | Removes a cost. Loans are changed in the dashboard.                                                                                                               |
