@@ -30,6 +30,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  delete process.env.REPLY_FROM_EMAIL;
   process.env.INBOUND_EMAIL_DOMAIN = "in.innkeep.test";
   process.env.INBOUND_EMAIL_SECRET = SECRET;
 });
@@ -69,7 +70,7 @@ describe("guest messages by email", () => {
       headers: { cookie: session, "content-type": "application/json" },
       body: JSON.stringify({ body: "Yes, of course." }),
     });
-    expect(await reply.json()).toEqual({ replyTo: "abc123@reply.airbnb.com" });
+    expect(await reply.json()).toEqual({ sent: false, replyTo: "abc123@reply.airbnb.com" });
     const thread = await call(`/api/app/messages/${id}`, { headers: { cookie: session } }).then(
       (r: Response) => r.json(),
     );
@@ -80,6 +81,50 @@ describe("guest messages by email", () => {
       ["in", "delivered"],
       ["out", "email"],
     ]);
+  });
+
+  it("sends the reply itself through Resend when REPLY_FROM_EMAIL is set", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    process.env.REPLY_FROM_EMAIL = "Innkeep <messages@innkeep.test>";
+    const list = await call("/api/app/messages", { headers: { cookie: session } }).then((r: Response) =>
+      r.json(),
+    );
+    const id = list.conversations[0].id;
+    const thread = () =>
+      call(`/api/app/messages/${id}`, { headers: { cookie: session } }).then((r: Response) => r.json());
+    expect((await thread()).sendsReplies).toBe(true);
+    const reply = (text: string) =>
+      call(`/api/app/messages/${id}/replies`, {
+        method: "POST",
+        headers: { cookie: session, "content-type": "application/json" },
+        body: JSON.stringify({ body: text }),
+      });
+
+    // Resend refuses it: an error, and nothing kept, so the host can send it again.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "Domain not verified" }, { status: 403 })),
+    );
+    const refused = await reply("The bus stops at the door.");
+    expect(refused.status).toBe(502);
+    expect((await thread()).messages).toHaveLength(2);
+
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ id: "email_1" }));
+    vi.stubGlobal("fetch", fetcher);
+    const sent = await reply("The bus stops at the door.");
+    expect(await sent.json()).toEqual({ sent: true });
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer re_test");
+    expect(JSON.parse(String(init.body))).toEqual({
+      from: "Innkeep <messages@innkeep.test>",
+      to: ["abc123@reply.airbnb.com"],
+      reply_to: address,
+      subject: "Re: Clara",
+      text: "The bus stops at the door.",
+    });
+    const after = await thread();
+    expect(after.messages.at(-1)).toMatchObject({ direction: "out", delivery: "sent" });
   });
 
   it("checks Resend's signature before reading anything", async () => {

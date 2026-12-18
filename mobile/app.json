@@ -66,6 +66,22 @@
       "purpose": "any maskable"
     }
   ],
+  "alternate_icons": [
+    {
+      "name": "Night",
+      "icons": [
+        { "src": "assets/icon-night.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+      ],
+      "host": { "ios": { "icon": "assets/Night.icon" } }
+    },
+    {
+      "name": "Sunrise",
+      "icons": [
+        { "src": "assets/icon-sunrise.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+      ],
+      "host": { "ios": { "icon": "assets/Sunrise.icon" } }
+    }
+  ],
   "widgets": [
     {
       "kind": "month",

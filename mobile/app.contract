@@ -11,6 +11,7 @@ use setAppShortcuts, ShortcutItem, AppleShortcutItem from "@exact/quick-actions"
 use requestReview, storeReviewStatus, StoreReviewStatus from "@exact/store-review"
 use getIdentityCapabilities, IdentityCapabilities from "@exact/sign-in"
 use powerState, PowerState from "@exact/device"
+use appIcon, setAppIcon, AppIconStatus from "@exact/app-icon"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -729,6 +730,10 @@ component App
   task shortcuts when host.native key=`${server}|${myRole}|${lang}`
     after(1, setQuickActions)
   resource bio = localAuthStatus() as shape LocalAuthStatus else empty()
+  // The Home Screen icon: Innkeep's own or an alternate from app.json's alternate_icons (iOS only;
+  // `available` is false everywhere else, and the section stays hidden).
+  resource shownIcon = appIcon() as shape AppIconStatus else empty()
+  mutation iconSet as shape AppIconStatus refreshes shownIcon
   mutation proved as shape LocalAuthentication then afterProve
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
   // Once allowed, the phone's push address is handed to the Innkeep on every launch, as it can change.
@@ -1082,6 +1087,13 @@ component App
     alertSound = s
     if s != "default" and s != "none"
       playSound(`assets/sounds/${s}.wav`, group="preview")
+  // Only from a tap: iOS shows its own alert for every change of icon.
+  action pickIcon(name: string)
+    haptic("selection")
+    if name == "primary"
+      send iconSet = setAppIcon()
+    else
+      send iconSet = setAppIcon(icon=name)
   action setLive(on: bool)
     haptic("selection")
     live = on
@@ -1601,6 +1613,17 @@ component App
                         section
                           MoreRow(name="extension", href=path("extension"), label=t("help.ext.title"), symbol="symbol:globe", count=0)
                           MoreRow(name="widgets", href=path("widgets"), label=t("help.widgets.title"), symbol="symbol:smartphone", count=0)
+                      if shownIcon.available
+                        section testId="app-icon"
+                          header
+                            text t("icon.title")
+                          IconRow(name="primary", label=t("icon.innkeep"), picked=(shownIcon.icon == none), pick=pickIcon)
+                          if shownIcon.icons.includes("Night")
+                            IconRow(name="Night", label=t("icon.night"), picked=(shownIcon.icon == some("Night")), pick=pickIcon)
+                          if shownIcon.icons.includes("Sunrise")
+                            IconRow(name="Sunrise", label=t("icon.sunrise"), picked=(shownIcon.icon == some("Sunrise")), pick=pickIcon)
+                          footer
+                            text t("icon.note")
                       section
                         row flex-wrap="wrap"
                           text t("settings.server") flex="1 1 6rem" min-width=0
@@ -2823,6 +2846,27 @@ component WidgetRow
       text detail font="-exact-subheadline" color="-exact-secondary-label"
       text where font="-exact-footnote" color="-exact-secondary-label"
 
+// One Home Screen icon: its picture at Settings' size, its name, and a tick on the one shown.
+component IconRow
+  props
+    name: string
+    label: string
+    picked: bool
+    pick: action
+  view
+    button role="radio" aria-checked=picked aria-label=label press=pick(name) testId=`icon-${name}`
+      display="flex" align-items="center" gap=12
+      // Each picture named in full, so the build carries it.
+      if name == "Night"
+        image "assets/icon-night.png" alt="" width=29 height=29 border-radius=7
+      else if name == "Sunrise"
+        image "assets/icon-sunrise.png" alt="" width=29 height=29 border-radius=7
+      else
+        image "assets/icon-1024.png" alt="" width=29 height=29 border-radius=7
+      text label color="-exact-label" flex=1 min-width=0
+      if picked
+        image "symbol:checkmark"
+
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
 component SoundRow
   props
@@ -3451,43 +3495,41 @@ component TrialOffer
       // Everything fits one screen, the smallest iPhone's included: the doorways take only the room the
       // words leave, and give all of it up first. Nothing scrolls, so no scroll bar shows, but at the
       // accessibility text sizes, where the words alone outgrow the screen.
-      column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId="trial-page"
-        column flex="1 0 auto" box-sizing="border-box" justify-content="flex-end" gap=16
-          padding="calc(12px + var(--exact-safe-area-inset-top)) 24px calc(12px + var(--exact-safe-area-inset-bottom)) 24px"
-          // The drawing sits over its box rather than in it: an svg in the flow is as tall as its width
-          // makes it on iOS, which pushed the small print below the screen.
-          view flex="1 1 0" min-height=0 max-height=260 position="relative" overflow="hidden" aria-hidden=true pointer-events="none" testId="trial-art"
-            svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)"
-              path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z" fill="welcome.coral" opacity=0.85
-              path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z" fill="welcome.blue" opacity=0.8
-          column gap=8
-            text t("trial.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
-              font-size="min(-exact-title1, 34px)" animation="rise 600ms both"
-            text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
-          column gap=12 padding="14px 16px" border-radius=22 background-color="rgba(255, 255, 255, 0.08)"
-            border="1px solid rgba(255, 255, 255, 0.14)" role="list" animation="rise 600ms 200ms both"
-            TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
-            TrialPoint(symbol="symbol:sparkles", tone="source.direct", words=t("trial.point.cleanings"))
-            TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
-          column gap=10 animation="rise 600ms 300ms both"
-            // The one thing to do here: the largest control on the screen.
-            button press=start buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="trial-start"
-              text (busy ? t("plan.buying") : t("trial.start")) font-weight=600
-            if error != "" or note != ""
-              text (error != "" ? error : note) text-align="center" font="-exact-footnote"
-                color=(error != "" ? "critical.text" : "welcome.soft") role="status" testId="trial-note"
-            text (price != "" ? t("trial.price", price=price) : t("trial.web")) text-align="center"
-              font="-exact-footnote" color="welcome.soft" testId="trial-price"
-            row justify-content="center" flex-wrap="wrap" gap=4
-              if price != ""
-                button press=restore disabled=busy testId="trial-restore"
-                  text t("plan.restore") font="-exact-footnote"
-                button press=terms testId="trial-terms"
-                  text t("trial.terms") font="-exact-footnote"
-                button press=privacy testId="trial-privacy"
-                  text t("trial.privacy") font="-exact-footnote"
-              button press=skip disabled=busy testId="trial-skip"
-                text t("trial.skip") font="-exact-footnote"
+      FullScreen(name="trial", large=large, top=12, side=24, align="flex-end")
+        // The drawing sits over its box rather than in it: an svg in the flow is as tall as its width
+        // makes it on iOS, which pushed the small print below the screen.
+        view flex="1 1 0" min-height=0 max-height=260 position="relative" overflow="hidden" aria-hidden=true pointer-events="none" testId="trial-art"
+          svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)"
+            path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z" fill="welcome.coral" opacity=0.85
+            path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z" fill="welcome.blue" opacity=0.8
+        column gap=8
+          text t("trial.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+            font-size="min(-exact-title1, 34px)" animation="rise 600ms both"
+          text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
+        column gap=12 padding="14px 16px" border-radius=22 background-color="rgba(255, 255, 255, 0.08)"
+          border="1px solid rgba(255, 255, 255, 0.14)" role="list" animation="rise 600ms 200ms both"
+          TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
+          TrialPoint(symbol="symbol:sparkles", tone="source.direct", words=t("trial.point.cleanings"))
+          TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
+        column gap=10 animation="rise 600ms 300ms both"
+          // The one thing to do here: the largest control on the screen.
+          button press=start buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="trial-start"
+            text (busy ? t("plan.buying") : t("trial.start")) font-weight=600
+          if error != "" or note != ""
+            text (error != "" ? error : note) text-align="center" font="-exact-footnote"
+              color=(error != "" ? "critical.text" : "welcome.soft") role="status" testId="trial-note"
+          text (price != "" ? t("trial.price", price=price) : t("trial.web")) text-align="center"
+            font="-exact-footnote" color="welcome.soft" testId="trial-price"
+          row justify-content="center" flex-wrap="wrap" gap=4 testId="trial-links"
+            if price != ""
+              button press=restore disabled=busy testId="trial-restore"
+                text t("plan.restore") font="-exact-footnote"
+              button press=terms testId="trial-terms"
+                text t("trial.terms") font="-exact-footnote"
+              button press=privacy testId="trial-privacy"
+                text t("trial.privacy") font="-exact-footnote"
+            button press=skip disabled=busy testId="trial-skip"
+              text t("trial.skip") font="-exact-footnote"
 
 // Today's card for the extension: why (calendar links carry only dates), the three things to do,
 // the first being signed in to Airbnb and Booking.com in that browser, and the way to the guide.
@@ -3514,6 +3556,34 @@ component ExtensionCard
         button press=later testId="today-extension-later"
           text t("today.ext.later")
 
+// Every page drawn over the whole app (notifications, the free week) is laid out by this one box,
+// so the top and bottom safe areas are never forgotten and nothing falls below the screen.
+// - The page grows from the screen's height (flex "1 0 auto"), never min-height="100%": iOS resolved
+//   that against the whole screen rather than the safe area, and pushed the notifications button
+//   under the home indicator (Dec 2026, 0.1.14).
+// - The padding adds the safe-area insets where a host reports them at this edge (the web under
+//   viewport-fit="cover"); a native route already clears its bands and reads 0 there.
+// - Nothing scrolls, so no scroll bar shows, but at the accessibility text sizes, where the words
+//   alone outgrow any phone.
+// - A button pinned to the foot goes last, with margin-top="auto".
+// tools/safe-areas.test.ts holds every page to this, and app.test.contract checks the last control
+// ends inside the screen on the smallest iPhone. The rule is in docs/EXACT.md, "Safe areas".
+component FullScreen
+  props
+    // testId prefix: `${name}-page` scrolls, `${name}-body` holds the padded content.
+    name: string
+    large: bool
+    // Points inside the safe area above the first line and on both sides.
+    top: number
+    side: number
+    align: string
+  slot
+  view
+    column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId=`${name}-page`
+      column flex="1 0 auto" box-sizing="border-box" justify-content=align gap=16 testId=`${name}-body`
+        padding=`calc(${top}px + var(--exact-safe-area-inset-top)) ${side}px calc(12px + var(--exact-safe-area-inset-bottom)) ${side}px`
+        children
+
 // The last of a host's first steps before the free week: what a notification looks like, then the
 // phone's own prompt, only once the host taps. Skipping is one tap, and More keeps the switch.
 component NotifyAsk
@@ -3524,23 +3594,21 @@ component NotifyAsk
     turnOn: action
     skip: action
   view
-    column flex=1 min-height=0 overflow-y=(large ? "auto" : "hidden") testId="notify-page"
-      column min-height="100%" box-sizing="border-box" gap=16
-        padding="calc(20px + var(--exact-safe-area-inset-top)) 20px calc(12px + var(--exact-safe-area-inset-bottom)) 20px"
-        // Two examples, as they would arrive: the newest slides in first, the older one after it.
-        column gap=8 padding="16px 12px" border-radius=22 background-color="sunken" role="img" aria-label=t("notify.examples")
-          NotifySample(title=t("notify.new"), body=t("notify.new.body"), age=t("notify.now"), delay=150, still=still)
-          NotifySample(title=t("notify.cancelled"), body=t("notify.cancelled.body"), age=t("notify.ago"), delay=320, still=still)
-        column gap=8 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-          text t("notify.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
-            font-size="min(-exact-title1, 34px)" testId="notify-title"
-          text t("notify.intro") color="-exact-secondary-label"
-        view flex=1
-        column gap=4
-          button press=turnOn buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="notify-on"
-            text t("notify.on") font-weight=600
-          button press=skip disabled=busy testId="notify-later"
-            text t("notify.later")
+    FullScreen(name="notify", large=large, top=20, side=20, align="flex-start")
+      // Two examples, as they would arrive: the newest slides in first, the older one after it.
+      column gap=8 padding="16px 12px" border-radius=22 background-color="sunken" role="img" aria-label=t("notify.examples")
+        NotifySample(title=t("notify.new"), body=t("notify.new.body"), age=t("notify.now"), delay=150, still=still)
+        NotifySample(title=t("notify.cancelled"), body=t("notify.cancelled.body"), age=t("notify.ago"), delay=320, still=still)
+      column gap=8 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+        text t("notify.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+          font-size="min(-exact-title1, 34px)" testId="notify-title"
+        text t("notify.intro") color="-exact-secondary-label"
+      // The buttons sit at the foot of the screen, above the home indicator.
+      column gap=4 margin-top="auto" testId="notify-buttons"
+        button press=turnOn buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="notify-on"
+          text t("notify.on") font-weight=600
+        button press=skip disabled=busy testId="notify-later"
+          text t("notify.later")
 
 // One example notification on the notifications screen, drawn like the system's own banner.
 component NotifySample

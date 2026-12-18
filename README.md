@@ -111,7 +111,8 @@ persistent disk.
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
 - **Guest messages.** Forward Airbnb's message emails (Gmail included) to your
   Innkeep address: the conversations show on the Messages page, next to the
-  stay they belong to, and a reply opens in your own mail app. Off until a
+  stay they belong to, and you reply from there: Innkeep emails your reply to
+  Airbnb (or opens it in your own mail app on a server that sends no email). Off until a
   domain receives mail for it ([how](#guest-messages)).
 - **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
   commission as a percentage, monthly or yearly subscriptions and one-off bills.
@@ -209,6 +210,8 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   Spotlight and Siri; `innkeep://` links open a screen directly.
 - **Notification sounds:** pick one of eight Innkeep sounds, the iPhone's own
   or none for booking notifications.
+- **App icon:** More › App Icon offers Innkeep's own icon, Night (dark) and
+  Sunrise (coral to blue) for the Home Screen.
 - **An App Clip:** a member invitation link opens it on an iPhone without the
   app, with the next two stays and a way to join (hosted version).
 - **The Safari extension**, which comes inside the app, and Face ID to lock it.
@@ -279,6 +282,11 @@ approved software partners, and Innkeep is not one.
 | Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there                  |
 | Login and multiple users       | Yes         | An account each; members you invite, admin or visitor                     |
 
+Calendar links carry dates only, so a booking first shows as "Guest name
+missing". Its panel has a **Sync details** button that sends the extension
+through that platform's reservations page; the line at the top of every page
+says how old names and payouts are, and whether the calendars are current.
+
 iCal is not instant: platforms re-read links on their own schedule, so a
 double booking is still possible in the gap. Innkeep flags it; it cannot
 prevent it. If you need instant sync and in-app messaging, a partner-API
@@ -322,7 +330,8 @@ The Settings page shows what is switched on.
 | `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                                                                                                                                                                                        |
 | `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at                                                                                                                                                            |
 | `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret                                                                                                                                                                   |
-| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body                                                                                                                                                                        |
+| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body, and sends replies with `REPLY_FROM_EMAIL`                                                                                                                             |
+| `REPLY_FROM_EMAIL`      | unset               | With `RESEND_API_KEY`, Innkeep sends guest replies itself from this address (a domain Resend sends from)                                                                                                                      |
 | `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead                                                                                                                                                                     |
 | `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in                                                                                                                                                           |
 | `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages                                                                                                                                                                         |
@@ -352,7 +361,8 @@ Innkeep needs none of them and stays free.
 
 Calendar links carry dates only. The **Innkeep** extension in
 [`extension/`](extension/) reads the rest from your own Airbnb and Booking.com
-pages: reservations with guest names and payouts, past and cancelled stays,
+pages: reservations with guest names (on Booking.com also payouts, past and
+cancelled stays; Airbnb's Today page, where it reads, lists coming stays only),
 nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
 (quick) and **Read everything** (a guided run through your pages in one tab);
@@ -375,8 +385,10 @@ Airbnb emails you each guest message. Forward those emails to the address the
 Messages page gives you (in Gmail, the code or the approval link Gmail sends
 to confirm forwarding shows on that page too), and the conversations appear in
 Innkeep. Forward with a filter on `express@airbnb.com` only, and leave Gmail's
-"Disable forwarding" selected: the other choice sends your whole inbox. A reply opens your own mail app, so Airbnb passes it on to the guest;
-Innkeep never sends anything by itself. Booking.com's emails are not read yet.
+"Disable forwarding" selected: the other choice sends your whole inbox. When you
+press Send, Innkeep emails your reply to Airbnb, which passes it on to the
+guest; without `REPLY_FROM_EMAIL` the reply opens in your own mail app instead.
+Innkeep never writes or sends a reply on its own. Booking.com's emails are not read yet.
 
 It is off until a domain receives mail for it: set `INBOUND_EMAIL_DOMAIN`, then
 either Resend (`RESEND_WEBHOOK_SECRET`, `RESEND_API_KEY`, a webhook at
@@ -558,6 +570,7 @@ goes through Bun.
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
 | `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| `bun exact.mjs test ios`           | `mobile/` | The same tests on an iPhone simulator, with its safe areas (Mac)          |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
 | `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |

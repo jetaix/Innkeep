@@ -28,6 +28,7 @@ new build, and the status of the app's workarounds.
 | [app.ts](app.ts)                                     | Every request to the Innkeep API (`web/server`)                                                                       |
 | [strings/](strings)                                  | Every word, in English and French                                                                                     |
 | [app.test.contract](app.test.contract)               | The tests, run against canned answers                                                                                 |
+| [tools/safe-areas.test.ts](tools/safe-areas.test.ts) | Keeps every full-screen page clear of the status bar and home indicator (`bun run test` at the root; docs/EXACT.md)   |
 | [app.json](app.json)                                 | The app's name, identifier, icon and platforms                                                                        |
 
 ## Work on it
@@ -175,6 +176,12 @@ More › Safari Extension is the same help after setup: the extension's status
 (from the Innkeep's `/api/app/extension`, and this phone's App Group), the film
 (`showGuide`, the same native call as the first steps) and the steps. More ›
 Widgets lists the widgets and Apple's steps to add them.
+
+More › App Icon (iPhone only) switches the Home Screen icon with
+`@exact/app-icon`. The icons are `alternate_icons` in `app.json` (Night,
+Sunrise), each an Icon Composer project and a flat 1024 px PNG drawn by
+`node mobile/tools/icon.mjs`. Adding, renaming or redrawing one needs a new
+build, never an over-the-air update.
 
 iOS does not tell an app whether its Safari extension is turned on, so the
 extension says so itself. Each time Safari starts it, its background script
