@@ -9,7 +9,8 @@ const notifyResult = document.getElementById("notifyResult");
 chrome.storage.local.get(["baseUrl", "token", "autoSend", "notify"]).then((saved) => {
   autoSend.checked = saved.autoSend ?? true;
   notify.checked = saved.notify === true;
-  baseUrl.value = saved.baseUrl ?? "";
+  // Most hosts use Innkeep Club; someone who runs their own Innkeep types its address instead.
+  baseUrl.value = saved.baseUrl ?? "https://www.innkeep.club";
   token.value = saved.token ?? "";
 });
 

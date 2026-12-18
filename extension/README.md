@@ -82,8 +82,9 @@ and token ready to copy. The same steps:
 4. **Pin it.** Click the puzzle-piece icon next to the address bar and pin
    Innkeep, so its icon stays in the toolbar.
 5. **Connect it.** Click the icon, then **Settings** at the bottom of the
-   popup. Enter your Innkeep address (for example `http://localhost:3000`)
-   and the token, then **Save and test**. Chrome asks permission to reach that
+   popup. The Innkeep address is filled in with Innkeep Club's
+   (`https://www.innkeep.club`); if you run Innkeep yourself, type its address
+   instead (for example `http://localhost:3000`). Paste the token, then **Save and test**. Chrome asks permission to reach that
    one address; allow it. The page should say "Connected".
 6. **Read your data.** Sign in to Airbnb and Booking.com in the same browser,
    then press **Refresh everything** in Innkeep, or **Read everything** in the

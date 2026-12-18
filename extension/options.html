@@ -325,7 +325,8 @@
     <form id="form">
       <div class="field">
         <label for="baseUrl">Innkeep address</label>
-        <input id="baseUrl" type="url" required placeholder="http://localhost:3000" />
+        <p id="baseUrlHint" class="hint">Innkeep Club's address. If you run Innkeep yourself, use its address instead, such as http://localhost:3000.</p>
+        <input id="baseUrl" type="url" required placeholder="https://www.innkeep.club" aria-describedby="baseUrlHint" />
       </div>
       <div class="field">
         <label for="token">Extension token</label>
