@@ -141,7 +141,10 @@ been tried on a phone.
 Once connected, the Reservations page in Innkeep shows **Update reservations
 from Airbnb / Booking.com**. Each button opens your reservations page in a new
 tab; the extension sends what it shows and closes the tab, and Innkeep
-refreshes when you are back on it. The Airbnb button opens the **All** tab.
+refreshes when you are back on it. The Airbnb button opens the **Upcoming** tab of Airbnb's Today page
+(`airbnb.xx/hosting?tab=upcoming`): Airbnb retired its reservations table, so
+the extension reads each coming stay's code, dates and guest's first name there
+(version 0.19 or later). That page shows no payouts or finished stays.
 The Booking.com button asks for arrivals from a year ago to 18 months ahead,
 first page only.
 

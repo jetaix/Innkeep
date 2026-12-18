@@ -27,6 +27,15 @@ minor version may change how things work.
 - iPhone, More: a "What's New" row at the bottom shows the app's version and
   build ("Version 0.1.15 (58)") and opens that version's notes on GitHub.
 
+### Fixed
+
+- Browser extension 0.19: **Update reservations** reads Airbnb again. Airbnb
+  retired its reservations table and sends every old address to the Today
+  page, so Innkeep now opens that page's Upcoming tab
+  (`airbnb.fr/hosting?tab=upcoming`) and the extension reads each coming
+  stay's guest name there. That page shows no payouts or finished stays, so
+  those keep what Innkeep already had.
+
 ## 0.3.0 - 2026-12-16
 
 ### Added

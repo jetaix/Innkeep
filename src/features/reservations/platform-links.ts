@@ -15,8 +15,8 @@ export function airbnbOrigin(listing: { listingUrl: string; icalUrl: string }): 
 export type PlatformLink = { id: number; channel: OtaChannel; href: string };
 
 /**
- * The host's own reservations page on each connected platform, opened on the
- * view that lists the most: finished stays as well as upcoming ones.
+ * The host's own reservations page on each connected platform: Airbnb's Today
+ * page on its Upcoming tab, Booking.com's reservations search.
  */
 export async function reservationLinks(): Promise<PlatformLink[]> {
   const now = today();
@@ -24,13 +24,14 @@ export async function reservationLinks(): Promise<PlatformLink[]> {
     (await getDb().select().from(listings))
       .flatMap((listing): PlatformLink[] => {
         if (listing.channel === "airbnb") {
-          // Stay on the Airbnb domain the host uses (airbnb.fr, airbnb.co.uk…). The
-          // "all" tab also lists finished stays, which become revenue history.
+          // Stay on the Airbnb domain the host uses (airbnb.fr, airbnb.co.uk…). Airbnb
+          // retired its reservations table (every /hosting/reservations address now
+          // lands on the Today page), so this is that page's Upcoming tab.
           return [
             {
               id: listing.id,
               channel: listing.channel,
-              href: `${airbnbOrigin(listing)}/hosting/reservations/all`,
+              href: `${airbnbOrigin(listing)}/hosting?tab=upcoming`,
             },
           ];
         }
