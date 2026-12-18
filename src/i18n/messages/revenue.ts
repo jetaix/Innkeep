@@ -50,9 +50,9 @@ const en = {
     /** Read aloud for one bar of the chart. */
     bar: (month: string, net: string, revenue: string, costs: string) =>
       `${month}: net ${net}, from ${revenue} revenue and ${costs} costs`,
-    /** Read aloud for one bar of the Revenue tab's chart. */
-    grossBar: (month: string, revenue: string, nights: number) =>
-      `${month}: ${revenue} revenue, ${nights === 1 ? "1 night" : `${nights} nights`} booked`,
+    /** Read aloud for one bar of the Revenue tab's stacked chart. */
+    grossBar: (month: string, revenue: string, costs: string, net: string) =>
+      `${month}: ${revenue} revenue, of which ${costs} costs and ${net} left`,
     /** Follows the net figure, written large: "€1,871 is what November 2026 leaves: …". */
     leaves: (period: string, revenue: string, costs: string, estimated: string | null): string =>
       `is what ${period} leaves: ${revenue} of revenue minus ${costs} of costs${
@@ -65,6 +65,8 @@ const en = {
       }.`,
     /** Legend of the chart. */
     upcoming: "Not over yet",
+    /** Legend of the stacked chart: the part of the revenue left once the costs are paid. */
+    kept: "Left for you",
     loss: "Costs above revenue",
     /** Under the name of the month we are in. */
     now: "this month",
@@ -97,6 +99,16 @@ const en = {
     lastMonths: (months: number) => (months === 1 ? "this month" : `over the last ${months} months`),
     hint: "Where the revenue came from, and what each platform's stays cost: its commission, and the cleanings and fees its stays brought. Costs that fall whatever is booked, such as a loan, belong to no platform and are left out.",
     none: (period: string) => `No stay ${period}.`,
+    /** Over the chart of revenue by month, stacked by platform. */
+    byMonth: "Month by month",
+    /** Read aloud for one bar: "December 2026: Airbnb €620 of which €90 costs, Booking.com €312 of which €47 costs." */
+    monthBar: (month: string, parts: string[]) =>
+      parts.length === 0 ? `${month}: no stay.` : `${month}: ${parts.join(", ")}.`,
+    monthPart: (platform: string, revenue: string, costs: string) =>
+      `${platform} ${revenue} of which ${costs} costs`,
+    /** Legend: the paler, hatched part of each platform's colour. */
+    costsPart: "Costs of its stays (paler)",
+    noStay: "No stay.",
     platform: "Platform",
     revenue: "Revenue",
     share: "Share",
@@ -107,7 +119,8 @@ const en = {
     perNight: "Kept a night",
     grossPerNight: "Revenue a night",
     /** The Revenue tab's version of the hint: what each platform's stays cost is on the Charges tab. */
-    grossHint: "Where the revenue came from. What each platform's stays cost is on the Charges and fees tab.",
+    grossHint:
+      "Where the revenue came from. In the chart, the paler part of each colour is what that platform's stays cost.",
     total: "All platforms",
     /** For a screen reader, in place of the bar: "Airbnb 62%, Booking.com 30%, Direct 8%" */
     shares: (parts: string[]) => `Share of revenue: ${parts.join(", ")}.`,
@@ -289,8 +302,8 @@ const fr: typeof en = {
     label: capitalise,
     bar: (month, net, revenue, costs) =>
       `${capitalise(month)} : ${net} net, pour ${revenue} de revenus et ${costs} de charges`,
-    grossBar: (month, revenue, nights) =>
-      `${capitalise(month)} : ${revenue} de revenus, ${nights <= 1 ? `${nights} nuit réservée` : `${nights} nuits réservées`}`,
+    grossBar: (month, revenue, costs, net) =>
+      `${capitalise(month)} : ${revenue} de revenus, dont ${costs} de charges et ${net} qui vous restent`,
     leaves: (period, revenue, costs, estimated) =>
       `c’est ce que laisse ${period} : ${revenue} de revenus moins ${costs} de charges${
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
@@ -300,6 +313,7 @@ const fr: typeof en = {
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
       }.`,
     upcoming: "Pas encore terminé",
+    kept: "Ce qui vous reste",
     loss: "Charges supérieures aux revenus",
     now: "ce mois-ci",
     month: "Mois",
@@ -327,6 +341,12 @@ const fr: typeof en = {
     lastMonths: (months) => (months === 1 ? "ce mois-ci" : `sur les ${months} derniers mois`),
     hint: "D’où viennent les revenus, et ce qu’ont coûté les séjours de chaque plateforme : sa commission, ainsi que les ménages et frais liés à ses séjours. Les charges dues quelles que soient les réservations, comme un crédit, n’appartiennent à aucune plateforme et sont laissées de côté.",
     none: (period) => `Aucun séjour ${period}.`,
+    byMonth: "Mois par mois",
+    monthBar: (month, parts) =>
+      parts.length === 0 ? `${month} : aucun séjour.` : `${month} : ${parts.join(", ")}.`,
+    monthPart: (platform, revenue, costs) => `${platform} ${revenue}, dont ${costs} de charges`,
+    costsPart: "Charges de ses séjours (plus clair)",
+    noStay: "Aucun séjour.",
     platform: "Plateforme",
     revenue: "Revenus",
     share: "Part",
@@ -337,7 +357,7 @@ const fr: typeof en = {
     perNight: "Reste par nuit",
     grossPerNight: "Revenus par nuit",
     grossHint:
-      "D’où viennent vos revenus. Ce qu’ont coûté les séjours de chaque plateforme figure dans l’onglet Charges et frais.",
+      "D’où viennent vos revenus. Dans le graphique, la partie plus claire de chaque couleur correspond à ce qu’ont coûté les séjours de la plateforme.",
     total: "Toutes les plateformes",
     shares: (parts) => `Part des revenus : ${parts.join(", ")}.`,
     part: (platform, share) => `${platform} ${share}`,

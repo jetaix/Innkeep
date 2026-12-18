@@ -89,6 +89,7 @@ const en = {
     address: "Address",
     listingTitle: "Listing title",
     listingTitleHint: "Airbnb recommends 32 characters or fewer so the title shows in full.",
+    listingTitleCount: (count: number, max: number) => `${count} of ${max} recommended characters`,
     description: "Description",
     guests: "Guests",
     bedrooms: "Bedrooms",
@@ -249,6 +250,8 @@ const fr: typeof en = {
     address: "Adresse",
     listingTitle: "Titre de l’annonce",
     listingTitleHint: "Airbnb recommande 32 caractères au maximum pour que le titre s’affiche en entier.",
+    listingTitleCount: (count, max) =>
+      `${count} ${count > 1 ? "caractères" : "caractère"} sur les ${max} recommandés`,
     description: "Description",
     guests: "Voyageurs",
     bedrooms: "Chambres",
