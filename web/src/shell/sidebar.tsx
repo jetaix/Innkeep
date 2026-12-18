@@ -76,9 +76,12 @@ const styles = stylex.create({
 
 export function SidebarNav({
   badges,
+  searches,
   only,
 }: {
   badges?: Partial<Record<string, number>>;
+  /** Where in a page an item leads, when its badge counts something shown there (Settings › Data). */
+  searches?: Partial<Record<string, Record<string, string>>>;
   /** The pages this person has, when their role does not give them all. */
   only?: readonly NavId[];
 }) {
@@ -109,6 +112,7 @@ export function SidebarNav({
           <Link
             key={item.href}
             to={item.href}
+            search={searches?.[item.href] as never}
             aria-current={active ? "page" : undefined}
             title={m.common.nav.shortcut(label, item.key.toUpperCase())}
             data-draw=""

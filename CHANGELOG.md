@@ -22,6 +22,9 @@ minor version may change how things work.
 
 ### Changed
 
+- The count on Settings in the menu now leads somewhere: the item opens the
+  Data tab, which shows the same count, with each source to refresh marked
+  in its list.
 - Browser extension 0.20.1: its settings start with Innkeep Club's address
   (`https://www.innkeep.club`) filled in; self-hosted Innkeeps type their own.
 - Extension page on a hosted Innkeep: under the Chrome Web Store button, a
