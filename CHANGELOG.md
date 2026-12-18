@@ -17,6 +17,11 @@ minor version may change how things work.
 
 ### Changed
 
+- The "Refreshing your data" page no longer shows the line asking to update
+  names and payouts (a run is already under way there). It says plainly that
+  there is nothing to do, and only after ten seconds without the extension
+  answering does it show three numbered steps (check it is installed, reload
+  it from chrome://extensions, come back) and a **Try again** button.
 - The line at the top of every page when reservations pages were last read a
   week ago or more now says what is old: guest names and payouts. When every
   calendar link was imported in the last half hour it says so too ("Your

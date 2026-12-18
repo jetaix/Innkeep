@@ -97,3 +97,23 @@ describe("a platform stay with no guest name", { session: "host" }, () => {
     );
   });
 });
+
+describe("a run that does not start", { session: "host" }, () => {
+  test("the run page shows no reminder, then numbered steps and Try again", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    await browser.route("**/api/app/freshness", freshness(9));
+    await app.open("/extension/run?scope=reservations&key=none");
+
+    await expect(screen.getByRole("heading", "Refreshing your data", { level: 1 })).toBeVisible();
+    await expect(screen.getByText(/You have nothing to do/)).toBeVisible();
+    // A run is already under way: the line that asks to start one would only confuse.
+    await expect(screen.getByRole("region", "Guest names and payouts are out of date")).not.toBeVisible();
+
+    await expect(screen.getByText("Nothing is happening")).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByText(/type chrome:\/\/extensions in the address bar/)).toBeVisible();
+    await expect(screen.getByRole("button", "Try again")).toBeVisible();
+  });
+});
