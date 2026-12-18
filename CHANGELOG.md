@@ -22,6 +22,11 @@ minor version may change how things work.
 
 ### Changed
 
+- Browser extension 0.20.2: once a page is saved in Innkeep (by itself or
+  with a click), its box says so and its button becomes a light **Send
+  again**, instead of still asking to **Send to Innkeep**. The box is now
+  frosted glass, and each save plays a short glow in Innkeep's colours
+  (none when the system asks for reduced motion).
 - The count on Settings in the menu now leads somewhere: the item opens the
   Data tab, which shows the same count, with each source to refresh marked
   in its list.
