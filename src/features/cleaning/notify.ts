@@ -4,9 +4,10 @@ import { cleanings, getDb } from "@/db";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
+import { addDays } from "@/lib/dates";
 import { sendTelegram, telegramBot } from "@/lib/telegram";
 import { cleaningNotices } from "./compute";
-import { getCleaning } from "./queries";
+import { AHEAD_DAYS, getCleaning } from "./queries";
 import { getTelegramChat, rememberMovedChat } from "./telegram-chat";
 import { cleaningMessages } from "./text";
 
@@ -37,9 +38,11 @@ export async function notifyCleanings(): Promise<{ needed: number; cancelled: nu
   try {
     const db = getDb();
     const { today, properties, schedule } = await getCleaning();
+    // Telegram hears about the next four months; the page shows every booked departure.
+    const until = addDays(today, AHEAD_DAYS);
     const { needed, cancelled } = cleaningNotices({
       today,
-      schedule,
+      schedule: schedule.filter((entry) => entry.date < until),
       records: await db.select().from(cleanings),
     });
     if (needed.length + cancelled.length === 0) return { needed: 0, cancelled: 0 };

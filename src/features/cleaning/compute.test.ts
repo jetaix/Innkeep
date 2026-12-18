@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cleaner, CleanerAssignment, CleaningRecord } from "@/db/schema";
-import { buildSchedule, cleaningNotices, unassigned } from "./compute";
+import { buildSchedule, cleaningNotices, scheduleDays, unassigned } from "./compute";
 
 const place = (id: number, extra = {}) => ({
   id,
@@ -174,5 +174,38 @@ describe("cleaningNotices", () => {
     });
     expect(result.needed).toEqual([]);
     expect(result.cancelled.map((entry) => entry.date)).toEqual(["2027-03-12"]);
+  });
+});
+
+describe("scheduleDays", () => {
+  it("runs to the last booked departure, however far, so every upcoming stay has its cleaning", () => {
+    const stays = [stay(1, "2027-01-23", "2027-01-31"), stay(1, "2027-09-15", "2027-09-17")];
+    // 18 Dec 2026 to 17 Sep 2027 is 273 days; the departure day itself is in.
+    expect(scheduleDays("2026-12-18", stays, 120)).toBe(274);
+  });
+
+  it("is never shorter than the least asked, and cancelled stays and blocks do not stretch it", () => {
+    expect(scheduleDays("2026-12-18", [], 120)).toBe(120);
+    expect(
+      scheduleDays(
+        "2026-12-18",
+        [
+          stay(1, "2027-09-30", "2027-10-06", { status: "cancelled" }),
+          stay(1, "2027-12-19", "2028-06-18", { kind: "block" }),
+        ],
+        120,
+      ),
+    ).toBe(120);
+  });
+
+  it("lets a cancelled stay's cleaning go with it, even one the host already asked about", () => {
+    const result = schedule({
+      stays: [
+        stay(1, "2027-03-02", "2027-03-05", { status: "cancelled" }),
+        stay(1, "2027-03-10", "2027-03-12"),
+      ],
+      records: [record(1, "2027-03-05", { request: "confirmed" })],
+    });
+    expect(result.map((entry) => entry.date)).toEqual(["2027-03-12"]);
   });
 });
