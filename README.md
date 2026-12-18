@@ -99,7 +99,8 @@ persistent disk.
   the extension names the guest, so a host who only linked Booking.com's
   calendar never sees an empty page.
 - **Calendar.** Every stay across channels on one timeline, with double
-  bookings flagged.
+  bookings flagged. Below it, each property's full calendar link (every stay,
+  dates only) to add to Google Calendar or hand to your cleaner.
 - **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
   startup and whenever you open the app after a pause, and
   gives each platform a link that blocks what the other sold.
@@ -140,12 +141,20 @@ persistent disk.
 - **Listing preview.** Each platform's public listing as guests see it, side
   by side: title, photos, rating, description, amenities and the price shown
   for the same stay.
+- **Similar rentals.** Pick a stay on a property's page: the extension reads
+  an Airbnb search for places like yours around your address, and Innkeep
+  shows where your price stands (median, spread) and the rentals read, in a
+  table you sort by name, rating, price a night or price of the stay. A
+  rental's name opens its details (prices, rating, gap to yours) in a window,
+  with a button to its Airbnb page.
 - **Data freshness.** A section of Settings lists everything read from the platforms and
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale. Each row syncs on its own: its **Sync** button
   sends the extension through that data's pages only. When Innkeep does not
   know the listing's number or public page yet, the run first finds them on
   the Booking.com extranet home or Airbnb's calendar (extension 0.18 or later).
+  Press a column heading (data, source, last read, state) to sort the tables
+  by it; state puts what needs updating first.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones and
   by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
