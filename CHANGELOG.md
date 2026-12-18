@@ -22,6 +22,9 @@ minor version may change how things work.
 
 ### Changed
 
+- Releases are automatic: each merge to `main` raises the web app's and the
+  browser extension's versions when they changed, and publishes their GitHub
+  Releases. No `bun run release:web` to remember.
 - Browser extension 0.20.1: its settings start with Innkeep Club's address
   (`https://www.innkeep.club`) filled in; self-hosted Innkeeps type their own.
 - Extension page on a hosted Innkeep: under the Chrome Web Store button, a

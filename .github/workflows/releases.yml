@@ -1,14 +1,24 @@
 name: Releases
 
-# Each version of the web app and server gets its own GitHub Release, tagged
-# `web-v<version>`, on the commit of main that raises `version` in
-# package.json (`bun run release:web`); its notes are that version's part of
-# CHANGELOG.md. The app shows its version and links to that release.
+# Every merge to main is released, with no command to run
+# (scripts/auto-release.mjs):
 #
-# Each version of the browser extension gets its own GitHub Release, tagged
-# `extension-v<version>`, on the commit of main that brings it
-# (scripts/github-release.mjs). A version that already has its release is left
-# alone, so only a new version makes one: `bun run release:extension`.
+# - The web app and server: if the merged pull requests changed it since its
+#   last release, its version in package.json goes up (a `feat` raises the
+#   minor version, anything else the patch version) and CHANGELOG.md's
+#   "Unreleased" becomes that version's part. Tag `web-v<version>`.
+# - The browser extension: the same with extension/manifest.json, tag
+#   `extension-v<version>`.
+#
+# main only takes pull requests whose checks passed, so the new versions go in
+# through a pull request "chore(release): …" that this workflow opens, tests
+# (CI and e2e, started here) and merges itself, before it makes the GitHub
+# Releases on the merged commit. A version raised by hand in a pull request
+# (`bun run release:web minor`) is released as it is.
+#
+# Needs, once, in the repository's Settings › Actions › General: "Allow GitHub
+# Actions to create and approve pull requests".
+#
 # The iPhone app's releases are made once Expo has sent a build to App Store
 # Connect: see ios-release.yml.
 #
@@ -18,14 +28,6 @@ name: Releases
 on:
   push:
     branches: [main]
-    paths:
-      - "package.json"
-      - "CHANGELOG.md"
-      - "extension/**"
-      - "scripts/github-release.mjs"
-      - "scripts/package-extension.mjs"
-      - "scripts/zip-extension.mjs"
-      - ".github/workflows/releases.yml"
   workflow_dispatch:
 
 concurrency:
@@ -34,12 +36,16 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
+  checks: read
 
 jobs:
-  web:
-    name: Web app
+  release:
+    name: Raise versions and release
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Waits for the release pull request's checks (CI and the browser tests).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,26 +53,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Release its version, if new
+      - name: Raise the versions, merge them, release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/github-release.mjs web
-
-  extension:
-    name: Browser extension
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - name: Release its version, if new
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/github-release.mjs extension
+          REQUIRED_CHECKS: "Format, lint, types, tests, build;Tests in a browser"
+        run: node scripts/auto-release.mjs
       - name: Replace the download under the "extension" release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,6 +68,6 @@ jobs:
           if gh release view extension >/dev/null 2>&1; then
             gh release edit extension --title "Browser extension (latest download)" --notes "$notes" --latest=false
           else
-            gh release create extension --title "Browser extension (latest download)" --notes "$notes" --target "$GITHUB_SHA" --latest=false
+            gh release create extension --title "Browser extension (latest download)" --notes "$notes" --target "$(git rev-parse HEAD)" --latest=false
           fi
           gh release upload extension web/public/innkeep-extension.zip --clobber
