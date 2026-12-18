@@ -28,10 +28,17 @@ const en = {
   },
   stats: {
     netRevenue: (month: string) => `Net revenue, ${month}`,
-    beforeCosts: (gross: string, charges: string) => `${gross} before ${charges} of costs`,
+    /** Under the net figure: what the stays bring in, minus the month's costs. "€2,400 gross − €600 costs". */
+    grossMinusCosts: (gross: string, charges: string) => `${gross} gross − ${charges} costs`,
     arrivalsBooked: (count: number) => `${count} arrival${count === 1 ? "" : "s"} booked so far`,
-    booked: "Booked, next 30 days",
-    acrossProperties: (count: number) => `Across ${count} propert${count === 1 ? "y" : "ies"}`,
+    occupancy: "Occupancy rate",
+    /** "Next 6 months · 2 properties". */
+    occupancyOver: (months: number, properties: number) =>
+      `${months === 1 ? "Next month" : `Next ${months} months`} · ${properties} propert${properties === 1 ? "y" : "ies"}`,
+    occupancyPeriod: "Period",
+    /** The picker's choices: short on screen, in full when read aloud. */
+    months: (months: number) => `${months} month${months === 1 ? "" : "s"}`,
+    monthsShort: (months: number) => `${months} mo`,
     needsAttention: "Needs attention",
     moreIdeas: (count: number) => `${count} more ideas to consider`,
   },
@@ -79,11 +86,15 @@ const fr: typeof en = {
   },
   stats: {
     netRevenue: (month) => `Revenus nets, ${month}`,
-    beforeCosts: (gross, charges) => `${gross} avant ${charges} de charges`,
+    grossMinusCosts: (gross, charges) => `${gross} brut − ${charges} de charges`,
     arrivalsBooked: (count) =>
       `${count} arrivée${count > 1 ? "s" : ""} réservée${count > 1 ? "s" : ""} à ce jour`,
-    booked: "Réservé sur les 30 prochains jours",
-    acrossProperties: (count) => `Pour ${count} logement${count > 1 ? "s" : ""}`,
+    occupancy: "Taux d’occupation",
+    occupancyOver: (months, properties) =>
+      `${months === 1 ? "Le mois à venir" : `Les ${months} prochains mois`} · ${properties} logement${properties > 1 ? "s" : ""}`,
+    occupancyPeriod: "Période",
+    months: (months) => `${months} mois`,
+    monthsShort: (months) => `${months} mois`,
     needsAttention: "À traiter",
     moreIdeas: (count) => `${count} autre${count > 1 ? "s" : ""} idée${count > 1 ? "s" : ""} à étudier`,
   },
