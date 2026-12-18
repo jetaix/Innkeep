@@ -47,3 +47,19 @@ describe("overview figures", { session: "host" }, () => {
     await expect(screen.getByText(/gross − .* costs/).first()).toBeVisible();
   });
 });
+
+describe("overview nights", { session: "host" }, () => {
+  test("the strip shows the next 30 nights and steps 30 nights at a time", async ({ app, screen }) => {
+    await app.open("/overview");
+    await expect(screen.getByRole("heading", "The next 30 nights")).toBeVisible();
+    await expect(screen.getByRole("button", "Previous 30 nights")).toBeDisabled();
+
+    await screen.getByRole("button", "Next 30 nights").tap();
+    await expect(screen.getByRole("heading", "The next 30 nights")).toHaveCount(0);
+    await expect(screen.getByRole("heading", / – /, { level: 2 })).toBeVisible();
+    await expect(screen.getByRole("button", "Previous 30 nights")).toBeEnabled();
+
+    await screen.getByRole("button", "Today").tap();
+    await expect(screen.getByRole("heading", "The next 30 nights")).toBeVisible();
+  });
+});
