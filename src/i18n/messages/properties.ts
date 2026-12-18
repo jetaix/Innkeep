@@ -100,10 +100,6 @@ const en = {
     houseRules: "House rules",
     save: "Save details",
   },
-  fullCalendar: {
-    heading: "Full calendar link",
-    body: "Every stay from every channel, for Google Calendar or your cleaner. Anyone with the link sees booked dates, never guest names.",
-  },
   channel: {
     openListing: "Open listing",
     importLabel: (channel: string) => `Import: the calendar link ${channel} gives you`,
@@ -263,10 +259,6 @@ const fr: typeof en = {
     checkOutBy: "Départ avant",
     houseRules: "Règlement intérieur",
     save: "Enregistrer les détails",
-  },
-  fullCalendar: {
-    heading: "Lien du calendrier complet",
-    body: "Tous les séjours de toutes les plateformes, pour Google Agenda ou votre équipe de ménage. Toute personne disposant du lien voit les dates réservées, jamais le nom des voyageurs.",
   },
   channel: {
     openListing: "Ouvrir l’annonce",

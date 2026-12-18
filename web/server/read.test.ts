@@ -53,6 +53,23 @@ describe("the read API", () => {
     expect((await get(path)).status).toBe(403);
   });
 
+  it("gives calendar links on www when the bare domain only redirects there", async () => {
+    const before = process.env.APP_URL;
+    process.env.APP_URL = "https://innkeep.club";
+    try {
+      const headers = { cookie: session, host: "www.innkeep.club", "x-forwarded-proto": "https" };
+      const feeds = (await (await app.request("/api/app/feeds", { headers })).json()) as { origin: string };
+      const property = (await (await app.request("/api/app/properties/1", { headers })).json()) as {
+        origin: string;
+      };
+      expect(feeds.origin).toBe("https://www.innkeep.club");
+      expect(property.origin).toBe("https://www.innkeep.club");
+    } finally {
+      if (before === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = before;
+    }
+  });
+
   it("shows the host their own properties", async () => {
     const own = (await (await get("/properties", session)).json()) as { properties: { name: string }[] };
     expect(own.properties.map((property) => property.name)).toEqual(["The host's flat"]);

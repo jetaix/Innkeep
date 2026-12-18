@@ -6,7 +6,7 @@ import { ApiError } from "../../../../api/client";
 import { deleteProperty, updateProperty } from "../../../../api/mutations";
 import { propertyAttentionQuery, propertyQuery, similarQuery } from "../../../../api/queries";
 import { SuggestionList } from "../../../../features/insights/suggestion-list";
-import { ChannelCard, CopyField } from "../../../../features/properties/channel-card";
+import { ChannelCard } from "../../../../features/properties/channel-card";
 import {
   isPropertyTab,
   PLATFORMS,
@@ -253,14 +253,6 @@ function PropertyPage() {
               />
             ))}
           </div>
-          <Card xstyle={styles.card}>
-            <SectionTitle>{t.fullCalendar.heading}</SectionTitle>
-            <p {...stylex.props(styles.body)}>{t.fullCalendar.body}</p>
-            <CopyField
-              value={`${data.origin}/api/ical/${property.icalToken}/all.ics`}
-              label={t.fullCalendar.heading}
-            />
-          </Card>
         </div>
       )}
       {tab === "details" && (
