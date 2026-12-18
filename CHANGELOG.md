@@ -9,6 +9,11 @@ minor version may change how things work.
 
 ### Added
 
+- Browser extension 0.20: real Airbnb payouts. Airbnb's Today page shows no
+  money, so **Update reservations** then opens the page of each Airbnb stay
+  Innkeep has no payout for and reads what you earn (the "You earn" total),
+  Airbnb's host service fee and the booking date. Those stays stop being
+  estimated (≈).
 - The browser extension shows its version at the foot of its popup and its
   settings, "Version 0.18.1 · What’s new", linked to that version’s notes on
   GitHub (in French when the browser is).

@@ -214,6 +214,77 @@
   }
 
   /**
+   * One stay's page on Airbnb ("/hosting/stay/<code>"), from the data it is built from
+   * (`#data-injector-instances`): what the host earns ("You earn" total), Airbnb's host
+   * service fee, the dates and the booking date. `code` is the one in the address: after a
+   * move inside the site the data can still be another stay's, which is then ignored.
+   * `dayOf` turns Airbnb's check-in instant into the host's own calendar day.
+   */
+  /** "vendredi 18 décembre 2026" or "Friday, December 18, 2026": the weekday is dropped first. */
+  const withoutWeekday = (text, lang) => {
+    const words = text.trim().split(/\s+/);
+    for (let start = 0; start < Math.min(2, words.length); start++) {
+      const iso = parseDate(words.slice(start).join(" "), lang);
+      if (iso) return iso;
+    }
+    return null;
+  };
+
+  function parseAirbnbStay(data, code, lang, dayOf = (iso) => iso.slice(0, 10)) {
+    let payment = null;
+    let times = null;
+    let booked = null;
+    const walk = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (value.__typename === "HostingDetailsPaymentInfoSection" && !payment) payment = value;
+      if (
+        typeof value.checkInTime === "string" &&
+        typeof value.confirmationCodeGlobalId === "string" &&
+        !times
+      )
+        times = value;
+      if (
+        value.__typename === "HostingDetailsReservationInfoRow" &&
+        /booking date|date de r[eé]servation/i.test(String(value.title ?? ""))
+      )
+        booked = value.subtitle;
+      Object.values(value).forEach(walk);
+    };
+    walk(data);
+    if (!payment || !times) return null;
+
+    let owner = "";
+    try {
+      owner = atob(times.confirmationCodeGlobalId).split(":").pop() ?? "";
+    } catch {
+      return null;
+    }
+    if (owner !== code) return null;
+
+    const earnings = payment.hostEarningsGroup ?? payment;
+    const total = earnings?.totalLineItem?.formattedValue ?? payment.summaryLineItem?.formattedValue;
+    const payout = typeof total === "string" ? parseMoney(total) : null;
+    if (payout == null) return null;
+    const fees = (earnings?.lineItems ?? [])
+      .filter((item) => /servi[cz]e|geb[uü]hr/i.test(String(item.label ?? "")))
+      .reduce((sum, item) => sum + (parseMoney(String(item.formattedValue ?? "")) ?? 0), 0);
+
+    const checkIn = dayOf(times.checkInTime);
+    const checkOut = dayOf(times.checkOutTime);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn) || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) return null;
+    return {
+      code,
+      checkIn,
+      checkOut,
+      payout,
+      price: payout + fees,
+      fees,
+      bookedOn: typeof booked === "string" ? withoutWeekday(booked, lang) : null,
+    };
+  }
+
+  /**
    * One row of the Booking.com extranet reservations table, as the text of its cells:
    * guest, arrival, departure, rooms, booked on, status, price, commission and fees, number.
    * A row with no price is a cancelled booking. The payout is the price minus
@@ -763,6 +834,7 @@
     parseAirbnbRow,
     parseAirbnbStayDates,
     parseAirbnbUpcoming,
+    parseAirbnbStay,
     parseBookingRow,
     parseAirbnbListing,
     parseAirbnbDay,

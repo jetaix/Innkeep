@@ -364,7 +364,8 @@ Innkeep needs none of them and stays free.
 Calendar links carry dates only. The **Innkeep** extension in
 [`extension/`](extension/) reads the rest from your own Airbnb and Booking.com
 pages: reservations with guest names (on Booking.com also payouts, past and
-cancelled stays; Airbnb's Today page, where it reads, lists coming stays only),
+cancelled stays; on Airbnb, coming stays from the Today page, then each stay's
+page for its payout),
 nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
 (quick) and **Read everything** (a guided run through your pages in one tab);
