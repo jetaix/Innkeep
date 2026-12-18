@@ -1,3 +1,6 @@
+// iPhone only: the Mac app runs without it (Safari.swift's Mac module answers in its place).
+#if os(iOS)
+
 import RevenueCat
 import RevenueCatUI
 import UIKit
@@ -79,3 +82,5 @@ enum CustomerCenter {
         }
     }
 }
+
+#endif

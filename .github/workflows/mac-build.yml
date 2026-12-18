@@ -1,0 +1,123 @@
+name: Mac build
+
+# Builds the Mac app from mobile/ (the same code as the iPhone app, on the same
+# Exact: EXACT_REF in mobile/eas.json) on one of GitHub's Macs, with
+# `bun exact.mjs mac --release`.
+#
+# - On a pull request that changes mobile/: the app is kept as the run's
+#   artifact ("Innkeep-mac"), to download and try.
+# - On main: if the version in mobile/macos.json has no release yet
+#   (`bun run release:mac` raises it), the zipped app becomes the GitHub
+#   Release `macos-v<version>` (scripts/github-release.mjs macos).
+# - Run workflow (Actions, Mac build) builds any branch by hand.
+#
+# The build number is this workflow's run number. The app is signed ad hoc
+# (EXACT_IDENTITY=-), without the Mac widgets, which need a signing team:
+# macOS asks the first time it opens (Control-click the app, then Open).
+on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "scripts/github-release.mjs"
+      - ".github/workflows/mac-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "scripts/github-release.mjs"
+      - ".github/workflows/mac-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build the Mac app
+    # The runner the iPhone build uses: Apple silicon, Xcode 27.2.
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # Where Exact's setup fetches the pinned Hermes since its first address moved.
+      HERMES_LEAN_SYS_MIRROR: https://github.com/expo/ibex2/releases/download
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Read the pins and the version
+        id: pins
+        run: |
+          echo "bun=$(jq -r .build.base.bun eas.json)" >> "$GITHUB_OUTPUT"
+          echo "exact=$(jq -r .build.base.env.EXACT_REF eas.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version macos.json)" >> "$GITHUB_OUTPUT"
+          xcodebuild -version
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.pins.outputs.bun }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-mac-${{ steps.pins.outputs.exact }}
+      # The same Exact as the iPhone build, with this app's patches (.ci/exact-patches/README.md).
+      - name: Prepare Exact
+        env:
+          EXACT_REF: ${{ steps.pins.outputs.exact }}
+        run: |
+          export EXACT="$RUNNER_TEMP/exact"
+          git clone --quiet https://github.com/expo/exact.git "$EXACT"
+          git -C "$EXACT" checkout --quiet --detach "$EXACT_REF"
+          for patch in .ci/exact-patches/*.patch; do
+            git -C "$EXACT" apply --verbose "$PWD/$patch"
+          done
+          bun install --frozen-lockfile --cwd "$EXACT"
+          bun exact.mjs --help > /dev/null
+          bun install --frozen-lockfile
+          bun "$EXACT/scripts/exact.mjs" setup
+          bun "$EXACT/scripts/exact.mjs" setup --check --platform macos
+          echo "EXACT=$EXACT" >> "$GITHUB_ENV"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build the app
+        id: app
+        env:
+          EXACT_VERSION: ${{ steps.pins.outputs.version }}
+          EXACT_BUILD_NUMBER: ${{ github.run_number }}
+          # Signed ad hoc: the Mac widgets need a signing team, so this build leaves them out.
+          EXACT_IDENTITY: "-"
+          # The Mac app's own over-the-air update stream starts with its first build, as the iPhone's
+          # did (eas.json EXACT_UPDATE_GENESIS).
+          EXACT_UPDATE_GENESIS: "1"
+        run: |
+          bun exact.mjs mac --release --json > "$RUNNER_TEMP/mac.json"
+          cat "$RUNNER_TEMP/mac.json"
+          app=$(jq -r '[.. | strings | select(endswith(".app"))][0]' "$RUNNER_TEMP/mac.json")
+          test -d "$app" || { echo "::error::The build named no .app ($app)."; exit 1; }
+          plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
+          plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"
+          zip="$RUNNER_TEMP/Innkeep-$EXACT_VERSION.zip"
+          ditto -c -k --keepParent "$app" "$zip"
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "Built the Mac app $EXACT_VERSION ($EXACT_BUILD_NUMBER) from ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Innkeep-mac
+          path: ${{ steps.app.outputs.zip }}
+          retention-days: 30
+      - name: Release its version, if new
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-release.mjs macos --asset "${{ steps.app.outputs.zip }}"

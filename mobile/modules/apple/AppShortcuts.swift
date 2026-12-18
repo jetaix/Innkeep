@@ -1,3 +1,6 @@
+// iPhone only: the Mac app runs without it (Safari.swift's Mac module answers in its place).
+#if os(iOS)
+
 import AppIntents
 import Foundation
 
@@ -80,3 +83,5 @@ struct InnkeepShortcuts: AppShortcutsProvider {
         ], shortTitle: "Pricing", systemImageName: "tag")
     }
 }
+
+#endif
