@@ -64,11 +64,14 @@ export function ByPlatform({
   summary,
   period,
   currency,
+  costs = true,
 }: {
   summary: MonthSummary;
   /** The month or year the figures are for, as the page names it. */
   period: string;
   currency: string;
+  /** With false, revenue alone: no column for what the stays cost or what was kept. */
+  costs?: boolean;
 }) {
   const { m, fmt } = useI18n("revenue");
   const t = m.revenue.platforms;
@@ -86,7 +89,7 @@ export function ByPlatform({
       <section aria-labelledby="platforms-heading">
         <div {...stylex.props(styles.head)}>
           <SectionTitle id="platforms-heading">{t.title(period)}</SectionTitle>
-          <p {...stylex.props(styles.hint)}>{t.hint}</p>
+          <p {...stylex.props(styles.hint)}>{costs ? t.hint : t.grossHint}</p>
         </div>
         {lines.length === 0 ? (
           <p {...stylex.props(styles.none)}>{t.none(period)}</p>
@@ -127,12 +130,16 @@ export function ByPlatform({
                     <th scope="col" {...stylex.props(styles.column)}>
                       {t.share}
                     </th>
-                    <th scope="col" {...stylex.props(styles.column)}>
-                      {t.costs}
-                    </th>
-                    <th scope="col" {...stylex.props(styles.column)}>
-                      {t.kept}
-                    </th>
+                    {costs && (
+                      <>
+                        <th scope="col" {...stylex.props(styles.column)}>
+                          {t.costs}
+                        </th>
+                        <th scope="col" {...stylex.props(styles.column)}>
+                          {t.kept}
+                        </th>
+                      </>
+                    )}
                     <th scope="col" {...stylex.props(styles.column)}>
                       {t.stays}
                     </th>
@@ -140,7 +147,7 @@ export function ByPlatform({
                       {t.nights}
                     </th>
                     <th scope="col" {...stylex.props(styles.column, styles.end)}>
-                      {t.perNight}
+                      {costs ? t.perNight : t.grossPerNight}
                     </th>
                   </tr>
                 </thead>
@@ -155,11 +162,17 @@ export function ByPlatform({
                       </th>
                       <td {...stylex.props(styles.cell)}>{money(line.gross)}</td>
                       <td {...stylex.props(styles.cell, styles.muted)}>{fmt.percent(share(line.gross))}</td>
-                      <td {...stylex.props(styles.cell, styles.muted)}>{money(line.costs)}</td>
-                      <td {...stylex.props(styles.cell, styles.strong)}>{money(line.net)}</td>
+                      {costs && (
+                        <>
+                          <td {...stylex.props(styles.cell, styles.muted)}>{money(line.costs)}</td>
+                          <td {...stylex.props(styles.cell, styles.strong)}>{money(line.net)}</td>
+                        </>
+                      )}
                       <td {...stylex.props(styles.cell, styles.muted)}>{line.arrivals}</td>
                       <td {...stylex.props(styles.cell, styles.muted)}>{line.nights}</td>
-                      <td {...stylex.props(styles.cell, styles.end)}>{aNight(line.net, line.nights)}</td>
+                      <td {...stylex.props(styles.cell, styles.end)}>
+                        {aNight(costs ? line.net : line.gross, line.nights)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -171,13 +184,21 @@ export function ByPlatform({
                       </th>
                       <td {...stylex.props(styles.cell, styles.total)}>{money(gross)}</td>
                       <td {...stylex.props(styles.cell, styles.total)} />
-                      <td {...stylex.props(styles.cell, styles.total)}>{money(sum((line) => line.costs))}</td>
-                      <td {...stylex.props(styles.cell, styles.total)}>{money(sum((line) => line.net))}</td>
+                      {costs && (
+                        <>
+                          <td {...stylex.props(styles.cell, styles.total)}>
+                            {money(sum((line) => line.costs))}
+                          </td>
+                          <td {...stylex.props(styles.cell, styles.total)}>
+                            {money(sum((line) => line.net))}
+                          </td>
+                        </>
+                      )}
                       <td {...stylex.props(styles.cell, styles.total)}>{sum((line) => line.arrivals)}</td>
                       <td {...stylex.props(styles.cell, styles.total)}>{sum((line) => line.nights)}</td>
                       <td {...stylex.props(styles.cell, styles.total, styles.end)}>
                         {aNight(
-                          sum((line) => line.net),
+                          sum((line) => (costs ? line.net : line.gross)),
                           sum((line) => line.nights),
                         )}
                       </td>

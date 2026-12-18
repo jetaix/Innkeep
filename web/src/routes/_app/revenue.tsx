@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Charge, Property, Reservation } from "@/db/schema";
 import { combineMonths, formatMonth, type MonthSummary } from "@/features/revenue/compute";
 import { loanCosts } from "@/features/revenue/loans";
@@ -21,8 +21,13 @@ import { figureStyle } from "../../ui/slab";
 /** The last twelve months, this one and the four ahead. */
 const months = () => revenueQuery({ back: 12 });
 
+/** Revenue alone by default; the charges, fees and loans, and what is left after them, on their own tab. */
+const TABS = ["revenue", "charges"] as const;
+type Tab = (typeof TABS)[number];
+
 export const Route = createFileRoute("/_app/revenue")({
-  validateSearch: (search: Record<string, unknown>): { view?: "years" } => ({
+  validateSearch: (search: Record<string, unknown>): { tab?: "charges"; view?: "years" } => ({
+    tab: search.tab === "charges" ? "charges" : undefined,
     view: search.view === "years" ? "years" : undefined,
   }),
   loaderDeps: ({ search }) => ({ view: search.view }),
@@ -48,6 +53,8 @@ const styles = stylex.create({
     rowGap: "2rem",
     maxWidth: "76rem",
   },
+  // Revenue alone has no column of charges beside it.
+  single: { gridTemplateColumns: "minmax(0, 1fr)", maxWidth: "56rem" },
   main: { display: "flex", flexDirection: "column", gap: "1.5rem", minWidth: 0 },
   // The one lifted panel of the page: what the month pays, and the months around it.
   pays: {
@@ -175,21 +182,36 @@ const styles = stylex.create({
 
 function RevenuePage() {
   const t = useI18n("revenue").m.revenue;
-  const { view } = Route.useSearch();
+  const { view, tab = "revenue" } = Route.useSearch();
   return (
     <>
-      <PageHeader title={t.title} description={t.description} />
-      {view === "years" ? <ByYear /> : <ByMonth />}
+      <PageHeader title={t.title} description={tab === "charges" ? t.chargesDescription : t.description}>
+        <nav aria-label={t.tabs.label} {...stylex.props(styles.views)}>
+          {TABS.map((option) => (
+            <Link
+              key={option}
+              to="/revenue"
+              search={{ tab: option === "charges" ? "charges" : undefined, view }}
+              aria-current={option === tab ? "page" : undefined}
+              {...stylex.props(styles.view, option === tab && styles.chosen)}
+            >
+              {t.tabs[option]}
+            </Link>
+          ))}
+        </nav>
+      </PageHeader>
+      {/* Keyed by tab: each tab sorts its own table from scratch. */}
+      {view === "years" ? <ByYear key={tab} tab={tab} /> : <ByMonth key={tab} tab={tab} />}
     </>
   );
 }
 
-function ByMonth() {
-  return <Revenue {...useSuspenseQuery(months()).data} />;
+function ByMonth({ tab }: { tab: Tab }) {
+  return <Revenue {...useSuspenseQuery(months()).data} tab={tab} />;
 }
 
-function ByYear() {
-  return <Revenue {...useSuspenseQuery(revenueYearsQuery).data} byYear />;
+function ByYear({ tab }: { tab: Tab }) {
+  return <Revenue {...useSuspenseQuery(revenueYearsQuery).data} tab={tab} byYear />;
 }
 
 const REVENUE_VIEWS = ["months", "years"] as const;
@@ -231,6 +253,7 @@ function Revenue({
   loans,
   properties,
   guestStays,
+  tab,
   byYear = false,
 }: {
   currency: string;
@@ -240,8 +263,10 @@ function Revenue({
   loans: LoanWithTable[];
   properties: Property[];
   guestStays: Reservation[];
+  tab: Tab;
   byYear?: boolean;
 }) {
+  const withCosts = tab === "charges";
   const { locale, m, fmt } = useI18n("revenue");
   const t = m.revenue;
   const view = byYear ? "years" : "months";
@@ -262,15 +287,30 @@ function Revenue({
     ? summaries
     : summaries.filter((summary) => summary.month <= current || !empty(summary));
 
-  const columns = [
-    { key: "month", label: byYear ? t.years.year : t.months.month },
-    ...(byYear ? [{ key: "stays", label: t.years.stays } as const] : []),
-    { key: "revenue", label: t.months.revenue },
-    { key: "charges", label: t.months.costs },
-    { key: "net", label: t.months.net },
-    { key: "nights", label: t.months.nights },
-    { key: "occupancy", label: t.months.occupancy },
-  ] as const satisfies readonly { key: SortKey; label: string }[];
+  // Revenue: what came in and how full the place was. Charges: what came in, what went out, what is left.
+  const columns = (
+    withCosts
+      ? [
+          { key: "month", label: byYear ? t.years.year : t.months.month },
+          { key: "revenue", label: t.months.revenue },
+          { key: "charges", label: t.months.costs },
+          { key: "net", label: t.months.net },
+        ]
+      : [
+          { key: "month", label: byYear ? t.years.year : t.months.month },
+          ...(byYear ? [{ key: "stays", label: t.years.stays } as const] : []),
+          { key: "revenue", label: t.months.revenue },
+          { key: "nights", label: t.months.nights },
+          { key: "occupancy", label: t.months.occupancy },
+        ]
+  ) satisfies readonly { key: SortKey; label: string }[];
+  const tableTitle = withCosts
+    ? byYear
+      ? t.years.title
+      : t.months.title
+    : byYear
+      ? t.years.grossTitle
+      : t.months.grossTitle;
   const rows = sortSummaries(listed, sort);
 
   // The platforms over the months the table looks back on, so a platform with no stay this month still shows.
@@ -278,36 +318,105 @@ function Revenue({
   const platforms = byYear ? thisMonth : combineMonths(current, lookedBack);
   const platformPeriod = byYear ? t.platforms.inPeriod(current) : t.platforms.lastMonths(lookedBack.length);
 
+  const cell = (summary: MonthSummary, key: SortKey, last: boolean, quiet: boolean, isNow: boolean) => {
+    const end = last && styles.end;
+    switch (key) {
+      case "stays":
+        return <td {...stylex.props(styles.cell, styles.muted, end)}>{summary.arrivals}</td>;
+      case "revenue":
+        return (
+          <td
+            {...stylex.props(
+              styles.cell,
+              !withCosts && styles.strong,
+              quiet && styles.quiet,
+              isNow && styles.now,
+              end,
+            )}
+          >
+            {money(summary.gross)}
+          </td>
+        );
+      case "charges":
+        return <td {...stylex.props(styles.cell, styles.muted, end)}>{money(summary.charges)}</td>;
+      case "net":
+        return (
+          <td
+            {...stylex.props(
+              styles.cell,
+              styles.strong,
+              quiet && styles.quiet,
+              isNow && styles.now,
+              // A loss is a state only where there were stays to pay for it.
+              !quiet && summary.net < 0 && styles.loss,
+              end,
+            )}
+          >
+            {money(summary.net)}
+          </td>
+        );
+      case "nights":
+        return <td {...stylex.props(styles.cell, styles.muted, end)}>{summary.bookedNights}</td>;
+      case "occupancy":
+        return <td {...stylex.props(styles.cell, styles.muted, end)}>{fmt.percent(summary.occupancy)}</td>;
+      default:
+        return null;
+    }
+  };
+
+  const estimated = thisMonth.estimated > 0 ? money(thisMonth.estimated) : null;
+
   return (
-    <div {...stylex.props(styles.page)}>
+    <div {...stylex.props(styles.page, !withCosts && styles.single)}>
       <div {...stylex.props(styles.main)}>
-        <ProfitCards
-          properties={properties}
-          stays={guestStays}
-          costs={[...charges, ...loanCosts(loans)]}
-          currency={currency}
-        />
+        {withCosts && (
+          <ProfitCards
+            properties={properties}
+            stays={guestStays}
+            costs={[...charges, ...loanCosts(loans)]}
+            currency={currency}
+          />
+        )}
         <section {...stylex.props(styles.pays)}>
           <div {...stylex.props(styles.split)}>
             <h2 {...stylex.props(styles.statement)}>
-              <span {...stylex.props(figureStyle, styles.figure, thisMonth.net < 0 && styles.loss)}>
-                {money(thisMonth.net)}
-              </span>
-              <span {...stylex.props(styles.sentence)}>
-                {t.months.leaves(
-                  monthName(current),
-                  money(thisMonth.gross),
-                  money(thisMonth.charges),
-                  thisMonth.estimated > 0 ? money(thisMonth.estimated) : null,
-                )}
-              </span>
+              {withCosts ? (
+                <>
+                  <span {...stylex.props(figureStyle, styles.figure, thisMonth.net < 0 && styles.loss)}>
+                    {money(thisMonth.net)}
+                  </span>
+                  <span {...stylex.props(styles.sentence)}>
+                    {t.months.leaves(
+                      monthName(current),
+                      money(thisMonth.gross),
+                      money(thisMonth.charges),
+                      estimated,
+                    )}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span {...stylex.props(figureStyle, styles.figure)}>{money(thisMonth.gross)}</span>
+                  <span {...stylex.props(styles.sentence)}>
+                    {t.months.bringsIn(
+                      monthName(current),
+                      thisMonth.bookedNights,
+                      fmt.percent(thisMonth.occupancy),
+                      estimated,
+                    )}
+                  </span>
+                </>
+              )}
             </h2>
             <nav aria-label={t.view.label} {...stylex.props(styles.views)}>
               {REVENUE_VIEWS.map((option) => (
                 <Link
                   key={option}
                   to="/revenue"
-                  search={{ view: option === "years" ? "years" : undefined }}
+                  search={{
+                    tab: withCosts ? "charges" : undefined,
+                    view: option === "years" ? "years" : undefined,
+                  }}
                   aria-current={option === view ? "page" : undefined}
                   {...stylex.props(styles.view, option === view && styles.chosen)}
                 >
@@ -321,13 +430,14 @@ function Revenue({
             current={current}
             currency={currency}
             unit={byYear ? "year" : "month"}
+            show={withCosts ? "net" : "revenue"}
           />
         </section>
 
         <Card>
           <div {...stylex.props(styles.scroll)}>
             <table {...stylex.props(styles.table)}>
-              <caption {...stylex.props(styles.caption)}>{byYear ? t.years.title : t.months.title}</caption>
+              <caption {...stylex.props(styles.caption)}>{tableTitle}</caption>
               <thead {...stylex.props(styles.columns)}>
                 <tr>
                   {columns.map((column, index) => {
@@ -388,27 +498,11 @@ function Revenue({
                           </span>
                         )}
                       </th>
-                      {byYear && <td {...stylex.props(styles.cell, styles.muted)}>{summary.arrivals}</td>}
-                      <td {...stylex.props(styles.cell, quiet && styles.quiet, isNow && styles.now)}>
-                        {money(summary.gross)}
-                      </td>
-                      <td {...stylex.props(styles.cell, styles.muted)}>{money(summary.charges)}</td>
-                      <td
-                        {...stylex.props(
-                          styles.cell,
-                          styles.strong,
-                          quiet && styles.quiet,
-                          isNow && styles.now,
-                          // A loss is a state only where there were stays to pay for it.
-                          !quiet && summary.net < 0 && styles.loss,
-                        )}
-                      >
-                        {money(summary.net)}
-                      </td>
-                      <td {...stylex.props(styles.cell, styles.muted)}>{summary.bookedNights}</td>
-                      <td {...stylex.props(styles.cell, styles.muted, styles.end)}>
-                        {fmt.percent(summary.occupancy)}
-                      </td>
+                      {columns.slice(1).map((column, index) => (
+                        <Fragment key={column.key}>
+                          {cell(summary, column.key, index === columns.length - 2, quiet, isNow)}
+                        </Fragment>
+                      ))}
                     </tr>
                   );
                 })}
@@ -417,9 +511,9 @@ function Revenue({
           </div>
         </Card>
 
-        <ByPlatform summary={platforms} period={platformPeriod} currency={currency} />
+        <ByPlatform summary={platforms} period={platformPeriod} currency={currency} costs={withCosts} />
 
-        {thisMonth.chargeLines.length > 0 && (
+        {withCosts && thisMonth.chargeLines.length > 0 && (
           <Card>
             <div {...stylex.props(styles.head)}>
               <SectionTitle>{t.costsIn(monthName(current))}</SectionTitle>
@@ -440,37 +534,39 @@ function Revenue({
         )}
       </div>
 
-      <section {...stylex.props(styles.aside)}>
-        <div {...stylex.props(styles.asideHead)}>
-          <SectionTitle>{t.charges.title}</SectionTitle>
-          <p {...stylex.props(styles.hint)}>{t.charges.hint}</p>
-        </div>
-        {charges.length > 0 ? (
-          <ul {...stylex.props(styles.list, styles.ruled)}>
-            {charges.map((charge) => (
-              <ChargeRow key={charge.id} charge={charge} properties={properties} currency={currency} />
-            ))}
-          </ul>
-        ) : (
-          <p {...stylex.props(styles.none, styles.ruled)}>{t.charges.empty}</p>
-        )}
-        <AddCharge properties={properties} />
+      {withCosts && (
+        <section {...stylex.props(styles.aside)}>
+          <div {...stylex.props(styles.asideHead)}>
+            <SectionTitle>{t.charges.title}</SectionTitle>
+            <p {...stylex.props(styles.hint)}>{t.charges.hint}</p>
+          </div>
+          {charges.length > 0 ? (
+            <ul {...stylex.props(styles.list, styles.ruled)}>
+              {charges.map((charge) => (
+                <ChargeRow key={charge.id} charge={charge} properties={properties} currency={currency} />
+              ))}
+            </ul>
+          ) : (
+            <p {...stylex.props(styles.none, styles.ruled)}>{t.charges.empty}</p>
+          )}
+          <AddCharge properties={properties} />
 
-        <div {...stylex.props(styles.asideHead, styles.next)}>
-          <SectionTitle>{t.loans.title}</SectionTitle>
-          <p {...stylex.props(styles.hint)}>{t.loans.hint}</p>
-        </div>
-        {loans.length > 0 ? (
-          <ul {...stylex.props(styles.list, styles.ruled)}>
-            {loans.map((loan) => (
-              <LoanRow key={loan.id} loan={loan} properties={properties} currency={currency} />
-            ))}
-          </ul>
-        ) : (
-          <p {...stylex.props(styles.none, styles.ruled)}>{t.loans.empty}</p>
-        )}
-        <AddLoan properties={properties} />
-      </section>
+          <div {...stylex.props(styles.asideHead, styles.next)}>
+            <SectionTitle>{t.loans.title}</SectionTitle>
+            <p {...stylex.props(styles.hint)}>{t.loans.hint}</p>
+          </div>
+          {loans.length > 0 ? (
+            <ul {...stylex.props(styles.list, styles.ruled)}>
+              {loans.map((loan) => (
+                <LoanRow key={loan.id} loan={loan} properties={properties} currency={currency} />
+              ))}
+            </ul>
+          ) : (
+            <p {...stylex.props(styles.none, styles.ruled)}>{t.loans.empty}</p>
+          )}
+          <AddLoan properties={properties} />
+        </section>
+      )}
     </div>
   );
 }

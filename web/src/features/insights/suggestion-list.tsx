@@ -96,7 +96,12 @@ function destination(href: string) {
       },
     });
   }
-  if (url.pathname === "/revenue") return linkOptions({ to: "/revenue" });
+  if (url.pathname === "/revenue") {
+    return linkOptions({
+      to: "/revenue",
+      search: { tab: url.searchParams.get("tab") === "charges" ? "charges" : undefined },
+    });
+  }
   if (url.pathname === "/reservations") return linkOptions({ to: "/reservations" });
   return linkOptions({ to: "/suggestions" });
 }
