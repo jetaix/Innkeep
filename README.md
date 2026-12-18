@@ -372,6 +372,8 @@ nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
 (quick) and **Read everything** (a guided run through your pages in one tab);
 each row of Settings › Data also has its own **Sync** for just that data.
+The number beside Settings in the menu counts the rows to sync, and opens
+that tab.
 See [extension/README.md](extension/README.md) for setup and for the risk you
 take by using it: the platforms' terms restrict automated data collection.
 
