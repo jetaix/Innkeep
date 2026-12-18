@@ -64,7 +64,7 @@ const en = {
         estimated ? `. ${estimated} of it is estimated from nightly rates` : ""
       }.`,
     /** Legend of the chart. */
-    upcoming: "Not over yet",
+    upcoming: "Months ahead (booked, not paid yet)",
     /** Legend of the stacked chart: the part of the revenue left once the costs are paid. */
     kept: "Left for you",
     loss: "Costs above revenue",
@@ -312,7 +312,7 @@ const fr: typeof en = {
       `c’est ce que rapporte ${period} : ${nights <= 1 ? `${nights} nuit réservée` : `${nights} nuits réservées`}, ${occupancy} d’occupation${
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
       }.`,
-    upcoming: "Pas encore terminé",
+    upcoming: "Mois à venir (réservé, pas encore versé)",
     kept: "Ce qui vous reste",
     loss: "Charges supérieures aux revenus",
     now: "ce mois-ci",
