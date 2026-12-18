@@ -32,6 +32,9 @@ export async function recordExtension(request: Request) {
  */
 export const LOOKUP_EXTENSION = "0.18.0";
 
+/** The first version that reads a stay's own page on Airbnb, where its payout is. */
+export const STAY_PAYOUT_EXTENSION = "0.20.0";
+
 export const olderThan = (version: string, than: string) =>
   version.localeCompare(than, undefined, { numeric: true }) < 0;
 const older = olderThan;

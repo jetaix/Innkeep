@@ -10,6 +10,7 @@ import {
   reviewPageLinks,
 } from "@/features/reservations/platform-links";
 import { getProperties } from "@/features/reservations/queries";
+import { getExtensionStatus, olderThan, STAY_PAYOUT_EXTENSION } from "./status";
 
 export type TourStep = { url: string; label: string };
 
@@ -44,6 +45,9 @@ const STAY_PAGES = 25;
  * is the host's Airbnb site.
  */
 async function airbnbStaySteps(href: string): Promise<TourStep[]> {
+  // An older extension would wait on each of these pages for nothing.
+  const status = await getExtensionStatus();
+  if (status.state !== "ready" || olderThan(status.version, STAY_PAYOUT_EXTENSION)) return [];
   const origin = new URL(href).origin;
   const rows = await getDb()
     .select({ code: reservations.externalCode })
