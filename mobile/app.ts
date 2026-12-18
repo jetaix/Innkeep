@@ -505,6 +505,9 @@ export function compactMoney(minor: number, currency: string, locale: string): s
   }
 }
 
+/** Where the request to the cleaner can stand, as the web stores it. */
+const REQUESTS = ["none", "asked", "waiting", "confirmed", "refused"];
+
 /**
  * The message a host sends to ask the cleaner to confirm a cleaning, as the web app writes it
  * (src/i18n/messages/cleaning.ts `request`), with the place always named: the day in full and the
@@ -1569,6 +1572,7 @@ const sources: Sources = {
           const propertyId = count(item.propertyId);
           const date = day(item.date);
           const status = item.status === "done" || item.status === "skipped" ? item.status : "pending";
+          const request = REQUESTS.includes(text(item.request)) ? text(item.request) : "none";
           const cleaner = record(item.cleaner);
           const from = text(item.from);
           const ask = cleaningAsk(
@@ -1594,7 +1598,9 @@ const sources: Sources = {
             manual: item.kind === "manual",
             cleaner: text(cleaner.name),
             phone: text(cleaner.phone),
-            request: item.request === "asked" || item.request === "confirmed" ? item.request : "none",
+            request,
+            // The one status the host sees: done, else where the request to the cleaner stands.
+            step: status === "done" ? "done" : request,
             ask: smsLink(text(cleaner.phone), ask),
             guest: text(record(item.after).guestName),
             next: text(record(item.next).guestName),
@@ -1797,7 +1803,18 @@ const sources: Sources = {
       status,
     }),
 
-  // Where the request to the cleaner stands: not asked, asked, or confirmed by the cleaner.
+  // A cleaning's one status, as the web stores it: done keeps the request; any other step is
+  // where the request stands, and the cleaning is still to do.
+  setStep: ([server, propertyId, date, step], store): Promise<Result<"setStep">> =>
+    write(
+      server,
+      store,
+      `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`,
+      "PUT",
+      step === "done" ? { status: "done" } : { status: "pending", request: step },
+    ),
+
+  // Where the request to the cleaner stands: not asked, message sent, waiting, confirmed or refused.
   setRequest: ([server, propertyId, date, request], store): Promise<Result<"setRequest">> =>
     write(server, store, `/cleanings/${encodeURIComponent(propertyId)}/${encodeURIComponent(date)}`, "PUT", {
       request,

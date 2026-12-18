@@ -4,7 +4,7 @@ import { fresh } from "./support";
 
 describe("revenue", { session: "host" }, () => {
   test.beforeEach(async ({ app }) => {
-    await app.open("/revenue");
+    await app.open("/revenue?tab=charges");
   });
 
   test("a charge added from its dialog is listed with its amount", async ({ screen }) => {
@@ -65,9 +65,7 @@ describe("revenue", { session: "host" }, () => {
     await expect(screen.getByRole("button", "Add loan")).toBeHidden();
   });
 
-  test("each property's figures say they are a monthly average", async ({ app, screen }) => {
-    await app.open("/revenue");
-
+  test("each property's figures say they are a monthly average", async ({ screen }) => {
     const card = screen
       .getByRole("region", "Is it profitable?")
       .getByRole("heading", "Canal Loft", { level: 3 });
@@ -77,16 +75,14 @@ describe("revenue", { session: "host" }, () => {
     );
   });
 
-  test("the months table lists the newest month first", async ({ app, screen }) => {
-    await app.open("/revenue");
-
+  test("the months table lists the newest month first", async ({ screen }) => {
     const table = screen.getByRole("table", "Net revenue by month");
     await expect(table.getByRole("columnheader", "Month")).toHaveAttribute("aria-sort", "descending");
   });
 
   test("a column heading sorts the table by it, then the other way round", async ({ app, screen }) => {
     await app.open("/revenue");
-    const table = screen.getByRole("table", "Net revenue by month");
+    const table = screen.getByRole("table", "Revenue by month");
     await table.getByRole("button", "Revenue", { exact: true }).tap();
     await table.getByRole("button", "Revenue", { exact: true }).tap();
 
@@ -125,8 +121,27 @@ describe("revenue", { session: "host" }, () => {
     await app.open("/revenue");
     const past = await counted;
 
-    const table = screen.getByRole("table", "Net revenue by month");
+    const table = screen.getByRole("table", "Revenue by month");
     // One row a month up to this one, and the row of headings.
     await expect(table.getByRole("row")).toHaveCount(past + 1);
+  });
+
+  test("the page opens on revenue alone, and the charges are on their own tab", async ({ app, screen }) => {
+    await app.open("/revenue");
+
+    const tabs = screen.getByRole("navigation", "Figures to show");
+    await expect(tabs.getByRole("link", "Revenue")).toHaveAttribute("aria-current", "page");
+    const table = screen.getByRole("table", "Revenue by month");
+    await expect(table.getByRole("columnheader", "Occupancy")).toBeVisible();
+    await expect(table.getByRole("columnheader", "Costs")).toBeHidden();
+    await expect(screen.getByRole("button", "Add a charge")).toBeHidden();
+    await expect(screen.getByRole("region", "Is it profitable?")).toBeHidden();
+
+    await tabs.getByRole("link", "Charges and fees").tap();
+    await expect(tabs.getByRole("link", "Charges and fees")).toHaveAttribute("aria-current", "page");
+    await expect(
+      screen.getByRole("table", "Net revenue by month").getByRole("columnheader", "Net"),
+    ).toBeVisible();
+    await expect(screen.getByRole("button", "Add a charge")).toBeVisible();
   });
 });
