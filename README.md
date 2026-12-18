@@ -99,7 +99,8 @@ persistent disk.
   the extension names the guest, so a host who only linked Booking.com's
   calendar never sees an empty page.
 - **Calendar.** Every stay across channels on one timeline, with double
-  bookings flagged.
+  bookings flagged. Below it, each property's full calendar link (every stay,
+  dates only) to add to Google Calendar or hand to your cleaner.
 - **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
   startup and whenever you open the app after a pause, and
   gives each platform a link that blocks what the other sold.

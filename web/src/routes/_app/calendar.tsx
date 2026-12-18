@@ -8,6 +8,7 @@ import { addDays, type ISODate, isISODate, today } from "@/lib/dates";
 import { sync } from "../../api/mutations";
 import { feedsQuery, propertiesQuery, staysQuery } from "../../api/queries";
 import { bars } from "../../features/calendar/bars";
+import { FullCalendarLink } from "../../features/calendar/full-link";
 import { MonthGrid, WeeksGrid, YearGrid } from "../../features/calendar/grids";
 import { period, step } from "../../features/calendar/period";
 import { loadMessages, useI18n } from "../../i18n";
@@ -342,6 +343,8 @@ function Calendar() {
           <Kbd>←</Kbd> <Kbd>→</Kbd> {t.legend.move}, <Kbd>T</Kbd> {t.legend.today}
         </li>
       </ul>
+
+      <FullCalendarLink origin={feeds.origin} properties={properties} />
     </>
   );
 }
