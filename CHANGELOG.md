@@ -34,6 +34,10 @@ minor version may change how things work.
 
 ### Fixed
 
+- Browser extension settings: after **Save and test** connects, the
+  notifications line no longer keeps saying "This extension is not connected
+  to your Innkeep yet" next to "Connected"; it sets notifications up again and
+  says whether they are on.
 - Browser extension 0.19: **Update reservations** reads Airbnb again. Airbnb
   retired its reservations table and sends every old address to the Today
   page, so Innkeep now opens that page's Upcoming tab
