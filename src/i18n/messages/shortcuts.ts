@@ -13,7 +13,6 @@ const en = {
   search: "Search or jump to a page",
   help: "Show these shortcuts",
   close: "Close the open panel",
-  add: "Add a booking",
   move: "Four weeks back or ahead",
   today: "Back to today",
   /** The line under the keyboard, which says what the keys just pressed do. */
@@ -56,7 +55,6 @@ const fr: typeof en = {
   search: "Chercher ou aller à une page",
   help: "Afficher ces raccourcis",
   close: "Fermer le panneau ouvert",
-  add: "Ajouter une réservation",
   move: "Reculer ou avancer de quatre semaines",
   today: "Revenir à aujourd’hui",
   caption: {
