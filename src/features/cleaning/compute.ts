@@ -59,6 +59,22 @@ const minutes = (time: string) => {
   return hour * 60 + (minute || 0);
 };
 
+/**
+ * How many days the schedule runs from `now`: to the day after the last departure of a
+ * confirmed guest stay, so every booked stay has its cleaning, and at least `least` days.
+ * Cancelled stays and blocks do not stretch it.
+ */
+export function scheduleDays(
+  now: ISODate,
+  stays: Pick<Stay, "kind" | "status" | "checkOut">[],
+  least: number,
+): number {
+  const last = stays
+    .filter((stay) => stay.kind === "reservation" && stay.status === "confirmed")
+    .reduce((latest, stay) => (stay.checkOut > latest ? stay.checkOut : latest), now);
+  return Math.max(least, diffDays(now, last) + 1);
+}
+
 export function buildSchedule(input: {
   from: ISODate;
   days: number;
