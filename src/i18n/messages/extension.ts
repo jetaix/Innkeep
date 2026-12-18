@@ -56,6 +56,9 @@ const en = {
       title: "Install the extension",
       body: "Press the button: the Chrome Web Store opens in a new tab. Click “Add to Chrome”, then “Add extension”. This works in Chrome, Edge, Brave and Arc.",
       button: "Install from the Chrome Web Store",
+      /** Under the store button: the store can lag behind the version Innkeep ships. */
+      latest:
+        "The Chrome Web Store can be a few days behind. To get the newest version now, download it below, unzip it, then on chrome://extensions turn on Developer mode and click Load unpacked to choose the innkeep-extension folder. To update it later, unzip the new download in place of that folder and click the round arrow ↻ on the Innkeep card.",
     },
     pin: {
       title: "Keep its icon in view",
@@ -306,6 +309,8 @@ const fr: typeof en = {
       title: "Installez l’extension",
       body: "Appuyez sur le bouton : le Chrome Web Store s’ouvre dans un nouvel onglet. Cliquez sur « Ajouter à Chrome », puis sur « Ajouter l’extension ». Cela fonctionne dans Chrome, Edge, Brave et Arc.",
       button: "Installer depuis le Chrome Web Store",
+      latest:
+        "Le Chrome Web Store peut avoir quelques jours de retard. Pour avoir tout de suite la dernière version, téléchargez-la ci-dessous et décompressez-la. Sur chrome://extensions, activez le Mode développeur, cliquez sur « Charger l’extension non empaquetée » et choisissez le dossier innkeep-extension. Pour la mettre à jour ensuite, décompressez le nouveau téléchargement à la place de ce dossier et cliquez sur la flèche ronde ↻ de la carte Innkeep.",
     },
     pin: {
       title: "Gardez son icône visible",
