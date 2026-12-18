@@ -279,6 +279,11 @@ approved software partners, and Innkeep is not one.
 | Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there                  |
 | Login and multiple users       | Yes         | An account each; members you invite, admin or visitor                     |
 
+Calendar links carry dates only, so a booking first shows as "Guest name
+missing". Its panel has a **Sync details** button that sends the extension
+through that platform's reservations page; the line at the top of every page
+says how old names and payouts are, and whether the calendars are current.
+
 iCal is not instant: platforms re-read links on their own schedule, so a
 double booking is still possible in the gap. Innkeep flags it; it cannot
 prevent it. If you need instant sync and in-app messaging, a partner-API

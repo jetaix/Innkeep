@@ -1,17 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { FormEvent, ReactNode } from "react";
 import type { Property, Reservation } from "@/db/schema";
 import type { Format } from "@/i18n/format";
 import { addDays, diffDays } from "@/lib/dates";
 import { createStay, deleteStay, updateStay } from "../../api/mutations";
+import { freshnessQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
 import { color, font, text } from "../../tokens.stylex";
 import { ConfirmButton, SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Field, Input, Select, Textarea } from "../../ui/form";
-import { Badge, Card, Kbd, Notice, SectionTitle, SourceBadge } from "../../ui/primitives";
+import { Badge, Card, Hidden, Kbd, Notice, SectionTitle, SourceBadge } from "../../ui/primitives";
 import type { ListView } from "@/features/reservations/months";
 import type { Search } from "./period";
 
@@ -39,6 +40,17 @@ const styles = stylex.create({
   line: { margin: 0 },
   muted: { color: color.muted },
   code: { margin: "0.25rem 0 0", color: color.muted, fontSize: text.sm },
+  // A run of the extension needs a desktop browser: a phone is not offered it.
+  details: {
+    display: { default: "none", "@media (min-width: 48rem)": "flex" },
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "0.5rem",
+    marginTop: "0.75rem",
+    color: color.muted,
+    fontSize: text.sm,
+  },
+  detailsText: { margin: 0 },
   mono: { color: color.ink, fontFamily: font.mono },
   facts: {
     display: "grid",
@@ -144,6 +156,36 @@ function PlatformFacts({ stay, currency }: { stay: Reservation; currency: string
   );
 }
 
+/**
+ * On a platform booking the calendar link brought in with no guest name: why
+ * (the link carries dates only) and the button that sends the extension
+ * through that platform's reservations page alone. Shown only once the
+ * extension can run.
+ */
+function SyncDetails({ stay }: { stay: Reservation }) {
+  const { m } = useI18n("calendar");
+  const { data } = useQuery(freshnessQuery);
+  const t = m.calendar.panel;
+  if (stay.kind !== "reservation" || stay.guestName || stay.status === "cancelled") return null;
+  if (stay.source !== "airbnb" && stay.source !== "booking") return null;
+  if (data?.extension !== "ready") return null;
+  return (
+    <div {...stylex.props(styles.details)}>
+      <p {...stylex.props(styles.detailsText)}>{t.details(m.common.sources[stay.source])}</p>
+      <a
+        // Not `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer.
+        href={`/extension/start?scope=source&source=reservations:${stay.source}`}
+        target="_blank"
+        rel="noopener"
+        {...stylex.props(buttonStyle({ size: "sm", variant: "secondary" }))}
+      >
+        {t.syncDetails}
+        <Hidden> {m.common.actions.newTab}</Hidden>
+      </a>
+    </div>
+  );
+}
+
 /** An open stay: what is known about it, the fields the host may change, and its removal. */
 export function StayPanel({
   stay,
@@ -199,6 +241,7 @@ export function StayPanel({
         </p>
       )}
       <PlatformFacts stay={stay} currency={property.currency} />
+      <SyncDetails stay={stay} />
       {conflict && (
         <Notice tone="clash" xstyle={styles.overlap}>
           {t.overlap}

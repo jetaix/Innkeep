@@ -58,8 +58,10 @@ const styles = stylex.create({
 });
 
 /**
- * One line across the top of every page when the reservations were last read
- * seven days ago or more: how long ago, the button that lets the extension
+ * One line across the top of every page when the reservations pages were last
+ * read seven days ago or more. Bookings themselves come from the calendar
+ * links, so the line says what is old (guest names and payouts), that the
+ * calendars are current when they are, how long ago, the button that lets the extension
  * read them again in one tab, and "Later". Everything else that is old, and
  * the way to refresh one source alone, are under Settings, Data.
  *
@@ -81,7 +83,7 @@ export function UpdatePrompt() {
   return (
     <section aria-label={t.title} {...stylex.props(styles.prompt)}>
       <p {...stylex.props(styles.what)}>
-        {t.body(days)}{" "}
+        {t.body(days, data.calendarsFresh)}{" "}
         <Link to="/settings" search={{ tab: "data" }} {...stylex.props(styles.link)}>
           {t.what}
         </Link>
