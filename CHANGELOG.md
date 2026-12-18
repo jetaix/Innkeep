@@ -7,6 +7,14 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Added
+
+- The browser extension shows its version at the foot of its popup and its
+  settings, "Version 0.18.1 · What’s new", linked to that version’s notes on
+  GitHub (in French when the browser is).
+- iPhone, More: a "What's New" row at the bottom shows the app's version and
+  build ("Version 0.1.15 (58)") and opens that version's notes on GitHub.
+
 ### Changed
 
 - The line at the top of every page when reservations pages were last read a
@@ -18,14 +26,6 @@ minor version may change how things work.
 - A reservation from Airbnb or Booking.com with no guest name says why in its
   panel (the calendar link gives dates only) and has a **Sync details** button
   that sends the extension through that platform's reservations page alone.
-
-### Added
-
-- The browser extension shows its version at the foot of its popup and its
-  settings, "Version 0.18.1 · What’s new", linked to that version’s notes on
-  GitHub (in French when the browser is).
-- iPhone, More: a "What's New" row at the bottom shows the app's version and
-  build ("Version 0.1.15 (58)") and opens that version's notes on GitHub.
 
 ### Fixed
 
