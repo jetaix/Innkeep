@@ -61,6 +61,58 @@ InnkeepUI.reservations({
   });
 })();
 
+// One stay's page ("/hosting/stay/<code>"): what the host earns for it, which the Today
+// page does not show.
+(() => {
+  const STAY = /^\/hosting\/stay\/([A-Z0-9]{6,12})\/?$/;
+  /** Airbnb's check-in instant as a day on the host's own calendar. */
+  const dayOf = (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  };
+  const read = () => {
+    const code = STAY.exec(location.pathname)?.[1];
+    const text = document.getElementById("data-injector-instances")?.textContent;
+    if (!code || !text) return null;
+    try {
+      return InnkeepParse.parseAirbnbStay(
+        JSON.parse(text),
+        code,
+        document.documentElement.lang || navigator.language,
+        dayOf,
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  InnkeepUI.mount({
+    isActive: () => read() !== null,
+    prompt: "Innkeep can add this stay's payout.",
+    button: "Send to Innkeep",
+    autoKey: () => {
+      const stay = read();
+      return stay ? `${stay.code}:${stay.payout}` : null;
+    },
+    collect() {
+      const stay = read();
+      return stay
+        ? {
+            path: "/api/ingest/reservations",
+            payload: { source: "airbnb", listingId: null, reservations: [stay] },
+          }
+        : { error: "Could not read this stay's payout." };
+    },
+    describe(result) {
+      if (result.unmatched.length)
+        return { text: "This stay is not in your Innkeep calendar.", tone: "neutral" };
+      return { text: result.updated ? "Payout saved." : "Already up to date.", tone: "good" };
+    },
+  });
+})();
+
 // Listing editor: add the listing to Innkeep, or bring its details up to date.
 (() => {
   /** The text of every editor card on screen, keyed by the section it links to. */

@@ -144,7 +144,9 @@ tab; the extension sends what it shows and closes the tab, and Innkeep
 refreshes when you are back on it. The Airbnb button opens the **Upcoming** tab of Airbnb's Today page
 (`airbnb.xx/hosting?tab=upcoming`): Airbnb retired its reservations table, so
 the extension reads each coming stay's code, dates and guest's first name there
-(version 0.19 or later). That page shows no payouts or finished stays.
+(version 0.19 or later). That page shows no payouts, so a run then opens the page of
+each Airbnb stay Innkeep has no payout for (`airbnb.xx/hosting/stay/<code>`, at most 25
+per run) and reads what you earn there (version 0.20 or later).
 The Booking.com button asks for arrivals from a year ago to 18 months ahead,
 first page only.
 

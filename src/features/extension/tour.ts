@@ -1,6 +1,7 @@
 import "server-only";
 import { CHANNELS } from "@/channels";
-import { getDb, listings } from "@/db";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { getDb, listings, reservations } from "@/db";
 import {
   airbnbOrigin,
   calendarLinks,
@@ -9,6 +10,7 @@ import {
   reviewPageLinks,
 } from "@/features/reservations/platform-links";
 import { getProperties } from "@/features/reservations/queries";
+import { getExtensionStatus, olderThan, STAY_PAYOUT_EXTENSION } from "./status";
 
 export type TourStep = { url: string; label: string };
 
@@ -33,6 +35,48 @@ const EDITOR_SECTIONS: ["details" | "arrival", string][] = [
   ["arrival", "check-in-out"],
 ];
 
+/** At most this many stay pages in one run: each is a page load on Airbnb. */
+const STAY_PAGES = 25;
+
+/**
+ * The Airbnb stay pages of the bookings Innkeep has no payout for. Airbnb's
+ * Today page lists coming stays without money; each stay's own page says what
+ * the host earns. `href` is Innkeep's link to Airbnb reservations, whose origin
+ * is the host's Airbnb site.
+ */
+async function airbnbStaySteps(href: string): Promise<TourStep[]> {
+  // An older extension would wait on each of these pages for nothing.
+  const status = await getExtensionStatus();
+  if (status.state !== "ready" || olderThan(status.version, STAY_PAYOUT_EXTENSION)) return [];
+  const origin = new URL(href).origin;
+  const rows = await getDb()
+    .select({ code: reservations.externalCode })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.source, "airbnb"),
+        eq(reservations.status, "confirmed"),
+        isNotNull(reservations.externalCode),
+        isNull(reservations.amount),
+      ),
+    )
+    .orderBy(asc(reservations.checkIn))
+    .limit(STAY_PAGES);
+  return rows
+    .filter((row): row is { code: string } => row.code != null && /^[A-Z0-9]{6,12}$/.test(row.code))
+    .map((row) => ({ url: `${origin}/hosting/stay/${row.code}`, label: "Airbnb: stay payout" }));
+}
+
+/** Innkeep's reservations pages, each followed, for Airbnb, by the stays it has no payout for. */
+async function reservationSteps(): Promise<TourStep[]> {
+  const steps: TourStep[] = [];
+  for (const link of await reservationLinks()) {
+    steps.push({ url: link.href, label: `${CHANNELS[link.channel].label}: reservations` });
+    if (link.channel === "airbnb") steps.push(...(await airbnbStaySteps(link.href)));
+  }
+  return steps;
+}
+
 /**
  * The pages a run of the extension goes through, in order. Innkeep decides
  * the list, so the extension never has to guess an address: every one is a
@@ -40,10 +84,7 @@ const EDITOR_SECTIONS: ["details" | "arrival", string][] = [
  * adds calendars, the listing editor, the extranet and the public pages.
  */
 export async function tourSteps(scope: "reservations" | "all"): Promise<TourStep[]> {
-  const steps: TourStep[] = (await reservationLinks()).map((link) => ({
-    url: link.href,
-    label: `${CHANNELS[link.channel].label}: reservations`,
-  }));
+  const steps = await reservationSteps();
   if (scope === "reservations") return steps;
 
   const allListings = await getDb().select().from(listings);
@@ -124,7 +165,10 @@ export async function sourceRun(sourceId: string): Promise<SourceRun> {
     const link = (await reservationLinks()).find((one) => one.channel === channel);
     const listing = all.find((one) => one.channel === channel);
     const label = `${CHANNELS[channel].label}: reservations`;
-    if (link) return { steps: [{ url: link.href, label }], lookup: null };
+    if (link) {
+      const stays = channel === "airbnb" ? await airbnbStaySteps(link.href) : [];
+      return { steps: [{ url: link.href, label }, ...stays], lookup: null };
+    }
     return { steps: [], lookup: listing ? lookupStep(channel, listing) : null };
   }
 

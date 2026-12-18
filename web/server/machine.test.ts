@@ -721,6 +721,42 @@ describe("one row of the Data page at a time", () => {
     expect(plan.doneUrl).toBe(`${ORIGIN}/settings?tab=data`);
   });
 
+  it("follows Airbnb's Today page with the page of each stay that has no payout, for an extension that reads it", async () => {
+    const db = getDb();
+    const [stay] = await db
+      .insert(reservations)
+      .values({
+        propertyId,
+        source: "airbnb",
+        externalCode: "HMNOPAY123",
+        checkIn: addDays(today(), 40),
+        checkOut: addDays(today(), 43),
+        createdAt: 0,
+      })
+      .returning({ id: reservations.id });
+    onTestFinished(async () => {
+      await db.delete(reservations).where(eq(reservations.id, stay.id));
+    });
+    const seenAs = async (version: string) => {
+      const value = JSON.stringify({ version, at: Date.now() });
+      await db
+        .insert(appState)
+        .values({ key: "extension", value })
+        .onConflictDoUpdate({ target: appState.key, set: { value } });
+    };
+
+    await seenAs("0.19.0");
+    expect((await runOf("reservations:airbnb")).steps.map((step) => step.url)).toEqual([
+      "https://www.airbnb.com/hosting?tab=upcoming",
+    ]);
+
+    await seenAs("0.20.0");
+    expect((await runOf("reservations:airbnb")).steps.map((step) => step.url)).toEqual([
+      "https://www.airbnb.com/hosting?tab=upcoming",
+      "https://www.airbnb.com/hosting/stay/HMNOPAY123",
+    ]);
+  });
+
   it("finds a Booking.com listing on the extranet home first, then reads its page", async () => {
     const db = getDb();
     const [booking] = await db

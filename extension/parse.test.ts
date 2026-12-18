@@ -759,3 +759,90 @@ describe("Airbnb Today page", () => {
     ]);
   });
 });
+
+describe("Airbnb stay page", () => {
+  type StayParse = {
+    parseAirbnbStay(
+      data: unknown,
+      code: string,
+      lang: string,
+      dayOf?: (iso: string) => string,
+    ): Record<string, unknown> | null;
+  };
+  const { parseAirbnbStay } = (globalThis as unknown as { InnkeepParse: StayParse }).InnkeepParse;
+  const line = (label: string, formattedValue: string) => ({
+    __typename: "HostingDetailsPaymentInfoLineItem",
+    label,
+    formattedValue,
+  });
+  // The shape of `#data-injector-instances` on /hosting/stay/<code>, trimmed and made up.
+  const page = (code: string) => ({
+    root: [
+      {
+        sectionData: {
+          checkInAction: {
+            __typename: "EditReservationCheckInCheckOutTimeAction",
+            confirmationCodeGlobalId: btoa(`StayReservationByCode:${code}`),
+            checkInTime: "2027-08-07T14:00:00.000Z",
+            checkOutTime: "2027-08-21T08:00:00.000Z",
+          },
+        },
+      },
+      {
+        sectionData: {
+          __typename: "HostingDetailsPaymentInfoSection",
+          title: "Revenus",
+          summaryLineItem: line("Total pour 14 nuits", "920,63 €"),
+          guestPaidGroup: {
+            groupName: "Le voyageur a payé",
+            lineItems: [line("76,50 € x 14 nuits", "1 071,00 €"), line("Taxes", "46,20 €")],
+            totalLineItem: line("Total (EUR)", "1 177,20 €"),
+          },
+          hostEarningsGroup: {
+            groupName: "Vous gagnez",
+            lineItems: [
+              line("Frais de chambre pour 14 nuits", "1 500,00 €"),
+              line("Frais de ménage", "60,00 €"),
+              line("Ajustement du tarif par nuit", "-204,00 €"),
+              line("Réduction pour les voyageurs les mieux notés", "-225,00 €"),
+              line("Frais de service hôte (15,5 % + TVA)", "-210,37 €"),
+            ],
+            totalLineItem: line("Total (EUR)", "920,63 €"),
+          },
+        },
+      },
+      {
+        sectionData: {
+          __typename: "HostingDetailsReservationInfoSection",
+          rows: [
+            {
+              __typename: "HostingDetailsReservationInfoRow",
+              title: "Booking date",
+              subtitle: "vendredi 18 décembre 2026",
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  it("reads what the host earns, Airbnb's fee and the booking date", () => {
+    expect(parseAirbnbStay(page("HMTEST1234"), "HMTEST1234", "fr")).toEqual({
+      code: "HMTEST1234",
+      checkIn: "2027-08-07",
+      checkOut: "2027-08-21",
+      payout: 92_063,
+      price: 113_100,
+      fees: 21_037,
+      bookedOn: "2026-12-18",
+    });
+  });
+
+  it("ignores the data of another stay, left over after a move inside the site", () => {
+    expect(parseAirbnbStay(page("HMOTHER123"), "HMTEST1234", "fr")).toBeNull();
+  });
+
+  it("ignores a page with no earnings", () => {
+    expect(parseAirbnbStay({ root: [] }, "HMTEST1234", "fr")).toBeNull();
+  });
+});
