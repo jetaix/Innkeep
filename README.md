@@ -590,8 +590,9 @@ the **Mac build** workflow on one of GitHub's Macs (Apple silicon, macOS 14 or
 later). On a pull request that changes `mobile/`, the app is the run's
 `Innkeep-mac` artifact. It leaves out what only the iPhone has (the Safari
 extension's app, widgets, App Clip, Live Activity) and sells nothing in the
-app: the subscription is taken on the web. It is signed ad hoc for now, so
-macOS asks the first time: Control-click Innkeep, then Open.
+app: the subscription is taken on the web. It is signed ad hoc for now, without
+the Mac widgets (they need a signing team), so macOS asks the first time:
+Control-click Innkeep, then Open.
 
 ### Versions and releases
 

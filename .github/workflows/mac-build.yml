@@ -11,7 +11,8 @@ name: Mac build
 #   Release `macos-v<version>` (scripts/github-release.mjs macos).
 # - Run workflow (Actions, Mac build) builds any branch by hand.
 #
-# The build number is this workflow's run number. The app is signed ad hoc:
+# The build number is this workflow's run number. The app is signed ad hoc
+# (EXACT_IDENTITY=-), without the Mac widgets, which need a signing team:
 # macOS asks the first time it opens (Control-click the app, then Open).
 on:
   pull_request:
@@ -93,6 +94,8 @@ jobs:
         env:
           EXACT_VERSION: ${{ steps.pins.outputs.version }}
           EXACT_BUILD_NUMBER: ${{ github.run_number }}
+          # Signed ad hoc: the Mac widgets need a signing team, so this build leaves them out.
+          EXACT_IDENTITY: "-"
         run: |
           bun exact.mjs mac --release --json > "$RUNNER_TEMP/mac.json"
           cat "$RUNNER_TEMP/mac.json"
