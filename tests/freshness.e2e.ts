@@ -81,7 +81,7 @@ describe("a platform stay with no guest name", { session: "host" }, () => {
       const answer = (await (await route.fetch()).json()) as { stays: Record<string, unknown>[] };
       const first = answer.stays.find((stay) => stay.kind === "reservation" && stay.status === "confirmed");
       if (first) Object.assign(first, { source: "airbnb", guestName: "", externalCode: null });
-      await route.fulfill({ json: answer });
+      await route.fulfill({ json: answer as never });
     });
     await app.open("/reservations");
     await screen
