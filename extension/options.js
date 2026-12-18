@@ -73,6 +73,16 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  // A notifications line written before the extension was connected ("not connected yet")
+  // would now contradict "Connected": set notifications up again and say how that went.
+  notifyResult.textContent = "";
+  if (notify.checked) {
+    const notifying = await chrome.runtime.sendMessage({ type: "innkeep:notify-setup", test: true });
+    notifyResult.textContent = notifying?.ok
+      ? "Notifications are on. While the browser is open, the extension asks your Innkeep every five minutes."
+      : (notifying?.error ?? "");
+  }
+
   // Innkeep answers with the host's own reservations pages; opening one sends its rows.
   const links = Array.isArray(response.links) ? response.links : [];
   result.textContent = links.length
