@@ -92,7 +92,8 @@ persistent disk.
 ## Features
 
 - **Overview.** Today's arrivals and departures (or, on a quiet day, what
-  comes next), the next fourteen nights, net revenue for this month and next
+  comes next), the next 30 nights (with arrows to
+  step 30 nights at a time through the coming months), net revenue for this month and next
   (shown as gross minus costs), the occupancy rate over the next 1, 6 or 12
   months (6 by default, the choice is kept in the browser) and the next
   reservations. Booking.com's closed periods count as coming bookings until
