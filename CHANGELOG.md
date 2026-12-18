@@ -29,6 +29,7 @@ minor version may change how things work.
 
 ### Fixed
 
+- Browser extension 0.19: the extension now runs on Airbnb's Today page (`/hosting?tab=upcoming`), the page Innkeep opens for your Airbnb reservations. Chrome left it out because the extension only ran on `/hosting/…` addresses, so the Airbnb button opened the page but read nothing.
 - Browser extension 0.19: **Update reservations** reads Airbnb again. Airbnb
   retired its reservations table and sends every old address to the Today
   page, so Innkeep now opens that page's Upcoming tab
