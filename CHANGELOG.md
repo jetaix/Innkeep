@@ -7,6 +7,18 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Changed
+
+- The line at the top of every page when reservations pages were last read a
+  week ago or more now says what is old: guest names and payouts. When every
+  calendar link was imported in the last half hour it says so too ("Your
+  calendars are up to date, so no booking is missing"), so a booking made today
+  showing without a name no longer looks like a bug. Its button reads **Update
+  names and payouts**.
+- A reservation from Airbnb or Booking.com with no guest name says why in its
+  panel (the calendar link gives dates only) and has a **Sync details** button
+  that sends the extension through that platform's reservations page alone.
+
 ### Added
 
 - The browser extension shows its version at the foot of its popup and its

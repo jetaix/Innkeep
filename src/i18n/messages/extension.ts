@@ -222,13 +222,13 @@ const en = {
   /** The line across the top of a page when reservations are a week old or more, and the buttons that start a run. */
   prompt: {
     refresh: {
-      title: "Your reservations are out of date",
-      body: (days: number) =>
-        `Your reservations were last read ${days} days ago: new bookings and changes may be missing.`,
+      title: "Guest names and payouts are out of date",
+      body: (days: number, calendarsFresh: boolean) =>
+        `${calendarsFresh ? "Your calendars are up to date, so no booking is missing. " : ""}Guest names and payouts were last read ${days} days ago: bookings made since then show without them.`,
       what: "See all your data",
       everything: "Refresh everything",
       reservations: "Reservations only",
-      update: "Update reservations",
+      update: "Update names and payouts",
     },
   },
   run: {
@@ -464,13 +464,13 @@ const fr: typeof en = {
   },
   prompt: {
     refresh: {
-      title: "Vos réservations ne sont plus à jour",
-      body: (days) =>
-        `Vos réservations ont été lues il y a ${days} jours : il peut manquer des réservations ou des changements.`,
+      title: "Noms des voyageurs et versements à mettre à jour",
+      body: (days, calendarsFresh) =>
+        `${calendarsFresh ? "Vos calendriers sont à jour : aucune réservation ne manque. " : ""}Les noms des voyageurs et les versements ont été lus il y a ${days} jours : les réservations arrivées depuis s’affichent sans eux.`,
       what: "Voir toutes vos données",
       everything: "Tout mettre à jour",
       reservations: "Réservations seulement",
-      update: "Mettre à jour les réservations",
+      update: "Mettre à jour noms et versements",
     },
   },
   run: {

@@ -496,6 +496,11 @@ export const read = new Hono<Env>()
         (oldest, { at }) => (at != null && (oldest == null || at < oldest) ? at : oldest),
         null,
       ),
+      // Whether every calendar link was imported within the last half hour without an error:
+      // the top line can then say plainly that no booking is missing, only its details.
+      calendarsFresh:
+        sources.some((source) => source.kind === "calendar") &&
+        sources.every((source) => source.kind !== "calendar" || source.state === "fresh"),
       // Whether the extension can be asked to read: decides what the "refresh" buttons offer.
       extension: (await getExtensionStatus()).state,
     });

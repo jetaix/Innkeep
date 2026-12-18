@@ -61,6 +61,10 @@ const en = {
     fees: "Commission and fees",
     guestName: "Guest name",
     guestNamePlaceholder: "Not included in calendar feeds",
+    /** On a platform stay with no guest name: the calendar link gave dates only. */
+    details: (source: string) =>
+      `The calendar link gives dates only. The guest's name and payout come from your ${source} pages.`,
+    syncDetails: "Sync details",
     payoutIn: (currency: string) => `Payout (${currency})`,
     payoutHint: (estimate: string) => `Leave empty to estimate ${estimate} from the nightly rate.`,
     checkIn: "Check-in",
@@ -149,6 +153,9 @@ const fr: typeof en = {
     fees: "Commission et frais",
     guestName: "Nom du voyageur",
     guestNamePlaceholder: "Absent des calendriers",
+    details: (source) =>
+      `Le lien du calendrier ne donne que les dates. Le nom du voyageur et le versement viennent de vos pages ${source}.`,
+    syncDetails: "Synchroniser les détails",
     payoutIn: (currency) => `Versement (${currency})`,
     payoutHint: (estimate) => `Laissez vide pour estimer ${estimate} à partir du tarif par nuit.`,
     checkIn: "Arrivée",
