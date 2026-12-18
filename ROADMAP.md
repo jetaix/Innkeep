@@ -33,6 +33,6 @@ and describe your week as a host. That weighs more than a vote.
   calls to their private APIs, no automated clicking or typing, no handling of
   a host's password or session.
 - **Sending replies to guests or changing prices on the platforms by itself.**
-  Innkeep tells you what to do, or hands a reply to your own mail app; you send it.
+  Innkeep tells you what to do; a guest reply leaves only when you press Send.
 - **Features that only make sense for agencies** with dozens of listings. The
   [alternatives](docs/ALTERNATIVES.md) cover that well.
