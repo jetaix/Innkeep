@@ -231,6 +231,8 @@ function Menu({ only }: { only?: readonly NavId[] }) {
       badges={
         data && { "/suggestions": data.urgent, "/settings": data.toRefresh, "/messages": data.unreadMessages }
       }
+      // The Settings count is the Data tab's sources to refresh: the item opens that tab.
+      searches={data?.toRefresh ? { "/settings": { tab: "data" } } : undefined}
     />
   );
 }
