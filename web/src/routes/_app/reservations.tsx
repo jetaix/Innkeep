@@ -10,11 +10,13 @@ import {
   reservationMonths,
 } from "@/features/reservations/months";
 import { reservationsOverview, type StaysTotal } from "@/features/reservations/overview";
+import { platformStats } from "@/features/reservations/platforms";
 import { addMonths, formatMonth, monthOf, monthStart, stayValue } from "@/features/revenue/compute";
 import { INTL_LOCALE } from "@/i18n/config";
 import { addDays, diffDays, today } from "@/lib/dates";
 import { cancelledStaysQuery, chargesQuery, propertiesQuery, staysQuery } from "../../api/queries";
 import { CountChart } from "../../features/reservations/count-chart";
+import { PlatformChart } from "../../features/reservations/platform-chart";
 import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
 import { loadMessages, useI18n } from "../../i18n";
@@ -30,8 +32,13 @@ const stays = () => staysQuery({ from: addDays(today(), -365) });
 /** The cancelled ones of the same period: the server leaves them out of every other list. */
 const cancelledStays = () => cancelledStaysQuery(addDays(today(), -365));
 
+/** Which stays the list shows. Upcoming is the default and has no search value. */
+const TABS = ["upcoming", "past", "cancelled"] as const;
+type Tab = (typeof TABS)[number];
+
 export const Route = createFileRoute("/_app/reservations")({
-  validateSearch: (search: Record<string, unknown>): { view?: ListView; r?: number } => ({
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab; view?: ListView; r?: number } => ({
+    tab: TABS.find((value) => value !== "upcoming" && value === search.tab),
     view: isListView(search.view) && search.view !== "list" ? search.view : undefined,
     // The reservation open in the panel.
     r: Number.isInteger(Number(search.r)) && Number(search.r) > 0 ? Number(search.r) : undefined,
@@ -92,6 +99,22 @@ const styles = stylex.create({
   },
   chosen: { backgroundColor: color.panel, boxShadow: shadow.card, color: color.ink },
   section: { display: "flex", flexDirection: "column", gap: "0.75rem" },
+  // The tabs on the left, the way to read them on the right; one under the other on a phone.
+  bar: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.75rem",
+  },
+  tabs: { maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" },
+  tabCount: {
+    marginInlineStart: "0.375rem",
+    color: color.muted,
+    fontSize: text.sm,
+    fontVariantNumeric: "tabular-nums",
+  },
+  list: { display: "flex", flexDirection: "column", gap: "1.5rem" },
   // The headings of the ledger are in the display face: a period, then its stays.
   period: {
     fontFamily: font.display,
@@ -208,7 +231,8 @@ function ReservationsPage() {
 function Reservations() {
   const { m, fmt, locale } = useI18n("reservations");
   const t = m.reservations;
-  const { view = "list", r } = Route.useSearch();
+  const search = Route.useSearch();
+  const { view = "list", r } = search;
   const { data } = useSuspenseQuery(stays());
   const cancelled = useSuspenseQuery(cancelledStays()).data.stays;
   const { properties } = useSuspenseQuery(propertiesQuery).data;
@@ -249,11 +273,35 @@ function Reservations() {
     ? [...data.stays, ...cancelled].find((stay) => stay.id === r && stay.kind === "reservation")
     : undefined;
   const selectedProperty = selected && properties.find((place) => place.id === selected.propertyId);
-  const close = { to: "/reservations", search: { view: view === "list" ? undefined : view } } as const;
+  const platforms = platformStats(yearOfStays);
+  const tabs = TABS.filter((value) => value !== "cancelled" || cancelled.length > 0);
+  // An old link to the cancelled ones, once there are none, lands on the upcoming ones.
+  const tab: Tab = search.tab && tabs.includes(search.tab) ? search.tab : "upcoming";
+  const tabCounts: Record<Tab, number> = {
+    upcoming: guests.length,
+    past: past.length,
+    cancelled: cancelled.length,
+  };
+  const close = {
+    to: "/reservations",
+    search: { tab: tab === "upcoming" ? undefined : tab, view: view === "list" ? undefined : view },
+  } as const;
   const monthSections = [
-    { id: "months-upcoming", title: t.months.upcoming, rows: months.upcoming },
-    { id: "months-past", title: t.months.past, rows: months.past },
-  ].filter((section) => section.rows.length > 0);
+    tab === "upcoming" && { id: "months-upcoming", title: t.months.upcoming, rows: months.upcoming },
+    tab === "past" && { id: "months-past", title: t.months.past, rows: months.past },
+  ].filter((section) => section && section.rows.length > 0) as {
+    id: string;
+    title: string;
+    rows: typeof months.upcoming;
+  }[];
+  const listGroups = groups.filter((group) => (tab === "past") === (group.id === "past"));
+  const showList = tab !== "cancelled";
+  const nothing =
+    tab === "upcoming" && guests.length === 0
+      ? t.tabs.noneUpcoming
+      : tab === "past" && past.length === 0
+        ? t.tabs.nonePast
+        : null;
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -302,6 +350,17 @@ function Reservations() {
           />
         </div>
       </section>
+      {platforms.total.stays > 0 && (
+        <Card>
+          <div {...stylex.props(styles.head)}>
+            <div>
+              <SectionTitle>{t.platforms.title}</SectionTitle>
+              <p {...stylex.props(styles.small)}>{t.platforms.hint}</p>
+            </div>
+          </div>
+          <PlatformChart stats={platforms} />
+        </Card>
+      )}
       <Card>
         <div {...stylex.props(styles.head)}>
           <div>
@@ -311,20 +370,46 @@ function Reservations() {
         </div>
         <CountChart counts={counts} current={monthOf(now)} />
       </Card>
-      <nav aria-label={t.view.label} {...stylex.props(styles.views)}>
-        {LISTS.map((option) => (
-          <Link
-            key={option}
-            to="/reservations"
-            search={{ view: option === "list" ? undefined : option }}
-            aria-current={option === view ? "page" : undefined}
-            {...stylex.props(styles.view, option === view && styles.chosen)}
-          >
-            {t.view[option]}
-          </Link>
-        ))}
-      </nav>
-      {view === "months" &&
+      <div {...stylex.props(styles.bar)}>
+        <nav aria-label={t.tabs.label} {...stylex.props(styles.views, styles.tabs)}>
+          {tabs.map((option) => (
+            <Link
+              key={option}
+              to="/reservations"
+              search={{
+                tab: option === "upcoming" ? undefined : option,
+                view: view === "list" || option === "cancelled" ? undefined : view,
+              }}
+              aria-current={option === tab ? "page" : undefined}
+              {...stylex.props(styles.view, option === tab && styles.chosen)}
+            >
+              {t.tabs[option]}
+              <span {...stylex.props(styles.tabCount)}>{tabCounts[option]}</span>
+            </Link>
+          ))}
+        </nav>
+        {showList && (
+          <nav aria-label={t.view.label} {...stylex.props(styles.views)}>
+            {LISTS.map((option) => (
+              <Link
+                key={option}
+                to="/reservations"
+                search={{
+                  tab: tab === "upcoming" ? undefined : tab,
+                  view: option === "list" ? undefined : option,
+                }}
+                aria-current={option === view ? "page" : undefined}
+                {...stylex.props(styles.view, option === view && styles.chosen)}
+              >
+                {t.view[option]}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+      {showList && nothing && <p {...stylex.props(styles.note)}>{nothing}</p>}
+      {showList &&
+        view === "months" &&
         monthSections.map((section) => (
           <section key={section.id} aria-labelledby={section.id} {...stylex.props(styles.section)}>
             <SectionTitle id={section.id} xstyle={styles.inset}>
@@ -383,8 +468,9 @@ function Reservations() {
             })}
           </section>
         ))}
-      {view === "list" &&
-        groups.map((group) => {
+      {showList &&
+        view === "list" &&
+        listGroups.map((group) => {
           const total = group.stays.reduce((sum, stay) => sum + stayValue(stay, properties).total, 0);
           const nights = group.stays.reduce((sum, stay) => sum + diffDays(stay.checkIn, stay.checkOut), 0);
           return (
@@ -411,8 +497,8 @@ function Reservations() {
             </section>
           );
         })}
-      <p {...stylex.props(styles.note)}>{t.estimateNote}</p>
-      {cancelled.length > 0 && (
+      {showList && !nothing && <p {...stylex.props(styles.note)}>{t.estimateNote}</p>}
+      {tab === "cancelled" && cancelled.length > 0 && (
         <section aria-labelledby="group-cancelled">
           <div {...stylex.props(styles.groupHead)}>
             <SectionTitle id="group-cancelled" xstyle={styles.period}>

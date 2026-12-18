@@ -103,8 +103,10 @@ persistent disk.
 - **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
   startup and whenever you open the app after a pause, and
   gives each platform a link that blocks what the other sold.
-- **Reservations.** Who is staying, arriving this week and later, with nights
-  and expected payout.
+- **Reservations.** A summary on top (last 12 months and booked ahead, each
+  platform's share of reservations and its average nights per stay, and a
+  month by month chart), then tabs for upcoming, past and cancelled stays,
+  as a list or by month, with nights and expected payout.
 - **Cleaning.** A cleaning after every check-out, the time there is to do it,
   who does it, done or skipped, and a schedule to copy or print for your
   cleaner. A Telegram message tells you each time one has to be arranged. The
