@@ -1,0 +1,8 @@
+// The App Store rating prompt (StoreKit's requestReview).
+type StoreReviewStatus = {
+  available: bool,
+}
+
+module:
+  async storeReviewStatus() -> StoreReviewStatus
+  async requestReview() -> bool
