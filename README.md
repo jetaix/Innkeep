@@ -153,6 +153,8 @@ persistent disk.
   sends the extension through that data's pages only. When Innkeep does not
   know the listing's number or public page yet, the run first finds them on
   the Booking.com extranet home or Airbnb's calendar (extension 0.18 or later).
+  Press a column heading (data, source, last read, state) to sort the tables
+  by it; state puts what needs updating first.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones and
   by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars

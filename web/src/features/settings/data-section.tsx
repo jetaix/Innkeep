@@ -1,11 +1,19 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState } from "react";
+import {
+  type SourceSort,
+  type SourceSortKey,
+  sortSources,
+  toggleSourceSort,
+} from "@/features/freshness/sort";
 import type { DataSource } from "@/features/freshness/sources";
 import { syncListing } from "../../api/mutations";
 import { freshnessQuery, propertiesQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
-import { color, text } from "../../tokens.stylex";
+import { color, radius, text } from "../../tokens.stylex";
 import { SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Badge, Hidden, SourceDot } from "../../ui/primitives";
@@ -76,6 +84,24 @@ const styles = stylex.create({
     textAlign: "start",
     verticalAlign: "top",
   },
+  // The whole heading is the button: the arrow shows on the sorted column only.
+  sort: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    margin: "-0.25rem",
+    padding: "0.25rem",
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: "transparent", ":hover": color.sunken },
+    color: { default: "inherit", ":hover": color.ink },
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transition: "background-color 120ms ease, color 120ms ease",
+  },
+  sorted: { color: color.ink },
+  hiddenArrow: { visibility: "hidden" },
   first: { paddingInlineStart: 0 },
   last: { paddingInlineEnd: 0, textAlign: "end" },
   nowrap: { whiteSpace: "nowrap" },
@@ -143,8 +169,20 @@ const styles = stylex.create({
  * press to refresh it. Shown as a section of the Settings page.
  */
 export function DataSection() {
-  const { m } = useI18n("data", "extension");
+  const { m, locale } = useI18n("data", "extension");
   const t = m.data;
+  // As listed until a heading is pressed; one order for every table, a second press turns it round.
+  const [sort, setSort] = useState<SourceSort | null>(null);
+  const labels = {
+    name: (source: DataSource) => t.kinds[source.kind].name,
+    from: (source: DataSource) => (source.channel ? m.common.sources[source.channel] : t.claude),
+  };
+  const columns = [
+    { key: "name", label: t.columns.source },
+    { key: "from", label: t.columns.from },
+    { key: "read", label: t.columns.read },
+    { key: "state", label: t.columns.state },
+  ] satisfies readonly { key: SourceSortKey; label: string }[];
   const { sources, toRefresh } = useSuspenseQuery(freshnessQuery).data;
   const { properties } = useSuspenseQuery(propertiesQuery).data;
   const groups = [
@@ -207,25 +245,34 @@ export function DataSection() {
             <table {...stylex.props(styles.table)}>
               <thead>
                 <tr>
-                  <th scope="col" {...stylex.props(styles.th, styles.first)}>
-                    {t.columns.source}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.from}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.read}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.state}
-                  </th>
+                  {columns.map((column, index) => {
+                    const sorted = sort?.key === column.key;
+                    const Arrow = sort?.dir === "desc" ? ArrowDown : ArrowUp;
+                    return (
+                      <th
+                        key={column.key}
+                        scope="col"
+                        aria-sort={sorted ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        {...stylex.props(styles.th, index === 0 && styles.first)}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSort(toggleSourceSort(sort, column.key))}
+                          {...stylex.props(styles.sort, sorted && styles.sorted)}
+                        >
+                          {column.label}
+                          <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                        </button>
+                      </th>
+                    );
+                  })}
                   <th scope="col" {...stylex.props(styles.th, styles.last)}>
                     {t.columns.action}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {group.rows.map((source) => (
+                {sortSources(group.rows, sort, labels, locale).map((source) => (
                   <SourceRow key={source.id} source={source} />
                 ))}
               </tbody>
