@@ -96,6 +96,9 @@ jobs:
           EXACT_BUILD_NUMBER: ${{ github.run_number }}
           # Signed ad hoc: the Mac widgets need a signing team, so this build leaves them out.
           EXACT_IDENTITY: "-"
+          # The Mac app's own over-the-air update stream starts with its first build, as the iPhone's
+          # did (eas.json EXACT_UPDATE_GENESIS).
+          EXACT_UPDATE_GENESIS: "1"
         run: |
           bun exact.mjs mac --release --json > "$RUNNER_TEMP/mac.json"
           cat "$RUNNER_TEMP/mac.json"
