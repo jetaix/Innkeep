@@ -124,6 +124,8 @@ shape Mailed
 // Whether the app runs on the phone itself, where Apple's sign-in and the App Store are.
 shape Host
   native: bool
+  // This copy is the Mac app: no Safari extension, widgets or App Store purchase of its own.
+  mac: bool
   // This copy is the App Clip an invitation link opened: it offers the full app, and sells nothing.
   clip: bool
 
@@ -622,7 +624,7 @@ component App
   // Whether the phone offers Apple's own sign-in sheet (it does on iOS, once the app is signed for it).
   resource identities = getIdentityCapabilities() as shape IdentityCapabilities
   resource shop = purchasesStatus() when host.native as shape PurchasesStatus else empty()
-  derive selling = host.native and shop.available and shop.canMakePayments and planKnown and plan.enabled
+  derive selling = host.native and not host.mac and shop.available and shop.canMakePayments and planKnown and plan.enabled
   resource products = getDetails(itemIds=["club.innkeep.hosted.monthly"]) when selling as shape ItemDetails[] else empty()
   derive price = match first(products) { case some(p) => p.displayPrice, case none => "" }
   // What the store sold and nobody finished yet: handed to the Innkeep, then finished.
@@ -1609,7 +1611,7 @@ component App
                           if admin
                             MoreRow(name="people", href=path("people"), label=t("more.people"), symbol="symbol:people", count=0)
                           MoreRow(name="account", href=path("account"), label=t("more.account"), symbol="symbol:person", count=0)
-                      if not cleaner
+                      if not cleaner and not host.mac
                         section
                           MoreRow(name="extension", href=path("extension"), label=t("help.ext.title"), symbol="symbol:globe", count=0)
                           MoreRow(name="widgets", href=path("widgets"), label=t("help.widgets.title"), symbol="symbol:smartphone", count=0)
@@ -1661,10 +1663,11 @@ component App
                               aria-label=t("live.title") testId="live"
                           footer
                             text (liveError == "" ? t("live.note") : liveError) testId="live-note"
-                      // Which version this is, linked to its GitHub Release (ios-v<version>): what a bug report needs first.
+                      // Which version this is, linked to its GitHub Release (ios-v<version>, macos-v<version> on
+                      // the Mac): what a bug report needs first.
                       if delivery.version != ""
                         section
-                          link href=`https://github.com/jetaix/Innkeep/releases/tag/ios-v${delivery.version}` testId="version"
+                          link href=`https://github.com/jetaix/Innkeep/releases/tag/${host.mac ? "macos" : "ios"}-v${delivery.version}` testId="version"
                             text t("version.whatsNew") flex=1 min-width=0
                             text (delivery.buildNumber == "" ? t("version.short", version=delivery.version) : t("version.value", version=delivery.version, build=delivery.buildNumber)) color="-exact-secondary-label" testId="version-number"
                           footer

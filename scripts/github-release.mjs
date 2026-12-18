@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Gives each version of the web app, the iPhone app and the browser extension
- * its own GitHub Release, tagged `web-v<version>`, `ios-v<version>` or
- * `extension-v<version>`, so the history of each can be read on GitHub apart
+ * Gives each version of the web app, the iPhone app, the Mac app and the browser
+ * extension its own GitHub Release, tagged `web-v<version>`, `ios-v<version>`,
+ * `macos-v<version>` or `extension-v<version>`, so the history of each can be read on GitHub apart
  * from the others. Each app shows its version with a link to its release.
  *
  *   node scripts/github-release.mjs web
@@ -18,6 +18,10 @@
  *     once Expo has sent a build to App Store Connect (mobile/.eas/workflows/release.yml
  *     asks .github/workflows/ios-release.yml): the version, at the commit it was built from.
  *     A version that already has its release gets the new build added to its notes.
+ *
+ *   node scripts/github-release.mjs macos --asset <zip>
+ *     on main, once .github/workflows/mac-build.yml has built the version in
+ *     mobile/macos.json (`bun run release:mac`), if it has no release yet: the zipped app.
  *
  *   ... --dry-run   print the release, change nothing
  *
@@ -88,6 +92,24 @@ const APPS = {
       ];
     },
     assets: () => [],
+  },
+  macos: {
+    title: "Mac app",
+    // Built from the same folder as the iPhone app.
+    paths: ["mobile"],
+    version: (commit) => readJson(commit, "mobile/macos.json").version,
+    intro: (_commit, version) => [
+      "## Files",
+      "",
+      `- \`Innkeep-${version}.zip\`: the Mac app (Apple silicon, macOS 14 or later). Unzip it and move Innkeep to Applications.`,
+      "",
+      "Built from mobile/, the same code as the iPhone app, by the Mac build workflow.",
+    ],
+    assets: (_version, args) => {
+      const asset = option(args, "asset");
+      if (!asset) fail("A Mac release needs --asset, the zipped app the Mac build made.");
+      return [asset];
+    },
   },
   extension: {
     title: "Browser extension",
@@ -164,7 +186,8 @@ function main(args) {
   if (!app) {
     fail(
       "Usage: node scripts/github-release.mjs web|extension [--dry-run]\n" +
-        "       node scripts/github-release.mjs ios --version <1.2.3> --build <n> --commit <sha> [--dry-run]",
+        "       node scripts/github-release.mjs ios --version <1.2.3> --build <n> --commit <sha> [--dry-run]\n" +
+        "       node scripts/github-release.mjs macos --asset <zip> [--dry-run]",
     );
   }
 
@@ -246,7 +269,7 @@ function main(args) {
       "release",
       "create",
       tag,
-      ...app.assets(version),
+      ...app.assets(version, args),
       "--title",
       title,
       "--notes-file",

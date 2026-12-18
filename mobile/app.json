@@ -1,6 +1,11 @@
 {
   "host": {
     "web": {},
+    "macos": {
+      "minimumOS": "14.0",
+      "icon": "assets/Innkeep.icon",
+      "urlSchemes": ["innkeep"]
+    },
     "ios": {
       "minimumOS": "17.0",
       "icon": "assets/Innkeep.icon",

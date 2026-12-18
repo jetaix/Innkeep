@@ -159,13 +159,15 @@ async function wave(native: Native, ask: "wave-before" | "wave") {
  * without the app, from the App Store, with no download (modules/apple/Safari.swift asks the
  * bundle). Elsewhere (the full app, the web, a scripted drive) it is not.
  */
-async function inClip(native: Native): Promise<boolean> {
-  if (!native?.available) return false;
+async function clipOrMac(native: Native): Promise<{ clip: boolean; mac: boolean }> {
+  if (!native?.available) return { clip: false, mac: false };
   try {
-    return record(await native.later({ ask: "clip" })).clip === true;
+    // The Mac app's module answers `mac: true` (modules/apple/Safari.swift); the iPhone's leaves it out.
+    const answer = record(await native.later({ ask: "clip" }));
+    return { clip: answer.clip === true, mac: answer.mac === true };
   } catch (e) {
     if ((e as { code?: string }).code === "bake") throw e;
-    return false;
+    return { clip: false, mac: false };
   }
 }
 
@@ -1960,9 +1962,10 @@ const sources: Sources = {
 
   // Where this phone runs the app: the system browser's sign-in and the App Store are the phone's.
   // The App Clip is the same app under another name: it sells nothing and offers the full app.
+  // The Mac app is too: it leaves out what only the iPhone has (Safari extension, widgets).
   appHost: async (_args, _store, _storage, native): Promise<Result<"appHost">> => ({
     native: exactHost() === "native",
-    clip: await inClip(native),
+    ...(await clipOrMac(native)),
   }),
 
   // What an invitation link offers: a place in a space and its role, or a new password for the

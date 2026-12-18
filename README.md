@@ -568,6 +568,7 @@ goes through Bun.
 | `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
 | `bun run release:web`              | root      | Starts a new web version: package.json and CHANGELOG.md (patch, minor…)   |
 | `bun run release:extension`        | root      | Starts a new extension version and builds its ZIP                         |
+| `bun run release:mac`              | root      | Starts a new Mac app version (`mobile/macos.json`)                        |
 | `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
 | `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
@@ -577,27 +578,38 @@ goes through Bun.
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
 | `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
+| `bun exact.mjs mac --run`          | `mobile/` | Builds the Mac app and opens it (Mac with Xcode)                          |
 | `bun run eas metadata:push`        | `mobile/` | Sends the App Store text and screenshots, without a build                 |
 
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
 the **iPhone build** workflow on GitHub Actions (Run workflow on `main`): it
 builds, sends to TestFlight and tags an `ios-vX.Y.Z` release.
 
+The **Mac app** is built from the same `mobile/` folder, on the same Exact, by
+the **Mac build** workflow on one of GitHub's Macs (Apple silicon, macOS 14 or
+later). On a pull request that changes `mobile/`, the app is the run's
+`Innkeep-mac` artifact. It leaves out what only the iPhone has (the Safari
+extension's app, widgets, App Clip, Live Activity) and sells nothing in the
+app: the subscription is taken on the web. It is signed ad hoc for now, so
+macOS asks the first time: Control-click Innkeep, then Open.
+
 ### Versions and releases
 
-The web app (with its server), the iPhone app and the browser extension each
-have their own version, and each version its own
+The web app (with its server), the iPhone app, the Mac app and the browser
+extension each have their own version, and each version its own
 [GitHub Release](https://github.com/jetaix/Innkeep/releases):
 
 | Part                             | Version in                          | Raised by                                      | Release tag        | Shown in                 |
 | -------------------------------- | ----------------------------------- | ---------------------------------------------- | ------------------ | ------------------------ |
 | Web app and server               | `package.json`                      | `bun run release:web`                          | `web-vX.Y.Z`       | Settings, website footer |
 | iPhone app                       | `mobile/eas.json` (`EXACT_VERSION`) | `bun run release patch --no-build` (`mobile/`) | `ios-vX.Y.Z`       | More, at the bottom      |
+| Mac app                          | `mobile/macos.json`                 | `bun run release:mac`                          | `macos-vX.Y.Z`     | More, at the bottom      |
 | Browser extension (and Safari's) | `extension/manifest.json`           | `bun run release:extension`                    | `extension-vX.Y.Z` | Its popup and settings   |
 
 A release is made on `main` once the commit that raises the version is merged
 (the **Releases** workflow for the web app and the extension; the **iPhone
-build** workflow for the app). A web release's notes are its part of
+build** workflow for the iPhone app; the **Mac build** workflow for the Mac app,
+with the zipped app attached). A web release's notes are its part of
 [CHANGELOG.md](CHANGELOG.md): write what changed under "Unreleased" in each
 pull request, and `bun run release:web` names that part with the new version.
 The version in Settings links to its release, so a self-hosted server shows the

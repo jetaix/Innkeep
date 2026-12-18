@@ -58,7 +58,7 @@ test "the welcome plays its film behind one sentence, one line of reassurance an
   expect tree has "choose-signup"
 
 test "in Low Power Mode the welcome's film rests on its first frame"
-  answer source appHost with {"native": true, "clip": false}
+  answer source appHost with {"native": true, "clip": false, "mac": false}
   answer source powerState with {"lowPowerMode": true, "thermalState": "nominal"}
   expect tree has "welcome-still"
   expect tree missing "welcome-video"
@@ -1521,7 +1521,7 @@ test "a mistyped address is refused before anything is sent"
   expect text "mail-error" == "That is not an email address. Check it and try again."
 
 test "on the phone, Apple and Google come first, the same size"
-  answer source appHost with {"native": true, "clip": false}
+  answer source appHost with {"native": true, "clip": false, "mac": false}
   tap "choose-signin"
   clock settle
   expect tree has "with-apple"
@@ -1609,7 +1609,7 @@ test "where icons cannot change, More has no App Icon section"
   expect tree missing "app-icon"
 
 test "on the phone, a host on the free week sees the days left and Subscribe at the top of every tab"
-  answer source appHost with {"native": true, "clip": false}
+  answer source appHost with {"native": true, "clip": false, "mac": false}
   answer source purchasesStatus with {"available": true, "store": "app-store", "canMakePayments": true, "storefront": "FRA", "apple": null, "android": null}
   answer fetch "https://inn.test/api/app/billing" method GET with 200 {"enabled": true, "price": 10, "trialDays": 7, "state": "trial", "daysLeft": 5, "trialEndsAt": 1767657600000, "paidUntil": null, "paidThrough": null, "ending": false, "manage": false}
   tap "choose-signin"
@@ -1689,3 +1689,24 @@ test "on an iPhone with a home indicator, the notifications buttons sit at the f
   tap "notify-later"
   clock settle
   expect layout "trial-links" bottom <= layout "trial-page" bottom
+
+test "the Mac app leaves out the iPhone's Safari extension and widgets, and sells nothing in the app"
+  answer source appHost with {"native": true, "clip": false, "mac": true}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock settle
+  tap "tab-more"
+  expect tree has "more-places"
+  expect tree missing "more-extension"
+  expect tree missing "more-widgets"
+  expect state selling == false

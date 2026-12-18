@@ -1,3 +1,6 @@
+// iPhone only: the Mac app runs without it (Safari.swift's Mac module answers in its place).
+#if os(iOS)
+
 // From Distortion waves (https://libraries.dev/waves), DistortionWavesKit at
 // github.com/Jakubantalik/Libraries.dev 9194b0e. MIT, (c) Jakub Antalik. Kept as
 // written, except that the shaders come from WaveShaders (DeleteWave.swift).
@@ -196,3 +199,5 @@ struct WaveFront: Equatable {
         return t * t * (3 - 2 * t)
     }
 }
+
+#endif
