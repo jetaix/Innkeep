@@ -212,8 +212,12 @@ export const messages = pgTable(
      * delivered: the channel accepted it. local: saved in Innkeep only because
      * the channel has no connected messaging API, so the host must paste it.
      * email: the host's reply, handed to their mail app to send to the platform's reply address.
+     * sent: the host's reply, sent by Innkeep itself (Resend) to the platform's reply address.
      */
-    delivery: text("delivery").$type<"delivered" | "local" | "email">().notNull().default("delivered"),
+    delivery: text("delivery")
+      .$type<"delivered" | "local" | "email" | "sent">()
+      .notNull()
+      .default("delivered"),
     sentAt: bigint("sent_at", { mode: "number" }).notNull(),
     /** Tells a message read from a platform's inbox apart from its neighbours, so reading it twice keeps one. */
     externalKey: text("external_key"),

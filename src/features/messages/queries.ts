@@ -5,6 +5,7 @@ import { serverSecret } from "@/features/members/secret";
 import { inboxAddress } from "./address";
 import type { ForwardingConfirmation } from "./gmail-confirmation";
 import { CONFIRMATION_KEY } from "./ingest";
+import { replySender } from "./send";
 
 /** The domain forwarded emails are received at; unset switches guest messages off. */
 export const inboxDomain = () => process.env.INBOUND_EMAIL_DOMAIN?.trim().toLowerCase() || null;
@@ -71,6 +72,8 @@ export async function getConversation(id: number) {
   return {
     ...summary,
     replyTo: row.replyTo,
+    /** True when Innkeep sends the reply itself; false hands it to the host's mail app. */
+    sendsReplies: replySender() != null,
     reservationId: row.reservationId,
     externalThreadId: row.externalThreadId,
     messages: thread.map((message) => ({
