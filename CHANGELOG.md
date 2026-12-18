@@ -17,6 +17,11 @@ minor version may change how things work.
 
 ### Changed
 
+- The "Refreshing your data" page no longer shows the line asking to update
+  names and payouts (a run is already under way there). It says plainly that
+  there is nothing to do, and only after ten seconds without the extension
+  answering does it show three numbered steps (check it is installed, reload
+  it from chrome://extensions, come back) and a **Try again** button.
 - The line at the top of every page when reservations pages were last read a
   week ago or more now says what is old: guest names and payouts. When every
   calendar link was imported in the last half hour it says so too ("Your
@@ -29,6 +34,11 @@ minor version may change how things work.
 
 ### Fixed
 
+- Browser extension 0.19: the extension now runs on Airbnb's Today page (`/hosting?tab=upcoming`), the page Innkeep opens for your Airbnb reservations. Chrome left it out because the extension only ran on `/hosting/…` addresses, so the Airbnb button opened the page but read nothing.
+- Browser extension settings: after **Save and test** connects, the
+  notifications line no longer keeps saying "This extension is not connected
+  to your Innkeep yet" next to "Connected"; it sets notifications up again and
+  says whether they are on.
 - Browser extension 0.19: **Update reservations** reads Airbnb again. Airbnb
   retired its reservations table and sends every old address to the Today
   page, so Innkeep now opens that page's Upcoming tab
