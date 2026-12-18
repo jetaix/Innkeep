@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { airbnbSearchLink, compare, defaultStay, type Rental, stayProblem } from "./compute";
+import {
+  airbnbSearchLink,
+  compare,
+  DEFAULT_RENTAL_SORT,
+  defaultStay,
+  type Rental,
+  sortRentals,
+  stayProblem,
+  toggleRentalSort,
+} from "./compute";
 
 const rental = (externalId: string, nightly: number, more: Partial<Rental> = {}): Rental => ({
   externalId,
@@ -111,5 +120,43 @@ describe("where a price stands among similar rentals", () => {
     expect(result.standing).toBe("few");
     expect(result.spread).not.toBeNull();
     expect(compare({ ...stay, rentals: [], ownId: null, own: null }).spread).toBeNull();
+  });
+});
+
+describe("sorting the rentals table", () => {
+  const rentals = compare({
+    ...stay,
+    ownId: null,
+    own: null,
+    rentals: [
+      rental("1", 9000, { name: "zèbre", rating: 4.8, reviews: 10 }),
+      rental("2", 6000, { name: "Arbre", rating: null }),
+      rental("3", 12000, { name: "", title: "Maison à Lyon", rating: 4.8, reviews: 40 }),
+      rental("4", 7000, { name: "Écrin", rating: 4.5, reviews: 200 }),
+    ],
+  }).rentals;
+  const ids = (sort: Parameters<typeof sortRentals>[1]) =>
+    sortRentals(rentals, sort, "fr").map((r) => r.externalId);
+
+  it("opens cheapest first, as the comparison lists them", () => {
+    expect(ids(DEFAULT_RENTAL_SORT)).toEqual(["2", "4", "1", "3"]);
+    expect(ids({ key: "nightly", dir: "desc" })).toEqual(["3", "1", "4", "2"]);
+    expect(ids({ key: "total", dir: "desc" })).toEqual(["3", "1", "4", "2"]);
+  });
+
+  it("sorts names alphabetically, ignoring case and accents, falling back on the title", () => {
+    expect(ids({ key: "name", dir: "asc" })).toEqual(["2", "4", "3", "1"]);
+    expect(ids({ key: "name", dir: "desc" })).toEqual(["1", "3", "4", "2"]);
+  });
+
+  it("puts the best rated first, more reviews breaking a tie, and new rentals last either way", () => {
+    expect(ids({ key: "rating", dir: "desc" })).toEqual(["3", "1", "4", "2"]);
+    expect(ids({ key: "rating", dir: "asc" })).toEqual(["4", "1", "3", "2"]);
+  });
+
+  it("starts a new column the useful way round and turns it round on a second click", () => {
+    expect(toggleRentalSort(DEFAULT_RENTAL_SORT, "rating")).toEqual({ key: "rating", dir: "desc" });
+    expect(toggleRentalSort(DEFAULT_RENTAL_SORT, "name")).toEqual({ key: "name", dir: "asc" });
+    expect(toggleRentalSort(DEFAULT_RENTAL_SORT, "nightly")).toEqual({ key: "nightly", dir: "desc" });
   });
 });

@@ -172,3 +172,44 @@ export function compare(input: {
     room: standing === "below" && own && spread ? spread.median - own.nightly : null,
   };
 }
+
+/** A column the rentals table can be sorted by. */
+export type RentalSortKey = "name" | "rating" | "nightly" | "total";
+export type RentalSort = { key: RentalSortKey; dir: "asc" | "desc" };
+
+/** The table opens cheapest first, as the comparison lists them. */
+export const DEFAULT_RENTAL_SORT: RentalSort = { key: "nightly", dir: "asc" };
+
+/** A new column starts the useful way round (best rated first, A to Z, cheapest first); the same column again turns it round. */
+export function toggleRentalSort(sort: RentalSort, key: RentalSortKey): RentalSort {
+  if (sort.key === key) return { key, dir: sort.dir === "asc" ? "desc" : "asc" };
+  return { key, dir: key === "rating" ? "desc" : "asc" };
+}
+
+/**
+ * The rentals in the order asked for. A rental with no rating yet stays at the
+ * bottom whichever way ratings are sorted; equal ratings go to the one with more
+ * reviews. Ties keep the cheapest first, then the search's own order.
+ */
+export function sortRentals<T extends Compared>(rentals: T[], sort: RentalSort, locale?: string): T[] {
+  const sign = sort.dir === "asc" ? 1 : -1;
+  const names = new Intl.Collator(locale, { sensitivity: "base", numeric: true });
+  const label = (rental: T) => (rental.name || rental.title).trim();
+  const tie = (a: T, b: T) => a.nightly - b.nightly || a.position - b.position;
+  return [...rentals].sort((a, b) => {
+    switch (sort.key) {
+      case "name":
+        return names.compare(label(a), label(b)) * sign || tie(a, b);
+      case "rating": {
+        if (a.rating == null || b.rating == null) {
+          return (a.rating == null ? 1 : 0) - (b.rating == null ? 1 : 0) || tie(a, b);
+        }
+        return (a.rating - b.rating || (a.reviews ?? 0) - (b.reviews ?? 0)) * sign || tie(a, b);
+      }
+      case "nightly":
+        return (a.nightly - b.nightly) * sign || a.position - b.position;
+      case "total":
+        return (a.total - b.total) * sign || a.position - b.position;
+    }
+  });
+}

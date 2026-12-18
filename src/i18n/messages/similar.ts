@@ -78,7 +78,12 @@ const en = {
     rental: (name: string, price: string): string => `${name}: ${price} a night`,
   },
   table: {
-    caption: "The rentals read, cheapest first",
+    caption: {
+      nightly: { asc: "The rentals read, cheapest first", desc: "The rentals read, dearest first" },
+      total: { asc: "The rentals read, cheapest stay first", desc: "The rentals read, dearest stay first" },
+      rating: { asc: "The rentals read, lowest rated first", desc: "The rentals read, best rated first" },
+      name: { asc: "The rentals read, A to Z", desc: "The rentals read, Z to A" },
+    },
     rental: "Rental",
     rating: "Rating",
     perNight: "A night",
@@ -180,7 +185,21 @@ const fr: typeof en = {
     rental: (name, price) => `${name} : ${price} par nuit`,
   },
   table: {
-    caption: "Les locations lues, de la moins chère à la plus chère",
+    caption: {
+      nightly: {
+        asc: "Les locations lues, de la moins chère à la plus chère",
+        desc: "Les locations lues, de la plus chère à la moins chère",
+      },
+      total: {
+        asc: "Les locations lues, du séjour le moins cher au plus cher",
+        desc: "Les locations lues, du séjour le plus cher au moins cher",
+      },
+      rating: {
+        asc: "Les locations lues, de la moins bien notée à la mieux notée",
+        desc: "Les locations lues, de la mieux notée à la moins bien notée",
+      },
+      name: { asc: "Les locations lues, de A à Z", desc: "Les locations lues, de Z à A" },
+    },
     rental: "Location",
     rating: "Note",
     perNight: "Par nuit",

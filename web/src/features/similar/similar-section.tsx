@@ -1,14 +1,19 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import {
   airbnbSearchLink,
+  DEFAULT_RENTAL_SORT,
   MIN_RENTALS,
+  type RentalSort,
+  type RentalSortKey,
   type SearchTerms,
   type Standing,
+  sortRentals,
   stayProblem,
+  toggleRentalSort,
 } from "@/features/similar/compute";
 import { forgetSimilar, requestSimilar } from "../../api/mutations";
 import { similarQuery } from "../../api/queries";
@@ -219,6 +224,25 @@ const styles = stylex.create({
     borderBottomColor: color.line,
     verticalAlign: "top",
   },
+  thNumber: { textAlign: "end" },
+  // The whole heading is the button: the arrow shows on the sorted column only.
+  sort: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    margin: "-0.25rem",
+    padding: "0.25rem",
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: "transparent", ":hover": color.sunken },
+    color: { default: "inherit", ":hover": color.ink },
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transition: "background-color 120ms ease, color 120ms ease",
+  },
+  sorted: { color: color.ink },
+  hiddenArrow: { visibility: "hidden" },
   rowHead: { fontWeight: 400, textAlign: "start" },
   number: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   rowOwn: { backgroundColor: color.subtle },
@@ -445,6 +469,15 @@ function Result({
   const { own, spread, standing, counted } = comparison;
   const cheaper = comparison.cheaper ?? 0;
   const link = airbnbSearchLink(terms, current.checkIn, current.checkOut);
+  // Cheapest first; any heading sorts the table, a second click turns the order round.
+  const [sort, setSort] = useState<RentalSort>(DEFAULT_RENTAL_SORT);
+  const rows = sortRentals(comparison.rentals, sort, locale);
+  const columns = [
+    { key: "name", label: t.table.rental, number: false },
+    { key: "rating", label: t.table.rating, number: false },
+    { key: "nightly", label: t.table.perNight, number: true },
+    { key: "total", label: t.table.stay, number: true },
+  ] satisfies readonly { key: RentalSortKey; label: string; number: boolean }[];
 
   const head = (
     <div {...stylex.props(styles.head)}>
@@ -531,25 +564,39 @@ function Result({
 
       <div {...stylex.props(styles.scroll)}>
         <table {...stylex.props(styles.table)}>
-          <caption {...stylex.props(styles.caption)}>{t.table.caption}</caption>
+          <caption {...stylex.props(styles.caption)}>{t.table.caption[sort.key][sort.dir]}</caption>
           <thead>
             <tr>
-              <th scope="col" {...stylex.props(styles.th)}>
-                {t.table.rental}
-              </th>
-              <th scope="col" {...stylex.props(styles.th)}>
-                {t.table.rating}
-              </th>
-              <th scope="col" {...stylex.props(styles.th, styles.number)}>
-                {t.table.perNight}
-              </th>
-              <th scope="col" {...stylex.props(styles.th, styles.number)}>
-                {t.table.stay}
-              </th>
+              {columns.map((column) => {
+                const sorted = sort.key === column.key;
+                const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    aria-sort={sorted ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                    {...stylex.props(styles.th, column.number && styles.thNumber)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSort(toggleRentalSort(sort, column.key))}
+                      {...stylex.props(styles.sort, sorted && styles.sorted)}
+                    >
+                      {column.number && (
+                        <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                      )}
+                      {column.label}
+                      {!column.number && (
+                        <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                      )}
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {comparison.rentals.map((rental) => (
+            {rows.map((rental) => (
               <tr
                 key={rental.externalId}
                 {...stylex.props(
