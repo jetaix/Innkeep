@@ -10,6 +10,57 @@ InnkeepUI.reservations({
   lang: () => document.documentElement.lang || navigator.language,
 });
 
+// The Today page ("/hosting", Upcoming tab), where Airbnb now sends every old reservations
+// address. Its cards carry no confirmation code, so the stays are read from the data the
+// page is built from: code, dates and the guest's first name.
+(() => {
+  const read = () => {
+    const text = document.getElementById("data-injector-instances")?.textContent;
+    if (!text) return [];
+    try {
+      const now = new Date();
+      const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+      return InnkeepParse.parseAirbnbUpcoming(
+        JSON.parse(text),
+        document.documentElement.lang || navigator.language,
+        today,
+      );
+    } catch {
+      return [];
+    }
+  };
+
+  InnkeepUI.mount({
+    isActive: () => /^\/hosting\/?$/.test(location.pathname) && read().length > 0,
+    prompt: "Innkeep can add the guests' names to your coming stays.",
+    button: "Send to Innkeep",
+    autoKey: () => {
+      if (!/^\/hosting\/?$/.test(location.pathname)) return null;
+      return (
+        read()
+          .map((stay) => stay.code)
+          .join(",") || null
+      );
+    },
+    collect() {
+      const stays = read();
+      return stays.length
+        ? {
+            path: "/api/ingest/reservations",
+            payload: { source: "airbnb", listingId: null, reservations: stays },
+          }
+        : { error: "Could not read any reservation on this page." };
+    },
+    describe(result) {
+      const parts = [`${result.updated} updated`];
+      if (result.unchanged) parts.push(`${result.unchanged} already up to date`);
+      if (result.unmatched.length) parts.push(`${result.unmatched.length} not in your Innkeep calendar`);
+      if (result.cancelled) parts.push(`${result.cancelled} cancelled`);
+      return { text: `${parts.join(", ")}.`, tone: result.unmatched.length ? "neutral" : "good" };
+    },
+  });
+})();
+
 // Listing editor: add the listing to Innkeep, or bring its details up to date.
 (() => {
   /** The text of every editor card on screen, keyed by the section it links to. */

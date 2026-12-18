@@ -280,6 +280,11 @@ approved software partners, and Innkeep is not one.
 | Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there                  |
 | Login and multiple users       | Yes         | An account each; members you invite, admin or visitor                     |
 
+Calendar links carry dates only, so a booking first shows as "Guest name
+missing". Its panel has a **Sync details** button that sends the extension
+through that platform's reservations page; the line at the top of every page
+says how old names and payouts are, and whether the calendars are current.
+
 iCal is not instant: platforms re-read links on their own schedule, so a
 double booking is still possible in the gap. Innkeep flags it; it cannot
 prevent it. If you need instant sync and in-app messaging, a partner-API
@@ -354,7 +359,8 @@ Innkeep needs none of them and stays free.
 
 Calendar links carry dates only. The **Innkeep** extension in
 [`extension/`](extension/) reads the rest from your own Airbnb and Booking.com
-pages: reservations with guest names and payouts, past and cancelled stays,
+pages: reservations with guest names (on Booking.com also payouts, past and
+cancelled stays; Airbnb's Today page, where it reads, lists coming stays only),
 nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
 (quick) and **Read everything** (a guided run through your pages in one tab);
