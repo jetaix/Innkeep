@@ -84,6 +84,17 @@ function query<T>(schema: z.ZodType<T>, given: Record<string, string>): T {
   return parsed.data;
 }
 
+/**
+ * Where calendar apps and the platforms fetch the export links from: the public address,
+ * on www when that is where the page was opened (the bare domain only redirects there, and
+ * some calendar apps do not follow redirects). Not configured: the address the page was opened at.
+ */
+function feedOrigin(request: Context<Env>["req"]): string {
+  return (
+    publicOrigin(request) ?? `${request.header("x-forwarded-proto") ?? "http"}://${request.header("host")}`
+  );
+}
+
 /** A number from the address; anything else names nothing that exists. */
 function idOf(raw: string): number {
   const parsed = id.safeParse(raw);
@@ -279,9 +290,7 @@ export const read = new Hono<Env>()
     const property = await propertyOr404(idOf(c.req.param("id")));
     const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id));
     // Where the platforms fetch this property's calendars from.
-    const origin =
-      process.env.APP_URL?.replace(/\/$/, "") ??
-      `${c.req.header("x-forwarded-proto") ?? "http"}://${c.req.header("host")}`;
+    const origin = feedOrigin(c.req);
     return c.json({
       property,
       listings: await Promise.all(
@@ -361,6 +370,8 @@ export const read = new Hono<Env>()
   .get("/feeds", async (c) => {
     const feeds = (await getDb().select().from(listings)).filter((listing) => listing.icalUrl);
     return c.json({
+      // Where the full calendar link is read from, shown on the Calendar page.
+      origin: feedOrigin(c.req),
       count: feeds.length,
       lastSync: Math.max(0, ...feeds.map((listing) => listing.lastSyncedAt ?? 0)),
       failing: feeds.filter((listing) => listing.lastSyncError).length,
