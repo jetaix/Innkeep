@@ -1570,6 +1570,7 @@ const sources: Sources = {
           const propertyId = count(item.propertyId);
           const date = day(item.date);
           const status = item.status === "done" || item.status === "skipped" ? item.status : "pending";
+          const request = REQUESTS.includes(text(item.request)) ? text(item.request) : "none";
           const cleaner = record(item.cleaner);
           const from = text(item.from);
           const ask = cleaningAsk(
@@ -1595,9 +1596,9 @@ const sources: Sources = {
             manual: item.kind === "manual",
             cleaner: text(cleaner.name),
             phone: text(cleaner.phone),
-            request: REQUESTS.includes(text(item.request)) ? text(item.request) : "none",
+            request,
             // The one status the host sees: done, else where the request to the cleaner stands.
-            step: status === "done" ? "done" : REQUESTS.includes(text(item.request)) ? text(item.request) : "none",
+            step: status === "done" ? "done" : request,
             ask: smsLink(text(cleaner.phone), ask),
             guest: text(record(item.after).guestName),
             next: text(record(item.next).guestName),
