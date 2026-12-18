@@ -1,7 +1,9 @@
 # Innkeep browser extension
 
 A small browser extension that fills in what calendar links leave out. It
-shows a "Send to Innkeep" button on three pages of your own host accounts:
+shows a "Send to Innkeep" button on pages of your own host accounts (once a
+page is saved, by itself or with a click, the button becomes a light "Send
+again"):
 
 | Page                                                         | What it sends                                                                                                                                                                                                           |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
