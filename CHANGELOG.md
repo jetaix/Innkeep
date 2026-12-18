@@ -22,6 +22,8 @@ minor version may change how things work.
 
 ### Changed
 
+- Browser extension 0.20.1: its settings start with Innkeep Club's address
+  (`https://www.innkeep.club`) filled in; self-hosted Innkeeps type their own.
 - Extension page on a hosted Innkeep: under the Chrome Web Store button, a
   download of the newest version, for when the store is a few days behind.
 - The "Refreshing your data" page no longer shows the line asking to update
