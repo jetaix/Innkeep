@@ -144,13 +144,17 @@ persistent disk.
 - **Similar rentals.** Pick a stay on a property's page: the extension reads
   an Airbnb search for places like yours around your address, and Innkeep
   shows where your price stands (median, spread) and the rentals read, in a
-  table you sort by name, rating, price a night or price of the stay.
+  table you sort by name, rating, price a night or price of the stay. A
+  rental's name opens its details (prices, rating, gap to yours) in a window,
+  with a button to its Airbnb page.
 - **Data freshness.** A section of Settings lists everything read from the platforms and
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale. Each row syncs on its own: its **Sync** button
   sends the extension through that data's pages only. When Innkeep does not
   know the listing's number or public page yet, the run first finds them on
   the Booking.com extranet home or Airbnb's calendar (extension 0.18 or later).
+  Press a column heading (data, source, last read, state) to sort the tables
+  by it; state puts what needs updating first.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones and
   by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
