@@ -215,6 +215,9 @@ describe("scheduleDays", () => {
       records: [record(1, "2027-03-05", { request: "confirmed" })],
     });
     expect(result.map((entry) => entry.date)).toEqual(["2027-03-12"]);
+  });
+});
+
 describe("cleaning steps", () => {
   it("reads done from the cleaning and the rest from the request", () => {
     expect(cleaningStep({ status: "pending", request: "none" })).toBe("none");
