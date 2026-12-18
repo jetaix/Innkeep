@@ -3,6 +3,7 @@ import type { MonthSummary } from "@/features/revenue/compute";
 import { useI18n } from "../../i18n";
 import { color, radius, text } from "../../tokens.stylex";
 import { Card, Hidden, SectionTitle, SourceDot } from "../../ui/primitives";
+import { PlatformMonths } from "./platform-months";
 
 const tint = stylex.create({
   airbnb: { backgroundColor: color.airbnb },
@@ -65,6 +66,7 @@ export function ByPlatform({
   period,
   currency,
   costs = true,
+  months,
 }: {
   summary: MonthSummary;
   /** The month or year the figures are for, as the page names it. */
@@ -72,6 +74,8 @@ export function ByPlatform({
   currency: string;
   /** With false, revenue alone: no column for what the stays cost or what was kept. */
   costs?: boolean;
+  /** The months to chart one by one, stacked by platform; none, no chart. */
+  months?: { summaries: MonthSummary[]; current: string };
 }) {
   const { m, fmt } = useI18n("revenue");
   const t = m.revenue.platforms;
@@ -116,6 +120,9 @@ export function ByPlatform({
                     ))}
                 </div>
               </>
+            )}
+            {months && (
+              <PlatformMonths summaries={months.summaries} current={months.current} currency={currency} />
             )}
             <div {...stylex.props(styles.scroll)}>
               <table {...stylex.props(styles.table)}>
