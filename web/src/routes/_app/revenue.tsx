@@ -430,7 +430,7 @@ function Revenue({
             current={current}
             currency={currency}
             unit={byYear ? "year" : "month"}
-            show={withCosts ? "net" : "revenue"}
+            show={withCosts ? "net" : "stacked"}
           />
         </section>
 
@@ -511,7 +511,13 @@ function Revenue({
           </div>
         </Card>
 
-        <ByPlatform summary={platforms} period={platformPeriod} currency={currency} costs={withCosts} />
+        <ByPlatform
+          summary={platforms}
+          period={platformPeriod}
+          currency={currency}
+          costs={withCosts}
+          months={byYear ? undefined : { summaries, current }}
+        />
 
         {withCosts && thisMonth.chargeLines.length > 0 && (
           <Card>

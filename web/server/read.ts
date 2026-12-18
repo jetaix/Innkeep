@@ -373,7 +373,7 @@ export const read = new Hono<Env>()
     const range = query(
       z.object({
         back: z.coerce.number().int().min(0).max(36).default(1),
-        ahead: z.coerce.number().int().min(0).max(36).default(4),
+        ahead: z.coerce.number().int().min(0).max(36).optional(),
       }),
       c.req.query(),
     );
