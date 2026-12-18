@@ -97,6 +97,21 @@ const en = {
     was: (price: string): string => `was ${price}`,
     unnamed: "Rental on Airbnb",
   },
+  /** The window a rental's name opens: what was read about it, without leaving Innkeep. */
+  details: {
+    forStay: (dates: string, guests: number): string => `${dates}, ${guests} guest${guests === 1 ? "" : "s"}`,
+    night: "A night",
+    stay: "The stay",
+    rating: "Rating",
+    reviews: (n: number): string => `${n} review${n === 1 ? "" : "s"}`,
+    noReviews: "No reviews yet",
+    more: (gap: string): string => `${gap} a night more than yours`,
+    less: (gap: string): string => `${gap} a night less than yours`,
+    same: "The same price a night as yours",
+    ownListing: "This is your own listing, as guests see it in the search.",
+    open: "View on Airbnb",
+    note: "Airbnb doesn’t let other sites show its pages inside them, so the listing opens in a new tab.",
+  },
   setAside: (n: number): string =>
     `${n} larger or smaller rental${n === 1 ? " is" : "s are"} listed but left out of the figures.`,
   readAt: (ago: string): string => `Read ${ago}.`,
@@ -211,6 +226,20 @@ const fr: typeof en = {
     reviews: (rating, reviews) => (reviews == null ? rating : `${rating} (${reviews})`),
     was: (price) => `au lieu de ${price}`,
     unnamed: "Location sur Airbnb",
+  },
+  details: {
+    forStay: (dates, guests) => `${dates}, ${guests} voyageur${guests > 1 ? "s" : ""}`,
+    night: "La nuit",
+    stay: "Le séjour",
+    rating: "Note",
+    reviews: (n) => `${n} avis`,
+    noReviews: "Pas encore d’avis",
+    more: (gap) => `${gap} de plus par nuit que la vôtre`,
+    less: (gap) => `${gap} de moins par nuit que la vôtre`,
+    same: "Le même prix par nuit que la vôtre",
+    ownListing: "C’est votre annonce, telle que les voyageurs la voient dans la recherche.",
+    open: "Voir sur Airbnb",
+    note: "Airbnb n’autorise pas l’affichage de ses pages dans un autre site : l’annonce s’ouvre dans un nouvel onglet.",
   },
   setAside: (n) =>
     n > 1
