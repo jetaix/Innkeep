@@ -49,4 +49,6 @@ if (JSON.parse(written).version !== next) {
 }
 writeFileSync(file, written);
 console.log(`${file}  ${current} -> ${next}`);
-console.log("\nNext: commit it. Once it is on main, the Mac build workflow builds and releases macos-v" + next + ".");
+console.log(
+  "\nNext: commit it. Once it is on main, the Mac build workflow builds and releases macos-v" + next + ".",
+);
