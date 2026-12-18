@@ -283,14 +283,14 @@ function Overview() {
         </p>
         <Fortnight properties={properties} stays={stays} today={now} />
         <dl {...stylex.props(styles.stats)}>
-          <Link to="/revenue" {...stylex.props(styles.stat)}>
+          <Link to="/revenue" search={{ tab: "charges" }} {...stylex.props(styles.stat)}>
             <Stat
               label={t.stats.netRevenue(monthName(thisMonth.month))}
               value={money(thisMonth.net)}
               detail={t.stats.grossMinusCosts(money(thisMonth.gross), money(thisMonth.charges))}
             />
           </Link>
-          <Link to="/revenue" {...stylex.props(styles.stat)}>
+          <Link to="/revenue" search={{ tab: "charges" }} {...stylex.props(styles.stat)}>
             <Stat
               label={t.stats.netRevenue(monthName(nextMonth.month))}
               value={money(nextMonth.net)}

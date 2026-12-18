@@ -602,7 +602,7 @@ function Totals({
             ) : (
               <span {...stylex.props(styles.muted)}>
                 {t.noCosts}{" "}
-                <Link to="/revenue" {...stylex.props(styles.link)}>
+                <Link to="/revenue" search={{ tab: "charges" }} {...stylex.props(styles.link)}>
                   {t.addCosts}
                 </Link>
               </span>

@@ -318,7 +318,7 @@ export function buildSuggestions(
       area: "revenue",
       title: t.noCharges.title,
       body: t.noCharges.body,
-      action: { label: t.noCharges.action, href: "/revenue" },
+      action: { label: t.noCharges.action, href: "/revenue?tab=charges" },
     });
   }
   const unpriced = guestStays.filter((stay) => stay.amount == null && stay.source !== "direct");
