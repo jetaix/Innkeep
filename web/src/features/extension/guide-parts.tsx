@@ -166,6 +166,8 @@ export function ChromeSteps() {
               <Hidden> {m.common.actions.newTab}</Hidden>
             </a>
           </span>
+          <Aside>{s.store.latest}</Aside>
+          <Download quiet />
         </Step>
       ) : (
         <>
@@ -193,7 +195,7 @@ export function ChromeSteps() {
 }
 
 /** The extension as a ZIP, served beside the app. */
-export function Download() {
+export function Download({ quiet }: { quiet?: boolean } = {}) {
   const s = useI18n("extension").m.extension.setup;
   const { version } = useSuspenseQuery(extensionQuery).data;
   return (
@@ -201,7 +203,7 @@ export function Download() {
       <a
         href="/innkeep-extension.zip"
         download={`innkeep-extension-${version}.zip`}
-        {...stylex.props(buttonStyle({ size: "sm", variant: "primary" }))}
+        {...stylex.props(buttonStyle({ size: "sm", variant: quiet ? "secondary" : "primary" }))}
       >
         <DownloadIcon aria-hidden size={14} />
         {s.download(version)}

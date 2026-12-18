@@ -17,6 +17,8 @@ minor version may change how things work.
 
 ### Changed
 
+- Extension page on a hosted Innkeep: under the Chrome Web Store button, a
+  download of the newest version, for when the store is a few days behind.
 - The "Refreshing your data" page no longer shows the line asking to update
   names and payouts (a run is already under way there). It says plainly that
   there is nothing to do, and only after ten seconds without the extension
