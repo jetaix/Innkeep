@@ -58,7 +58,7 @@ const styles = stylex.create({
   },
   // The pair meets in the middle of its column: revenue on the left, costs on the right.
   left: { right: "calc(50% + 1px)" },
-  // Revenue alone: one wider bar in the middle of its column.
+  // Stacked: one wider bar in the middle of its column, what is left at the bottom and the costs on top.
   alone: { left: "50%", width: "60%", maxWidth: "2rem", transform: "translateX(-50%)" },
   right: { left: "calc(50% + 1px)" },
   pieceAt: (top: number, height: number) => ({ top, height }),
@@ -133,7 +133,9 @@ const styles = stylex.create({
 
 /**
  * What comes in and what goes out, month by month, as two bars side by side
- * (or, with `show="revenue"`, what comes in alone as one bar a month)
+ * (or, with `show="stacked"`, one bar a month as tall as the revenue: what
+ * is left at the bottom, the costs hatched on top, any costs above the
+ * revenue in the loss colour)
  * on one scale: revenue in ink, costs (charges and loans) hatched. A month
  * whose costs are above its revenue has its costs in the loss colour. The
  * current month is the darkest, the months still to come are paler. Every
@@ -152,20 +154,20 @@ export function MonthChart({
   currency: string;
   /** With "year", each summary is a whole year and its `month` is the year itself. */
   unit?: "month" | "year";
-  /** "revenue" draws what came in alone; "net" puts the costs beside it. */
-  show?: "net" | "revenue";
+  /** "stacked" draws one bar a month, the costs stacked on what is left; "net" puts the costs beside the revenue. */
+  show?: "net" | "stacked";
 }) {
-  const alone = show === "revenue";
+  const alone = show === "stacked";
   const { locale, m, fmt } = useI18n("revenue");
   // The bar under the pointer and the bar the keyboard is on: either shows its breakdown.
   const [hovered, setHovered] = useState<Month | null>(null);
   const [focused, setFocused] = useState<Month | null>(null);
 
   // One scale for both bars, from zero: the taller of the two, over every month.
-  const range = Math.max(1, ...summaries.flatMap((s) => (alone ? [s.gross] : [s.gross, s.charges])));
+  const range = Math.max(1, ...summaries.flatMap((s) => [s.gross, s.charges]));
   const above = HEIGHT;
   const px = (amount: number) => (amount > 0 ? Math.max(2, Math.round((amount / range) * HEIGHT)) : 0);
-  const anyLoss = !alone && summaries.some((s) => s.charges > s.gross && s.gross > 0);
+  const anyLoss = summaries.some((s) => s.charges > s.gross && s.gross > 0);
   const nowIndex = Math.max(
     0,
     summaries.findIndex((s) => s.month === current),
@@ -197,6 +199,10 @@ export function MonthChart({
           const isCurrent = summary.month === current;
           const earned = px(Math.max(0, summary.gross));
           const spent = alone ? 0 : px(summary.charges);
+          // Stacked, from the baseline up: what is left, the costs within the revenue, the costs above it.
+          const kept = px(Math.max(0, summary.gross - summary.charges));
+          const top = px(Math.max(summary.gross, summary.charges));
+          const ahead = summary.month > current;
           // A loss is a state only where there were stays to pay for the costs.
           const over = summary.charges > summary.gross && summary.gross > 0;
           const pointed = hovered === summary.month || focused === summary.month;
@@ -207,7 +213,12 @@ export function MonthChart({
               role="img"
               aria-label={
                 alone
-                  ? t.grossBar(monthName(summary.month), money(summary.gross), summary.bookedNights)
+                  ? t.grossBar(
+                      monthName(summary.month),
+                      money(summary.gross),
+                      money(summary.charges),
+                      money(summary.net),
+                    )
                   : t.bar(
                       monthName(summary.month),
                       money(summary.net),
@@ -224,11 +235,47 @@ export function MonthChart({
               {...stylex.props(styles.column)}
             >
               <div {...stylex.props(styles.plot)}>
-                {earned > 0 && (
+                {alone && kept > 0 && (
                   <div
                     {...stylex.props(
                       styles.piece,
-                      alone ? styles.alone : styles.left,
+                      styles.alone,
+                      styles.net,
+                      top === kept && styles.up,
+                      ahead && styles.ahead,
+                      pointed && styles.pointed,
+                      isCurrent && styles.current,
+                      styles.pieceAt(above - kept, kept),
+                    )}
+                  />
+                )}
+                {alone && earned > kept && (
+                  <div
+                    {...stylex.props(
+                      styles.piece,
+                      styles.alone,
+                      styles.cut,
+                      top === earned && styles.up,
+                      styles.pieceAt(above - earned, earned - kept),
+                    )}
+                  />
+                )}
+                {alone && top > earned && (
+                  <div
+                    {...stylex.props(
+                      styles.piece,
+                      styles.alone,
+                      styles.loss,
+                      styles.up,
+                      styles.pieceAt(above - top, top - earned),
+                    )}
+                  />
+                )}
+                {!alone && earned > 0 && (
+                  <div
+                    {...stylex.props(
+                      styles.piece,
+                      styles.left,
                       styles.net,
                       styles.up,
                       summary.month > current && styles.ahead,
@@ -252,7 +299,12 @@ export function MonthChart({
                 {/* Zero baseline */}
                 <div {...stylex.props(styles.baseline, styles.top(above))} />
                 {isCurrent && (
-                  <span {...stylex.props(styles.value, styles.top(above - Math.max(earned, spent) - 22))}>
+                  <span
+                    {...stylex.props(
+                      styles.value,
+                      styles.top(above - (alone ? top : Math.max(earned, spent)) - 22),
+                    )}
+                  >
                     {money(alone ? summary.gross : summary.net)}
                   </span>
                 )}
@@ -262,19 +314,14 @@ export function MonthChart({
                     <dl {...stylex.props(styles.lines)}>
                       <dt {...stylex.props(styles.term)}>{t.revenue}</dt>
                       <dd {...stylex.props(styles.amount)}>{money(summary.gross)}</dd>
-                      {alone ? (
+                      <dt {...stylex.props(styles.term)}>{t.costs}</dt>
+                      <dd {...stylex.props(styles.amount)}>−{money(summary.charges)}</dd>
+                      <dt {...stylex.props(styles.strong)}>{t.net}</dt>
+                      <dd {...stylex.props(styles.amount, styles.strong)}>{money(summary.net)}</dd>
+                      {alone && (
                         <>
                           <dt {...stylex.props(styles.term)}>{t.nights}</dt>
                           <dd {...stylex.props(styles.amount)}>{summary.bookedNights}</dd>
-                          <dt {...stylex.props(styles.term)}>{t.occupancy}</dt>
-                          <dd {...stylex.props(styles.amount)}>{fmt.percent(summary.occupancy)}</dd>
-                        </>
-                      ) : (
-                        <>
-                          <dt {...stylex.props(styles.term)}>{t.costs}</dt>
-                          <dd {...stylex.props(styles.amount)}>−{money(summary.charges)}</dd>
-                          <dt {...stylex.props(styles.strong)}>{t.net}</dt>
-                          <dd {...stylex.props(styles.amount, styles.strong)}>{money(summary.net)}</dd>
                         </>
                       )}
                     </dl>
@@ -298,14 +345,12 @@ export function MonthChart({
       <ul {...stylex.props(styles.legend)}>
         <li {...stylex.props(styles.key)}>
           <span aria-hidden {...stylex.props(styles.swatch, styles.net)} />
-          {t.revenue}
+          {alone ? t.kept : t.revenue}
         </li>
-        {!alone && (
-          <li {...stylex.props(styles.key)}>
-            <span aria-hidden {...stylex.props(styles.swatch, styles.cut)} />
-            {t.costs}
-          </li>
-        )}
+        <li {...stylex.props(styles.key)}>
+          <span aria-hidden {...stylex.props(styles.swatch, styles.cut)} />
+          {t.costs}
+        </li>
         {anyAhead && (
           <li {...stylex.props(styles.key)}>
             <span aria-hidden {...stylex.props(styles.swatch, styles.net, styles.ahead)} />

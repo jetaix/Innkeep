@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getDb, properties } from "../../src/db";
+import { getDb, properties, reservations } from "../../src/db";
+import { addMonths, monthOf } from "../../src/features/revenue/compute";
+import { today } from "../../src/lib/dates";
 import { app } from "./app";
 import { signedUp } from "./testing";
 
@@ -53,6 +55,23 @@ describe("the read API", () => {
     expect((await get(path)).status).toBe(403);
   });
 
+  it("gives calendar links on www when the bare domain only redirects there", async () => {
+    const before = process.env.APP_URL;
+    process.env.APP_URL = "https://innkeep.club";
+    try {
+      const headers = { cookie: session, host: "www.innkeep.club", "x-forwarded-proto": "https" };
+      const feeds = (await (await app.request("/api/app/feeds", { headers })).json()) as { origin: string };
+      const property = (await (await app.request("/api/app/properties/1", { headers })).json()) as {
+        origin: string;
+      };
+      expect(feeds.origin).toBe("https://www.innkeep.club");
+      expect(property.origin).toBe("https://www.innkeep.club");
+    } finally {
+      if (before === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = before;
+    }
+  });
+
   it("shows the host their own properties", async () => {
     const own = (await (await get("/properties", session)).json()) as { properties: { name: string }[] };
     expect(own.properties.map((property) => property.name)).toEqual(["The host's flat"]);
@@ -90,6 +109,24 @@ describe("the read API", () => {
       read: { airbnb: 0, booking: 0 },
     });
     expect(await (await get("/freshness", session)).json()).toMatchObject({ reservationsReadAt: null });
+  });
+
+  it("lists the revenue months as far as the last booked night", async () => {
+    const far = addMonths(monthOf(today()), 9);
+    const [place] = await getDb().select().from(properties).limit(1);
+    await getDb()
+      .insert(reservations)
+      .values({
+        propertyId: place.id,
+        source: "airbnb",
+        checkIn: `${far}-10`,
+        checkOut: `${far}-14`,
+        createdAt: 0,
+      });
+    const body = (await (await get("/revenue", session)).json()) as { summaries: { month: string }[] };
+    expect(body.summaries.at(-1)?.month).toBe(far);
+    const set = (await (await get("/revenue?back=0&ahead=1", session)).json()) as { summaries: unknown[] };
+    expect(set.summaries).toHaveLength(2);
   });
 
   it("turns everyone without a session away when no demo is offered", async () => {

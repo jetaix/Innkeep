@@ -167,7 +167,7 @@ const styles = stylex.create({
 });
 
 /** A link shown in full, with a button to copy it. */
-export function CopyField({ value, label }: { value: string; label: string }) {
+function CopyField({ value, label }: { value: string; label: string }) {
   return (
     <div {...stylex.props(styles.copy)}>
       <Input readOnly value={value} aria-label={label} xstyle={styles.mono} />

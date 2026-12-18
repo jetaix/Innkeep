@@ -45,6 +45,10 @@ const en = {
     move: "move",
     today: "today",
   },
+  fullCalendar: {
+    heading: "Full calendar link",
+    body: "Every stay from every channel, for Google Calendar or your cleaner. Anyone with the link sees booked dates, never guest names.",
+  },
   panel: {
     reservation: "Reservation",
     blockedDates: "Blocked dates",
@@ -138,6 +142,10 @@ const fr: typeof en = {
     clash: "Double réservation",
     move: "naviguer",
     today: "aujourd’hui",
+  },
+  fullCalendar: {
+    heading: "Lien du calendrier complet",
+    body: "Tous les séjours de toutes les plateformes, pour Google Agenda ou votre équipe de ménage. Toute personne disposant du lien voit les dates réservées, jamais le nom des voyageurs.",
   },
   panel: {
     reservation: "Réservation",
