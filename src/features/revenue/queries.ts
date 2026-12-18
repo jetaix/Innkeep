@@ -2,7 +2,7 @@ import "server-only";
 import { asc } from "drizzle-orm";
 import { charges, getDb, type Loan, type LoanPayment, loanPayments, loans } from "@/db";
 import { getProperties, getStays } from "@/features/reservations/queries";
-import { today } from "@/lib/dates";
+import { addDays, today } from "@/lib/dates";
 import {
   addMonths,
   type Cost,
@@ -33,17 +33,44 @@ export async function getCosts(): Promise<Cost[]> {
   return [...(await getCharges()), ...loanCosts(await getLoans())];
 }
 
-/** Monthly summaries from `monthsBack` months ago to `monthsAhead` months ahead. */
-export async function getRevenue({ monthsBack = 1, monthsAhead = 4 } = {}) {
+/** Without a set number of months ahead: at least this many, and as far as the last booked night. */
+const MIN_AHEAD = 4;
+/** No further than two years ahead, however far a stay is booked. */
+const MAX_AHEAD = 24;
+
+/** The months from `from` to `to`, counted: 0 for the same month. */
+const monthsFrom = (from: Month, to: Month) =>
+  (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
+  Number(to.slice(5, 7)) -
+  Number(from.slice(5, 7));
+
+/**
+ * Monthly summaries from `monthsBack` months ago to `monthsAhead` months ahead.
+ * With no `monthsAhead`, the months run to the last booked night (at least four
+ * months ahead, at most two years), so nothing booked is left off.
+ */
+export async function getRevenue({
+  monthsBack = 1,
+  monthsAhead,
+}: {
+  monthsBack?: number;
+  monthsAhead?: number;
+} = {}) {
   const properties = await getProperties();
   const allCharges = await getCharges();
   const allLoans = await getLoans();
   const costs = [...allCharges, ...loanCosts(allLoans)];
   const current = monthOf(today());
   const first = addMonths(current, -monthsBack);
-  const months: Month[] = Array.from({ length: monthsBack + monthsAhead + 1 }, (_, i) => addMonths(first, i));
 
   const guestStays = (await getStays(monthStart(first))).filter((stay) => stay.kind === "reservation");
+  // The month of the last night booked: a stay's last night is the day before it leaves.
+  const lastNight = guestStays.reduce<Month>((last, stay) => {
+    const month = monthOf(addDays(stay.checkOut, -1));
+    return month > last ? month : last;
+  }, current);
+  const ahead = monthsAhead ?? Math.min(MAX_AHEAD, Math.max(MIN_AHEAD, monthsFrom(current, lastNight)));
+  const months: Month[] = Array.from({ length: monthsBack + ahead + 1 }, (_, i) => addMonths(first, i));
   const summaries = months.map((month) => summariseMonth(month, guestStays, costs, properties));
 
   return {

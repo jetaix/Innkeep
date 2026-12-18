@@ -144,4 +144,20 @@ describe("revenue", { session: "host" }, () => {
     ).toBeVisible();
     await expect(screen.getByRole("button", "Add a charge")).toBeVisible();
   });
+
+  test("the Revenue tab stacks each month's costs on what is left, and charts each platform month by month", async ({
+    app,
+    screen,
+  }) => {
+    await app.open("/revenue");
+
+    const months = screen.getByRole("group", "Revenue by month");
+    await expect(months.getByRole("img").first()).toHaveAttribute(
+      "aria-label",
+      /revenue, of which .* costs and .* left/,
+    );
+    const platforms = screen.getByRole("region", "Revenue per platform over the last 12 months");
+    const chart = platforms.getByRole("group", "Month by month");
+    await expect(chart.getByRole("img", /Airbnb .* of which .* costs/).first()).toBeVisible();
+  });
 });

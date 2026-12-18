@@ -119,8 +119,9 @@ persistent disk.
   stay they belong to, and you reply from there: Innkeep emails your reply to
   Airbnb (or opens it in your own mail app on a server that sends no email). Off until a
   domain receives mail for it ([how](#guest-messages)).
-- **Revenue.** Opens on revenue alone: what each month brings in, nights
-  booked, occupancy and the share of each platform. A second tab, **Charges and
+- **Revenue.** Opens on revenue: what each month brings in (its costs stacked
+  on what is left), nights booked, occupancy, and each platform month by month,
+  every month up to the last booked night. A second tab, **Charges and
   fees**, holds the costs and the net: add cleaning per stay, commission as a
   percentage, monthly or yearly subscriptions and one-off bills.
 - **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
