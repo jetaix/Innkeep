@@ -107,9 +107,11 @@ persistent disk.
   platform's share of reservations and its average nights per stay, and a
   month by month chart), then tabs for upcoming, past and cancelled stays,
   as a list or by month, with nights and expected payout.
-- **Cleaning.** A cleaning after every check-out, the time there is to do it,
-  who does it, done or skipped, and a schedule to copy or print for your
-  cleaner. A Telegram message tells you each time one has to be arranged. The
+- **Cleaning.** A cleaning after every check-out of every booked stay, however
+  far ahead, the time there is to do it, who does it, done or skipped, and a
+  schedule to copy or print for your cleaner. A cancelled stay takes its
+  cleaning with it. A Telegram message tells you each time one has to be
+  arranged in the next four months. The
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
 - **Guest messages.** Forward Airbnb's message emails (Gmail included) to your
   Innkeep address: the conversations show on the Messages page, next to the
@@ -370,6 +372,8 @@ nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
 (quick) and **Read everything** (a guided run through your pages in one tab);
 each row of Settings › Data also has its own **Sync** for just that data.
+The number beside Settings in the menu counts the rows to sync, and opens
+that tab.
 See [extension/README.md](extension/README.md) for setup and for the risk you
 take by using it: the platforms' terms restrict automated data collection.
 
