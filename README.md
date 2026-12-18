@@ -141,6 +141,10 @@ persistent disk.
 - **Listing preview.** Each platform's public listing as guests see it, side
   by side: title, photos, rating, description, amenities and the price shown
   for the same stay.
+- **Similar rentals.** Pick a stay on a property's page: the extension reads
+  an Airbnb search for places like yours around your address, and Innkeep
+  shows where your price stands (median, spread) and the rentals read, in a
+  table you sort by name, rating, price a night or price of the stay.
 - **Data freshness.** A section of Settings lists everything read from the platforms and
   from Claude, how old it is and the button that refreshes it; the sidebar
   counts what has gone stale. Each row syncs on its own: its **Sync** button
