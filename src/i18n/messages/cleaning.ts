@@ -58,11 +58,15 @@ const en = {
     hint: "Ready to paste into Messages or WhatsApp. No guest names, no prices.",
     copy: "Copy the message",
     send: "Open in Messages",
+    /** The one status of a cleaning, from asking the cleaner to the cleaning done. */
     status: {
-      label: "Request to the cleaner",
-      none: "Not requested",
-      asked: "Request sent",
-      confirmed: "Request confirmed",
+      label: "Status",
+      none: "Not asked yet",
+      asked: "Message sent",
+      waiting: "Waiting for reply",
+      confirmed: "Confirmed",
+      refused: "Declined",
+      done: "Done",
     },
     greeting: (name: string | null) => (name ? `Hello ${name},` : "Hello,"),
     /** The next guests arrive the same day: the cleaning has a start and an end. */
@@ -207,10 +211,13 @@ const fr: typeof en = {
     copy: "Copier le message",
     send: "Ouvrir dans Messages",
     status: {
-      label: "Demande à l’agent de ménage",
-      none: "Pas demandé",
-      asked: "Demande envoyée",
-      confirmed: "Ménage confirmé",
+      label: "Statut",
+      none: "Pas encore demandé",
+      asked: "Message envoyé",
+      waiting: "En attente de réponse",
+      confirmed: "Confirmé",
+      refused: "Refusé",
+      done: "Fait",
     },
     greeting: (name) => (name ? `Bonjour ${name},` : "Bonjour,"),
     between: (date, from, until, place) =>

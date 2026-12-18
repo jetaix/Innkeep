@@ -15,7 +15,7 @@ const WATCH_FOR_WAVE = `(() => {
 
 describe("delete wave", { session: "host" }, () => {
   test("a charge removed from Revenue leaves under the colourful wave", async ({ app, browser, screen }) => {
-    await app.open("/revenue");
+    await app.open("/revenue?tab=charges");
     const name = fresh("Window cleaning");
     await screen.getByRole("button", "Add a charge").tap();
     const dialog = screen.getByRole("dialog", "Add a charge");

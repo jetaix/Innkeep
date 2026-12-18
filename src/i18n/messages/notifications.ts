@@ -54,6 +54,7 @@ const en = {
     cleaning: {
       confirmed: (cleaner: string) => `${cleaner} confirmed the cleaning`,
       asked: (cleaner: string) => `${cleaner} asked, no reply yet`,
+      refused: (cleaner: string) => `${cleaner} said no, find someone else`,
       notAsked: (cleaner: string) => `Ask ${cleaner} to clean`,
       nobody: "No cleaner yet",
     },
@@ -145,6 +146,7 @@ const fr: typeof en = {
     cleaning: {
       confirmed: (cleaner) => `${cleaner} a confirmé le ménage`,
       asked: (cleaner) => `Demandé à ${cleaner}, sans réponse`,
+      refused: (cleaner) => `${cleaner} a refusé, trouvez quelqu’un d’autre`,
       notAsked: (cleaner) => `Demander le ménage à ${cleaner}`,
       nobody: "Personne pour le ménage",
     },

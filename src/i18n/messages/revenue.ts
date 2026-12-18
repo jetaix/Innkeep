@@ -1,7 +1,12 @@
 /** The Revenue page: the month chart and table, the month's costs, and the charges list and form. */
 const en = {
   title: "Revenue",
-  description: "What your bookings should pay out, month by month, after the costs you enter.",
+  description: "What your bookings pay out, month by month.",
+  /** Under the title on the Charges tab. */
+  chargesDescription:
+    "What your charges, fees and loans cost, and what your bookings leave once they are paid.",
+  /** The page's two tabs: revenue alone first, then the costs and what is left. */
+  tabs: { label: "Figures to show", revenue: "Revenue", charges: "Charges and fees" },
   empty: {
     title: "No properties yet",
     body: "Add a property to start estimating revenue.",
@@ -33,6 +38,8 @@ const en = {
   },
   months: {
     title: "Net revenue by month",
+    /** The Revenue tab's chart and table: what came in, before any cost. */
+    grossTitle: "Revenue by month",
     /** "November 2026: €1,200 revenue, €300 costs, of which €400 is estimated from nightly rates." */
     summary: (month: string, revenue: string, costs: string, estimated: string | null) =>
       `${month}: ${revenue} revenue, ${costs} costs${
@@ -43,10 +50,18 @@ const en = {
     /** Read aloud for one bar of the chart. */
     bar: (month: string, net: string, revenue: string, costs: string) =>
       `${month}: net ${net}, from ${revenue} revenue and ${costs} costs`,
+    /** Read aloud for one bar of the Revenue tab's chart. */
+    grossBar: (month: string, revenue: string, nights: number) =>
+      `${month}: ${revenue} revenue, ${nights === 1 ? "1 night" : `${nights} nights`} booked`,
     /** Follows the net figure, written large: "€1,871 is what November 2026 leaves: …". */
     leaves: (period: string, revenue: string, costs: string, estimated: string | null): string =>
       `is what ${period} leaves: ${revenue} of revenue minus ${costs} of costs${
         estimated ? `. ${estimated} of that revenue is estimated from nightly rates` : ""
+      }.`,
+    /** Follows the revenue figure, written large: "€2,140 is what December 2026 brings in: 18 nights booked, 58% occupancy." */
+    bringsIn: (period: string, nights: number, occupancy: string, estimated: string | null): string =>
+      `is what ${period} brings in: ${nights === 1 ? "1 night" : `${nights} nights`} booked, ${occupancy} occupancy${
+        estimated ? `. ${estimated} of it is estimated from nightly rates` : ""
       }.`,
     /** Legend of the chart. */
     upcoming: "Not over yet",
@@ -63,6 +78,7 @@ const en = {
   view: { label: "View", months: "By month", years: "By year" },
   years: {
     title: "Net revenue by year",
+    grossTitle: "Revenue by year",
     /** "2026: €12,000 revenue, €3,000 costs, of which €400 is estimated from nightly rates." */
     summary: (year: string, revenue: string, costs: string, estimated: string | null): string =>
       `${year}: ${revenue} revenue, ${costs} costs${
@@ -89,6 +105,9 @@ const en = {
     stays: "Stays",
     nights: "Nights",
     perNight: "Kept a night",
+    grossPerNight: "Revenue a night",
+    /** The Revenue tab's version of the hint: what each platform's stays cost is on the Charges tab. */
+    grossHint: "Where the revenue came from. What each platform's stays cost is on the Charges and fees tab.",
     total: "All platforms",
     /** For a screen reader, in place of the bar: "Airbnb 62%, Booking.com 30%, Direct 8%" */
     shares: (parts: string[]) => `Share of revenue: ${parts.join(", ")}.`,
@@ -234,8 +253,10 @@ const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 const fr: typeof en = {
   title: "Revenus",
-  description:
-    "Ce que vos réservations devraient rapporter, mois par mois, après les charges que vous saisissez.",
+  description: "Ce que vos réservations rapportent, mois par mois.",
+  chargesDescription:
+    "Ce que vous coûtent vos charges, frais et crédits, et ce que vos réservations vous laissent une fois tout payé.",
+  tabs: { label: "Chiffres à afficher", revenue: "Revenus", charges: "Charges et frais" },
   empty: {
     title: "Aucun logement pour l’instant",
     body: "Ajoutez un logement pour commencer à estimer vos revenus.",
@@ -260,6 +281,7 @@ const fr: typeof en = {
   },
   months: {
     title: "Revenus nets par mois",
+    grossTitle: "Revenus par mois",
     summary: (month, revenue, costs, estimated) =>
       `${capitalise(month)} : ${revenue} de revenus, ${costs} de charges${
         estimated ? `, dont ${estimated} estimés à partir des tarifs par nuit` : ""
@@ -267,8 +289,14 @@ const fr: typeof en = {
     label: capitalise,
     bar: (month, net, revenue, costs) =>
       `${capitalise(month)} : ${net} net, pour ${revenue} de revenus et ${costs} de charges`,
+    grossBar: (month, revenue, nights) =>
+      `${capitalise(month)} : ${revenue} de revenus, ${nights <= 1 ? `${nights} nuit réservée` : `${nights} nuits réservées`}`,
     leaves: (period, revenue, costs, estimated) =>
       `c’est ce que laisse ${period} : ${revenue} de revenus moins ${costs} de charges${
+        estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
+      }.`,
+    bringsIn: (period, nights, occupancy, estimated) =>
+      `c’est ce que rapporte ${period} : ${nights <= 1 ? `${nights} nuit réservée` : `${nights} nuits réservées`}, ${occupancy} d’occupation${
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
       }.`,
     upcoming: "Pas encore terminé",
@@ -284,6 +312,7 @@ const fr: typeof en = {
   view: { label: "Vue", months: "Par mois", years: "Par an" },
   years: {
     title: "Revenus nets par an",
+    grossTitle: "Revenus par an",
     summary: (year, revenue, costs, estimated) =>
       `${year} : ${revenue} de revenus, ${costs} de charges${
         estimated ? `, dont ${estimated} estimés d’après le prix par nuit` : ""
@@ -306,6 +335,9 @@ const fr: typeof en = {
     stays: "Séjours",
     nights: "Nuits",
     perNight: "Reste par nuit",
+    grossPerNight: "Revenus par nuit",
+    grossHint:
+      "D’où viennent vos revenus. Ce qu’ont coûté les séjours de chaque plateforme figure dans l’onglet Charges et frais.",
     total: "Toutes les plateformes",
     shares: (parts) => `Part des revenus : ${parts.join(", ")}.`,
     part: (platform, share) => `${platform} ${share}`,
