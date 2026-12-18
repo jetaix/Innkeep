@@ -13,15 +13,20 @@ const en = {
     /** The same, when what comes next is a period Booking.com's calendar closes. */
     nextClosed: (source: string, date: string) => `Next on ${source}: closed from ${date}`,
   },
-  /** The strip of the next fourteen nights; `row` is what a screen reader hears for one property. */
+  /** The strip of thirty nights, from today or a later window; `row` is what a screen reader hears for one property. */
   fortnight: {
-    title: "The next fourteen nights",
+    title: "The next 30 nights",
+    /** A later window's title: its first and last night. "Jan 17 – Feb 15". */
+    range: (from: string, to: string) => `${from} – ${to}`,
+    previous: "Previous 30 nights",
+    next: "Next 30 nights",
+    today: "Today",
     row: (property: string, parts: string[]) => `${property}: ${parts.join("; ")}.`,
     stay: (guest: string, source: string, from: string, to: string) =>
       `${guest}, ${source}, ${from} to ${to}`,
     guest: "A guest",
     blocked: (from: string, to: string) => `closed from ${from} to ${to}`,
-    free: "free for the fourteen nights",
+    free: "free for these 30 nights",
     clash: (nights: number) => `${nights} night${nights === 1 ? "" : "s"} booked twice`,
     legendBlocked: "Closed",
     legendClash: "Booked twice",
@@ -74,12 +79,16 @@ const fr: typeof en = {
     nextClosed: (source, date) => `Ensuite sur ${source} : fermé à partir du ${date}`,
   },
   fortnight: {
-    title: "Les quatorze prochaines nuits",
+    title: "Les 30 prochaines nuits",
+    range: (from, to) => `Du ${from} au ${to}`,
+    previous: "30 nuits précédentes",
+    next: "30 nuits suivantes",
+    today: "Aujourd’hui",
     row: (property, parts) => `${property} : ${parts.join(" ; ")}.`,
     stay: (guest, source, from, to) => `${guest}, ${source}, du ${from} au ${to}`,
     guest: "Un voyageur",
     blocked: (from, to) => `bloqué du ${from} au ${to}`,
-    free: "libre pendant les quatorze nuits",
+    free: "libre sur ces 30 nuits",
     clash: (nights) => `${nights} nuit${nights > 1 ? "s" : ""} réservée${nights > 1 ? "s" : ""} deux fois`,
     legendBlocked: "Bloqué",
     legendClash: "Réservé deux fois",
