@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import { freshnessQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
@@ -75,9 +75,13 @@ export function UpdatePrompt() {
   const { m } = useI18n("extension", "data");
   const t = m.extension.prompt.refresh;
   const hidden = useSyncExternalStore(subscribe, dismissed, () => false);
+  // The extension's own pages (its setup guide, a run under way) need no reminder to start one.
+  const onExtensionPage = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/extension"),
+  });
   const { data } = useQuery(freshnessQuery);
   const readAt = data?.reservationsReadAt;
-  if (hidden || !data || data.extension !== "ready" || readAt == null) return null;
+  if (hidden || onExtensionPage || !data || data.extension !== "ready" || readAt == null) return null;
   const days = Math.floor((Date.now() - readAt) / 86_400_000);
 
   return (

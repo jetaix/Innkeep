@@ -233,16 +233,20 @@ const en = {
   },
   run: {
     title: "Refreshing your data",
-    description: "The extension takes this tab through your own Airbnb and Booking.com pages.",
+    description:
+      "The Innkeep extension opens your own Airbnb and Booking.com pages in this tab and reads them.",
     starting: "Starting…",
     keepOpen:
-      "Keep this tab open. It moves from page to page by itself, shows a Stop button on each, and comes back to Innkeep when it is done.",
+      "You have nothing to do. Keep this tab open: in a few seconds it moves to your Airbnb and Booking.com pages by itself, then comes back here when it is done. A Stop button stays at the top of each page.",
     stuck: {
-      title: "Still on this page after ten seconds?",
+      title: "Nothing is happening",
+      intro: "The Innkeep extension did not answer. In this browser, on this computer:",
+      install: "Check that the Innkeep extension is installed.",
       reload: (version: string) =>
-        `The extension is missing or older than ${version}. Open chrome://extensions and press the reload arrow on Innkeep, then press the button again.`,
-      popup: "Or click the Innkeep icon in the browser's toolbar and choose a button there.",
-      guide: "Extension setup",
+        `If it is, reload it: type chrome://extensions in the address bar, find the Innkeep card and click its round arrow ↻. It must be version ${version} or later.`,
+      retry: "Come back to this tab and press Try again.",
+      again: "Try again",
+      guide: "Install the extension",
       data: "Back to Data",
     },
   },
@@ -475,15 +479,19 @@ const fr: typeof en = {
   },
   run: {
     title: "Mise à jour de vos données",
-    description: "L’extension fait parcourir à cet onglet vos propres pages Airbnb et Booking.com.",
+    description:
+      "L’extension Innkeep ouvre vos propres pages Airbnb et Booking.com dans cet onglet et les lit.",
     starting: "Démarrage…",
     keepOpen:
-      "Gardez cet onglet ouvert. Il passe de page en page tout seul, affiche un bouton Stop sur chacune, puis revient sur Innkeep une fois terminé.",
+      "Vous n’avez rien à faire. Gardez cet onglet ouvert : dans quelques secondes, il passe tout seul sur vos pages Airbnb et Booking.com, puis revient ici une fois terminé. Un bouton Stop reste en haut de chaque page.",
     stuck: {
-      title: "Toujours sur cette page après dix secondes ?",
+      title: "Rien ne se passe",
+      intro: "L’extension Innkeep n’a pas répondu. Dans ce navigateur, sur cet ordinateur :",
+      install: "Vérifiez que l’extension Innkeep est installée.",
       reload: (version) =>
-        `L’extension est absente ou antérieure à la version ${version}. Ouvrez chrome://extensions, appuyez sur la flèche de rechargement d’Innkeep, puis appuyez de nouveau sur le bouton.`,
-      popup: "Ou cliquez sur l’icône Innkeep dans la barre d’outils du navigateur et choisissez un bouton.",
+        `Si elle l’est, rechargez-la : tapez chrome://extensions dans la barre d’adresse, repérez la carte Innkeep et cliquez sur sa flèche ronde ↻. Il faut la version ${version} ou plus récente.`,
+      retry: "Revenez sur cet onglet et appuyez sur Réessayer.",
+      again: "Réessayer",
       guide: "Installer l’extension",
       data: "Retour aux Données",
     },
