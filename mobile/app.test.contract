@@ -537,15 +537,20 @@ test "a cleaning's status changes back and forth from its own screen, and a fail
   clock data
   tap "open-2-2026-01-12"
   clock settle
-  tap "status-done"
+  expect text "step-asked" == "Message sent"
+  tap "step-done"
   clock data
-  expect sent setCleaning.3 == "done"
+  expect sent setStep.3 == "done"
   expect text "day-error" == ""
-  // The Innkeep now holds it as done; back to to do from the same screen.
-  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "done", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
-  tap "status-pending"
+  // The Innkeep now holds it as done; picking another status from the same screen reopens it.
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "done", "request": "confirmed", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+  tap "step-refused"
   clock data
-  expect sent setCleaning.3 == "pending"
+  expect sent setStep.3 == "refused"
+  answer fetch "https://inn.test/api/app/cleaning" with 200 {"today": "2026-01-01", "properties": [{"id": 2, "name": "Cabin"}], "cleaners": [], "assignments": [], "schedule": [{"propertyId": 2, "date": "2026-01-12", "kind": "manual", "status": "pending", "request": "refused", "from": "10:00", "sameDay": false, "cleaner": null, "after": null}]}
+  tap "step-waiting"
+  clock data
+  expect sent setStep.3 == "waiting"
   expect enabled "status-skipped"
   // The cleanings can't be read again: the screen says so instead of showing an old status as the Innkeep's.
   fail fetch "https://inn.test/api/app/cleaning"
@@ -579,9 +584,9 @@ test "the host asks the cleaner to confirm from a cleaning day, in Messages"
   clock data
   expect sent setRequest times == 1
   expect sent setRequest.3 == "asked"
-  tap "request-confirmed"
+  tap "step-confirmed"
   clock data
-  expect sent setRequest.3 == "confirmed"
+  expect sent setStep.3 == "confirmed"
   expect text "day-error" == ""
 
 test "a refused change is said, and signing out returns to the welcome"

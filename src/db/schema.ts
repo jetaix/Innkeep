@@ -624,8 +624,11 @@ export type CleanerAssignment = typeof cleanerAssignments.$inferSelect;
 
 export const CLEANING_STATUSES = ["pending", "done", "skipped"] as const;
 export type CleaningStatus = (typeof CLEANING_STATUSES)[number];
-/** Where the host stands with the cleaner for one cleaning: not asked, asked and waiting, or agreed. */
-export const CLEANING_REQUESTS = ["none", "asked", "confirmed"] as const;
+/**
+ * Where the host stands with the cleaner for one cleaning: not asked yet, message sent,
+ * waiting for a reply, agreed, or declined. Stored as text, so no migration adds a value.
+ */
+export const CLEANING_REQUESTS = ["none", "asked", "waiting", "confirmed", "refused"] as const;
 export type CleaningRequest = (typeof CLEANING_REQUESTS)[number];
 
 /**

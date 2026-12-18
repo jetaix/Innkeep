@@ -1,7 +1,16 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { CHARGE_CATEGORIES, CHARGE_FREQUENCIES, getDb, listings, reservations, reviews } from "@/db";
+import {
+  CHARGE_CATEGORIES,
+  CHARGE_FREQUENCIES,
+  CLEANING_REQUESTS,
+  CLEANING_STATUSES,
+  getDb,
+  listings,
+  reservations,
+  reviews,
+} from "@/db";
 import { getCleaning } from "@/features/cleaning/queries";
 import * as cleaning from "@/features/cleaning/mutations";
 import { getDataSources } from "@/features/freshness/sources";
@@ -323,7 +332,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Get the cleaning schedule",
       description:
-        "A cleaning for each departure, and the ones added by hand: the day, the time the place is free from, whether the next guest arrives the same day, who cleans, and whether it is to do, done or skipped. Also lists the cleaners.",
+        "A cleaning for each departure, and the ones added by hand: the day, the time the place is free from, whether the next guest arrives the same day, who cleans, whether it is to do, done or skipped, and where the request to the cleaner stands (none, asked = message sent, waiting = waiting for a reply, confirmed, refused). Also lists the cleaners.",
       inputSchema: {
         from: isoDate.optional().describe("First day, YYYY-MM-DD. Defaults to today."),
         to: isoDate
@@ -356,6 +365,7 @@ export function createMcpServer(): McpServer {
             sameDayArrival: item.sameDay,
             hoursToClean: item.hours,
             status: item.status,
+            request: item.request,
             addedByHand: item.kind === "manual",
             cleaner: item.cleaner?.name ?? null,
             leaving: item.after?.guestName || null,
@@ -651,19 +661,26 @@ export function createMcpServer(): McpServer {
     "set_cleaning_status",
     {
       title: "Mark a cleaning",
-      description: "Says a cleaning is done, skipped (not needed this time) or to do again.",
+      description:
+        "Says a cleaning is done, skipped (not needed this time) or to do again, and/or where the request to the cleaner stands: asked (message sent), waiting (for a reply), confirmed, refused, or none.",
       inputSchema: {
         propertyId: z.number().int(),
         date: isoDate.describe("The cleaning's day, YYYY-MM-DD, as get_cleaning_schedule gives it."),
-        status: z.enum(["pending", "done", "skipped"]),
+        status: z.enum(CLEANING_STATUSES).optional(),
+        request: z.enum(CLEANING_REQUESTS).optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
-    async ({ propertyId, date, status }) =>
-      change(
-        () => cleaning.setCleaningStatus(propertyId, date, status),
-        () => ({ propertyId, date, status }),
-      ),
+    async ({ propertyId, date, status, request }) => {
+      if (!status && !request) return fail("Give a status, a request, or both.");
+      return change(
+        async () => {
+          if (status) await cleaning.setCleaningStatus(propertyId, date, status);
+          if (request) await cleaning.setCleaningRequest(propertyId, date, request);
+        },
+        () => ({ propertyId, date, status, request }),
+      );
+    },
   );
 
   server.registerTool(

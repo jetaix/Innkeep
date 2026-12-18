@@ -220,6 +220,25 @@ describe("the reminder the evening before a departure", () => {
     });
   });
 
+  it("says when the cleaner said no, and counts it still to arrange", () => {
+    const state = eveState(
+      leaving.slice(0, 2),
+      [
+        { propertyId: 1, request: "refused", cleaner: "Marie" },
+        { propertyId: 2, request: "waiting", cleaner: "Paul" },
+      ],
+      words,
+      day(),
+    );
+    expect(state).toMatchObject({
+      summary: "2 departures · 2 cleanings to arrange",
+      moves: [
+        { note: "Paul asked, no reply yet", done: false },
+        { note: "Marie said no, find someone else", done: false },
+      ],
+    });
+  });
+
   it("has nothing to say when nobody leaves from a place with cleaning", () => {
     expect(eveState(leaving, [], words, day())).toBeNull();
     expect(eveState([place("Maison Colibri", { arriving: guest("Camille") })], [], words, day())).toBeNull();
