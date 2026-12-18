@@ -233,8 +233,8 @@ extension and the MCP server.
 
 Airbnb emails the host each guest message, and passes an email reply on to
 the guest. Innkeep reads those emails when the host forwards them to an
-address of their own, shows the conversations on the Messages page, and opens
-the host's mail app to reply. It is off until a domain receives mail for it:
+address of their own, shows the conversations on the Messages page, and sends
+the host's reply (or opens it in the host's mail app, see below). It is off until a domain receives mail for it:
 
 ```sh
 INBOUND_EMAIL_DOMAIN=in.example.com   # each space's address is m<number>-<signature>@ this domain
@@ -255,6 +255,14 @@ Then pick one way for the mail to reach Innkeep:
     -H "Authorization: Bearer $INBOUND_EMAIL_SECRET" \
     -H "Content-Type: message/rfc822" --data-binary @message.eml
   ```
+
+To have Innkeep send replies itself instead of opening the host's mail app,
+verify a sending domain in Resend and set (with `RESEND_API_KEY`, which then
+needs sending access too):
+
+```sh
+REPLY_FROM_EMAIL="Innkeep <messages@example.com>"   # From of every reply; Reply-To is the space's address
+```
 
 The host finds their address, and the code Gmail sends to confirm forwarding,
 on the Messages page. Messages stay in the space's own data.
