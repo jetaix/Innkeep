@@ -52,7 +52,7 @@ const en = {
       `${month}: net ${net}, from ${revenue} revenue and ${costs} costs`,
     /** Read aloud for one bar of the Revenue tab's stacked chart. */
     grossBar: (month: string, revenue: string, costs: string, net: string) =>
-      `${month}: ${revenue} revenue, of which ${costs} costs and ${net} left`,
+      `${month}: ${revenue} revenue, ${costs} costs, ${net} net`,
     /** Follows the net figure, written large: "€1,871 is what November 2026 leaves: …". */
     leaves: (period: string, revenue: string, costs: string, estimated: string | null): string =>
       `is what ${period} leaves: ${revenue} of revenue minus ${costs} of costs${
@@ -65,8 +65,6 @@ const en = {
       }.`,
     /** Legend of the chart. */
     upcoming: "Months ahead (booked, not paid yet)",
-    /** Legend of the stacked chart: the part of the revenue left once the costs are paid. */
-    kept: "Left for you",
     loss: "Costs above revenue",
     /** Under the name of the month we are in. */
     now: "this month",
@@ -303,7 +301,7 @@ const fr: typeof en = {
     bar: (month, net, revenue, costs) =>
       `${capitalise(month)} : ${net} net, pour ${revenue} de revenus et ${costs} de charges`,
     grossBar: (month, revenue, costs, net) =>
-      `${capitalise(month)} : ${revenue} de revenus, dont ${costs} de charges et ${net} qui vous restent`,
+      `${capitalise(month)} : ${revenue} de revenus, ${costs} de charges, ${net} net`,
     leaves: (period, revenue, costs, estimated) =>
       `c’est ce que laisse ${period} : ${revenue} de revenus moins ${costs} de charges${
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
@@ -313,7 +311,6 @@ const fr: typeof en = {
         estimated ? `. ${estimated} de ces revenus sont estimés d’après les tarifs par nuit` : ""
       }.`,
     upcoming: "Mois à venir (réservé, pas encore versé)",
-    kept: "Ce qui vous reste",
     loss: "Charges supérieures aux revenus",
     now: "ce mois-ci",
     month: "Mois",
