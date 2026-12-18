@@ -92,7 +92,9 @@ persistent disk.
 ## Features
 
 - **Overview.** Today's arrivals and departures (or, on a quiet day, what
-  comes next), the next fourteen nights, the month's figures and the next
+  comes next), the next fourteen nights, net revenue for this month and next
+  (shown as gross minus costs), the occupancy rate over the next 1, 6 or 12
+  months (6 by default, the choice is kept in the browser) and the next
   reservations. Booking.com's closed periods count as coming bookings until
   the extension names the guest, so a host who only linked Booking.com's
   calendar never sees an empty page.
