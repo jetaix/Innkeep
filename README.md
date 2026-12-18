@@ -135,7 +135,8 @@ persistent disk.
   stopped syncing, guests waiting for a reply, single unsold nights, pricing
   signals. Optionally, advice written by Claude for your listings.
 - **Listing details.** One master copy with per-channel overrides, and a flag
-  when a platform is out of date.
+  when a platform is out of date. The title field counts its characters
+  against the 32 Airbnb shows in full.
 - **Listing preview.** Each platform's public listing as guests see it, side
   by side: title, photos, rating, description, amenities and the price shown
   for the same stay.

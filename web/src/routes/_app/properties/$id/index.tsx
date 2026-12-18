@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import type { Suggestion } from "@/features/insights/rules";
@@ -20,7 +21,7 @@ import { color, font, radius, text } from "../../../../tokens.stylex";
 import { ConfirmButton, SubmitButton } from "../../../../ui/actions";
 import { buttonStyle } from "../../../../ui/button";
 import { Field, Input, Textarea } from "../../../../ui/form";
-import { Badge, Card, Notice, SectionTitle, SourceDot } from "../../../../ui/primitives";
+import { Badge, Card, Hidden, Notice, SectionTitle, SourceDot } from "../../../../ui/primitives";
 
 /** Which section is open, and which stay the comparison shows. Neither named: the overview. */
 type PropertySearch = { tab?: PropertyTab; search?: number };
@@ -162,6 +163,14 @@ const styles = stylex.create({
   teaser: { margin: "0.25rem 0 0.875rem", fontSize: text.base, lineHeight: 1.6 },
   form: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.75rem" },
   stretch: { alignSelf: "stretch" },
+  titleHint: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "1rem" },
+  titleCount: {
+    flexShrink: 0,
+    fontVariantNumeric: "tabular-nums",
+    transitionProperty: "color",
+    transitionDuration: "150ms",
+  },
+  titleOver: { color: color.warn, fontWeight: 600 },
   two: {
     display: "grid",
     gridTemplateColumns: { default: "1fr", [WIDE]: "1fr 1fr" },
@@ -421,6 +430,44 @@ function RemoveProperty({ property }: { property: PropertyAnswer["property"] }) 
   );
 }
 
+/** Airbnb cuts longer titles on phones; the content suggestion uses the same limit. */
+const TITLE_MAX = 32;
+
+function ListingTitleField({ defaultValue }: { defaultValue: string }) {
+  const { m } = useI18n("properties");
+  const t = m.properties.details;
+  const [count, setCount] = useState(defaultValue.length);
+  const over = count > TITLE_MAX;
+  return (
+    <Field
+      label={t.listingTitle}
+      htmlFor="title"
+      xstyle={styles.stretch}
+      hint={
+        <span {...stylex.props(styles.titleHint)}>
+          <span id="title-hint">{t.listingTitleHint}</span>
+          <span id="title-count" {...stylex.props(styles.titleCount, over && styles.titleOver)}>
+            <span aria-hidden>
+              {count}/{TITLE_MAX}
+            </span>
+            <Hidden>{t.listingTitleCount(count, TITLE_MAX)}</Hidden>
+          </span>
+        </span>
+      }
+    >
+      <Input
+        id="title"
+        name="title"
+        defaultValue={defaultValue}
+        maxLength={255}
+        aria-describedby="title-hint title-count"
+        aria-invalid={over || undefined}
+        onChange={(event) => setCount(event.currentTarget.value.length)}
+      />
+    </Field>
+  );
+}
+
 function DetailsForm({ property }: { property: PropertyAnswer["property"] }) {
   const { m } = useI18n("properties");
   const t = m.properties.details;
@@ -441,9 +488,7 @@ function DetailsForm({ property }: { property: PropertyAnswer["property"] }) {
           <Input id="address" name="address" defaultValue={property.address} autoComplete="off" />
         </Field>
       </div>
-      <Field label={t.listingTitle} htmlFor="title" hint={t.listingTitleHint} xstyle={styles.stretch}>
-        <Input id="title" name="title" defaultValue={property.title} maxLength={255} />
-      </Field>
+      <ListingTitleField defaultValue={property.title} />
       <Field label={t.description} htmlFor="description" xstyle={styles.stretch}>
         <Textarea id="description" name="description" rows={6} defaultValue={property.description} />
       </Field>
