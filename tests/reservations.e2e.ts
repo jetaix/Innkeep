@@ -20,3 +20,33 @@ describe("reservations", { session: "host" }, () => {
     await expect(chart.getByRole("img", "September 2027: 1 night booked")).toBeVisible();
   });
 });
+
+// Books October 2027, which no other test uses.
+describe("reservations tabs", { session: "host" }, () => {
+  test("upcoming and past are tabs under the summary, with the platforms' share and nights", async ({
+    app,
+    screen,
+    browser,
+  }) => {
+    const guest = fresh("Odette Laroche");
+    await app.open("/calendar");
+    await addStay(app, screen, { checkIn: "2027-10-04", checkOut: "2027-10-09", guest });
+    await app.open("/reservations");
+
+    await expect(screen.getByRole("heading", "At a glance")).toBeVisible();
+    const platforms = screen.getByRole("region", "Share of reservations");
+    await expect(platforms.getByRole("listitem", /^Direct: \d+% of reservations, \d+ stays?$/)).toBeVisible();
+    const nights = screen.getByRole("region", "Average nights per reservation");
+    await expect(
+      nights.getByRole("listitem", /^All platforms: [\d.]+ nights? per reservation on average$/),
+    ).toBeVisible();
+
+    const tabs = screen.getByRole("navigation", "Reservations to show");
+    await expect(screen.getByRole("listitem").filter({ hasText: guest })).toHaveCount(1);
+    await tabs.getByRole("link", /^Past/).tap();
+    await expect(browser).toHaveURL("/reservations?tab=past");
+    await expect(screen.getByRole("listitem").filter({ hasText: guest })).toHaveCount(0);
+    await tabs.getByRole("link", /^Upcoming/).tap();
+    await expect(screen.getByRole("listitem").filter({ hasText: guest })).toHaveCount(1);
+  });
+});
