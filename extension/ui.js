@@ -159,12 +159,21 @@
         pill.style.boxShadow = FLOAT.replace(RING.neutral, RING[tone] ?? RING.neutral);
       };
 
-      /** The box's one button: send the page, or, when Innkeep refused the token, open the settings. */
+      /**
+       * The box's one button: send the page; once it is saved, a quiet "Send
+       * again" (nothing is left to do); when Innkeep refused the token, open
+       * the settings.
+       */
       let action = "send";
       const setAction = (next) => {
         action = next;
         const button = pill?.querySelector("button");
-        if (button) button.textContent = next === "reconnect" ? "Reconnect" : page.button;
+        if (!button) return;
+        button.textContent = next === "reconnect" ? "Reconnect" : next === "again" ? "Send again" : page.button;
+        const quiet = next === "again";
+        button.style.background = quiet ? "transparent" : INK;
+        button.style.color = quiet ? INK : "#fff";
+        button.style.boxShadow = quiet ? "inset 0 0 0 1px rgba(21,23,28,.2)" : "none";
       };
 
       async function send() {
@@ -174,7 +183,7 @@
         setStatus("Sending…");
         if (!alive()) return (setStatus(RELOAD, "error"), false);
         const result = await ask({ type: "innkeep:send", ...collected });
-        setAction(result?.reconnect ? "reconnect" : "send");
+        setAction(result?.reconnect ? "reconnect" : result?.ok ? "again" : "send");
         if (!result?.ok) return (setStatus(result?.error ?? "Sending failed.", "error"), false);
         const { text, tone } = page.describe?.(result) ?? { text: "Saved in Innkeep.", tone: "good" };
         setStatus(text, tone);
