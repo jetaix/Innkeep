@@ -12,9 +12,11 @@
  *    `bun run release:extension` would (package.json and CHANGELOG.md's
  *    "Unreleased", extension/manifest.json), and opens a pull request
  *    "chore(release): …" for it.
- * 3. main only takes a pull request whose checks have passed, and a token of
- *    GitHub Actions starts no workflow by pushing, so this starts CI and the
- *    browser tests on that branch itself, waits for them, and squash-merges.
+ * 3. main only takes a pull request whose checks have passed. With a
+ *    person's token (RELEASE_TOKEN, PULL_REQUEST_CHECKS=true) the pull request
+ *    starts CI and the browser tests like any other; with GitHub Actions' own
+ *    token nothing starts by pushing, so this starts them on the branch
+ *    itself. It waits for them and squash-merges.
  *    If main moved in the meantime, it starts over from the new main.
  * 4. Tags the merged commit and makes the GitHub Releases
  *    (scripts/github-release.mjs).
@@ -205,7 +207,7 @@ async function raiseAndMerge(repo, raise) {
     );
   console.log(`Pull request #${pr.number}: ${title}`);
 
-  for (const workflow of WORKFLOWS) {
+  for (const workflow of process.env.PULL_REQUEST_CHECKS === "true" ? [] : WORKFLOWS) {
     run(
       "gh",
       ["api", "-X", "POST", `repos/${repo}/actions/workflows/${workflow}/dispatches`, "-f", `ref=${branch}`],

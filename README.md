@@ -623,8 +623,12 @@ each one the merged pull requests changed (a `feat` title raises the minor
 version, anything else the patch version; `docs`, `test`, `ci` and `style`
 alone release nothing), opens a `chore(release): …` pull request, starts its
 checks, merges it once they pass, then tags `web-vX.Y.Z` / `extension-vX.Y.Z`
-and publishes the release. It needs, once, Settings › Actions › General ›
-**Allow GitHub Actions to create and approve pull requests**. To choose a
+and publishes the release. It needs, once, the repository secret
+`RELEASE_TOKEN`: a fine-grained personal access token of a maintainer, for
+this repository only, with **Contents**, **Pull requests** and **Actions** set
+to "Read and write" (Settings › Secrets and variables › Actions). Without it,
+GitHub holds the release pull request's checks until someone presses **Approve
+workflows to run**. To choose a
 version yourself, raise it in your pull request with `bun run release:web
 minor` or `bun run release:extension 1.0.0`: it is released as it is. The
 iPhone app is released by the **iPhone build** workflow. A web release's notes
