@@ -7,12 +7,7 @@ minor version may change how things work.
 
 ## Unreleased
 
-### Fixed
-
-- Automatic releases no longer wait for a click: the Releases workflow opens
-  its `chore(release)` pull request with the `RELEASE_TOKEN` secret, so its
-  checks run like on any pull request instead of waiting for "Approve
-  workflows to run".
+## 0.4.0 - 2026-12-19
 
 ### Added
 
@@ -60,6 +55,11 @@ minor version may change how things work.
   that sends the extension through that platform's reservations page alone.
 
 ### Fixed
+
+- Automatic releases no longer wait for a click: the Releases workflow opens
+  its `chore(release)` pull request with the `RELEASE_TOKEN` secret, so its
+  checks run like on any pull request instead of waiting for "Approve
+  workflows to run".
 
 - Browser extension 0.19: the extension now runs on Airbnb's Today page (`/hosting?tab=upcoming`), the page Innkeep opens for your Airbnb reservations. Chrome left it out because the extension only ran on `/hosting/…` addresses, so the Airbnb button opened the page but read nothing.
 - Browser extension settings: after **Save and test** connects, the
