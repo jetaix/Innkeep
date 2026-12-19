@@ -92,7 +92,8 @@ persistent disk.
 ## Features
 
 - **Overview.** Today's arrivals and departures (or, on a quiet day, what
-  comes next), the next fourteen nights, net revenue for this month and next
+  comes next), the next 30 nights (with arrows to
+  step 30 nights at a time through the coming months), net revenue for this month and next
   (shown as gross minus costs), the occupancy rate over the next 1, 6 or 12
   months (6 by default, the choice is kept in the browser) and the next
   reservations. Booking.com's closed periods count as coming bookings until
@@ -112,7 +113,9 @@ persistent disk.
   far ahead, the time there is to do it, who does it, one status you change
   in place (message sent, waiting for reply, confirmed, refused, done), and a
   schedule to copy or print for your cleaner. A cancelled stay takes its
-  cleaning with it. A Telegram message tells you each time one has to be
+  cleaning with it. The page has two tabs: Schedule, and Cleaners, where
+  each cleaner's line shows the places they clean (and stand in at) to tap
+  on or off, with a warning for a place nobody cleans. A Telegram message tells you each time one has to be
   arranged in the next four months. The
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
 - **Guest messages.** Forward Airbnb's message emails (Gmail included) to your

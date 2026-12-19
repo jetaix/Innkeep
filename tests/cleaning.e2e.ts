@@ -37,19 +37,26 @@ describe("cleaning", { session: "host" }, () => {
     ).toHaveValue("done");
   });
 
-  test("a new cleaner can be chosen for a property", async ({ screen }) => {
+  test("a new cleaner is given a property right on their line, on the Cleaners tab", async ({
+    app,
+    screen,
+  }) => {
     const name = fresh("Sandrine Morel");
+    await app.open("/cleaning?tab=agents");
     await screen.getByRole("button", "Add cleaner").tap();
     const dialog = screen.getByRole("dialog", "Add cleaner");
     await dialog.getByLabel("Name").fill(name);
     await dialog.getByRole("button", "Add cleaner").tap();
     await dialog.waitFor({ state: "hidden" });
 
-    const pine = screen
-      .getByRole("listitem")
-      .filter({ hasText: "Pine Cabin" })
-      .filter({ hasText: "Usual cleaner" });
-    await expect(pine.getByRole("combobox", "Usual cleaner")).toContainText(name);
+    const places = screen.getByRole("group", `Places ${name} cleans`);
+    await places.getByRole("button", "Pine Cabin").tap();
+    await expect(places.getByRole("button", "Pine Cabin")).toHaveAttribute("aria-pressed", "true");
+    await app.open("/cleaning?tab=agents");
+
+    await expect(
+      screen.getByRole("group", `Places ${name} cleans`).getByRole("button", "Pine Cabin"),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   test("a cleaning's status goes from message sent to refused and back, and stays so after a reload", async ({
