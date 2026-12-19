@@ -113,7 +113,9 @@ persistent disk.
   far ahead, the time there is to do it, who does it, one status you change
   in place (message sent, waiting for reply, confirmed, refused, done), and a
   schedule to copy or print for your cleaner. A cancelled stay takes its
-  cleaning with it. A Telegram message tells you each time one has to be
+  cleaning with it. The page has two tabs: Schedule, and Cleaners, where
+  each cleaner's line shows the places they clean (and stand in at) to tap
+  on or off, with a warning for a place nobody cleans. A Telegram message tells you each time one has to be
   arranged in the next four months. The
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
 - **Guest messages.** Forward Airbnb's message emails (Gmail included) to your
