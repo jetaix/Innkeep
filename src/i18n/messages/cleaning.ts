@@ -13,7 +13,7 @@ const en = {
   empty: {
     title: "Nothing to clean",
     body: "Cleanings appear here from your reservations: one on each check-out day. You can also add one by hand below.",
-    off: "Cleaning is switched off for every property. Switch it on below.",
+    off: "Cleaning is switched off for every property. Switch it on under Cleaners.",
   },
   row: {
     after: (guest: string) => `After ${guest}`,
@@ -109,17 +109,21 @@ const en = {
     remove: "Remove",
     removeConfirm: (name: string) => `Remove ${name}? Their cleanings become unassigned.`,
   },
+  /** The page's two tabs: the cleanings to come, and the people who do them. */
+  tabs: { label: "Cleaning", planning: "Schedule", agents: "Cleaners", uncovered: "places with nobody" },
   places: {
-    title: "Who cleans where",
-    usual: "Usual cleaner",
-    backup: "Backup",
-    nobody: "Nobody",
-    planned: "Planned here",
-    on: "Cleaning planned",
+    title: "Properties",
+    hint: "A property left out of the schedule keeps its history. Nothing is lost.",
+    /** On a cleaner's line: the places they usually clean, and the ones they stand in for. */
+    cleans: "Cleans",
+    covers: "Stands in at",
+    cleansHint: (name: string) => `Places ${name} cleans`,
+    coversHint: (name: string) => `Places ${name} stands in at`,
+    nobodyAt: (places: string) => `Nobody cleans ${places} yet.`,
+    on: "Planned",
     off: "Not planned",
     switchOff: "Stop planning",
     switchOn: "Plan cleanings",
-    offHint: "Switched off: this place does not appear in the schedule. Nothing is lost.",
   },
   telegram: {
     needed: (n: number) => (n === 1 ? "Cleaning to arrange" : `${n} cleanings to arrange`),
@@ -167,7 +171,7 @@ const fr: typeof en = {
   empty: {
     title: "Rien à nettoyer",
     body: "Les ménages apparaissent ici à partir de vos réservations : un à chaque jour de départ. Vous pouvez aussi en ajouter un à la main ci-dessous.",
-    off: "Le ménage est désactivé pour tous les logements. Réactivez-le ci-dessous.",
+    off: "Le ménage est désactivé pour tous les logements. Réactivez-le dans l’onglet Agents.",
   },
   row: {
     after: (guest) => `Après ${guest}`,
@@ -261,17 +265,19 @@ const fr: typeof en = {
     remove: "Retirer",
     removeConfirm: (name) => `Retirer ${name} ? Ses ménages n’auront plus d’agent de ménage.`,
   },
+  tabs: { label: "Ménage", planning: "Planning", agents: "Agents", uncovered: "logements sans personne" },
   places: {
-    title: "Qui nettoie où",
-    usual: "Agent habituel",
-    backup: "Remplacement",
-    nobody: "Aucun",
-    planned: "Planifié ici",
-    on: "Ménage planifié",
+    title: "Logements",
+    hint: "Un logement retiré du planning garde son historique. Rien n’est perdu.",
+    cleans: "Nettoie",
+    covers: "Remplace à",
+    cleansHint: (name) => `Logements que ${name} nettoie`,
+    coversHint: (name) => `Logements où ${name} remplace`,
+    nobodyAt: (places) => `Personne ne nettoie encore ${places}.`,
+    on: "Planifié",
     off: "Non planifié",
     switchOff: "Ne plus planifier",
     switchOn: "Planifier les ménages",
-    offHint: "Désactivé : ce logement n’apparaît pas dans le planning. Rien n’est perdu.",
   },
   telegram: {
     needed: (n) => (n === 1 ? "Ménage à demander" : `${n} ménages à demander`),
