@@ -1694,3 +1694,24 @@ test "on an iPhone with a home indicator, the notifications buttons sit at the f
   tap "notify-later"
   clock settle
   expect layout "trial-links" bottom <= layout "trial-page" bottom
+
+// Apple opens the App Clip at its own address when no invitation link brought it (TestFlight, the
+// App Store, the App Clip card): the clip says where the invitation comes from, never "not found".
+test "the App Clip opened without an invitation says where to find one and offers the full app"
+  answer source appHost with {"native": true, "clip": true}
+  at "/id?p=club.innkeep.main.Clip"
+  clock settle
+  expect text "lost-title" == "Open Your Invitation Link"
+  expect tree has "lost-get-app"
+  expect tree missing "lost-home"
+  expect tree missing "not-found"
+
+test "the app opened at an address it has no page for leads back to the start"
+  at "/nowhere"
+  clock settle
+  expect text "lost-title" == "Nothing Here"
+  expect tree missing "lost-get-app"
+  tap "lost-home"
+  clock settle
+  expect tree missing "lost"
+  expect tree has "welcome"

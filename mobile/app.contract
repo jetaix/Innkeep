@@ -76,6 +76,10 @@ routes nav
     sound "/notification-sound"
     extension "/safari-extension"
     widgets "/widgets"
+  // Any other address the app or its App Clip is opened at. Above all Apple's own for the clip
+  // (`https://appclip.apple.com/id?p=club.innkeep.main.Clip`): TestFlight, the App Store and the
+  // App Clip card open the clip there when no invitation link brought it.
+  notfound
 
 // The installed build's version and build number (EXACT_VERSION, EXACT_BUILD_NUMBER), answered by
 // Exact itself; an update over the air keeps them. "" on the web build when they are not set.
@@ -902,6 +906,10 @@ component App
           haptic("error")
       case none
         haptic("error")
+  // From an address the app has no page for: back to the start, on the first tab.
+  action goHome
+    haptic("selection")
+    nav = open(nav, "/")
   action getFullApp
     haptic("impact-light")
     send fullApp = showFullApp()
@@ -1222,7 +1230,9 @@ component App
         for tb in nav.tabs key=tb.name
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
             for e in tb.stack key=e.id
-              if server == ""
+              if e.name == "notfound"
+                LostPage(route=e.id, clip=host.clip, getApp=getFullApp, home=goHome)
+              else if server == ""
                 // Not connected: the welcome, in the app's place. A short film of the app's own screens loops behind one sentence
                 // on what Innkeep does, one line on why it is safe to try (every word of it true and checkable),
                 // and the ways in. Under Reduce Motion or Low Power Mode the film rests on its first frame.
@@ -3798,3 +3808,30 @@ component JoinPage
                   text t("join.getApp")
                 footer
                   text t("join.getApp.note")
+
+// An address with no page. In the App Clip it is how the clip opens without an invitation (from
+// TestFlight, the App Store or Apple's App Clip card): it says where the invitation comes from and
+// offers the full app. In the app, it says the page is not there and leads back to the start.
+component LostPage
+  props
+    route: number
+    clip: bool
+    getApp: action
+    home: action
+  view
+    column navigationKey=`${route}` navigationPresentation="fullscreen" navigationScroll=`lost-${route}`
+      position="absolute" inset=0 display="flex" flex-direction="column" testId="lost"
+      header display="flex" align-items="center" padding="8px 16px"
+        text "Innkeep" role="heading" aria-level=1 font-family="Funnel Display" font-weight=700
+      scroll id=`lost-${route}` flex=1 min-height=0
+        column align-items="center" justify-content="center" gap=12 padding="64px 24px 32px" text-align="center"
+          image "assets/icon-1024.png" alt="" width=72 height=72 border-radius=16 margin-bottom=8
+          text (clip ? t("lost.clip.title") : t("lost.title")) font="-exact-title2" font-weight=700 testId="lost-title"
+          text (clip ? t("lost.clip.body") : t("lost.body")) color="-exact-secondary-label" max-width="22rem" testId="lost-body"
+          if clip
+            button press=getApp testId="lost-get-app" margin-top=12
+              text t("join.getApp")
+            text t("join.getApp.note") font="-exact-footnote" color="-exact-secondary-label" max-width="22rem"
+          else
+            button press=home testId="lost-home" margin-top=12
+              text t("lost.home")
