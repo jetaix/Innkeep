@@ -16,8 +16,15 @@ name: Releases
 # Releases on the merged commit. A version raised by hand in a pull request
 # (`bun run release:web minor`) is released as it is.
 #
-# Needs, once, in the repository's Settings › Actions › General: "Allow GitHub
-# Actions to create and approve pull requests".
+# Needs the repository secret RELEASE_TOKEN: a fine-grained personal access
+# token of a maintainer, for this repository only, with Contents, Pull requests
+# and Actions set to "Read and write". The release branch and pull request are
+# then made in that person's name, so CI and the browser tests run on it as on
+# any pull request. A pull request opened by GitHub Actions' own token has its
+# checks held until someone presses "Approve workflows to run". Without the
+# secret, the workflow falls back to that token and starts the checks itself,
+# which still needs that click (and, once, Settings › Actions › General "Allow
+# GitHub Actions to create and approve pull requests").
 #
 # The iPhone app's releases are made once Expo has sent a build to App Store
 # Connect: see ios-release.yml.
@@ -50,12 +57,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Raise the versions, merge them, release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          # With a person's token, pull request events start the checks.
+          PULL_REQUEST_CHECKS: ${{ secrets.RELEASE_TOKEN != '' }}
           REQUIRED_CHECKS: "Format, lint, types, tests, build;Tests in a browser"
         run: node scripts/auto-release.mjs
       - name: Replace the download under the "extension" release

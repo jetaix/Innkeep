@@ -7,6 +7,13 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Fixed
+
+- Automatic releases no longer wait for a click: the Releases workflow opens
+  its `chore(release)` pull request with the `RELEASE_TOKEN` secret, so its
+  checks run like on any pull request instead of waiting for "Approve
+  workflows to run".
+
 ### Added
 
 - Browser extension 0.20: real Airbnb payouts. Airbnb's Today page shows no
