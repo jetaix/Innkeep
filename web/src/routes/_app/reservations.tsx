@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
 import {
   isListView,
   LISTS,
@@ -21,8 +20,8 @@ import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
 import { loadMessages, useI18n } from "../../i18n";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
-import { buttonStyle } from "../../ui/button";
-import { Badge, Card, EmptyState, Hidden, Kbd, PageHeader, SectionTitle } from "../../ui/primitives";
+import { SyncLink } from "../../ui/sync-link";
+import { Badge, Card, EmptyState, PageHeader, SectionTitle } from "../../ui/primitives";
 import { figureStyle } from "../../ui/slab";
 
 // The panel of an open reservation is the calendar's own; its code is fetched on the first click.
@@ -62,11 +61,6 @@ const WIDE = "@media (min-width: 40rem)";
 
 const styles = stylex.create({
   page: { display: "flex", flexDirection: "column", gap: "1.5rem", maxWidth: "56rem" },
-  key: {
-    borderColor: `color-mix(in oklab, ${color.inverse} 30%, transparent)`,
-    backgroundColor: "transparent",
-    color: `color-mix(in oklab, ${color.inverse} 80%, transparent)`,
-  },
   refresh: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" },
   note: { margin: 0, paddingInline: "0.25rem", color: color.muted, fontSize: text.sm },
   small: { color: color.muted, fontSize: text.sm },
@@ -213,16 +207,7 @@ function ReservationsPage() {
   const t = useI18n("reservations").m.reservations;
   return (
     <>
-      <PageHeader title={t.title} description={t.description}>
-        <Link
-          to="/calendar"
-          search={{ new: "1" }}
-          data-shortcut="n"
-          {...stylex.props(buttonStyle({ variant: "primary" }))}
-        >
-          {t.addBooking} <Kbd xstyle={styles.key}>N</Kbd>
-        </Link>
-      </PageHeader>
+      <PageHeader title={t.title} description={t.description} />
       <Reservations />
     </>
   );
@@ -315,18 +300,9 @@ function Reservations() {
         <div role="group" aria-label={t.refresh.label} {...stylex.props(styles.refresh)}>
           <span {...stylex.props(styles.small)}>{t.refresh.from}</span>
           {data.links.map((link) => (
-            <a
-              key={link.id}
-              href={link.href}
-              target="_blank"
-              rel="noopener"
-              title={t.refresh.hint}
-              {...stylex.props(buttonStyle({ size: "sm" }))}
-            >
+            <SyncLink key={link.id} href={link.href} title={t.refresh.hint}>
               {m.common.sources[link.channel]}
-              <ExternalLink aria-hidden size={14} />
-              <Hidden>{m.common.actions.newTab}</Hidden>
-            </a>
+            </SyncLink>
           ))}
         </div>
       )}
