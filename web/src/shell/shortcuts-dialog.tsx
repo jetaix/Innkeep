@@ -384,9 +384,7 @@ export default function ShortcutsDialog({ only, onClose }: { only?: readonly Nav
   const pageCodes = pages.map((item) => where(item.key)).filter((code): code is string => !!code);
   const useful = new Set<string>([
     ...pageCodes,
-    ...[where("g"), where("k"), where("n"), where("t"), questionCode].filter(
-      (code): code is string => !!code,
-    ),
+    ...[where("g"), where("k"), where("t"), questionCode].filter((code): code is string => !!code),
     "Escape",
     "ArrowLeft",
     "ArrowRight",
@@ -425,11 +423,6 @@ export default function ShortcutsDialog({ only, onClose }: { only?: readonly Nav
       say({ kind: "waiting" }, [code]);
     } else if (char === "?") {
       say({ kind: "action", keys: ["?"], meaning: t.caption.thisWindow }, ["ShiftLeft", code]);
-    } else if (lower === "n" && !only) {
-      say(
-        { kind: "action", keys: ["N"], meaning: t.add, where: t.caption.onPage(pageName("reservations")) },
-        [code],
-      );
     } else if (lower === "t" && has("calendar")) {
       say({ kind: "action", keys: ["T"], meaning: t.today, where: t.caption.onPage(pageName("calendar")) }, [
         code,
@@ -611,7 +604,6 @@ export default function ShortcutsDialog({ only, onClose }: { only?: readonly Nav
           { label: t.today, keys: ["T"], codes: [where("t") ?? "KeyT"] },
         ]
       : []),
-    ...(only ? [] : [{ label: t.add, keys: ["N"], codes: [where("n") ?? "KeyN"] }]),
   ];
 
   return (

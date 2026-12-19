@@ -1,13 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { ExternalLink } from "lucide-react";
 import type { OtaChannel } from "@/db/schema";
 import type { ExtensionStatus } from "@/features/extension/status";
 import type { Pricing } from "@/features/pricing/queries";
 import type { PlatformLink } from "@/features/reservations/platform-links";
 import { useI18n } from "../../i18n";
 import { color, text } from "../../tokens.stylex";
-import { buttonStyle } from "../../ui/button";
-import { Card, Hidden, SourceDot } from "../../ui/primitives";
+import { SyncLink } from "../../ui/sync-link";
+import { Card, SourceDot } from "../../ui/primitives";
 import { SyncCta } from "../extension/sync-cta";
 
 const styles = stylex.create({
@@ -55,18 +54,9 @@ export function ReadPrices({
         <div role="group" aria-label={t.read.label} {...stylex.props(styles.links)}>
           <span {...stylex.props(styles.small)}>{t.read.from}</span>
           {links.map((link) => (
-            <a
-              key={link.id}
-              href={link.href}
-              target="_blank"
-              rel="noopener"
-              title={t.read.hint}
-              {...stylex.props(buttonStyle({ size: "sm" }))}
-            >
+            <SyncLink key={link.id} href={link.href} title={t.read.hint}>
               {t.read.calendar(m.common.sources[link.channel])}
-              <ExternalLink aria-hidden size={14} />
-              <Hidden>{m.common.actions.newTab}</Hidden>
-            </a>
+            </SyncLink>
           ))}
         </div>
       ) : (

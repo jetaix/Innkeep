@@ -3,7 +3,6 @@ const en = {
   title: "Reservations",
   description:
     "Every stay across your channels, with where they come from: upcoming, the past year and the cancelled ones.",
-  addBooking: "Add a booking",
   empty: {
     title: "No upcoming reservations",
     body: "Bookings appear here once a calendar is connected and synced. You can also add a direct booking yourself.",
@@ -122,7 +121,6 @@ const fr: typeof en = {
   title: "Réservations",
   description:
     "Tous les séjours de vos plateformes et leur provenance : à venir, sur l’année écoulée et annulés.",
-  addBooking: "Ajouter une réservation",
   empty: {
     title: "Aucune réservation à venir",
     body: "Les réservations apparaissent ici dès qu’un calendrier est connecté et synchronisé. Vous pouvez aussi ajouter vous-même une réservation en direct.",
