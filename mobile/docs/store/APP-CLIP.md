@@ -136,6 +136,12 @@ The App Store links only work once the version is live. Before that, two ways:
 
   ![Invocations d'extrait d'app on a TestFlight build](app-clip-setup/10-testflight-invocations.png)
 
+  Without an invocation, TestFlight (like the App Store and the App Clip card)
+  opens the clip at Apple's own address,
+  `https://appclip.apple.com/id?p=club.innkeep.main.Clip`. The clip then shows
+  "Open Your Invitation Link" and Get the Full App instead of the invitation:
+  add the invocation to see the stays and the join form.
+
 - **Without TestFlight** (iPhone with developer mode, a build installed from
   Xcode or `bun run ios:local`): **Réglages › Développeur › Expériences d'extraits
   d'app locales › Inscrire une expérience locale**: URL prefix
