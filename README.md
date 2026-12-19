@@ -588,8 +588,8 @@ goes through Bun.
 | `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                          |
 | `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                       |
 | `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
-| `bun run release:web`              | root      | Starts a new web version: package.json and CHANGELOG.md (patch, minor…)   |
-| `bun run release:extension`        | root      | Starts a new extension version and builds its ZIP                         |
+| `bun run release:web`              | root      | Chooses the next web version by hand (releases are otherwise automatic)   |
+| `bun run release:extension`        | root      | Chooses the next extension version by hand and builds its ZIP             |
 | `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
 | `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
@@ -613,15 +613,24 @@ have their own version, and each version its own
 
 | Part                             | Version in                          | Raised by                                      | Release tag        | Shown in                 |
 | -------------------------------- | ----------------------------------- | ---------------------------------------------- | ------------------ | ------------------------ |
-| Web app and server               | `package.json`                      | `bun run release:web`                          | `web-vX.Y.Z`       | Settings, website footer |
+| Web app and server               | `package.json`                      | Each merge to `main` (automatic)               | `web-vX.Y.Z`       | Settings, website footer |
 | iPhone app                       | `mobile/eas.json` (`EXACT_VERSION`) | `bun run release patch --no-build` (`mobile/`) | `ios-vX.Y.Z`       | More, at the bottom      |
-| Browser extension (and Safari's) | `extension/manifest.json`           | `bun run release:extension`                    | `extension-vX.Y.Z` | Its popup and settings   |
+| Browser extension (and Safari's) | `extension/manifest.json`           | Each merge to `main` (automatic)               | `extension-vX.Y.Z` | Its popup and settings   |
 
-A release is made on `main` once the commit that raises the version is merged
-(the **Releases** workflow for the web app and the extension; the **iPhone
-build** workflow for the app). A web release's notes are its part of
-[CHANGELOG.md](CHANGELOG.md): write what changed under "Unreleased" in each
-pull request, and `bun run release:web` names that part with the new version.
+The web app and the extension need no command: after each merge to `main`,
+the **Releases** workflow (`scripts/auto-release.mjs`) raises the version of
+each one the merged pull requests changed (a `feat` title raises the minor
+version, anything else the patch version; `docs`, `test`, `ci` and `style`
+alone release nothing), opens a `chore(release): …` pull request, starts its
+checks, merges it once they pass, then tags `web-vX.Y.Z` / `extension-vX.Y.Z`
+and publishes the release. It needs, once, Settings › Actions › General ›
+**Allow GitHub Actions to create and approve pull requests**. To choose a
+version yourself, raise it in your pull request with `bun run release:web
+minor` or `bun run release:extension 1.0.0`: it is released as it is. The
+iPhone app is released by the **iPhone build** workflow. A web release's notes
+are its part of [CHANGELOG.md](CHANGELOG.md): write what changed under
+"Unreleased" in each pull request; the release names that part with the new
+version (or lists the merged titles when nobody wrote any).
 The version in Settings links to its release, so a self-hosted server shows the
 notes of the version it was built from.
 

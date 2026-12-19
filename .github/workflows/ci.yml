@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Releases workflow starts it on its release branch: a push by GitHub
+  # Actions' own token starts no workflow (scripts/auto-release.mjs).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

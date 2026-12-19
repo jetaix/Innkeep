@@ -22,6 +22,9 @@ minor version may change how things work.
 
 ### Changed
 
+- Releases are automatic: each merge to `main` raises the web app's and the
+  browser extension's versions when they changed, and publishes their GitHub
+  Releases. No `bun run release:web` to remember.
 - Browser extension 0.20.2: once a page is saved in Innkeep (by itself or
   with a click), its box says so and its button becomes a light **Send
   again**, instead of still asking to **Send to Innkeep**. The box is now

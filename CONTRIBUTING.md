@@ -189,19 +189,23 @@ GitHub Release (README.md, "Versions and releases", has the table):
 
 - **Web app and server:** `version` in the root `package.json`. Each pull
   request that changes something people see adds a line under "Unreleased" in
-  [CHANGELOG.md](CHANGELOG.md). To release, on a branch: `bun run release:web`
-  (`patch` by default; `minor` for new features while before 1.0, or a version
-  written out), which raises the version and turns "Unreleased" into
-  `## X.Y.Z - date`, one heading per kind of change. Open the pull request
-  `chore: version X.Y.Z`; once it is merged, the Releases workflow tags
-  `web-vX.Y.Z` and publishes that part of the changelog as the release notes.
+  [CHANGELOG.md](CHANGELOG.md). Releasing is automatic: after each merge to
+  `main`, the Releases workflow (`scripts/auto-release.mjs`) raises the
+  version from the merged titles (`feat` → minor, other types → patch;
+  `docs`/`test`/`ci`/`style` alone → nothing), turns "Unreleased" into
+  `## X.Y.Z - date`, merges that through its own `chore(release): …` pull
+  request once its checks pass, tags `web-vX.Y.Z` and publishes that part of
+  the changelog as the release notes. To pick a version yourself, run
+  `bun run release:web minor` (or a version written out) in your pull request:
+  it is released as it is.
   Settings and the website footer show "Version X.Y.Z · What's new", linked
   to that release.
 - **iPhone app:** `bun run release patch --no-build` in `mobile/`, merge, then
   run the iPhone build workflow, which tags `ios-vX.Y.Z`. More shows "What's New ·
   Version X.Y.Z (build)", read from `exactDelivery()`, linked to that release.
-- **Browser extension:** `bun run release:extension`; the Releases workflow tags
-  `extension-vX.Y.Z` with its ZIP. Its popup and settings show "Version X.Y.Z ·
+- **Browser extension:** raised the same way, automatically, when a merged
+  pull request changed `extension/` (or by hand with `bun run release:extension`);
+  the Releases workflow tags `extension-vX.Y.Z` with its ZIP. Its popup and settings show "Version X.Y.Z ·
   What's new", linked to that release (`showVersion` in popup.js and options.js).
 
 ## How the code is organised
