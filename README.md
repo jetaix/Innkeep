@@ -402,7 +402,10 @@ The same extension runs in **Safari**. On an iPhone or iPad it comes inside the
 [iPhone app](#iphone-app): turn it on in the Settings app, Apps → Safari →
 Extensions ([steps](extension/README.md#safari-on-an-iphone-or-ipad)). On a Mac,
 `bun run build:safari` builds a small app that carries it (Xcode needed); see
-[extension/README.md](extension/README.md#safari-on-a-mac).
+[extension/README.md](extension/README.md#safari-on-a-mac). Both browsers run the
+same files of `extension/`, so they read the same pages the same way; Safari on
+iPhone gets a change with the next iPhone build
+([why](extension/README.md#one-extension-for-chrome-and-safari)).
 
 ### Guest messages
 

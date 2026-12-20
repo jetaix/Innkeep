@@ -286,6 +286,26 @@ it would be counted twice.
   tested (French on the live page; English, German and Spanish in unit tests).
 - Firefox.
 
+## One extension for Chrome and Safari
+
+Chrome and Safari run the same files, from this folder: the same pages read,
+the same parsing, the same Innkeep address (`https://www.innkeep.club` on the
+hosted version). `safari/Innkeep/Innkeep.xcodeproj` holds no copy of them; it
+points at each file here. So:
+
+- **Change the logic here, once.** Never add Safari-only or Chrome-only data
+  logic, URLs or parsing. If a browser truly needs something different (a
+  Safari API that Chrome lacks), keep it in the same file, behind a feature
+  check, and say why in a comment and in the pull request.
+- **A new file or folder here is added to the Xcode project too**, in both
+  extension targets (iOS and macOS). `extension/safari.test.ts` fails until it
+  is, and also fails if a copy of the extension appears under `safari/`, or if
+  the iPhone build (`mobile/.ci/graft-safari.sh`) starts changing more of the
+  manifest than Safari's permission and description.
+- **Safari ships with the iPhone app.** A change here reaches Chrome with a
+  Chrome Web Store upload, and Safari on iPhone only with the next iPhone build
+  (the extension cannot be updated over the air). Say both in the pull request.
+
 ## Files
 
 | File                         | Role                                                                                             |
@@ -296,4 +316,5 @@ it would be counted twice.
 | `ui.js`                      | The "Send to Innkeep" control and automatic sending                                              |
 | `background.js`              | The only code that uses the network, and only to reach Innkeep                                   |
 | `options.html`, `options.js` | Connection settings                                                                              |
-| `../safari/`                 | The Xcode project that wraps this folder for Safari on a Mac                                     |
+| `safari.test.ts`             | Checks that Safari's Xcode project ships every file of this folder                               |
+| `../safari/`                 | The Xcode project that wraps this folder for Safari on a Mac, iPhone and iPad                    |

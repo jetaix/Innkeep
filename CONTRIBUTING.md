@@ -27,6 +27,18 @@ tests run before every `git push`, and a failure stops the push. GitHub Actions
 runs the same checks plus the build on every push to `main` and every pull
 request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
+### Chrome and Safari extensions stay aligned
+
+`extension/` is the only copy of the browser extension: Safari's Xcode project
+(`safari/`) points at its files and the iPhone build wraps them. A pull request
+that changes what the extension reads (Airbnb or Booking.com addresses,
+parsing, the Innkeep address) changes it there, once, for both browsers, or
+says clearly why one browser must differ. A new file in `extension/` is added
+to `safari/Innkeep/Innkeep.xcodeproj` in both extension targets;
+`extension/safari.test.ts` fails until it is. Say in the pull request that
+Safari users get the change with the next iPhone build. Details:
+[extension/README.md](extension/README.md#one-extension-for-chrome-and-safari).
+
 ## Design polish
 
 Screens are polished with [Impeccable](https://impeccable.style) (Apache 2.0):
