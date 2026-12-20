@@ -7,6 +7,12 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Fixed
+
+- Safari extension: its settings and popup use Innkeep's fonts, like Chrome's.
+  Safari reads the same Airbnb and Booking.com pages as Chrome (Airbnb's Today
+  page and each stay's page); on iPhone this arrives with the next app build.
+
 ## 0.4.0 - 2026-12-19
 
 ### Added
