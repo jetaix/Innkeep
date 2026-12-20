@@ -56,7 +56,10 @@ describe("the Safari extension is the Chrome extension", () => {
   });
 
   it("keeps no copy of the extension's code under safari/", () => {
+    // safari/build is what `bun run build:safari` writes (git ignores it): the built app holds the files on purpose.
+    const built = path.join(root, "safari", "build");
     const copies = readdirSync(path.join(root, "safari"), { recursive: true, withFileTypes: true })
+      .filter((entry) => !`${entry.parentPath}${path.sep}`.startsWith(`${built}${path.sep}`))
       .filter((entry) => entry.isFile() && shipped.includes(entry.name))
       .map((entry) => path.join(entry.parentPath, entry.name));
     expect(copies).toEqual([]);
