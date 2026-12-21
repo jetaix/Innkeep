@@ -187,8 +187,9 @@ persistent disk.
 
 ## iPhone app
 
-Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club)
-signs in to innkeep.club or to your own Innkeep. It shows:
+Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club,
+listed as "Rental Manager: Innkeep Club"; search rules in
+[`mobile/docs/store/ASO.md`](mobile/docs/store/ASO.md)) signs in to innkeep.club or to your own Innkeep. It shows:
 
 - **A welcome:** four full-colour slides on what Innkeep does, then Create an
   Account, I Already Have an Account and a demo.

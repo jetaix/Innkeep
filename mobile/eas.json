@@ -9,7 +9,7 @@
       "withoutCredentials": true,
       "env": {
         "EXACT_REF": "d1f55bc590efd34ccbb8edb0803e6b6a92fa6bb1",
-        "EXACT_VERSION": "0.1.15",
+        "EXACT_VERSION": "0.1.16",
         "EXACT_NON_EXEMPT_ENCRYPTION": "false",
         "EXACT_UPDATE_GENESIS": "1"
       },
