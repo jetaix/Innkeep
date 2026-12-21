@@ -258,7 +258,8 @@ Each run writes the version's whole App Store listing to
 `releases/<version>.md`, so every release's pull request shows what the App
 Store will be told, and the folder keeps the history of each version's. A
 test fails when the page of the current version no longer matches
-`store.config.json`.
+`store.config.json`. The name, subtitle and keywords follow
+[`docs/store/ASO.md`](docs/store/ASO.md), checked by `tools/aso.test.ts`.
 
 Once the iPhone archive is in App Store Connect, the version gets its own
 GitHub Release, tagged `ios-v<version>` on the commit it was built from: the
