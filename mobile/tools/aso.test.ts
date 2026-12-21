@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 // The rules of docs/store/ASO.md that a machine can check, on store.config.json.
 const store = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "store.config.json"), "utf8"));
 const BRAND = "Innkeep Club";
-const NEVER = ["airbnb", "booking", "vrbo", "abritel", "hospitable", "app", "iphone", "innkeep", "club"];
+// Other companies' names, even inside a longer word.
+const COMPANIES = ["airbnb", "vrbo", "abritel", "hospitable"];
+// Words that never help a search, as whole words ("appartement" is fine). "com" catches Booking.com.
+const WASTED = ["app", "apps", "iphone", "innkeep", "club", "com"];
 
 const words = (text: string) =>
   text
@@ -43,7 +46,10 @@ describe.each(Object.entries(store.apple.info) as [string, Record<string, unknow
 
     it("name no other company and waste no word", () => {
       const all = [...words(title.replace(BRAND, "")), ...words(subtitle), ...keywords];
-      for (const word of all) expect(NEVER.some((banned) => word.includes(banned))).toBe(false);
+      for (const word of all) {
+        expect(COMPANIES.some((name) => word.includes(name))).toBe(false);
+        expect(WASTED).not.toContain(word);
+      }
     });
   },
 );
