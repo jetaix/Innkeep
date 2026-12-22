@@ -9,6 +9,12 @@ minor version may change how things work.
 
 ### Fixed
 
+- Alerts: a Booking.com guest who cancelled is no longer announced as a new
+  reservation when the same nights are taken again. They stay cancelled, and
+  the nights show without a name until the reservations page gives one.
+- Alerts, morning summary and webhook: nights Booking.com's calendar gives
+  without saying why are now called unavailable, not closed, since they are
+  often a booking.
 - Safari extension: its settings and popup use Innkeep's fonts, like Chrome's.
   Safari reads the same Airbnb and Booking.com pages as Chrome (Airbnb's Today
   page and each stay's page); on iPhone this arrives with the next app build.

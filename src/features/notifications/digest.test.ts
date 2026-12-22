@@ -190,8 +190,8 @@ describe("digestMessage", () => {
       createFormat("fr").date,
     );
     expect(message.body.split("\n")).toEqual([
-      "Aucune nouvelle réservation ni annulation. 1 changement de dates fermées sur Booking.com.",
-      "Dates fermées · du 12 mars au 15 mars · T2 cosy + balcon",
+      "Aucune nouvelle réservation ni annulation. 1 changement de dates indisponibles sur Booking.com.",
+      "Dates indisponibles · du 12 mars au 15 mars · T2 cosy + balcon",
     ]);
   });
 
