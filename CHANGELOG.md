@@ -15,6 +15,9 @@ minor version may change how things work.
 - Alerts, morning summary and webhook: nights Booking.com's calendar gives
   without saying why are now called unavailable, not closed, since they are
   often a booking.
+- README, privacy policy and App Store text: they now say that a booking alert
+  can show the guest's name on the Lock Screen, as it always has. Widgets and
+  the Live Activity still show none.
 - Safari extension: its settings and popup use Innkeep's fonts, like Chrome's.
   Safari reads the same Airbnb and Booking.com pages as Chrome (Airbnb's Today
   page and each stay's page); on iPhone this arrives with the next app build.
