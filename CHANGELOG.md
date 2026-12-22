@@ -7,6 +7,8 @@ minor version may change how things work.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-22
+
 ### Added
 
 - Three more iPhone widgets on the next 12 months, for the Home Screen and the
