@@ -1190,11 +1190,19 @@ test "calendar links unread for 12 hours are read again as the app opens, and by
   clock data
   clock settle
   expect text "names-calendars" == "Not up to date"
+  // A refusal is said beside the button, which can be pressed again.
+  answer fetch "https://inn.test/api/app/sync" method POST with 500 {"error": "no"}
+  tap "names-feed"
+  clock data
+  clock settle
+  expect text "names-feed-note" == "Innkeep had a problem. Try again."
+  answer fetch "https://inn.test/api/app/sync" method POST with 200 {"synced": true}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "calendar:1:airbnb", "kind": "calendar", "channel": "airbnb", "at": 32503680000000, "state": "fresh", "action": {"type": "sync"}}], "extension": "ready"}
   tap "names-feed"
   clock data
   clock settle
   expect text "names-calendars" == "Up to date"
+  expect text "names-feed-note" == "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself."
 
 test "with every guest named, or an extension never heard from, Today has no sync button"
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}
