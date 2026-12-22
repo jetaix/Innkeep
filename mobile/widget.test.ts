@@ -203,6 +203,7 @@ describe("the payouts, after costs and after loan widgets", () => {
       heading: "Payouts",
       total: "€6,694",
       period: "next 12 months",
+      months: "12 mo",
       detail: "After platform fees. 1 stay has no payout yet.",
       line: "after platform fees",
       short: "€6.7k",
@@ -234,7 +235,7 @@ describe("the payouts, after costs and after loan widgets", () => {
     expect(plain(costs.detail)).toBe("6 694 € de versements − 1 522 € de charges");
     const loan = await keptFigures(store(), "loan", "fr-FR");
     expect(plain(loan.detail)).toBe("5 172 € après charges − 10 872 € de crédit");
-    expect(plain(loan.inline)).toBe("-5 700 € après crédit · 12 mois");
+    expect(plain(loan.inline)).toBe("-5 700 €/an après crédit");
   });
 
   it("says when no cost or loan was added, rather than taking off zero", async () => {

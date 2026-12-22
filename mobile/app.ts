@@ -859,6 +859,7 @@ export type KeptStep = "payout" | "costs" | "loan";
 const KEPT = {
   en: {
     period: "next 12 months",
+    months: "12 mo",
     top: "after",
     outdated: "Update your Innkeep to see it",
     payout: {
@@ -889,25 +890,26 @@ const KEPT = {
   },
   fr: {
     period: "12 prochains mois",
+    months: "12 mois",
     top: "après",
     outdated: "Mettez votre Innkeep à jour pour le voir",
     payout: {
       heading: "Versements",
       line: "commissions déduites",
       round: "commission",
-      inline: (total: string) => `${total} de versements · 12 mois`,
+      inline: (total: string) => `${total}/an de versements`,
     },
     costs: {
       heading: "Après charges",
       line: "charges déduites",
       round: "charges",
-      inline: (total: string) => `${total} après charges · 12 mois`,
+      inline: (total: string) => `${total}/an après charges`,
     },
     loan: {
       heading: "Après crédit",
       line: "charges et crédit déduits",
       round: "crédit",
-      inline: (total: string) => `${total} après crédit · 12 mois`,
+      inline: (total: string) => `${total}/an après crédit`,
     },
     fees: "Commissions déduites.",
     unpriced: (stays: number) =>
@@ -931,6 +933,7 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
     heading: own.heading,
     total: "—",
     period: message,
+    months: words.months,
     detail: "",
     line: message,
     short: "—",
@@ -963,6 +966,7 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
       heading: own.heading,
       total: shown(amount),
       period: words.period,
+      months: words.months,
       detail,
       line: own.line,
       short: compactMoney(amount, currency, lang),

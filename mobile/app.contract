@@ -2717,6 +2717,7 @@ shape KeptWidgetProps
   heading: string
   total: string
   period: string
+  months: string
   detail: string
   line: string
   short: string
@@ -2733,6 +2734,7 @@ component KeptWidget
     heading: string
     total: string
     period: string
+    months: string
     detail: string
     line: string
     short: string
@@ -2748,11 +2750,11 @@ component KeptWidget
         column width=snapshot_viewport.width height=snapshot_viewport.height align-items="center" justify-content="center" gap=0
           text top font-size=10 line-clamp=1
           text round font-size=10 line-clamp=1
-          text short font-size=15 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
+          text short font-size=14 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
       else if snapshot_viewport.height < 100
         column gap=0
           text heading font="-exact-headline" line-clamp=1
-          text (ready ? `${total} · ${period}` : total) font-variant-numeric="tabular-nums" line-clamp=1
+          text (ready ? `${total} · ${months}` : total) font-variant-numeric="tabular-nums" line-clamp=1
           text line font="-exact-caption1" line-clamp=1
       else
         column gap=2 width=snapshot_viewport.width height=snapshot_viewport.height
