@@ -7,6 +7,8 @@ minor version may change how things work.
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-22
+
 ### Fixed
 
 - Alerts: a Booking.com guest who cancelled is no longer announced as a new
