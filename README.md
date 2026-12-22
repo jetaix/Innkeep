@@ -217,6 +217,8 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   (guests, payouts and prices, which calendar links don't carry) and what to
   do first (be signed in to Airbnb and the Booking.com Extranet in that
   browser), with **Add the Extension** or **Not Now**.
+  New and cancelled reservations show at the top, each opening its stay,
+  until **Got It**; the phone's own notifications stay a separate switch.
   When coming stays have dates but no guest name and the extension has not
   read the reservations for 12 hours, a sync button at the top right says what
   to do: sign in to Airbnb and Booking.com in Safari, open the Innkeep

@@ -21,8 +21,16 @@ export async function latestEventId(): Promise<number> {
 /** A few at a time: a first calendar import can bring a season of stays. */
 const MAX_SHOWN = 3;
 
-/** `stayId` is the stay it is about; 0 for the line that stands in for many. */
-export type BrowserNotification = { id: number; title: string; body: string; stayId: number };
+/** `stayId` is the stay it is about, and `kind` what happened to it; 0 and "many" for the line that stands in for many. */
+export type BrowserNotification = {
+  id: number;
+  title: string;
+  body: string;
+  stayId: number;
+  kind: EventKind | "many";
+  /** Closed dates rather than a booking, as far as the channel's calendar can tell. */
+  dates?: boolean;
+};
 
 const EVERY_KIND: EventKind[] = ["new", "cancelled", "changed"];
 
@@ -61,13 +69,21 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
     return {
       id: row.id,
       stayId: row.stayId,
+      kind: row.kind,
+      dates: unsure,
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
       body: notificationBody(row, words, fmt.date, unsure ? t.unsure.hint[row.kind] : ""),
     };
   });
   const more = rows.length - shown.length;
   if (more > 0) {
-    shown.push({ id: rows[rows.length - 1].id, title: t.many.title(more), body: t.many.body, stayId: 0 });
+    shown.push({
+      id: rows[rows.length - 1].id,
+      title: t.many.title(more),
+      body: t.many.body,
+      stayId: 0,
+      kind: "many",
+    });
   }
   return { last: rows.at(-1)?.id ?? after, notifications: shown };
 }

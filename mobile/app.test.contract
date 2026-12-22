@@ -1196,6 +1196,43 @@ test "calendar links unread for 12 hours are read again as the app opens, and by
   clock settle
   expect text "names-calendars" == "Up to date"
 
+test "a reservation booked since the host last looked shows on Today, opens its stay, and goes away once seen"
+  answer fetch "https://inn.test/api/app/news" with 200 {"last": 4, "notifications": []}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree missing "news"
+  expect state newsAfter == 4
+  answer fetch "https://inn.test/api/app/news" with 200 {"last": 6, "notifications": [{"id": 5, "kind": "new", "stayId": 7, "title": "New Airbnb reservation", "body": "Ada Lovelace · Jan 1 – 6 · 5 nights · Loft"}, {"id": 6, "kind": "cancelled", "stayId": 3, "title": "Airbnb reservation cancelled", "body": "Alan Turing · Jan 9 – 12 · 3 nights · Cabin"}]}
+  reload
+  clock data
+  clock settle
+  expect tree has "news-5"
+  tap "news-5"
+  clock data
+  clock settle
+  expect text "detail-property" == "Loft"
+  back
+  clock settle
+  tap "tab-today"
+  clock settle
+  expect tree has "news-6"
+  tap "news-done"
+  clock settle
+  expect tree missing "news"
+  expect state newsAfter == 6
+
 test "with every guest named, or an extension never heard from, Today has no sync button"
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}
   answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Ada Lovelace", "checkIn": "2099-01-02", "checkOut": "2099-01-05", "createdAt": 1766000000000}, {"id": 6, "propertyId": 1, "source": "booking", "kind": "block", "guestName": "", "checkIn": "2099-01-06", "checkOut": "2099-01-08", "createdAt": 1765999999999}], "conflicts": [], "links": [{"id": 1, "channel": "airbnb", "href": "https://www.airbnb.fr/hosting?tab=upcoming"}]}

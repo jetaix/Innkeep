@@ -18,6 +18,7 @@ import { hasSampleData } from "../../src/db/seed";
 import { getKeyStatus } from "../../src/features/assistant/key";
 import { getCleaning } from "../../src/features/cleaning/queries";
 import { getTelegramChat } from "../../src/features/cleaning/telegram-chat";
+import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
@@ -364,6 +365,18 @@ export const read = new Hono<Env>()
   .get("/stays/cancelled", async (c) => {
     const range = query(z.object({ from: isoDate.optional() }), c.req.query());
     return c.json({ stays: await getCancelledStays(range.from ?? addDays(today(), -365)) });
+  })
+
+  // New and cancelled reservations since event `after`, worded for the iPhone app's Today; without
+  // `after`, only where to start from, so a phone just signed in is not told of old ones.
+  .get("/news", async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    const { after, lang } = query(
+      z.object({ after: z.coerce.number().int().min(0).optional(), lang: z.enum(LOCALES).default("en") }),
+      c.req.query(),
+    );
+    if (after == null) return c.json({ last: await latestEventId(), notifications: [] });
+    return c.json(await notificationsAfter(after, lang, ["new", "cancelled"]));
   })
 
   // How the calendar links are doing: when they were last read and how many fail.

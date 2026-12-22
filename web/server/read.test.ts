@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getDb, properties, reservations } from "../../src/db";
+import { eq } from "drizzle-orm";
+import { getDb, properties, reservationEvents, reservations } from "../../src/db";
 import { addMonths, monthOf } from "../../src/features/revenue/compute";
 import { today } from "../../src/lib/dates";
 import { app } from "./app";
@@ -32,7 +33,7 @@ const OPEN = [
   "/advice",
   "/freshness",
 ];
-const HOST_ONLY = ["/extension", "/settings", "/setup/progress", "/setup/1"];
+const HOST_ONLY = ["/news", "/extension", "/settings", "/setup/progress", "/setup/1"];
 
 describe("the read API", () => {
   beforeAll(async () => {
@@ -109,6 +110,40 @@ describe("the read API", () => {
       read: { airbnb: 0, booking: 0 },
     });
     expect(await (await get("/freshness", session)).json()).toMatchObject({ reservationsReadAt: null });
+  });
+
+  it("tells the phone of new and cancelled reservations since the last one it showed, never of old ones", async () => {
+    const [place] = await getDb().select().from(properties).limit(1);
+    const [stay] = await getDb()
+      .insert(reservations)
+      .values({
+        propertyId: place.id,
+        source: "airbnb",
+        guestName: "Ada Lovelace",
+        checkIn: "2020-01-10",
+        checkOut: "2020-01-12",
+        createdAt: 0,
+      })
+      .returning();
+    const note = (kind: "new" | "changed" | "cancelled") =>
+      getDb()
+        .insert(reservationEvents)
+        .values({ reservationId: stay.id, kind, at: 0 })
+        .returning()
+        .then((rows) => rows[0].id);
+    const old = await note("new");
+    expect(await (await get("/news", session)).json()).toEqual({ last: old, notifications: [] });
+    await note("changed");
+    const last = await note("cancelled");
+    const news = (await (await get(`/news?after=${old}&lang=fr`, session)).json()) as {
+      last: number;
+      notifications: { kind: string; stayId: number; title: string }[];
+    };
+    expect(news.last).toBe(last);
+    expect(news.notifications).toMatchObject([
+      { kind: "cancelled", stayId: stay.id, dates: false, title: "Réservation annulée sur Airbnb" },
+    ]);
+    await getDb().delete(reservations).where(eq(reservations.id, stay.id));
   });
 
   it("lists the revenue months as far as the last booked night", async () => {

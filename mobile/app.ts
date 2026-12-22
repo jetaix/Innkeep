@@ -1496,6 +1496,25 @@ const sources: Sources = {
     };
   },
 
+  // New and cancelled reservations since the last ones the host saw on this phone (`after`, below 0
+  // for a phone that has seen none: then only where to start from).
+  loadNews: async ([server, after, lang], store): Promise<Result<"loadNews">> => {
+    const locale = lang === "fr" ? "fr" : "en";
+    const body = await read(server, store, `/news?lang=${locale}${after < 0 ? "" : `&after=${after}`}`);
+    return {
+      server,
+      last: count(body.last),
+      items: list(body.notifications).map((item) => ({
+        id: count(item.id),
+        kind: text(item.kind),
+        dates: item.dates === true,
+        title: text(item.title),
+        body: text(item.body),
+        stay: count(item.stayId) > 0 ? String(count(item.stayId)) : "",
+      })),
+    };
+  },
+
   // The extension's screen under More: what the Innkeep last heard from it, from any browser, and
   // on an iPhone whose app carries it, whether the Safari one has said it is on.
   loadExtension: async ([server], store, _storage, native): Promise<Result<"loadExtension">> => {
