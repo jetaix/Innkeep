@@ -92,7 +92,6 @@ describe("atDigestHour", () => {
 
 const event = (over: Partial<DigestEvent> = {}): DigestEvent => ({
   kind: "new",
-  guestName: "Inès",
   checkIn: "2027-03-12",
   checkOut: "2027-03-15",
   property: "Flat by the port",
@@ -158,15 +157,15 @@ describe("digestMessage", () => {
   it("gives the counts, then names the first stays, every morning", () => {
     const message = digestMessage(
       "daily",
-      [event(), event({ kind: "cancelled", guestName: "Bruno" }), event({ kind: "changed" })],
+      [event(), event({ kind: "cancelled" }), event({ kind: "changed" })],
       words("en"),
       date,
     );
     expect(message.title).toBe("Since yesterday");
     expect(message.body.split("\n")).toEqual([
       "1 new reservation (3 nights), 1 cancellation.",
-      "New · Inès · 12 Mar to 15 Mar · Flat by the port",
-      "Cancelled · Bruno · 12 Mar to 15 Mar · Flat by the port",
+      "New · 12 Mar to 15 Mar · Flat by the port",
+      "Cancelled · 12 Mar to 15 Mar · Flat by the port",
     ]);
   });
 
@@ -226,9 +225,9 @@ describe("digestMessage", () => {
       plan({ name: "Vide" }),
     ]);
     expect(message.body.split("\n")).toEqual([
-      "Départ aujourd’hui 11:00 · Inès · T2 cosy + balcon",
-      "Arrivée aujourd’hui 15:00 · Marc · T2 cosy + balcon",
-      "En cours · Paul · jusqu’au 23 janv. · Studio",
+      "Départ aujourd’hui 11:00 · T2 cosy + balcon",
+      "Arrivée aujourd’hui 15:00 · T2 cosy + balcon",
+      "En cours · jusqu’au 23 janv. · Studio",
       "Aucune nouvelle réservation ni annulation.",
     ]);
   });

@@ -91,7 +91,6 @@ export function atDigestHour(kind: DigestKind, clock: LocalClock): boolean {
 /** One booking event the summary counts. */
 export type DigestEvent = {
   kind: EventKind;
-  guestName: string | null;
   checkIn: string;
   checkOut: string;
   property: string;
@@ -172,7 +171,8 @@ export type DigestWords = {
 
 /**
  * The morning's lines on today at each place: who leaves, who arrives, and
- * who is staying through, a departure before an arrival.
+ * who is staying through, a departure before an arrival. No guest is named:
+ * the summary shows on the Lock Screen.
  */
 export function todayLines(plans: DayPlan[], words: DigestWords, date: (iso: string) => string): string[] {
   const lines: string[] = [];
@@ -184,10 +184,9 @@ export function todayLines(plans: DayPlan[], words: DigestWords, date: (iso: str
         .join(" · "),
     );
   for (const plan of plans) {
-    if (plan.leaving) line(words.leaving(plan.checkOutTime), plan.leaving.guest, plan.name);
-    if (plan.arriving) line(words.arriving(plan.checkInTime), plan.arriving.guest, plan.name);
-    if (plan.staying)
-      line(words.staying, plan.staying.guest, words.until(date(plan.staying.checkOut)), plan.name);
+    if (plan.leaving) line(words.leaving(plan.checkOutTime), plan.name);
+    if (plan.arriving) line(words.arriving(plan.checkInTime), plan.name);
+    if (plan.staying) line(words.staying, words.until(date(plan.staying.checkOut)), plan.name);
   }
   return lines;
 }
@@ -196,8 +195,8 @@ export function todayLines(plans: DayPlan[], words: DigestWords, date: (iso: str
 const NAMED = 3;
 
 /**
- * The summary's title and text: the counts, then the first few stays by name
- * ("New · Inès · 12 Mar to 15 Mar · Flat by the port"). The morning's starts
+ * The summary's title and text: the counts, then the first few stays by their
+ * dates ("New · 12 Mar to 15 Mar · Flat by the port"), never by the guest's name. The morning's starts
  * with today at each place (`plans`): departures, arrivals and stays in
  * progress. `date` words one ISO date.
  */
@@ -222,7 +221,6 @@ export function digestMessage(
             : event.kind === "new"
               ? words.booked
               : words.cancelled,
-          event.unsure ? "" : event.guestName?.trim(),
           words.dates(date(event.checkIn), date(event.checkOut)),
           event.property,
         ]

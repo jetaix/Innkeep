@@ -64,7 +64,6 @@ async function eventsSince(since: number) {
   const rows = await getDb()
     .select({
       kind: reservationEvents.kind,
-      guestName: reservations.guestName,
       checkIn: reservations.checkIn,
       checkOut: reservations.checkOut,
       property: properties.name,

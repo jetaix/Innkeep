@@ -7,6 +7,11 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Changed
+
+- iPhone: booking alerts and the morning summary no longer give guests' names,
+  since anyone can read them on the Lock Screen. A tap opens the stay.
+
 ### Fixed
 
 - Alerts: a Booking.com guest who cancelled is no longer announced as a new

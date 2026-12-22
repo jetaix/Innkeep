@@ -108,7 +108,7 @@ describe("the phone's morning and Sunday summaries", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: PHONE, title: "Since yesterday", data: { navigate: "/stays" } });
     expect(sent[0].body.split("\n")[0]).toBe("2 new reservations (4 nights), 1 cancellation.");
-    expect(sent[0].body).toContain("Ana");
+    expect(sent[0].body).not.toMatch(/Ana|Bruno/);
 
     // Once a day: a run later in the hour sends nothing more.
     const again = expo();
@@ -144,12 +144,12 @@ describe("the phone's morning and Sunday summaries", () => {
     const day = (date: number) => TUESDAY_9 + (date - 10) * 24 * HOUR;
     await inSpace(() => sendDigests(at(day(20))));
     expect(sent.at(-1)?.body.split("\n")).toEqual([
-      "Check-in today 15:00 · Ana · Flat by the port",
+      "Check-in today 15:00 · Flat by the port",
       "No new reservation or cancellation.",
     ]);
     await inSpace(() => sendDigests(at(day(21))));
-    expect(sent.at(-1)?.body.split("\n")[0]).toBe("Staying · Ana · until 22 Dec · Flat by the port");
+    expect(sent.at(-1)?.body.split("\n")[0]).toBe("Staying · until 22 Dec · Flat by the port");
     await inSpace(() => sendDigests(at(day(22))));
-    expect(sent.at(-1)?.body.split("\n")[0]).toMatch(/^Check-out today \d\d:\d\d · Ana · Flat by the port$/);
+    expect(sent.at(-1)?.body.split("\n")[0]).toMatch(/^Check-out today \d\d:\d\d · Flat by the port$/);
   });
 });

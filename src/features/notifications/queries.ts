@@ -28,9 +28,14 @@ const EVERY_KIND: EventKind[] = ["new", "cancelled", "changed"];
 
 /**
  * The notifications to show for what happened after event `after`, worded in
- * `locale`; only events of `kinds`, when given.
+ * `locale`; only events of `kinds`, when given. `named` puts the guest's name
+ * in the line: not for a phone, whose Lock Screen anyone can read.
  */
-export async function notificationsAfter(after: number, locale: Locale, kinds: EventKind[] = EVERY_KIND) {
+export async function notificationsAfter(
+  after: number,
+  locale: Locale,
+  { kinds = EVERY_KIND, named = true }: { kinds?: EventKind[]; named?: boolean } = {},
+) {
   const rows = await getDb()
     .select({
       id: reservationEvents.id,
@@ -62,7 +67,12 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
       id: row.id,
       stayId: row.stayId,
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
-      body: notificationBody(row, words, fmt.date, unsure ? t.unsure.hint[row.kind] : ""),
+      body: notificationBody(
+        named ? row : { ...row, guestName: null },
+        words,
+        fmt.date,
+        unsure ? t.unsure.hint[row.kind] : "",
+      ),
     };
   });
   const more = rows.length - shown.length;

@@ -43,7 +43,7 @@ Under More, Manage Subscription opens RevenueCat's subscription screen, which as
 
 ## Notifications
 
-They are off until you allow them on your phone. The phone then gets an address from Apple's or Google's push service; the app exchanges it with Expo's push service for a token and hands that token to your Innkeep. When a booking arrives or is cancelled on Airbnb or Booking.com, your Innkeep sends the notification (the platform, the guest's name, the dates and the place) through Expo, which passes it to Apple or Google to show on your phone. The evening cleaning reminder goes the same way.
+They are off until you allow them on your phone. The phone then gets an address from Apple's or Google's push service; the app exchanges it with Expo's push service for a token and hands that token to your Innkeep. When a booking arrives or is cancelled on Airbnb or Booking.com, your Innkeep sends the notification (the platform, the dates and the place, never the guest's name) through Expo, which passes it to Apple or Google to show on your phone. The evening cleaning reminder goes the same way.
 
 Today's Live Activity on the Lock Screen is kept up to date by your Innkeep through Apple's push service, with a token iOS gives the app for it. It shows the day's departures and arrivals, never a guest's name.
 
@@ -127,7 +127,7 @@ Dans Plus, « Gérer l’abonnement » ouvre l’écran d’abonnement de Revenu
 
 ## Notifications
 
-Elles restent désactivées tant que vous ne les avez pas autorisées sur votre téléphone. Le téléphone reçoit alors une adresse du service de notifications d’Apple ou de Google ; l’application l’échange contre un jeton auprès du service de notifications d’Expo et remet ce jeton à votre Innkeep. Quand une réservation arrive ou est annulée sur Airbnb ou Booking.com, votre Innkeep envoie la notification (la plateforme, le nom du voyageur, les dates et le logement) par Expo, qui la transmet à Apple ou Google pour l’afficher sur votre téléphone. Le rappel de ménage du soir suit le même chemin.
+Elles restent désactivées tant que vous ne les avez pas autorisées sur votre téléphone. Le téléphone reçoit alors une adresse du service de notifications d’Apple ou de Google ; l’application l’échange contre un jeton auprès du service de notifications d’Expo et remet ce jeton à votre Innkeep. Quand une réservation arrive ou est annulée sur Airbnb ou Booking.com, votre Innkeep envoie la notification (la plateforme, les dates et le logement, jamais le nom du voyageur) par Expo, qui la transmet à Apple ou Google pour l’afficher sur votre téléphone. Le rappel de ménage du soir suit le même chemin.
 
 L’activité en direct du jour, sur l’écran verrouillé, est tenue à jour par votre Innkeep via le service de notifications d’Apple, avec un jeton qu’iOS donne à l’application pour cela. Elle affiche les départs et les arrivées du jour, jamais le nom d’un voyageur.
 

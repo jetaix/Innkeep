@@ -128,7 +128,8 @@ describe("push notifications to the phone app", () => {
       [PHONE, "New reservation on Airbnb", expect.stringMatching(/^\/stays\/\d+$/)],
       [PHONE, "Reservation cancelled on Airbnb", expect.stringMatching(/^\/stays\/\d+$/)],
     ]);
-    expect(sent[0].body).toContain("Ana");
+    // The Lock Screen shows it to anyone: never the guest's name.
+    expect(sent.map((m) => m.body).join()).not.toMatch(/Ana|Bruno/);
     // The sound picked in the app, by its file in the app.
     expect(sent.map((m) => (m as { sound?: string }).sound)).toEqual(["keys.wav", "keys.wav", "keys.wav"]);
 
@@ -147,7 +148,7 @@ describe("push notifications to the phone app", () => {
     await expect(inSpace(sendReservationPushes)).rejects.toThrow(/503/);
     const { sent } = expo();
     await inSpace(sendReservationPushes);
-    expect(sent.map((m) => m.body)).toEqual([expect.stringContaining("Chloé")]);
+    expect(sent.map((m) => m.title)).toEqual(["New reservation on Airbnb"]);
   });
 
   it("forgets a phone Expo no longer reaches, and one whose owner is no longer an admin", async () => {

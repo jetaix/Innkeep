@@ -129,7 +129,7 @@ export async function sendReservationPushes(): Promise<{ sent: number }> {
     const messages: ExpoMessage[] = [];
     let last = from;
     for (const [locale, phones] of byLocale) {
-      const found = await notificationsAfter(from, locale, ["new", "cancelled"]);
+      const found = await notificationsAfter(from, locale, { kinds: ["new", "cancelled"], named: false });
       last = Math.max(last, found.last);
       messages.push(...expoMessages(found.notifications, phones));
     }
