@@ -400,6 +400,14 @@ describe("syncListing: nights closed again after a Booking.com guest cancelled",
     expect(await flat.stays()).toEqual(apart);
   });
 
+  it("keeps a guest the page confirms again after a cancellation, words or not", async () => {
+    const flat = await booked("back");
+    await flat.page({ ...cancelledRow, statusText: "" });
+    await flat.page({ ...row, statusText: "" });
+    await flat.sync(JUNE);
+    expect(await flat.stays()).toEqual([["Inès Martin", "reservation", "confirmed", "june"]]);
+  });
+
   it("still brings a guest back when only the calendar had dropped the stay", async () => {
     const flat = await booked("dropped");
     await flat.sync();

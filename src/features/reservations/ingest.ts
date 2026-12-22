@@ -291,6 +291,9 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         row.checkOut <= closed.end;
       const changes = {
         ...withStored(details, stay, row.guestName),
+        // Live again: an earlier "Cancelled" must not outlast the page saying otherwise.
+        channelStatus:
+          details.channelStatus ?? (saysCancelled(stay.channelStatus) ? null : stay.channelStatus),
         status: "confirmed" as const,
         checkIn: narrows ? row.checkIn : stay.checkIn,
         checkOut: narrows ? row.checkOut : stay.checkOut,
