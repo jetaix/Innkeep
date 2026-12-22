@@ -373,7 +373,31 @@ describe("syncListing: nights closed again after a Booking.com guest cancelled",
 
     await flat.sync(JUNE);
     expect(await flat.stays()).toEqual(apart);
-    expect(await flat.told()).toEqual(["cancelled reservation"]);
+    // The booking that really arrived is still counted; only the false one is taken back.
+    expect(await flat.told()).toEqual(["new reservation", "cancelled reservation"]);
+  });
+
+  it("puts right a guest brought back whose nights the calendar has renamed since", async () => {
+    const db = getDb();
+    const flat = await booked("renamed");
+    await flat.sync();
+    await flat.page({ ...cancelledRow, statusText: "Cancelled" });
+    await db
+      .update(reservations)
+      .set({ status: "confirmed" })
+      .where(eq(reservations.propertyId, flat.propertyId));
+
+    await flat.sync(closed("longer", ics(170), ics(179)));
+    expect(await flat.stays()).toEqual([apart[0], ["", "block", "confirmed", "longer"]]);
+    expect(await flat.told()).toEqual(["new reservation", "cancelled reservation", "new block"]);
+  });
+
+  it("knows a cancellation the page sent without words for it", async () => {
+    const flat = await booked("wordless");
+    await flat.sync();
+    await flat.page({ ...cancelledRow, statusText: "" });
+    await flat.sync(JUNE);
+    expect(await flat.stays()).toEqual(apart);
   });
 
   it("still brings a guest back when only the calendar had dropped the stay", async () => {

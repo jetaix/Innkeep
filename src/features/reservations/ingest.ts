@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb, listings, OTA_CHANNELS, properties, reservations, type Reservation } from "@/db";
 import { recordReservationEvent } from "@/features/notifications/record";
 import { today } from "@/lib/dates";
-import { closedAround, fitClosedDates } from "./closed";
+import { closedAround, fitClosedDates, saysCancelled } from "./closed";
 
 /**
  * Details sent by the Innkeep browser extension from the host's own
@@ -162,7 +162,8 @@ export async function ingestReservations(input: IngestInput): Promise<IngestResu
         guests: row.guests ?? null,
         amount: cancelled ? 0 : (row.payout ?? null),
         bookedOn: row.bookedOn ?? null,
-        channelStatus: row.statusText || null,
+        // A cancelled row always says so: the calendar import reads it to leave that guest cancelled.
+        channelStatus: cancelled && !saysCancelled(row.statusText) ? "Cancelled" : row.statusText || null,
         grossAmount: row.price ?? null,
         channelFees: row.fees ?? null,
         unitName: row.listingName || row.room || null,

@@ -31,9 +31,12 @@ export function keepsOwnDates(stay: Reservation, closed: Range): boolean {
 /** The words the reservations page puts on a booking that is off, in the languages the extension reads (extension/parse.js). */
 const CANCELLED = /annul|cancel|storn|geannul|declin|refus|rifiut|abgelehnt|no[- ]?show/i;
 
+/** Whether a status, as the page words it, says the booking is off. */
+export const saysCancelled = (status: string | null | undefined) => CANCELLED.test(status ?? "");
+
 /** Whether the reservations page itself said this booking is cancelled, not only the feed by dropping it. */
 export function cancelledOnPage(stay: Reservation): boolean {
-  return stay.source === "booking" && stay.externalCode != null && CANCELLED.test(stay.channelStatus ?? "");
+  return stay.source === "booking" && stay.externalCode != null && saysCancelled(stay.channelStatus);
 }
 
 /**

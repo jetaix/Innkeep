@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
 import {
   getDb,
   listings,
@@ -108,12 +108,15 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
     // Nights closed under the name of a booking that was cancelled are not that guest's any more.
     // Where they never opened in between, there is nothing new to tell.
     const quiet = new Set<string>();
-    for (const event of relevant) {
-      const was = before.get(event.uid);
-      if (!was || !cancelledOnPage(was)) continue;
-      if (await neverOpened(tx, was, listing.lastSyncedAt)) quiet.add(event.uid);
-      if (await releaseCancelled(tx, was)) before.delete(event.uid);
-      else quiet.add(event.uid);
+    for (const was of stored) {
+      const uid = was.externalUid;
+      if (!uid || uid.includes("#") || !cancelledOnPage(was)) continue;
+      // One an earlier import brought back is put right even when the feed has renamed its nights since.
+      const broughtBack = was.status === "confirmed" && was.checkOut > now;
+      if (!seen.has(uid) && !broughtBack) continue;
+      if (await neverOpened(tx, was, listing.lastSyncedAt)) quiet.add(uid);
+      if (await releaseCancelled(tx, was)) before.delete(uid);
+      else quiet.add(uid);
     }
 
     // Some feeds name the same nights afresh on each export: Booking.com's closed dates, a
@@ -122,6 +125,7 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
     // change of dates, not a cancellation and a new booking.
     const vanished = stored.filter(
       (row) =>
+        before.has(row.externalUid) &&
         row.status === "confirmed" &&
         row.checkOut > now &&
         !row.externalUid?.includes("#") &&
@@ -214,8 +218,9 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
 /**
  * Whether a cancelled booking's nights have been closed since before it was
  * cancelled: the page said so after the last import, which still had them. A
- * stay still confirmed is one an import brought back by mistake; the "new
- * reservation" it noted then is taken back, so no summary repeats it.
+ * stay still confirmed is one an import brought back by mistake; every "new
+ * reservation" noted after its first cancellation is taken back, so no summary
+ * repeats it. The one from when it was really booked stays.
  */
 async function neverOpened(
   tx: Pick<ReturnType<typeof getDb>, "select" | "delete">,
@@ -225,7 +230,14 @@ async function neverOpened(
   const of = (kind: "new" | "cancelled") =>
     and(eq(reservationEvents.reservationId, stay.id), eq(reservationEvents.kind, kind));
   if (stay.status === "confirmed") {
-    await tx.delete(reservationEvents).where(of("new"));
+    const first = await tx
+      .select({ id: reservationEvents.id })
+      .from(reservationEvents)
+      .where(of("cancelled"))
+      .orderBy(asc(reservationEvents.id))
+      .limit(1)
+      .then((rows) => rows[0]);
+    if (first) await tx.delete(reservationEvents).where(and(of("new"), gt(reservationEvents.id, first.id)));
     return true;
   }
   const told = await tx
