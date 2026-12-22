@@ -849,6 +849,136 @@ export async function aheadFigures(store: Store, locale = phoneLocale()) {
   }
 }
 
+/** The three steps from what the platforms pay out to what is left once everything is paid. */
+export type KeptStep = "payout" | "costs" | "loan";
+
+/**
+ * The words of the three "what you keep" widgets. Each one writes out its own sum, so the
+ * figure explains itself: what it starts from, and what it takes off.
+ */
+const KEPT = {
+  en: {
+    period: "next 12 months",
+    top: "after",
+    outdated: "Update your Innkeep to see it",
+    payout: {
+      heading: "Payouts",
+      line: "after platform fees",
+      round: "fees",
+      inline: (total: string) => `${total} payouts · 12 mo`,
+    },
+    costs: {
+      heading: "After costs",
+      line: "payouts less costs",
+      round: "costs",
+      inline: (total: string) => `${total} after costs · 12 mo`,
+    },
+    loan: {
+      heading: "After loan",
+      line: "less costs and loan",
+      round: "loan",
+      inline: (total: string) => `${total} after loan · 12 mo`,
+    },
+    fees: "After platform fees.",
+    unpriced: (stays: number) =>
+      stays === 1 ? " 1 stay has no payout yet." : ` ${stays} stays have no payout yet.`,
+    lessCosts: (payout: string, costs: string) => `${payout} payouts − ${costs} costs`,
+    noCosts: (payout: string) => `${payout} payouts, no costs added`,
+    lessLoan: (left: string, loan: string) => `${left} after costs − ${loan} loan`,
+    noLoan: (left: string) => `${left} after costs, no loan added`,
+  },
+  fr: {
+    period: "12 prochains mois",
+    top: "après",
+    outdated: "Mettez votre Innkeep à jour pour le voir",
+    payout: {
+      heading: "Versements",
+      line: "commissions déduites",
+      round: "commission",
+      inline: (total: string) => `${total} de versements · 12 mois`,
+    },
+    costs: {
+      heading: "Après charges",
+      line: "charges déduites",
+      round: "charges",
+      inline: (total: string) => `${total} après charges · 12 mois`,
+    },
+    loan: {
+      heading: "Après crédit",
+      line: "charges et crédit déduits",
+      round: "crédit",
+      inline: (total: string) => `${total} après crédit · 12 mois`,
+    },
+    fees: "Commissions déduites.",
+    unpriced: (stays: number) =>
+      stays === 1 ? " 1 séjour encore sans montant." : ` ${stays} séjours encore sans montant.`,
+    lessCosts: (payout: string, costs: string) => `${payout} de versements − ${costs} de charges`,
+    noCosts: (payout: string) => `${payout} de versements, aucune charge ajoutée`,
+    lessLoan: (left: string, loan: string) => `${left} après charges − ${loan} de crédit`,
+    noLoan: (left: string) => `${left} après charges, aucun crédit ajouté`,
+  },
+};
+
+/**
+ * What the stays booked over the next twelve months leave the host, at one of three steps:
+ * the payouts, then less the charges, then less the loan. Never throws.
+ */
+export async function keptFigures(store: Store, step: KeptStep, locale = phoneLocale()) {
+  const lang = widgetLang(locale);
+  const words = KEPT[lang];
+  const own = words[step];
+  const empty = (message: string) => ({
+    heading: own.heading,
+    total: "—",
+    period: message,
+    detail: "",
+    line: message,
+    short: "—",
+    top: words.top,
+    round: own.round,
+    inline: message,
+    ready: false,
+  });
+  const server = store.get(SERVER);
+  if (!server) return empty(WIDGET[lang].signIn);
+  try {
+    const body = await read(server, store, "/ahead");
+    const kept = record(body.kept);
+    // An Innkeep from before these widgets says nothing of them: that is not zero.
+    if (typeof kept.payout !== "number") return empty(words.outdated);
+    const currency = text(body.currency) || "EUR";
+    // Whole units, rounded before the sums, so what is written adds up on every widget.
+    const whole = (minor: unknown) => Math.round(count(minor) / 100) * 100;
+    const shown = (minor: number) => money(minor, currency, lang);
+    const [payout, costs, loan] = [whole(kept.payout), whole(kept.charges), whole(kept.loan)];
+    const left = payout - costs;
+    const amount = { payout, costs: left, loan: left - loan }[step];
+    const unpriced = count(kept.unpriced);
+    const detail = {
+      payout: `${words.fees}${unpriced > 0 ? words.unpriced(unpriced) : ""}`,
+      costs: costs === 0 ? words.noCosts(shown(payout)) : words.lessCosts(shown(payout), shown(costs)),
+      loan: loan === 0 ? words.noLoan(shown(left)) : words.lessLoan(shown(left), shown(loan)),
+    }[step];
+    return {
+      heading: own.heading,
+      total: shown(amount),
+      period: words.period,
+      detail,
+      line: own.line,
+      short: compactMoney(amount, currency, lang),
+      top: words.top,
+      round: own.round,
+      inline: own.inline(shown(amount)),
+      ready: true,
+    };
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return empty(
+      e instanceof Refused && e.reason === "signed-out" ? WIDGET[lang].signIn : WIDGET[lang].unavailable,
+    );
+  }
+}
+
 /** Bytes as base64url, without padding (a PKCE verifier and its challenge). */
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -1571,6 +1701,18 @@ const sources: Sources = {
 
   aheadWidget: async ([date], store): Promise<Result<"aheadWidget">> => [
     { date, props: await aheadFigures(store) },
+  ],
+
+  payoutWidget: async ([date], store): Promise<Result<"payoutWidget">> => [
+    { date, props: await keptFigures(store, "payout") },
+  ],
+
+  afterCostsWidget: async ([date], store): Promise<Result<"afterCostsWidget">> => [
+    { date, props: await keptFigures(store, "costs") },
+  ],
+
+  afterLoanWidget: async ([date], store): Promise<Result<"afterLoanWidget">> => [
+    { date, props: await keptFigures(store, "loan") },
   ],
 
   // Who is signed in here, and as what: decides which screens the app offers.

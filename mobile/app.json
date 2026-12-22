@@ -121,7 +121,7 @@
     {
       "kind": "ahead",
       "title": "Next 12 months",
-      "description": "What the stays already booked bring in over the coming year.",
+      "description": "What the stays already booked pay out over the coming year, with an estimate for those without a payout yet.",
       "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
       "component": "AheadWidget",
       "props": "AheadWidgetProps",
@@ -134,6 +134,69 @@
         "short": "€12k",
         "months": "12 mo",
         "inline": "€12,340 booked · 12 mo",
+        "ready": true
+      }
+    },
+    {
+      "kind": "payout",
+      "title": "Payouts, 12 months",
+      "description": "What the platforms pay you, after their fees, for the stays booked over the next 12 months. Known payouts only.",
+      "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
+      "component": "KeptWidget",
+      "props": "KeptWidgetProps",
+      "refresh": "payoutWidget",
+      "preview": {
+        "heading": "Payouts",
+        "total": "€12,340",
+        "period": "next 12 months",
+        "detail": "After platform fees.",
+        "line": "after platform fees",
+        "short": "€12k",
+        "top": "after",
+        "round": "fees",
+        "inline": "€12,340 payouts · 12 mo",
+        "ready": true
+      }
+    },
+    {
+      "kind": "after-costs",
+      "title": "After costs, 12 months",
+      "description": "Those payouts less 12 months of your costs: subscriptions, cleaning, taxes.",
+      "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
+      "component": "KeptWidget",
+      "props": "KeptWidgetProps",
+      "refresh": "afterCostsWidget",
+      "preview": {
+        "heading": "After costs",
+        "total": "€10,240",
+        "period": "next 12 months",
+        "detail": "€12,340 payouts − €2,100 costs",
+        "line": "payouts less costs",
+        "short": "€10k",
+        "top": "after",
+        "round": "costs",
+        "inline": "€10,240 after costs · 12 mo",
+        "ready": true
+      }
+    },
+    {
+      "kind": "after-loan",
+      "title": "After loan, 12 months",
+      "description": "What is left after your costs and 12 months of loan payments.",
+      "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
+      "component": "KeptWidget",
+      "props": "KeptWidgetProps",
+      "refresh": "afterLoanWidget",
+      "preview": {
+        "heading": "After loan",
+        "total": "€4,240",
+        "period": "next 12 months",
+        "detail": "€10,240 after costs − €6,000 loan",
+        "line": "less costs and loan",
+        "short": "€4.2k",
+        "top": "after",
+        "round": "loan",
+        "inline": "€4,240 after loan · 12 mo",
         "ready": true
       }
     }

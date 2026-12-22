@@ -7,6 +7,21 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Added
+
+- Three more iPhone widgets on the next 12 months, for the Home Screen and the
+  Lock Screen, one per way of counting. "Payouts" is what the platforms pay you
+  after their fees, known payouts only; "After costs" takes off twelve months
+  of your costs; "After loan" takes off twelve loan payments too. Each writes
+  its own sum, such as "€5,172 after costs − €10,872 loan", and More › Widgets
+  explains them. They need the next app build and an up-to-date Innkeep.
+
+### Changed
+
+- iPhone, More › Widgets: "Next 12 Months" now says that its figure is after
+  platform fees, and that a stay with no payout yet counts at your nightly
+  price.
+
 ### Fixed
 
 - Alerts: a Booking.com guest who cancelled is no longer announced as a new

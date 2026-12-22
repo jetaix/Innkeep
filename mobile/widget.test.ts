@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aheadFigures, compactMoney, monthFigures, nextFigures } from "./app";
+import { aheadFigures, compactMoney, keptFigures, monthFigures, nextFigures } from "./app";
 
 /** The phone's keychain, as the data module sees it. */
 function keychain(entries: Record<string, string>) {
@@ -185,5 +185,74 @@ describe("the Next 12 months widget", () => {
       inline: "Ouvrez Innkeep pour le voir",
       ready: false,
     });
+  });
+});
+
+describe("the payouts, after costs and after loan widgets", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const kept = { payout: 669_449, charges: 152_188, loan: 1_087_200, unpriced: 1 };
+  const store = () => keychain({ server: "https://inn.test", session: "s" });
+  const plain = (words: string) => words.replace(/\s/g, " ");
+
+  it("writes each step with the sum it comes from, and the three add up", async () => {
+    const asked = innkeep(200, { currency: "EUR", kept });
+    const payout = await keptFigures(store(), "payout", "en-GB");
+    expect((asked.mock.calls[0] as unknown as [string])[0]).toBe("https://inn.test/api/app/ahead");
+    expect(payout).toEqual({
+      heading: "Payouts",
+      total: "€6,694",
+      period: "next 12 months",
+      detail: "After platform fees. 1 stay has no payout yet.",
+      line: "after platform fees",
+      short: "€6.7k",
+      top: "after",
+      round: "fees",
+      inline: "€6,694 payouts · 12 mo",
+      ready: true,
+    });
+    expect(await keptFigures(store(), "costs", "en-GB")).toMatchObject({
+      heading: "After costs",
+      total: "€5,172",
+      detail: "€6,694 payouts − €1,522 costs",
+    });
+    expect(await keptFigures(store(), "loan", "en-GB")).toMatchObject({
+      heading: "After loan",
+      total: "-€5,700",
+      detail: "€5,172 after costs − €10,872 loan",
+      short: "-€5.7k",
+    });
+  });
+
+  it("speaks French", async () => {
+    innkeep(200, { currency: "EUR", kept });
+    expect((await keptFigures(store(), "payout", "fr-FR")).detail).toBe(
+      "Commissions déduites. 1 séjour encore sans montant.",
+    );
+    const costs = await keptFigures(store(), "costs", "fr-FR");
+    expect(costs.heading).toBe("Après charges");
+    expect(plain(costs.detail)).toBe("6 694 € de versements − 1 522 € de charges");
+    const loan = await keptFigures(store(), "loan", "fr-FR");
+    expect(plain(loan.detail)).toBe("5 172 € après charges − 10 872 € de crédit");
+    expect(plain(loan.inline)).toBe("-5 700 € après crédit · 12 mois");
+  });
+
+  it("says when no cost or loan was added, rather than taking off zero", async () => {
+    innkeep(200, { currency: "EUR", kept: { payout: 100_000, charges: 0, loan: 0, unpriced: 0 } });
+    expect((await keptFigures(store(), "payout", "en-GB")).detail).toBe("After platform fees.");
+    expect((await keptFigures(store(), "costs", "en-GB")).detail).toBe("€1,000 payouts, no costs added");
+    expect((await keptFigures(store(), "loan", "en-GB")).detail).toBe("€1,000 after costs, no loan added");
+  });
+
+  it("never shows zero for an Innkeep too old to answer, or one it can't reach", async () => {
+    innkeep(200, { currency: "EUR", gross: 100_000 });
+    expect(await keptFigures(store(), "loan", "en-GB")).toMatchObject({
+      total: "—",
+      period: "Update your Innkeep to see it",
+      ready: false,
+    });
+    innkeep(401);
+    expect((await keptFigures(store(), "loan", "fr-FR")).period).toBe("Ouvrez Innkeep pour le connecter");
+    expect((await keptFigures(keychain({}), "costs", "en-GB")).period).toBe("Open Innkeep to connect it");
   });
 });
