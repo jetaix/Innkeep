@@ -862,6 +862,9 @@ const KEPT = {
     months: "12 mo",
     top: "after",
     outdated: "Update your Innkeep to see it",
+    // The round widget has room for two words when there is no figure.
+    roundOpen: ["Open", "Innkeep"],
+    roundOutdated: ["Update", "Innkeep"],
     payout: {
       heading: "Payouts",
       line: "after platform fees",
@@ -883,6 +886,7 @@ const KEPT = {
     fees: "After platform fees.",
     unpriced: (stays: number) =>
       stays === 1 ? " 1 stay has no payout yet." : ` ${stays} stays have no payout yet.`,
+    missing: (stays: number) => (stays === 1 ? "1 stay without payout" : `${stays} stays without payout`),
     lessCosts: (payout: string, costs: string) => `${payout} payouts − ${costs} costs`,
     noCosts: (payout: string) => `${payout} payouts, no costs added`,
     lessLoan: (left: string, loan: string) => `${left} after costs − ${loan} loan`,
@@ -893,6 +897,8 @@ const KEPT = {
     months: "12 mois",
     top: "après",
     outdated: "Mettez votre Innkeep à jour pour le voir",
+    roundOpen: ["Ouvrez", "Innkeep"],
+    roundOutdated: ["Innkeep", "pas à jour"],
     payout: {
       heading: "Versements",
       line: "commissions déduites",
@@ -914,6 +920,7 @@ const KEPT = {
     fees: "Commissions déduites.",
     unpriced: (stays: number) =>
       stays === 1 ? " 1 séjour encore sans montant." : ` ${stays} séjours encore sans montant.`,
+    missing: (stays: number) => (stays === 1 ? "1 séjour sans montant" : `${stays} séjours sans montant`),
     lessCosts: (payout: string, costs: string) => `${payout} de versements − ${costs} de charges`,
     noCosts: (payout: string) => `${payout} de versements, aucune charge ajoutée`,
     lessLoan: (left: string, loan: string) => `${left} après charges − ${loan} de crédit`,
@@ -929,7 +936,7 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
   const lang = widgetLang(locale);
   const words = KEPT[lang];
   const own = words[step];
-  const empty = (message: string) => ({
+  const empty = (message: string, [top, round] = words.roundOpen) => ({
     heading: own.heading,
     total: "—",
     period: message,
@@ -937,8 +944,8 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
     detail: "",
     line: message,
     short: "—",
-    top: words.top,
-    round: own.round,
+    top,
+    round,
     inline: message,
     ready: false,
   });
@@ -948,7 +955,7 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
     const body = await read(server, store, "/ahead");
     const kept = record(body.kept);
     // An Innkeep from before these widgets says nothing of them: that is not zero.
-    if (typeof kept.payout !== "number") return empty(words.outdated);
+    if (typeof kept.payout !== "number") return empty(words.outdated, words.roundOutdated);
     const currency = text(body.currency) || "EUR";
     // Whole units, rounded before the sums, so what is written adds up on every widget.
     const whole = (minor: unknown) => Math.round(count(minor) / 100) * 100;
@@ -957,6 +964,9 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
     const left = payout - costs;
     const amount = { payout, costs: left, loan: left - loan }[step];
     const unpriced = count(kept.unpriced);
+    // Payouts still to come: the small sizes, which have no room for the sentence, say so too.
+    const missing = step === "payout" && unpriced > 0;
+    const atLeast = missing ? "+" : "";
     const detail = {
       payout: `${words.fees}${unpriced > 0 ? words.unpriced(unpriced) : ""}`,
       costs: costs === 0 ? words.noCosts(shown(payout)) : words.lessCosts(shown(payout), shown(costs)),
@@ -968,11 +978,11 @@ export async function keptFigures(store: Store, step: KeptStep, locale = phoneLo
       period: words.period,
       months: words.months,
       detail,
-      line: own.line,
-      short: compactMoney(amount, currency, lang),
+      line: missing ? words.missing(unpriced) : own.line,
+      short: `${compactMoney(amount, currency, lang)}${atLeast}`,
       top: words.top,
       round: own.round,
-      inline: own.inline(shown(amount)),
+      inline: own.inline(`${shown(amount)}${atLeast}`),
       ready: true,
     };
   } catch (e) {

@@ -205,11 +205,11 @@ describe("the payouts, after costs and after loan widgets", () => {
       period: "next 12 months",
       months: "12 mo",
       detail: "After platform fees. 1 stay has no payout yet.",
-      line: "after platform fees",
-      short: "€6.7k",
+      line: "1 stay without payout",
+      short: "€6.7k+",
       top: "after",
       round: "fees",
-      inline: "€6,694 payouts · 12 mo",
+      inline: "€6,694+ payouts · 12 mo",
       ready: true,
     });
     expect(await keptFigures(store(), "costs", "en-GB")).toMatchObject({
@@ -240,7 +240,11 @@ describe("the payouts, after costs and after loan widgets", () => {
 
   it("says when no cost or loan was added, rather than taking off zero", async () => {
     innkeep(200, { currency: "EUR", kept: { payout: 100_000, charges: 0, loan: 0, unpriced: 0 } });
-    expect((await keptFigures(store(), "payout", "en-GB")).detail).toBe("After platform fees.");
+    expect(await keptFigures(store(), "payout", "en-GB")).toMatchObject({
+      detail: "After platform fees.",
+      line: "after platform fees",
+      short: "€1k",
+    });
     expect((await keptFigures(store(), "costs", "en-GB")).detail).toBe("€1,000 payouts, no costs added");
     expect((await keptFigures(store(), "loan", "en-GB")).detail).toBe("€1,000 after costs, no loan added");
   });
@@ -250,10 +254,16 @@ describe("the payouts, after costs and after loan widgets", () => {
     expect(await keptFigures(store(), "loan", "en-GB")).toMatchObject({
       total: "—",
       period: "Update your Innkeep to see it",
+      top: "Update",
+      round: "Innkeep",
       ready: false,
     });
     innkeep(401);
-    expect((await keptFigures(store(), "loan", "fr-FR")).period).toBe("Ouvrez Innkeep pour le connecter");
+    expect(await keptFigures(store(), "loan", "fr-FR")).toMatchObject({
+      period: "Ouvrez Innkeep pour le connecter",
+      top: "Ouvrez",
+      round: "Innkeep",
+    });
     expect((await keptFigures(keychain({}), "costs", "en-GB")).period).toBe("Open Innkeep to connect it");
   });
 });

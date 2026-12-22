@@ -419,7 +419,7 @@
   "help.widgets.ahead": "Next 12 Months",
   "help.widgets.ahead.detail": "What the stays already booked pay out over the coming year, after platform fees. A stay with no payout yet counts at your nightly price.",
   "help.widgets.payout": "Payouts, 12 Months",
-  "help.widgets.payout.detail": "The same stays, with known payouts alone: what Airbnb and Booking.com pay you after their fees. A stay with no payout yet counts for nothing, and the widget says how many there are.",
+  "help.widgets.payout.detail": "The same stays, with known payouts alone: what Airbnb and Booking.com pay you after their fees. A stay with no payout yet counts for nothing, and the widget says how many there are, or puts a + after the amount.",
   "help.widgets.costs": "After Costs, 12 Months",
   "help.widgets.costs.detail": "Those payouts less twelve months of the costs added in Innkeep: subscriptions, cleaning for each stay, taxes.",
   "help.widgets.loan": "After Loan, 12 Months",

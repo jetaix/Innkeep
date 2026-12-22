@@ -419,7 +419,7 @@
   "help.widgets.ahead": "12 prochains mois",
   "help.widgets.ahead.detail": "Ce que rapportent les séjours déjà réservés sur l’année à venir, commissions des plateformes déduites. Un séjour encore sans montant est estimé d’après votre prix par nuit.",
   "help.widgets.payout": "Versements, 12 mois",
-  "help.widgets.payout.detail": "Les mêmes séjours, mais seulement les montants connus : ce qu’Airbnb et Booking.com vous versent, commissions déduites. Un séjour encore sans montant compte pour zéro, et le widget indique combien il y en a.",
+  "help.widgets.payout.detail": "Les mêmes séjours, mais seulement les montants connus : ce qu’Airbnb et Booking.com vous versent, commissions déduites. Un séjour encore sans montant compte pour zéro, et le widget indique combien il y en a, ou ajoute un + après le montant.",
   "help.widgets.costs": "Après charges, 12 mois",
   "help.widgets.costs.detail": "Ces versements, moins douze mois des charges saisies dans Innkeep : abonnements, ménage de chaque séjour, taxes.",
   "help.widgets.loan": "Après crédit, 12 mois",
