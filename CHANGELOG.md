@@ -7,6 +7,17 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Added
+
+- Overview and Reservations: a sync button at the top right says how old your
+  dates are, or how many coming stays have no guest name. Its window syncs the
+  dates at once and explains how to get the names.
+
+### Changed
+
+- Hosted version: calendars now sync every 15 minutes, day and night, even
+  when nobody has Innkeep open. An open tab also syncs them every 5 minutes.
+
 ### Fixed
 
 - Alerts: a Booking.com guest who cancelled is no longer announced as a new
