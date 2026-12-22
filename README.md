@@ -217,6 +217,13 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   (guests, payouts and prices, which calendar links don't carry) and what to
   do first (be signed in to Airbnb and the Booking.com Extranet in that
   browser), with **Add the Extension** or **Not Now**.
+  When coming stays have dates but no guest name and the extension has not
+  read the reservations for 12 hours, a sync button at the top right says what
+  to do: sign in to Airbnb and Booking.com in Safari, open the Innkeep
+  extension from Safari's menu, then **Update reservations**. The calendar
+  links are read again as the app opens when the last read is over ten
+  minutes old, and at once when a screen is pulled down; the same button
+  shows when one has gone unread for 12 hours or fails.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens

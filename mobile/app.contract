@@ -51,6 +51,7 @@ routes nav
     // A member invitation (`https://www.innkeep.club/join?token=…`): the app opens it, and on a
     // phone without the app, its App Clip does.
     join "/join"
+    names "/guest-names"
   tab stays "/stays"
     stay "/stays/:id"
     editStay "/stays/:id/edit"
@@ -111,6 +112,12 @@ shape LiveFacts
   pushToStartToken: option<string>
   pushToStartActivities: LiveStart[]
   activities: LiveFact[]
+
+// The calendar links read again: whether they were (they are left alone when just read).
+shape Synced
+  ok: bool
+  error: string
+  synced: bool
 
 shape SignIn
   ok: bool
@@ -471,6 +478,27 @@ shape ExtensionHelp
   address: string
   token: string
 
+// Coming stays the calendar links brought in with dates and no guest name, on platforms whose
+// reservations the extension has not read for 12 hours: how many, which platforms ("" for a page
+// to open when that platform is not concerned) and when each was last read (0 for never).
+shape MissingNames
+  server: string
+  count: number
+  airbnb: bool
+  booking: bool
+  airbnbAt: number
+  bookingAt: number
+  airbnbPage: string
+  bookingPage: string
+  // The calendar links: read within the last half hour without an error, unread for 12 hours or
+  // failing, and when the oldest was read.
+  calendarsFresh: bool
+  calendarsLate: bool
+  calendarsAt: number
+  // Where the app's own Safari extension is: in this build, and turned on.
+  carried: bool
+  safari: bool
+
 shape Review
   id: string
   author: string
@@ -580,6 +608,7 @@ fn soundName(s: string): string = s == "doorbell" ? t("sound.doorbell") : s == "
 fn lockName(kind: string): string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
 fn isForm(name: string): bool = name == "newStay" or name == "editStay" or name == "newCleaning" or name == "newCost" or name == "editCost" or name == "newLoan" or name == "editLoan" or name == "invite"
 fn extStatus(state: string): string = state == "ready" ? t("help.ext.ready") : state == "outdated" ? t("help.ext.outdated") : state == "off" ? t("help.ext.off") : t("help.ext.missing")
+fn namesSignIn(airbnb: bool, booking: bool): string = airbnb and booking ? t("names.signin.both") : airbnb ? t("names.signin.airbnb") : t("names.signin.booking")
 fn isRoot(name: string): bool = name == "today" or name == "stays" or name == "cleaning" or name == "more"
 fn title(name: string): string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : name == "sound" ? t("sound.title") : name == "extension" ? t("help.ext.title") : name == "widgets" ? t("help.widgets.title") : t("more.account")
 
@@ -697,6 +726,14 @@ component App
   resource reviews = loadReviews(server, lang) when server != "" and open.includes("reviews") as shape Reviews else empty()
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
   resource extensionHelp = loadExtension(server) when server != "" and not cleaner and (open.includes("extension") or (admin and extLater != server)) as shape ExtensionHelp else empty()
+  // Guest names to bring in, for Today's sync button and its sheet.
+  resource missing = loadMissingNames(server) when server != "" and admin and not gated and not expired as shape MissingNames else empty()
+  derive namesDue = admin and missing.server == server and (missing.count > 0 or missing.calendarsLate)
+  // The calendar links (iCal), read again by the Innkeep: as the app opens and while it stays open
+  // when they are old, and whatever their age when the host pulls a screen down or asks for it.
+  mutation fed as shape Synced then afterFeed
+  derive feedable = server != "" and admin and not gated and not expired
+  mutation paged as shape Reply then afterPage
   // The film of the Safari steps from More, as from the first steps; Safari as a link where it cannot.
   mutation helped as shape Reply then afterHelp
   resource people = loadPeople(server) when server != "" and (open.includes("people") or open.includes("invite")) as shape People else empty()
@@ -802,9 +839,33 @@ component App
 
   // What is on screen ages while the app stays open: read again every five minutes.
   task poll mount
-    every(300000, pull)
-
+    every(300000, keepCurrent)
+  task feeding when feedable key=server
+    after(1, feedIfOld)
+  action feedIfOld
+    if feedable and not pending(fed)
+      send fed = readCalendars(server, false)
+  action feedNow
+    if feedable and not pending(fed)
+      send fed = readCalendars(server, true)
+  action afterFeed
+    match fed
+      case some(r)
+        if r.synced
+          reread()
+      case none
+        now = performanceNow()
+  action keepCurrent
+    reread()
+    feedIfOld()
   action pull
+    reread()
+    feedNow()
+  action syncCalendars
+    haptic("impact-light")
+    feedNow()
+
+  action reread
     now = performanceNow()
     if server != ""
       refresh me
@@ -820,6 +881,7 @@ component App
       refresh people
       refresh plan
       refresh extensionHelp
+      refresh missing
   action noteUse
     if today != lastUsed
       lastUsed = today
@@ -1041,6 +1103,33 @@ component App
     if not pending(helped)
       haptic("impact-light")
       send helped = showGuide(extensionHelp.guide, lang)
+  // Today's sync button: what to do in Safari, as a sheet. While it is open, the names are looked
+  // for every few seconds, so a host back from Safari sees them come in.
+  action syncNames
+    haptic("impact-light")
+    nav = push(nav, path("names"))
+  task watchNames when top(nav).name == "names"
+    every(8000, lookForNames)
+  action lookForNames
+    if not pending(missing)
+      refresh missing
+      refresh stays
+      refresh overview
+  // The host's own reservations page, in Safari itself: a plain link would open the Airbnb app,
+  // where the extension is not. A build that cannot opens the Innkeep, which the extension runs from too.
+  action openPage(url: string)
+    if not pending(paged)
+      haptic("impact-light")
+      send paged = showPage(url)
+  action afterPage
+    match paged
+      case some(r)
+        if not r.ok
+          openURL(server)
+      case none
+        openURL(server)
+  action namesHelp
+    nav = go(back(nav), path("extension"))
   action shareValue(v: string)
     haptic("impact-light")
     share(text=v)
@@ -1292,6 +1381,8 @@ component App
                   JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=false, clip=host.clip, still=still, busy=pending(joined), error=joinText(joinError), send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "join"
                 JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, still=still, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
+              else if e.name == "names"
+                NamesSheet(route=e.id, names=missing, known=(missing.server == server), offset=time.utcOffset, open=openPage, help=namesHelp, close=back, busy=pending(paged), feed=syncCalendars, feeding=pending(fed))
               else if e.name == "newStay"
                 StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
               else if e.name == "editStay"
@@ -1317,6 +1408,10 @@ component App
                   header display="flex" align-items="center" padding="8px 16px"
                     text (e.name == "stay" ? stayTitle(stays.items, e.params.id) : e.name == "place" ? placeTitle(places.items, e.params.id) : e.name == "cleaningDay" ? dayTitle(cleaning.items, e.params.key) : title(e.name))
                       role="heading" aria-level=(isRoot(e.name) ? 1 : 2) flex=1
+                    // Stays with dates and no guest name, not read for 12 hours: how to bring the names in.
+                    if e.name == "today" and namesDue
+                      button press=syncNames aria-label=t("names.sync") testId="sync-names"
+                        image "symbol:refresh"
                     if e.name == "stays" and not cleaner
                       button press=show(path("newStay")) aria-label=t("stays.add") testId="add-stay"
                         image "symbol:add"
@@ -2829,6 +2924,101 @@ component HelpStep
         color="-exact-secondary-label" width="1.5rem" height="1.5rem" flex="0 0 auto" border-radius="0.75rem"
         background-color="sunken" text-align="center" line-height="1.5rem"
       text label color="-exact-label" font="-exact-body" flex=1 min-width=0 testId=`step-${n}`
+
+// Bringing guest names in: which stays lack them and why, then what to do, in order: be signed in
+// to the platforms concerned, open the extension in Safari, tap its button. On a phone whose app
+// carries no Safari extension, or before it is turned on, what to do instead.
+component NamesSheet
+  props
+    route: number
+    names: MissingNames
+    known: bool
+    offset: number
+    open: action
+    help: action
+    close: action
+    busy: bool
+    feed: action
+    feeding: bool
+  view
+    column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`names-${route}` position="absolute" inset=0
+      display="flex" flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px"
+        button id="back" press=close aria-label=t("done") testId="names-close"
+          image "symbol:close"
+        text t("names.title") role="heading"
+      list id=`names-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
+        // Calendar links that no longer read come first; otherwise the names do.
+        if known and names.calendarsLate
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding)
+        if known and names.count == 0
+          section
+            row gap=12 align-items="center"
+              image "symbol:checkmark" color="good.text" aria-hidden=true
+              text t("names.done") flex=1 min-width=0 role="status" testId="names-done"
+            footer
+              text t("names.done.note")
+        else if known
+          section
+            row flex-wrap="wrap" gap=8 align-items="center"
+              text t("names.count") flex="1 1 9rem" min-width=0
+              text `${names.count}` color="-exact-secondary-label" font-variant-numeric="tabular-nums" testId="names-count"
+            if names.airbnb
+              row flex-wrap="wrap" gap=8 align-items="center"
+                text "Airbnb" flex="1 1 6rem" min-width=0
+                text (names.airbnbAt > 0 ? t("names.read", date=formatDate(names.airbnbAt, offset, "medium")) : t("names.never")) color="-exact-secondary-label" testId="names-airbnb"
+            if names.booking
+              row flex-wrap="wrap" gap=8 align-items="center"
+                text "Booking.com" flex="1 1 6rem" min-width=0
+                text (names.bookingAt > 0 ? t("names.read", date=formatDate(names.bookingAt, offset, "medium")) : t("names.never")) color="-exact-secondary-label" testId="names-booking"
+            footer
+              text t("names.why")
+          if names.carried and not names.safari
+            section
+              header
+                text t("names.off.title")
+              button press=help testId="names-help"
+                text t("names.off.add")
+              footer
+                text t("names.off.note")
+          section
+            header
+              text t("names.before")
+            HelpStep(n=1, label=(names.carried ? namesSignIn(names.airbnb, names.booking) : t("names.signin.computer")))
+            if names.carried and names.airbnb and names.airbnbPage != ""
+              button press=open(names.airbnbPage) disabled=busy testId="names-open-airbnb"
+                text t("names.open.airbnb")
+            if names.carried and names.booking and names.bookingPage != ""
+              button press=open(names.bookingPage) disabled=busy testId="names-open-booking"
+                text t("names.open.booking")
+          section
+            header
+              text (names.carried ? t("names.then") : t("names.then.computer"))
+            HelpStep(n=2, label=(names.carried ? t("names.step.menu") : t("names.step.icon")))
+            HelpStep(n=3, label=t("names.step.update"))
+            HelpStep(n=4, label=t("names.step.back"))
+            footer
+              text (names.carried ? t("names.note") : t("names.note.computer"))
+        if known and not names.calendarsLate
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding)
+
+// The calendar links (iCal), which carry the dates: whether they are current, and reading them now.
+component CalendarLinks
+  props
+    names: MissingNames
+    offset: number
+    feed: action
+    feeding: bool
+  view
+    section
+      row flex-wrap="wrap" gap=8 align-items="center"
+        text t("names.calendars") flex="1 1 9rem" min-width=0
+        text (names.calendarsLate ? t("names.calendars.late") : names.calendarsFresh ? t("names.calendars.fresh") : names.calendarsAt > 0 ? t("names.read", date=formatDate(names.calendarsAt, offset, "medium")) : t("names.never"))
+          color=(names.calendarsLate ? "warn.text" : names.calendarsFresh ? "good.text" : "-exact-secondary-label") testId="names-calendars"
+      button press=feed disabled=feeding testId="names-feed"
+        text (feeding ? t("place.syncing") : t("place.sync"))
+      footer
+        text (names.calendarsLate ? t("names.calendars.late.note") : t("names.calendars.note"))
 
 // One value the extension's settings ask for: its name, the value itself (a long press selects it
 // all, with the system's Copy), and a button that opens the share sheet with it.
