@@ -1,6 +1,6 @@
 # Privacy policy: Innkeep for iPhone and Android
 
-Last updated: 16 December 2026
+Last updated: 22 December 2026
 
 The same policy is published at <https://www.innkeep.club/privacy/app>
 (`src/i18n/messages/privacy.ts`); keep both saying the same thing.
@@ -65,7 +65,7 @@ After a good month, the app may ask iOS to show Apple's rating prompt. Apple sho
 
 ## What appears on screen
 
-The stays you see may include guests' names, dates and confirmation codes. They come from your Innkeep, are shown on your phone, and are not stored by the app beyond what the screen needs while it is open. Widgets and the Lock Screen never show a guest's name.
+The stays you see may include guests' names, dates and confirmation codes. They come from your Innkeep, are shown on your phone, and are not stored by the app beyond what the screen needs while it is open. Notifications can show a guest's name on the Lock Screen; widgets and the Live Activity do not.
 
 ## Deleting your account
 
@@ -87,7 +87,7 @@ Open an issue at https://github.com/jetaix/Innkeep/issues.
 
 # Français
 
-Dernière mise à jour : 16 décembre 2026
+Dernière mise à jour : 22 décembre 2026
 
 Innkeep pour iPhone et Android est l’application mobile d’Innkeep, un channel manager que vous pouvez héberger vous-même ou utiliser hébergé sur innkeep.club. Cette page dit ce que l’application fait des données, et quel service extérieur voit quoi.
 
@@ -149,7 +149,7 @@ Après un bon mois, l’application peut demander à iOS d’afficher la fenêtr
 
 ## Ce qui s’affiche
 
-Les séjours affichés peuvent comporter le nom des voyageurs, des dates et des codes de confirmation. Ils viennent de votre Innkeep, s’affichent sur votre téléphone et ne sont pas conservés par l’application au-delà de ce dont l’écran a besoin tant qu’il est ouvert. Les widgets et l’écran verrouillé n’affichent jamais le nom d’un voyageur.
+Les séjours affichés peuvent comporter le nom des voyageurs, des dates et des codes de confirmation. Ils viennent de votre Innkeep, s’affichent sur votre téléphone et ne sont pas conservés par l’application au-delà de ce dont l’écran a besoin tant qu’il est ouvert. Les notifications peuvent afficher le nom d’un voyageur sur l’écran verrouillé ; les widgets et l’activité en direct, non.
 
 ## Supprimer votre compte
 
