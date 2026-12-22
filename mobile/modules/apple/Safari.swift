@@ -20,7 +20,8 @@ import UIKit
 ///
 /// It also shows the way: `{ask: "guide"}` floats the short film of the steps
 /// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
-/// picture, then opens Safari under it.
+/// picture, then opens Safari under it. `{ask: "page"}` opens a page in Safari
+/// alone: Airbnb's own app would otherwise take its links.
 final class Safari: ExactModule {
     /// The key the extension writes: seconds since 1970, as a number.
     private static let seenKey = "safari.seenAt"
@@ -75,6 +76,15 @@ final class Safari: ExactModule {
                         reply.send(["ok": shown, "error": ""])
                     }
                 }
+            }
+        }
+        if request["ask"] as? String == "page" {
+            guard !context.agent, let page = (request["url"] as? String).flatMap(URL.init(string:)),
+                  page.scheme?.lowercased() == "https" else {
+                return reply.send(["ok": false, "error": ""])
+            }
+            return DispatchQueue.main.async {
+                Guide.openSafari(page) { opened in reply.send(["ok": opened, "error": ""]) }
             }
         }
         guard request["ask"] as? String == "guide" else { return reply.send(call(request)) }
@@ -199,7 +209,7 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
 
     /// Safari itself, whatever the phone's default browser: the extension lives there. A phone
     /// that does not know Safari's own scheme opens the address the ordinary way.
-    private static func openSafari(_ page: URL, _ done: @escaping (Bool) -> Void) {
+    fileprivate static func openSafari(_ page: URL, _ done: @escaping (Bool) -> Void) {
         let app = UIApplication.shared
         guard let own = URL(string: "x-safari-\(page.absoluteString)") else { return app.open(page, completionHandler: done) }
         app.open(own) { opened in

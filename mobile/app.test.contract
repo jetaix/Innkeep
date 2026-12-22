@@ -1132,6 +1132,98 @@ test "a host whose Innkeep has not heard from the extension sees why and what to
   clock settle
   expect tree missing "today-extension"
 
+test "stays with dates and no guest name, unread for 12 hours, put a sync button on Today that says what to do first"
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}
+  answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "", "checkIn": "2099-01-02", "checkOut": "2099-01-05", "createdAt": 1766000000000}, {"id": 6, "propertyId": 1, "source": "booking", "kind": "block", "guestName": "", "checkIn": "2099-01-06", "checkOut": "2099-01-08", "createdAt": 1766000000001}], "conflicts": [], "links": [{"id": 1, "channel": "airbnb", "href": "https://www.airbnb.fr/hosting?tab=upcoming"}]}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree has "sync-names"
+  tap "sync-names"
+  clock data
+  clock settle
+  expect text "names-count" == "2"
+  expect tree has "names-airbnb"
+  expect tree has "names-booking"
+  // The web build carries no Safari extension: the steps are the computer's, and nothing opens in Safari.
+  expect text "step-1" == "Be signed in to Airbnb and to the Booking.com Extranet in the browser that has the Innkeep extension."
+  expect tree has "step-4"
+  expect tree missing "names-open-airbnb"
+  // The names come in while the sheet is open: it says so by itself, and the button is gone.
+  answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Ada Lovelace", "checkIn": "2099-01-02", "checkOut": "2099-01-05", "createdAt": 1766000000000}, {"id": 6, "propertyId": 1, "source": "booking", "kind": "block", "guestName": "", "checkIn": "2099-01-06", "checkOut": "2099-01-08", "createdAt": 1765999999999}], "conflicts": [], "links": [{"id": 1, "channel": "airbnb", "href": "https://www.airbnb.fr/hosting?tab=upcoming"}]}
+  clock +8100
+  clock data
+  clock settle
+  expect tree has "names-done"
+  tap "names-close"
+  clock settle
+  expect tree missing "sync-names"
+
+test "calendar links unread for 12 hours are read again as the app opens, and by hand from the sync sheet while one fails"
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "calendar:1:airbnb", "kind": "calendar", "channel": "airbnb", "at": 1766000000000, "state": "stale", "error": "404", "action": {"type": "sync"}}], "extension": "ready"}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  tap "sync-names"
+  clock data
+  clock settle
+  expect text "names-calendars" == "Not up to date"
+  // A refusal is said beside the button, which can be pressed again.
+  answer fetch "https://inn.test/api/app/sync" method POST with 500 {"error": "no"}
+  tap "names-feed"
+  clock data
+  clock settle
+  expect text "names-feed-note" == "Innkeep had a problem. Try again."
+  answer fetch "https://inn.test/api/app/sync" method POST with 200 {"synced": true}
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "calendar:1:airbnb", "kind": "calendar", "channel": "airbnb", "at": 32503680000000, "state": "fresh", "action": {"type": "sync"}}], "extension": "ready"}
+  tap "names-feed"
+  clock data
+  clock settle
+  expect text "names-calendars" == "Up to date"
+  expect text "names-feed-note" == "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself."
+
+test "with every guest named, or an extension never heard from, Today has no sync button"
+  answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}
+  answer fetch "https://inn.test/api/app/stays" with 200 {"stays": [{"id": 5, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Ada Lovelace", "checkIn": "2099-01-02", "checkOut": "2099-01-05", "createdAt": 1766000000000}, {"id": 6, "propertyId": 1, "source": "booking", "kind": "block", "guestName": "", "checkIn": "2099-01-06", "checkOut": "2099-01-08", "createdAt": 1765999999999}], "conflicts": [], "links": [{"id": 1, "channel": "airbnb", "href": "https://www.airbnb.fr/hosting?tab=upcoming"}]}
+  tap "choose-signin"
+  clock settle
+  tap "own-server"
+  type "address" "inn.test"
+  type "email" "ada@inn.test"
+  type "password" "the right one"
+  tap "connect"
+  clock data
+  clock settle
+  tap "setup-stays-next"
+  clock settle
+  tap "setup-finish"
+  clock data
+  clock settle
+  expect tree has "today-calendar"
+  expect tree missing "sync-names"
+
 test "an admin puts the day on the Lock Screen, and the Innkeep is told how to start it there"
   answer source exactActivities with {"linked": true, "pushToStartToken": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", "pushToStartActivities": [{"kind": "today", "generation": "g3n", "shape": "sh4pe"}], "activities": []}
   answer fetch "https://inn.test/api/app/live-activity" method PUT with 501 {"error": "unavailable"}

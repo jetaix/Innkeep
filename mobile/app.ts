@@ -142,6 +142,67 @@ export async function guideShown(
   }
 }
 
+/** Opens one of the host's own pages in Safari itself (modules/apple/Safari.swift), never in the platform's app. */
+export async function pageShown(
+  native: { available: boolean; later(request: Json): Promise<unknown> } | null | undefined,
+  url: string,
+): Promise<boolean> {
+  if (!native?.available) return false;
+  try {
+    return record(await native.later({ ask: "page", url })).ok === true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "bake") throw e;
+    return false;
+  }
+}
+
+/** How long the platforms' reservations go unread before Today offers to bring the guest names in. */
+export const NAMES_AFTER_MS = 12 * 60 * 60_000;
+
+/** The calendar links: whether all are current, and whether one fails or has gone unread for 12 hours. */
+export function calendarLinks(sources: Json[], now: number) {
+  // A listing with no calendar link has nothing to read.
+  const links = sources.filter((row) => row.kind === "calendar" && record(row.action).type !== "blocked");
+  const at = links.length ? Math.min(...links.map((row) => count(row.at))) : 0;
+  const failing = links.some((row) => text(row.error) !== "");
+  return {
+    calendarsFresh: links.length > 0 && links.every((row) => row.state === "fresh"),
+    calendarsLate: links.length > 0 && (failing || now - at >= NAMES_AFTER_MS),
+    calendarsAt: at,
+  };
+}
+
+/**
+ * The coming stays a calendar link brought in with no guest name, on platforms the extension
+ * could read and has not for 12 hours. Booking.com's link calls every booking a closed period:
+ * one that appeared since the last read may be a guest's, one already there then is the host's own.
+ */
+export function missingNames(sources: Json[], stays: Json[], now: number, today: string) {
+  const of = (channel: string) => {
+    const source = sources.find((row) => row.kind === "reservations" && row.channel === channel);
+    const at = count(source?.at);
+    if (!source || record(source.action).type === "blocked" || now - at < NAMES_AFTER_MS)
+      return { at, stays: 0 };
+    const nameless = stays.filter(
+      (stay) =>
+        stay.source === channel &&
+        text(stay.guestName) === "" &&
+        day(stay.checkOut) > today &&
+        (stay.kind !== "block" || (channel === "booking" && count(stay.createdAt) > at)),
+    );
+    return { at, stays: nameless.length };
+  };
+  const airbnb = of("airbnb");
+  const booking = of("booking");
+  return {
+    count: airbnb.stays + booking.stays,
+    airbnb: airbnb.stays > 0,
+    booking: booking.stays > 0,
+    airbnbAt: airbnb.at,
+    bookingAt: booking.at,
+  };
+}
+
 type Native = { available: boolean; later(request: Json): Promise<unknown> } | null | undefined;
 
 /** Asks the phone's own module for a step of the delete wave (modules/apple/DeleteWave.swift). */
@@ -1289,6 +1350,12 @@ const sources: Sources = {
     error: "",
   }),
 
+  // One of the host's own reservations pages, in Safari. Where nothing opened, the view opens the Innkeep.
+  showPage: async ([url], _store, _storage, native): Promise<Result<"showPage">> => ({
+    ok: await pageShown(native, url),
+    error: "",
+  }),
+
   signOut: async (_args, store): Promise<Result<"signOut">> => {
     const server = store.get(SERVER);
     // Both are best effort and independent: asked together, the wait is one request, not two.
@@ -1445,6 +1512,26 @@ const sources: Sources = {
       // public address, and the space's own token (empty where this Innkeep has none).
       address: text(answer.origin) || home,
       token: text(answer.token),
+    };
+  },
+
+  // Guest names the calendar links could not bring, for Today's sync button. Nothing to say while
+  // the Innkeep has not heard from the extension: Today's card for it comes first.
+  loadMissingNames: async ([server], store, _storage, native): Promise<Result<"loadMissingNames">> => {
+    const [freshness, body] = await Promise.all([
+      read(server, store, "/freshness"),
+      read(server, store, "/stays"),
+    ]);
+    const heard = freshness.extension === "ready" || freshness.extension === "outdated";
+    const now = Date.now();
+    const page = (channel: string) => text(list(body.links).find((link) => link.channel === channel)?.href);
+    return {
+      ...safariOn(native),
+      ...missingNames(heard ? list(freshness.sources) : [], list(body.stays), now, dayKey(now)),
+      ...calendarLinks(list(freshness.sources), now),
+      server,
+      airbnbPage: page("airbnb"),
+      bookingPage: page("booking"),
     };
   },
 
@@ -1884,6 +1971,20 @@ const sources: Sources = {
 
   restoreTips: ([server], store): Promise<Result<"restoreTips">> =>
     write(server, store, "/suggestions/restore", "POST", {}),
+
+  // Reads the calendar links again: all of them now, or only when the last read is over ten minutes old.
+  readCalendars: async ([server, force], store): Promise<Result<"readCalendars">> => {
+    try {
+      const response = await ask(server, store, "/sync", {
+        method: "POST",
+        body: JSON.stringify({ onlyIfStale: !force }),
+      });
+      if (!response.ok) return { ok: false, error: reason(response.status), synced: false };
+      return { ok: true, error: "", synced: record(await response.json().catch(() => null)).synced === true };
+    } catch {
+      return { ok: false, error: "server", synced: false };
+    }
+  },
 
   // Reads every calendar link again, now.
   syncNow: ([server], store): Promise<Result<"syncNow">> => write(server, store, "/sync", "POST", {}),

@@ -5,7 +5,9 @@ import {
   cleaningSegs,
   costShare,
   goodMonth,
+  calendarLinks,
   guideShown,
+  missingNames,
   joinRefusal,
   liveRegistration,
   money,
@@ -14,6 +16,7 @@ import {
   nights,
   origin,
   plain,
+  pageShown,
   safariOn,
   settled,
   turnOf,
@@ -518,5 +521,102 @@ describe("goodMonth", () => {
     expect(goodMonth(months, "2025-12")).toBe("");
     expect(goodMonth([{ month: "2025-12", net: 70_000, arrivals: 0 }], "2026-01")).toBe("");
     expect(goodMonth([], "2026-01")).toBe("");
+  });
+});
+
+describe("the stays a calendar link brought in without a guest name", () => {
+  const HOUR = 3_600_000;
+  const now = Date.parse("2026-12-22T20:00:00Z");
+  const read = (channel: string, hours: number | null, type = "run") => ({
+    kind: "reservations",
+    channel,
+    at: hours == null ? null : now - hours * HOUR,
+    action: { type },
+  });
+  const stay = (more: object) => ({
+    source: "airbnb",
+    kind: "reservation",
+    guestName: "",
+    checkIn: "2026-12-24",
+    checkOut: "2026-12-26",
+    createdAt: now - HOUR,
+    ...more,
+  });
+  const names = (sources: object[], stays: object[]) =>
+    missingNames(sources as never, stays as never, now, "2026-12-22");
+
+  it("are counted once their platform has gone unread for 12 hours, or was never read", () => {
+    expect(names([read("airbnb", 12)], [stay({})])).toMatchObject({ count: 1, airbnb: true, booking: false });
+    expect(names([read("airbnb", null)], [stay({})])).toMatchObject({ count: 1, airbnbAt: 0 });
+    expect(names([read("airbnb", 11.9)], [stay({})]).count).toBe(0);
+  });
+
+  it("leave out named stays, past ones, other platforms and pages the extension cannot open", () => {
+    const old = [read("airbnb", 48), read("booking", 48)];
+    expect(names(old, [stay({ guestName: "Ada" })]).count).toBe(0);
+    expect(names(old, [stay({ checkOut: "2026-12-22" })]).count).toBe(0);
+    expect(names(old, [stay({ source: "direct" })]).count).toBe(0);
+    expect(names([read("airbnb", 48, "blocked")], [stay({})]).count).toBe(0);
+  });
+
+  it("count a Booking.com closed period only when it appeared after the last read", () => {
+    const closed = (hours: number) =>
+      stay({ source: "booking", kind: "block", createdAt: now - hours * HOUR });
+    expect(names([read("booking", 24)], [closed(2)])).toMatchObject({ count: 1, booking: true });
+    expect(names([read("booking", 24)], [closed(48)]).count).toBe(0);
+    // Airbnb tells the two apart itself: a night the host closed is never a guest's.
+    expect(names([read("airbnb", 24)], [stay({ kind: "block" })]).count).toBe(0);
+  });
+});
+
+describe("a platform's page, opened in Safari", () => {
+  it("is asked of the phone, and refused anywhere else or by a build that does not know how", async () => {
+    const asked: unknown[] = [];
+    const phone = (answer: unknown) => ({
+      available: true,
+      later: async (request: unknown) => {
+        asked.push(request);
+        return answer;
+      },
+    });
+    expect(await pageShown(phone({ ok: true }), "https://www.airbnb.fr/hosting")).toBe(true);
+    expect(asked).toEqual([{ ask: "page", url: "https://www.airbnb.fr/hosting" }]);
+    expect(await pageShown(phone({ carried: true, seenAt: 0 }), "https://www.airbnb.fr/hosting")).toBe(false);
+    expect(await pageShown(null, "https://www.airbnb.fr/hosting")).toBe(false);
+  });
+});
+
+describe("the calendar links", () => {
+  const HOUR = 3_600_000;
+  const now = Date.parse("2026-12-22T20:00:00Z");
+  const link = (hours: number, more: object = {}) => ({
+    kind: "calendar",
+    at: now - hours * HOUR,
+    state: hours < 0.5 ? "fresh" : "stale",
+    action: { type: "sync" },
+    ...more,
+  });
+
+  it("are late when the oldest goes unread for 12 hours or one fails", () => {
+    expect(calendarLinks([link(0.1), link(0.2)], now)).toMatchObject({
+      calendarsFresh: true,
+      calendarsLate: false,
+    });
+    expect(calendarLinks([link(0.1), link(3)], now)).toMatchObject({
+      calendarsFresh: false,
+      calendarsLate: false,
+    });
+    expect(calendarLinks([link(0.1), link(12)], now)).toMatchObject({ calendarsLate: true });
+    expect(calendarLinks([link(0.1, { error: "404", state: "stale" })], now)).toMatchObject({
+      calendarsLate: true,
+    });
+  });
+
+  it("have nothing to say of a place without a link", () => {
+    expect(calendarLinks([link(99, { action: { type: "blocked" } })], now)).toEqual({
+      calendarsFresh: false,
+      calendarsLate: false,
+      calendarsAt: 0,
+    });
   });
 });
