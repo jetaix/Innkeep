@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { type getDb, reservations, type Reservation } from "@/db";
 import type { ISODate } from "@/lib/dates";
 
@@ -26,6 +26,45 @@ export function keepsOwnDates(stay: Reservation, closed: Range): boolean {
     stay.checkIn >= closed.start &&
     stay.checkOut <= closed.end
   );
+}
+
+/** The words the reservations page puts on a booking that is off, in the languages the extension reads (extension/parse.js). */
+const CANCELLED = /annul|cancel|storn|geannul|declin|refus|rifiut|abgelehnt|no[- ]?show/i;
+
+/** Whether a status, as the page words it, says the booking is off. */
+export const saysCancelled = (status: string | null | undefined) => CANCELLED.test(status ?? "");
+
+/** Whether the reservations page itself said this booking is cancelled, not only the feed by dropping it. */
+export function cancelledOnPage(stay: Reservation): boolean {
+  return stay.source === "booking" && stay.externalCode != null && saysCancelled(stay.channelStatus);
+}
+
+/**
+ * Booking.com names closed nights after their dates, so the same nights closed
+ * again come back under the name a cancelled booking had. They are someone
+ * else's, or the host's: the cancelled guest gives the name up and stays
+ * cancelled. Not when another guest's stay is kept beside it under that name.
+ */
+export async function releaseCancelled(db: Writer, stay: Reservation): Promise<boolean> {
+  if (!stay.externalUid || !cancelledOnPage(stay)) return false;
+  const guests = await db
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.propertyId, stay.propertyId),
+        eq(reservations.source, stay.source),
+        eq(reservations.status, "confirmed"),
+        isNotNull(reservations.externalCode),
+        startsWith(`${stay.externalUid}#`),
+      ),
+    );
+  if (guests.length > 0) return false;
+  await db
+    .update(reservations)
+    .set({ externalUid: null, status: "cancelled" })
+    .where(eq(reservations.id, stay.id));
+  return true;
 }
 
 const startsWith = (prefix: string) => sql`strpos(${reservations.externalUid}, ${prefix}) = 1`;
@@ -81,11 +120,12 @@ export async function fitClosedDates(db: Writer, stay: Reservation, closed: Rang
         .where(and(here, startsWith(side.name), isNull(reservations.externalCode)));
       continue;
     }
-    const known = await db
+    const stored = await db
       .select()
       .from(reservations)
       .where(and(here, eq(reservations.externalUid, side.name)))
       .then((rows) => rows[0]);
+    const known = stored && (await releaseCancelled(db, stored)) ? undefined : stored;
     const beside = known
       ? known.status === "confirmed"
         ? known

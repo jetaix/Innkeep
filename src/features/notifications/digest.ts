@@ -158,7 +158,7 @@ export type DigestWords = {
   counts: (counts: DigestCounts, kind: DigestKind) => string;
   booked: string;
   cancelled: string;
-  /** For dates that may be a booking: "Dates closed", "Dates open again". */
+  /** For dates that may be a booking: "Dates unavailable", "Dates available again". */
   closed: string;
   opened: string;
   dates: (from: string, to: string) => string;

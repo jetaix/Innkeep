@@ -7,12 +7,12 @@ const en = {
   },
   /** Booking.com's calendar cannot tell a booking from dates the host closed. */
   unsure: {
-    new: (channel: string) => `Dates now closed on ${channel}`,
-    cancelled: (channel: string) => `Dates open again on ${channel}`,
-    changed: (channel: string) => `Closed dates changed on ${channel}`,
+    new: (channel: string) => `Dates now unavailable on ${channel}`,
+    cancelled: (channel: string) => `Dates available again on ${channel}`,
+    changed: (channel: string) => `Unavailable dates changed on ${channel}`,
     hint: {
-      new: "A booking, or dates you closed.",
-      cancelled: "A cancellation, or dates you opened again.",
+      new: "A booking, or dates you blocked.",
+      cancelled: "A cancellation, or dates you unblocked.",
       changed: "",
     },
   },
@@ -69,7 +69,7 @@ const en = {
       const closed =
         counts.closed === 0
           ? ""
-          : ` ${counts.closed} change${counts.closed === 1 ? "" : "s"} to closed dates on Booking.com.`;
+          : ` ${counts.closed} change${counts.closed === 1 ? "" : "s"} to unavailable dates on Booking.com.`;
       if (counts.booked === 0 && counts.cancelled === 0) {
         return (
           (kind === "daily"
@@ -89,8 +89,8 @@ const en = {
     },
     booked: "New",
     cancelled: "Cancelled",
-    closed: "Dates closed",
-    opened: "Dates open again",
+    closed: "Dates unavailable",
+    opened: "Dates available again",
     leaving: (time: string) => `Check-out today ${time}`,
     arriving: (time: string) => `Check-in today ${time}`,
     staying: "Staying",
@@ -113,12 +113,12 @@ const fr: typeof en = {
     changed: (channel) => `Réservation modifiée sur ${channel}`,
   },
   unsure: {
-    new: (channel) => `Dates désormais fermées sur ${channel}`,
-    cancelled: (channel) => `Dates de nouveau ouvertes sur ${channel}`,
-    changed: (channel) => `Dates fermées modifiées sur ${channel}`,
+    new: (channel) => `Dates désormais indisponibles sur ${channel}`,
+    cancelled: (channel) => `Dates de nouveau disponibles sur ${channel}`,
+    changed: (channel) => `Dates indisponibles modifiées sur ${channel}`,
     hint: {
-      new: "Une réservation, ou des dates que vous avez fermées.",
-      cancelled: "Une annulation, ou des dates que vous avez rouvertes.",
+      new: "Une réservation, ou des dates que vous avez bloquées.",
+      cancelled: "Une annulation, ou des dates que vous avez débloquées.",
       changed: "",
     },
   },
@@ -157,7 +157,7 @@ const fr: typeof en = {
       const closed =
         counts.closed === 0
           ? ""
-          : ` ${counts.closed} changement${counts.closed > 1 ? "s" : ""} de dates fermées sur Booking.com.`;
+          : ` ${counts.closed} changement${counts.closed > 1 ? "s" : ""} de dates indisponibles sur Booking.com.`;
       if (counts.booked === 0 && counts.cancelled === 0) {
         return (
           (kind === "daily"
@@ -177,8 +177,8 @@ const fr: typeof en = {
     },
     booked: "Nouvelle",
     cancelled: "Annulée",
-    closed: "Dates fermées",
-    opened: "Dates rouvertes",
+    closed: "Dates indisponibles",
+    opened: "Dates de nouveau disponibles",
     leaving: (time) => `Départ aujourd’hui ${time}`,
     arriving: (time) => `Arrivée aujourd’hui ${time}`,
     staying: "En cours",
