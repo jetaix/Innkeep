@@ -11,6 +11,7 @@ import { propertiesQuery, revenueQuery, staysQuery, suggestionsQuery } from "../
 import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { SuggestionList } from "../../features/insights/suggestion-list";
+import { SyncButton } from "../../features/extension/sync-button";
 import { Fortnight } from "../../features/overview/fortnight";
 import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
@@ -275,7 +276,7 @@ function Overview() {
 
   return (
     <>
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} beside={<SyncButton />} />
 
       <div {...stylex.props(styles.lead)}>
         <p {...stylex.props(styles.today)}>

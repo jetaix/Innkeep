@@ -1,5 +1,5 @@
 import path from "node:path";
-import { and, count, eq, gte, lte } from "drizzle-orm";
+import { and, count, eq, gt, gte, lte } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { CHANNELS } from "../../src/channels";
@@ -22,6 +22,7 @@ import { latestEventId, notificationsAfter } from "../../src/features/notificati
 import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
+import { calendarDates, namelessStays } from "../../src/features/freshness/dates";
 import { countToRefresh, getDataSources, oldReservations } from "../../src/features/freshness/sources";
 import { AI_MODEL, aiConfigured } from "../../src/features/insights/ai";
 import { getAdvice, getSuggestions } from "../../src/features/insights/queries";
@@ -519,8 +520,16 @@ export const read = new Hono<Env>()
   // How fresh each piece of data read from the platforms is.
   .get("/freshness", async (c) => {
     const sources = await getDataSources();
+    const now = today();
+    const coming = await getDb()
+      .select()
+      .from(reservations)
+      .where(and(eq(reservations.status, "confirmed"), gt(reservations.checkOut, now)));
     return c.json({
       sources,
+      // For the sync button: how old the dates are, and the coming stays with no guest name.
+      dates: calendarDates(sources, Date.now()),
+      nameless: namelessStays(sources, coming, Date.now(), now),
       toRefresh: countToRefresh(sources),
       // When the oldest reservations page was read, if that was seven days ago or more:
       // the one thing Innkeep asks to refresh at the top of every page.
