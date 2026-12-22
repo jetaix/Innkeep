@@ -58,7 +58,7 @@ import {
   getSetupSummary,
 } from "../../src/features/setup/queries";
 import { comingStays } from "../../src/features/reservations/next";
-import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
+import { bookedWithin, keptWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { accountSecurity } from "../../src/features/members/security";
 import { deletionPlan } from "../../src/features/members/delete-account";
@@ -243,7 +243,9 @@ export const read = new Hono<Env>()
     });
   })
 
-  // What the stays already booked bring in over the next twelve months, for the phone's widget.
+  // What the stays already booked bring in over the next twelve months, for the phone's widgets:
+  // the payouts with an estimate where one is missing (`gross`), then the known payouts alone,
+  // after charges and after the loans (`kept`).
   .get("/ahead", async (c) => {
     const places = await getProperties();
     const from = today();
@@ -254,6 +256,7 @@ export const read = new Hono<Env>()
       to,
       currency: places[0]?.currency ?? "EUR",
       ...bookedWithin(guests, places, from, to),
+      kept: keptWithin(guests, await getCosts(), from),
     });
   })
 

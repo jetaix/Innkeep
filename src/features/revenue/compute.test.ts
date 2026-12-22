@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMoney } from "@/lib/money";
-import { addMonths, bookedWithin, summariseMonth, summariseYear, combineMonths } from "./compute";
+import { addMonths, bookedWithin, keptWithin, summariseMonth, summariseYear, combineMonths } from "./compute";
 
 const rates = [{ id: 1, basePrice: 100 }];
 const stay = (checkIn: string, checkOut: string, extra = {}) => ({
@@ -213,5 +213,64 @@ describe("bookedWithin", () => {
       "2027-12-11",
     );
     expect(booked).toEqual({ gross: 20000 + 30000 + 15000, estimated: 30000, nights: 6, stays: 3 });
+  });
+});
+
+describe("keptWithin", () => {
+  const FROM = "2026-12-22";
+  const loan = { category: "loan" as const, frequency: "monthly" as const, startsOn: "2025-02-01" };
+
+  it("takes the charges, then the loan, off the known payouts", () => {
+    const kept = keptWithin(
+      [
+        // 10 of its 20 nights are left, and its cleaning was counted when it arrived.
+        stay("2026-12-12", "2027-01-01", { amount: 200_000 }),
+        stay("2027-03-01", "2027-03-05", { amount: 40_000 }),
+        // No payout yet: nothing brought in, but it will be cleaned.
+        stay("2027-04-01", "2027-04-03"),
+      ],
+      [
+        charge({ frequency: "monthly", amount: 3_000, startsOn: "2026-11-01" }),
+        charge({ id: 2, frequency: "per_stay", amount: 5_000, startsOn: "2026-11-01" }),
+        charge({ id: -1, amount: 90_600, ...loan }),
+      ],
+      FROM,
+    );
+    expect(kept).toEqual({
+      payout: 140_000,
+      charges: 12 * 3_000 + 2 * 5_000,
+      loan: 12 * 90_600,
+      afterCharges: 94_000,
+      afterLoan: 94_000 - 1_087_200,
+      unpriced: 1,
+    });
+  });
+
+  it("counts a commission and a tax per night on the nights inside the window alone", () => {
+    const kept = keptWithin(
+      // 2 of its 4 nights fall before the window's end.
+      [stay("2027-12-20", "2027-12-24", { amount: 40_000 })],
+      [
+        charge({ frequency: "percent", amount: 1_000 }),
+        charge({ id: 2, frequency: "per_night", amount: 200 }),
+      ],
+      FROM,
+    );
+    expect(kept).toMatchObject({ payout: 20_000, charges: 2_000 + 400 });
+  });
+
+  it("counts twelve monthly payments on any day, fewer once a loan ends", () => {
+    const monthly = [charge({ amount: 100, ...loan })];
+    for (const day of ["2026-12-01", "2026-12-22", "2026-12-31", "2027-03-02", "2028-02-29"])
+      expect(keptWithin([], monthly, day).loan).toBe(1_200);
+    expect(keptWithin([], [charge({ amount: 100, ...loan, endsOn: "2027-03-01" })], FROM).loan).toBe(300);
+  });
+
+  it("counts a one-off charge on its date, and a yearly one once", () => {
+    const once = (startsOn: string) => charge({ frequency: "once", amount: 700, startsOn });
+    const costs = [once("2026-12-20"), once("2026-12-28"), once("2027-12-21"), once("2027-12-22")];
+    expect(keptWithin([], costs, FROM).charges).toBe(1_400);
+    const yearly = charge({ frequency: "yearly", amount: 24_000, startsOn: "2026-01-01" });
+    expect(keptWithin([], [yearly], FROM).charges).toBe(24_000);
   });
 });

@@ -285,3 +285,65 @@ export function bookedWithin(stays: Stay[], rates: Rate[], from: ISODate, to: IS
   }
   return { gross, estimated, nights, stays: count };
 }
+
+/**
+ * What the stays already booked leave the host over the twelve months from
+ * `from`, step by step: the payouts, then less the charges, then less the
+ * loans. Unlike `bookedWithin`, only payouts that are known count: a stay
+ * whose amount is not known yet brings nothing here and is counted in
+ * `unpriced`, though its cleaning and its nights still cost what they cost.
+ *
+ * Costs follow the months' rules (see `summariseMonth`). What falls every month
+ * or year counts twelve times over, once for each month that starts in the
+ * window, so the day the figure is read on never adds or drops a payment.
+ */
+export function keptWithin(stays: Stay[], costs: Cost[], from: ISODate) {
+  const to = addDays(from, 365);
+  const firstMonth = monthStart(monthOf(from)) === from ? monthOf(from) : addMonths(monthOf(from), 1);
+  const months = Array.from({ length: 12 }, (_, i) => addMonths(firstMonth, i));
+
+  const known = stays
+    .map((stay) => {
+      const checkIn = stay.checkIn > from ? stay.checkIn : from;
+      const checkOut = stay.checkOut < to ? stay.checkOut : to;
+      const inside = nightsWithin(stay, from, to);
+      const length = diffDays(stay.checkIn, stay.checkOut);
+      const amount = inside > 0 && length > 0 ? Math.round(((stay.amount ?? 0) * inside) / length) : 0;
+      return { stay, inside, clipped: { ...stay, checkIn, checkOut, amount } };
+    })
+    .filter((entry) => entry.inside > 0);
+  const clipped = known.map((entry) => entry.clipped);
+  const arriving = known.filter((entry) => entry.stay.checkIn >= from).map((entry) => entry.clipped);
+
+  const total = (over: Month[], among: Stay[], lines: Cost[]) =>
+    over.reduce((sum, month) => sum + summariseMonth(month, among, lines, []).charges, 0);
+  // The window ends inside a thirteenth calendar month, which holds nights but no monthly payment.
+  const touched = Array.from({ length: 13 }, (_, i) => addMonths(monthOf(from), i));
+
+  const loans = costs.filter((cost) => cost.category === "loan");
+  const own = costs.filter((cost) => cost.category !== "loan");
+  const kind = (...frequencies: Cost["frequency"][]) =>
+    own.filter((cost) => frequencies.includes(cost.frequency));
+
+  const payout = clipped.reduce((sum, stay) => sum + (stay.amount ?? 0), 0);
+  const charges =
+    total(months, [], kind("monthly", "yearly")) +
+    // A guest already in on the first day was counted when they arrived.
+    total(touched, arriving, kind("per_stay")) +
+    total(touched, clipped, kind("per_night", "percent")) +
+    kind("once")
+      .filter((cost) => cost.startsOn >= from && cost.startsOn < to)
+      .reduce((sum, cost) => sum + cost.amount, 0);
+  const loan = total(months, [], loans);
+
+  return {
+    /** What the platforms pay out, after their own fees. */
+    payout,
+    charges,
+    loan,
+    afterCharges: payout - charges,
+    afterLoan: payout - charges - loan,
+    /** Stays in the window whose payout is not known yet. */
+    unpriced: known.filter((entry) => entry.stay.amount == null).length,
+  };
+}

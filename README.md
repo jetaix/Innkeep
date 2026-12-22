@@ -239,7 +239,9 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   **More**: the properties, reviews, revenue and costs, prices, suggestions,
   members and the account.
 - **Widgets** on the Home Screen and the Lock Screen: this month, the next
-  booking, the next 12 months.
+  booking, and four on the next 12 months, each saying how it is worked out:
+  what is booked (with an estimate for a stay without a payout yet), the known
+  payouts after platform fees, what is left after costs, and after the loan.
 - **A Live Activity** with today's check-outs and check-ins on the Lock Screen
   and in the Dynamic Island, and an evening reminder when tomorrow's cleaning
   is not arranged. It needs the `APNS_…` settings on the server.
@@ -255,7 +257,7 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   More › Safari Extension says whether it is connected, plays the film of its
   steps over Safari and lists them, and shows the Innkeep address and token
   its settings ask for, selectable and with **Copy or Send** (the share
-  sheet: Copy, or AirDrop to a computer); More › Widgets shows the three widgets and
+  sheet: Copy, or AirDrop to a computer); More › Widgets explains the six widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
   the end of setting up; during the trial, the top right of every tab shows
