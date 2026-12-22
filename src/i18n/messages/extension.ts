@@ -222,6 +222,43 @@ const en = {
     /** Shown on a phone in place of the button that starts a run. */
     computer: "To read it, open Innkeep on a computer.",
   },
+  /** The sync button at the top right of Overview and Reservations, and the window it opens. */
+  sync: {
+    /** On the button: "Dates synced 3 min ago". */
+    synced: (ago: string) => `Dates synced ${ago}`,
+    notSynced: "Dates not synced yet",
+    late: "Dates not up to date",
+    names: (n: number) => `${n} stay${n === 1 ? "" : "s"} without a name`,
+    title: "Sync",
+    dates: {
+      title: "Dates",
+      fresh: (ago: string) => `Up to date, read ${ago}.`,
+      late: "Not up to date: a calendar link has not been read for 12 hours, or answers with an error.",
+      never: "Not read yet.",
+      how: "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself, and as often as you ask.",
+      now: "Sync dates now",
+      running: "Syncing…",
+      failed: "The dates could not be read. Check your connection, then try again.",
+      check: "Check the calendar links",
+    },
+    guests: {
+      title: "Guest names",
+      count: (n: number) =>
+        `${n} coming stay${n === 1 ? " has" : "s have"} dates but no guest name. Calendar links only carry dates: the Innkeep extension reads the names on your own pages, in your browser.`,
+      done: "Nothing to bring in: every coming stay has its name, or your reservations were read less than 12 hours ago.",
+      signIn: (platforms: string) =>
+        `Be signed in to ${platforms} in this browser. If a page asks you to sign in on the way, sign in, then start again.`,
+      /** Joins the two platforms: "Airbnb and the Booking.com Extranet". */
+      booking: "the Booking.com Extranet",
+      both: "Airbnb and to the Booking.com Extranet",
+      press:
+        "Press Update names and payouts. A tab opens your reservations pages one by one and reads them: leave it open until it is back on Innkeep.",
+      back: "Come back here: the names appear on their own.",
+      missing: "First, add the Innkeep extension to this browser. About five minutes, once.",
+      outdated: "First, update the Innkeep extension in this browser.",
+      guide: "Open the extension guide",
+    },
+  },
   /** The line across the top of a page when reservations are a week old or more, and the buttons that start a run. */
   prompt: {
     refresh: {
@@ -470,6 +507,40 @@ const fr: typeof en = {
   },
   cta: {
     computer: "Pour le lire, ouvrez Innkeep sur un ordinateur.",
+  },
+  sync: {
+    synced: (ago) => `Dates synchronisées ${ago}`,
+    notSynced: "Dates pas encore synchronisées",
+    late: "Dates pas à jour",
+    names: (n) => `${n} séjour${n > 1 ? "s" : ""} sans nom`,
+    title: "Synchronisation",
+    dates: {
+      title: "Dates",
+      fresh: (ago) => `À jour, lues ${ago}.`,
+      late: "Pas à jour : un lien de calendrier n’a pas été lu depuis 12 heures, ou renvoie une erreur.",
+      never: "Pas encore lues.",
+      how: "Les dates viennent de vos liens de calendrier Airbnb et Booking.com. Innkeep les relit tout seul, et chaque fois que vous le demandez.",
+      now: "Synchroniser les dates",
+      running: "Synchronisation…",
+      failed: "Impossible de lire les dates. Vérifiez votre connexion, puis réessayez.",
+      check: "Vérifier les liens de calendrier",
+    },
+    guests: {
+      title: "Noms des voyageurs",
+      count: (n) =>
+        `${n} séjour${n > 1 ? "s à venir ont" : " à venir a"} des dates, mais pas de nom de voyageur. Les liens de calendrier ne contiennent que des dates : l’extension Innkeep lit les noms sur vos propres pages, dans votre navigateur.`,
+      done: "Rien à récupérer : chaque séjour à venir a son nom, ou vos réservations ont été lues il y a moins de 12 heures.",
+      signIn: (platforms) =>
+        `Connectez-vous à ${platforms} dans ce navigateur. Si une page vous demande de vous connecter en cours de route, connectez-vous, puis recommencez.`,
+      booking: "l’Extranet Booking.com",
+      both: "Airbnb et à l’Extranet Booking.com",
+      press:
+        "Cliquez sur Mettre à jour noms et versements. Un onglet ouvre vos pages de réservations une à une et les lit : gardez-le ouvert jusqu’au retour sur Innkeep.",
+      back: "Revenez ici : les noms s’affichent tout seuls.",
+      missing: "D’abord, ajoutez l’extension Innkeep à ce navigateur. Environ cinq minutes, une seule fois.",
+      outdated: "D’abord, mettez à jour l’extension Innkeep dans ce navigateur.",
+      guide: "Ouvrir le guide de l’extension",
+    },
   },
   prompt: {
     refresh: {

@@ -108,7 +108,12 @@ describe("the read API", () => {
       readAt: 0,
       read: { airbnb: 0, booking: 0 },
     });
-    expect(await (await get("/freshness", session)).json()).toMatchObject({ reservationsReadAt: null });
+    expect(await (await get("/freshness", session)).json()).toMatchObject({
+      reservationsReadAt: null,
+      // No calendar link yet: no date to be late, and no platform to read names from.
+      dates: { linked: 0, at: null, late: false },
+      nameless: { airbnb: 0, booking: 0 },
+    });
   });
 
   it("lists the revenue months as far as the last booked night", async () => {

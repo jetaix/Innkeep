@@ -14,6 +14,7 @@ import { addMonths, formatMonth, monthOf, monthStart, stayValue } from "@/featur
 import { INTL_LOCALE } from "@/i18n/config";
 import { addDays, diffDays, today } from "@/lib/dates";
 import { cancelledStaysQuery, chargesQuery, propertiesQuery, staysQuery } from "../../api/queries";
+import { SyncButton } from "../../features/extension/sync-button";
 import { CountChart } from "../../features/reservations/count-chart";
 import { PlatformChart } from "../../features/reservations/platform-chart";
 import { StayDrawer } from "../../features/reservations/stay-drawer";
@@ -207,7 +208,7 @@ function ReservationsPage() {
   const t = useI18n("reservations").m.reservations;
   return (
     <>
-      <PageHeader title={t.title} description={t.description} />
+      <PageHeader title={t.title} description={t.description} beside={<SyncButton />} />
       <Reservations />
     </>
   );

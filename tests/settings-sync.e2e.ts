@@ -31,7 +31,7 @@ describe("settings, calendar sync", { session: "host" }, () => {
     const section = screen.getByRole("region", "Connections");
     await expect(section.getByText("When the scheduler calls")).toBeVisible();
     await expect(section).toContainText("a scheduler asks for /api/cron with CRON_SECRET as its password");
-    await expect(section).toContainText("Vercel calls once a day");
+    await expect(section).toContainText("Vercel calls every 15 minutes");
     await expect(section).toContainText("its Sync workflow then calls Innkeep");
   });
 
@@ -44,6 +44,6 @@ describe("settings, calendar sync", { session: "host" }, () => {
     await app.open("/settings?tab=connections");
     const section = screen.getByRole("region", "Connections");
     await expect(section).toContainText("CRON_SECRET is not set, so no scheduler can call Innkeep");
-    await expect(section).not.toContainText("Vercel calls once a day");
+    await expect(section).not.toContainText("Vercel calls every 15 minutes");
   });
 });

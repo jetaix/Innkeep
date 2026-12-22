@@ -182,13 +182,24 @@ export const PageHeaderExtra = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   description,
+  beside,
   children,
 }: {
   title: string;
   description?: ReactNode;
+  /** At the top right, on the title's own line, before what the frame adds there. */
+  beside?: ReactNode;
   children?: ReactNode;
 }) {
-  const extra = use(PageHeaderExtra);
+  const frame = use(PageHeaderExtra);
+  const extra = beside ? (
+    <div {...stylex.props(styles.row)}>
+      {beside}
+      {frame}
+    </div>
+  ) : (
+    frame
+  );
   return (
     <header {...stylex.props(styles.header)}>
       {extra ? (
