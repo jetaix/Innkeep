@@ -6,6 +6,7 @@ import { type EventKind, notificationBody } from "./compute";
 import type { Locale } from "@/i18n/config";
 import { createFormat } from "@/i18n/format";
 import { MESSAGES } from "@/i18n/messages";
+import { today } from "@/lib/dates";
 
 /** The newest event there is, so a browser that just switched notifications on starts from now. */
 export async function latestEventId(): Promise<number> {
@@ -32,6 +33,8 @@ export type BrowserNotification = {
   dates?: boolean;
   /** The stay is cancelled by now, whatever this line says happened to it. */
   gone?: boolean;
+  /** The stay is finished: a list of what is coming no longer has it. */
+  over?: boolean;
 };
 
 const EVERY_KIND: EventKind[] = ["new", "cancelled", "changed"];
@@ -75,6 +78,7 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
       kind: row.kind,
       dates: unsure,
       gone: row.status === "cancelled",
+      over: row.checkOut <= today(),
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
       body: notificationBody(row, words, fmt.date, unsure ? t.unsure.hint[row.kind] : ""),
     };

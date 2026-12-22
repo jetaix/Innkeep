@@ -1514,7 +1514,8 @@ const sources: Sources = {
         gone: item.gone === true,
         title: text(item.title),
         body: text(item.body),
-        stay: count(item.stayId) > 0 ? String(count(item.stayId)) : "",
+        // A finished stay has no page here any more: its line opens the list of stays.
+        stay: count(item.stayId) > 0 && item.over !== true ? String(count(item.stayId)) : "",
       })),
     };
   },

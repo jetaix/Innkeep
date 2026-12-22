@@ -145,7 +145,7 @@ describe("the read API", () => {
     expect(news.last).toBe(last);
     expect(news.notifications).toMatchObject([
       // Booked, then cancelled before the host looked: no stay left to open.
-      { id: booked, kind: "new", gone: true },
+      { id: booked, kind: "new", gone: true, over: true },
       {
         kind: "cancelled",
         stayId: stay.id,

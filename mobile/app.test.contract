@@ -1250,7 +1250,7 @@ test "a reservation booked since the host last looked shows on Today, opens its 
   expect state newsFor == "https://inn.test#2"
   // Booked and cancelled before the host looked: its line opens the cancelled stays.
   answer fetch "https://inn.test/api/app/stays/cancelled" with 200 {"stays": [{"id": 9, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Grace Hopper", "checkIn": "2099-01-02", "checkOut": "2099-01-05"}]}
-  answer fetch "https://inn.test/api/app/news" with 200 {"space": 2, "last": 3, "notifications": [{"id": 3, "kind": "new", "gone": true, "stayId": 9, "title": "New Airbnb reservation", "body": "Grace Hopper"}]}
+  answer fetch "https://inn.test/api/app/news" with 200 {"space": 2, "last": 3, "notifications": [{"id": 3, "kind": "new", "gone": true, "stayId": 9, "title": "New Airbnb reservation", "body": "Grace Hopper"}, {"id": 4, "kind": "new", "over": true, "stayId": 10, "title": "New Airbnb reservation", "body": "Mary Jackson"}]}
   reload
   clock data
   clock settle
@@ -1259,6 +1259,14 @@ test "a reservation booked since the host last looked shows on Today, opens its 
   clock settle
   expect tree missing "stay-gone"
   expect tree has "cancelled-9"
+  back
+  clock settle
+  // Finished before the host looked: its line opens the list of stays, never a stay that is not there.
+  tap "news-4"
+  clock data
+  clock settle
+  expect tree missing "stay-gone"
+  expect state nav.tab == "stays"
 
 test "with every guest named, or an extension never heard from, Today has no sync button"
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}
