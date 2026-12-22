@@ -762,6 +762,7 @@ component App
   // The calendar links (iCal), read again by the Innkeep: as the app opens and while it stays open
   // when they are old, and whatever their age when the host pulls a screen down or asks for it.
   mutation fed as shape Synced then afterFeed
+  derive feedError = pending(fed) ? "" : failed(fed) ? t("error.server") : match fed { case some(r) => errorText(r.error), case none => "" }
   derive feedable = server != "" and admin and not gated and not expired
   mutation paged as shape Reply then afterPage
   // The film of the Safari steps from More, as from the first steps; Safari as a link where it cannot.
@@ -1413,7 +1414,7 @@ component App
               else if e.name == "join"
                 JoinPage(route=e.id, offer=invitation, loading=pending(invitation), signedIn=true, clip=host.clip, still=still, busy=pending(joined), error="", send=joinSpace, getApp=getFullApp, enter=enterApp, close=back)
               else if e.name == "names"
-                NamesSheet(route=e.id, names=missing, known=(missing.server == server), offset=time.utcOffset, open=openPage, help=namesHelp, close=back, busy=pending(paged), feed=syncCalendars, feeding=pending(fed))
+                NamesSheet(route=e.id, names=missing, known=(missing.server == server), offset=time.utcOffset, open=openPage, help=namesHelp, close=back, busy=pending(paged), feed=syncCalendars, feeding=pending(fed), feedError=feedError)
               else if e.name == "newStay"
                 StayForm(route=e.id, id="", direct=true, places=stays.places, propertyId=firstId(stays.places), kind="reservation", guest="", checkIn=today, checkOut=tomorrow, typed="", notes="", save=saveStay, cancel=back, busy=pending(wrote), error=(wroteOn == "newStay" ? wroteError : ""))
               else if e.name == "editStay"
@@ -2973,6 +2974,7 @@ component NamesSheet
     busy: bool
     feed: action
     feeding: bool
+    feedError: string
   view
     column navigationKey=`${route}` navigationPresentation="modal" navigationScroll=`names-${route}` position="absolute" inset=0
       display="flex" flex-direction="column"
@@ -2983,7 +2985,7 @@ component NamesSheet
       list id=`names-${route}` appearance="auto" listStyle="inset-grouped" flex=1 min-height=0
         // Calendar links that no longer read come first; otherwise the names do.
         if known and names.calendarsLate
-          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding)
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding, feedError=feedError)
         if known and names.count == 0
           section
             row gap=12 align-items="center"
@@ -3033,7 +3035,7 @@ component NamesSheet
             footer
               text (names.carried ? t("names.note") : t("names.note.computer"))
         if known and not names.calendarsLate
-          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding)
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding, feedError=feedError)
 
 // The calendar links (iCal), which carry the dates: whether they are current, and reading them now.
 component CalendarLinks
@@ -3042,6 +3044,7 @@ component CalendarLinks
     offset: number
     feed: action
     feeding: bool
+    feedError: string
   view
     section
       row flex-wrap="wrap" gap=8 align-items="center"
@@ -3051,7 +3054,8 @@ component CalendarLinks
       button press=feed disabled=feeding testId="names-feed"
         text (feeding ? t("place.syncing") : t("place.sync"))
       footer
-        text (names.calendarsLate ? t("names.calendars.late.note") : t("names.calendars.note"))
+        text (feedError != "" ? feedError : names.calendarsLate ? t("names.calendars.late.note") : t("names.calendars.note"))
+          color=(feedError != "" ? "critical.text" : "-exact-secondary-label") role=(feedError != "" ? "alert" : "note") testId="names-feed-note"
 
 // One value the extension's settings ask for: its name, the value itself (a long press selects it
 // all, with the system's Copy), and a button that opens the share sheet with it.
