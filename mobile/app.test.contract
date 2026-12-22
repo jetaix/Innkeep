@@ -1205,7 +1205,7 @@ test "calendar links unread for 12 hours are read again as the app opens, and by
   expect text "names-feed-note" == "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself."
 
 test "a reservation booked since the host last looked shows on Today, opens its stay, and goes away once seen"
-  answer fetch "https://inn.test/api/app/news" with 200 {"last": 4, "notifications": []}
+  answer fetch "https://inn.test/api/app/news" with 200 {"space": 1, "last": 4, "notifications": []}
   tap "choose-signin"
   clock settle
   tap "own-server"
@@ -1222,7 +1222,7 @@ test "a reservation booked since the host last looked shows on Today, opens its 
   clock settle
   expect tree missing "news"
   expect state newsAfter == 4
-  answer fetch "https://inn.test/api/app/news" with 200 {"last": 6, "notifications": [{"id": 5, "kind": "new", "stayId": 7, "title": "New Airbnb reservation", "body": "Ada Lovelace · Jan 1 – 6 · 5 nights · Loft"}, {"id": 6, "kind": "cancelled", "stayId": 3, "title": "Airbnb reservation cancelled", "body": "Alan Turing · Jan 9 – 12 · 3 nights · Cabin"}]}
+  answer fetch "https://inn.test/api/app/news" with 200 {"space": 1, "last": 6, "notifications": [{"id": 5, "kind": "new", "stayId": 7, "title": "New Airbnb reservation", "body": "Ada Lovelace · Jan 1 – 6 · 5 nights · Loft"}, {"id": 6, "kind": "cancelled", "gone": true, "stayId": 3, "title": "Airbnb reservation cancelled", "body": "Alan Turing · Jan 9 – 12 · 3 nights · Cabin"}]}
   reload
   clock data
   clock settle
@@ -1240,6 +1240,25 @@ test "a reservation booked since the host last looked shows on Today, opens its 
   clock settle
   expect tree missing "news"
   expect state newsAfter == 6
+  // Another account on the same server counts its own events: the last one's place is not kept.
+  answer fetch "https://inn.test/api/app/news" with 200 {"space": 2, "last": 2, "notifications": []}
+  reload
+  clock data
+  clock settle
+  expect tree missing "news"
+  expect state newsAfter == 2
+  expect state newsFor == "https://inn.test#2"
+  // Booked and cancelled before the host looked: its line opens the cancelled stays.
+  answer fetch "https://inn.test/api/app/stays/cancelled" with 200 {"stays": [{"id": 9, "propertyId": 1, "source": "airbnb", "kind": "reservation", "guestName": "Grace Hopper", "checkIn": "2099-01-02", "checkOut": "2099-01-05"}]}
+  answer fetch "https://inn.test/api/app/news" with 200 {"space": 2, "last": 3, "notifications": [{"id": 3, "kind": "new", "gone": true, "stayId": 9, "title": "New Airbnb reservation", "body": "Grace Hopper"}]}
+  reload
+  clock data
+  clock settle
+  tap "news-3"
+  clock data
+  clock settle
+  expect tree missing "stay-gone"
+  expect tree has "cancelled-9"
 
 test "with every guest named, or an extension never heard from, Today has no sync button"
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "channel": "airbnb", "at": 1766000000000, "action": {"type": "run"}}, {"id": "reservations:booking", "kind": "reservations", "channel": "booking", "at": 1766000000000, "action": {"type": "run"}}], "extension": "ready"}

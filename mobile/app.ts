@@ -1496,18 +1496,22 @@ const sources: Sources = {
     };
   },
 
-  // New and cancelled reservations since the last ones the host saw on this phone (`after`, below 0
-  // for a phone that has seen none: then only where to start from).
-  loadNews: async ([server, after, lang], store): Promise<Result<"loadNews">> => {
+  // New and cancelled reservations since the last ones the host saw on this phone (`after`, counted
+  // in the space `seen`). A phone that has seen none of this space gets only where to start from.
+  loadNews: async ([server, seen, after, lang], store): Promise<Result<"loadNews">> => {
     const locale = lang === "fr" ? "fr" : "en";
-    const body = await read(server, store, `/news?lang=${locale}${after < 0 ? "" : `&after=${after}`}`);
+    const at = `${server}#`;
+    const since = seen.startsWith(at) ? `&after=${after}&space=${seen.slice(at.length)}` : "";
+    const body = await read(server, store, `/news?lang=${locale}${since}`);
     return {
       server,
+      space: `${at}${count(body.space)}`,
       last: count(body.last),
       items: list(body.notifications).map((item) => ({
         id: count(item.id),
         kind: text(item.kind),
         dates: item.dates === true,
+        gone: item.gone === true,
         title: text(item.title),
         body: text(item.body),
         stay: count(item.stayId) > 0 ? String(count(item.stayId)) : "",

@@ -368,15 +368,23 @@ export const read = new Hono<Env>()
   })
 
   // New and cancelled reservations since event `after`, worded for the iPhone app's Today; without
-  // `after`, only where to start from, so a phone just signed in is not told of old ones.
+  // `after`, only where to start from, so a phone just signed in is not told of old ones. Events are
+  // numbered per space: an `after` counted in another `space` (the last account's) says nothing here.
   .get("/news", async (c) => {
     if (!c.get("signedIn")) throw hostOnly();
-    const { after, lang } = query(
-      z.object({ after: z.coerce.number().int().min(0).optional(), lang: z.enum(LOCALES).default("en") }),
+    const { after, space, lang } = query(
+      z.object({
+        after: z.coerce.number().int().min(0).optional(),
+        space: z.coerce.number().int().min(0).optional(),
+        lang: z.enum(LOCALES).default("en"),
+      }),
       c.req.query(),
     );
-    if (after == null) return c.json({ last: await latestEventId(), notifications: [] });
-    return c.json(await notificationsAfter(after, lang, ["new", "cancelled"]));
+    const here = c.get("space")?.id ?? 0;
+    if (after == null || space !== here) {
+      return c.json({ space: here, last: await latestEventId(), notifications: [] });
+    }
+    return c.json({ space: here, ...(await notificationsAfter(after, lang, ["new", "cancelled"])) });
   })
 
   // How the calendar links are doing: when they were last read and how many fail.

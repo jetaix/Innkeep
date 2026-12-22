@@ -30,6 +30,8 @@ export type BrowserNotification = {
   kind: EventKind | "many";
   /** Closed dates rather than a booking, as far as the channel's calendar can tell. */
   dates?: boolean;
+  /** The stay is cancelled by now, whatever this line says happened to it. */
+  gone?: boolean;
 };
 
 const EVERY_KIND: EventKind[] = ["new", "cancelled", "changed"];
@@ -47,6 +49,7 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
       detail: reservationEvents.detail,
       source: reservations.source,
       stayKind: reservations.kind,
+      status: reservations.status,
       guestName: reservations.guestName,
       checkIn: reservations.checkIn,
       checkOut: reservations.checkOut,
@@ -71,6 +74,7 @@ export async function notificationsAfter(after: number, locale: Locale, kinds: E
       stayId: row.stayId,
       kind: row.kind,
       dates: unsure,
+      gone: row.status === "cancelled",
       title: (unsure ? t.unsure : t.title)[row.kind](channel),
       body: notificationBody(row, words, fmt.date, unsure ? t.unsure.hint[row.kind] : ""),
     };

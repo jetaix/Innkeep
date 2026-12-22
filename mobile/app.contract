@@ -123,8 +123,12 @@ shape NewsItem
   stay: string
   // Closed dates rather than a guest's booking, as far as the calendar link can tell.
   dates: bool
+  // Cancelled by now, so a line about its booking has no stay left to open.
+  gone: bool
 shape News
   server: string
+  // The space it is about, on that server.
+  space: string
   last: number
   items: NewsItem[]
 
@@ -742,17 +746,18 @@ component App
   resource pricing = loadPricing(server, priceFor, lang) when server != "" and open.includes("pricing") as shape Pricing else empty()
   resource extensionHelp = loadExtension(server) when server != "" and not cleaner and (open.includes("extension") or (admin and extLater != server)) as shape ExtensionHelp else empty()
   // New and cancelled reservations, on Today until put away. A phone signed in for the first time
-  // starts from now: what happened before is not news.
+  // starts from now: what happened before is not news. `newsFor` is the space (server and number)
+  // `newsAfter` counts in: another account on the same server has its own events.
   state newsFor = "" persist
   state newsAfter = 0 persist
-  resource news = loadNews(server, (newsFor == server ? newsAfter : -1), lang) when feedable as shape News else empty()
-  derive newsItems = news.server == server and newsFor == server ? news.items.filter(n => n.id > newsAfter) : []
-  task newsStart when feedable and news.server == server and newsFor != server
+  resource news = loadNews(server, newsFor, newsAfter, lang) when feedable as shape News else empty()
+  derive newsItems = news.server == server and newsFor == news.space ? news.items.filter(n => n.id > newsAfter) : []
+  task newsStart when feedable and news.server == server and newsFor != news.space
     after(1, seeNews)
   action seeNews
     if news.server == server
       newsAfter = news.last
-      newsFor = server
+      newsFor = news.space
   action putNewsAway
     haptic("selection")
     seeNews()
@@ -3802,7 +3807,7 @@ component NewsCard
       for n, i in items key=n.id
         if i > 0
           hr
-        link href=(n.kind == "cancelled" and not n.dates ? path("cancelled") : n.stay == "" or n.kind == "cancelled" ? path("stays") : path("stay", n.stay)) display="flex" align-items="center" gap=12 min-height=44 testId=`news-${n.id}`
+        link href=(n.gone and not n.dates ? path("cancelled") : n.stay == "" or n.gone ? path("stays") : path("stay", n.stay)) display="flex" align-items="center" gap=12 min-height=44 testId=`news-${n.id}`
           image (n.kind == "cancelled" ? "symbol:close" : "symbol:add") aria-hidden=true
             color=(n.kind == "cancelled" ? "critical.text" : "good.text")
           column flex=1 min-width=0 gap=2 padding="10px 0"

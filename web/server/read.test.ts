@@ -132,17 +132,34 @@ describe("the read API", () => {
         .returning()
         .then((rows) => rows[0].id);
     const old = await note("new");
-    expect(await (await get("/news", session)).json()).toEqual({ last: old, notifications: [] });
+    const start = (await (await get("/news", session)).json()) as { space: number };
+    expect(start).toEqual({ space: expect.any(Number), last: old, notifications: [] });
+    const booked = await note("new");
     await note("changed");
+    await getDb().update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, stay.id));
     const last = await note("cancelled");
-    const news = (await (await get(`/news?after=${old}&lang=fr`, session)).json()) as {
+    const news = (await (await get(`/news?after=${old}&space=${start.space}&lang=fr`, session)).json()) as {
       last: number;
       notifications: { kind: string; stayId: number; title: string }[];
     };
     expect(news.last).toBe(last);
     expect(news.notifications).toMatchObject([
-      { kind: "cancelled", stayId: stay.id, dates: false, title: "Réservation annulée sur Airbnb" },
+      // Booked, then cancelled before the host looked: no stay left to open.
+      { id: booked, kind: "new", gone: true },
+      {
+        kind: "cancelled",
+        stayId: stay.id,
+        dates: false,
+        gone: true,
+        title: "Réservation annulée sur Airbnb",
+      },
     ]);
+    // Counted in another account's space, `after` hides nothing: this one starts from now.
+    expect(await (await get(`/news?after=${last + 90}&space=${start.space + 1}`, session)).json()).toEqual({
+      space: start.space,
+      last,
+      notifications: [],
+    });
     await getDb().delete(reservations).where(eq(reservations.id, stay.id));
   });
 
