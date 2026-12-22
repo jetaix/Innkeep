@@ -1,6 +1,6 @@
 # Privacy policy: Innkeep for iPhone and Android
 
-Last updated: 16 December 2026
+Last updated: 22 December 2026
 
 The same policy is published at <https://www.innkeep.club/privacy/app>
 (`src/i18n/messages/privacy.ts`); keep both saying the same thing.
@@ -87,7 +87,7 @@ Open an issue at https://github.com/jetaix/Innkeep/issues.
 
 # Français
 
-Dernière mise à jour : 16 décembre 2026
+Dernière mise à jour : 22 décembre 2026
 
 Innkeep pour iPhone et Android est l’application mobile d’Innkeep, un channel manager que vous pouvez héberger vous-même ou utiliser hébergé sur innkeep.club. Cette page dit ce que l’application fait des données, et quel service extérieur voit quoi.
 
