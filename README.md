@@ -252,8 +252,9 @@ After a good month on Revenue, the app asks once for an App Store rating
 with Apple's own prompt. It reads well with VoiceOver, very large text and
 for people with low vision.
 
-No guest name ever shows on the Lock Screen (widgets, Live Activity or
-notification previews). Every word is in English and French.
+Booking alerts give the guest's name when Innkeep knows it, on the Lock Screen
+too; the widgets and the Live Activity show none. Every word is in English and
+French.
 
 The app is written with Expo's [Exact](https://exact.expo.dev/docs), not React
 Native. [mobile/README.md](mobile/README.md) explains how to run it, test it

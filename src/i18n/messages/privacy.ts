@@ -173,7 +173,7 @@ const en: Shape = {
         {
           heading: "What appears on screen",
           paragraphs: [
-            "The stays you see may include guests' names, dates and confirmation codes. They come from your Innkeep, are shown on your phone, and are not stored by the app beyond what the screen needs while it is open. Widgets and the Lock Screen never show a guest's name.",
+            "The stays you see may include guests' names, dates and confirmation codes. They come from your Innkeep, are shown on your phone, and are not stored by the app beyond what the screen needs while it is open. Notifications can show a guest's name on the Lock Screen; widgets and the Live Activity do not.",
           ],
         },
         {
@@ -432,7 +432,7 @@ const fr: Shape = {
         {
           heading: "Ce qui s’affiche",
           paragraphs: [
-            "Les séjours affichés peuvent comporter le nom des voyageurs, des dates et des codes de confirmation. Ils viennent de votre Innkeep, s’affichent sur votre téléphone et ne sont pas conservés par l’application au-delà de ce dont l’écran a besoin tant qu’il est ouvert. Les widgets et l’écran verrouillé n’affichent jamais le nom d’un voyageur.",
+            "Les séjours affichés peuvent comporter le nom des voyageurs, des dates et des codes de confirmation. Ils viennent de votre Innkeep, s’affichent sur votre téléphone et ne sont pas conservés par l’application au-delà de ce dont l’écran a besoin tant qu’il est ouvert. Les notifications peuvent afficher le nom d’un voyageur sur l’écran verrouillé ; les widgets et l’activité en direct, non.",
           ],
         },
         {
