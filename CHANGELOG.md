@@ -15,12 +15,17 @@ minor version may change how things work.
   of your costs; "After loan" takes off twelve loan payments too. Each writes
   its own sum, such as "€5,172 after costs − €10,872 loan", and More › Widgets
   explains them. They need the next app build and an up-to-date Innkeep.
+- Overview and Reservations: a sync button at the top right says how old your
+  dates are, or how many coming stays have no guest name. Its window syncs the
+  dates at once and explains how to get the names.
 
 ### Changed
 
 - iPhone, More › Widgets: "Next 12 Months" now says that its figure is after
   platform fees, and that a stay with no payout yet counts at your nightly
   price.
+- Hosted version: calendars now sync every 15 minutes, day and night, even
+  when nobody has Innkeep open. An open tab also syncs them every 5 minutes.
 
 ### Fixed
 

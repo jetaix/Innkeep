@@ -1,5 +1,5 @@
 import path from "node:path";
-import { and, count, eq, gte, lte } from "drizzle-orm";
+import { and, count, eq, gt, gte, lte } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { CHANNELS } from "../../src/channels";
@@ -18,9 +18,11 @@ import { hasSampleData } from "../../src/db/seed";
 import { getKeyStatus } from "../../src/features/assistant/key";
 import { getCleaning } from "../../src/features/cleaning/queries";
 import { getTelegramChat } from "../../src/features/cleaning/telegram-chat";
+import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
+import { calendarDates, namelessStays } from "../../src/features/freshness/dates";
 import { countToRefresh, getDataSources, oldReservations } from "../../src/features/freshness/sources";
 import { AI_MODEL, aiConfigured } from "../../src/features/insights/ai";
 import { getAdvice, getSuggestions } from "../../src/features/insights/queries";
@@ -369,6 +371,26 @@ export const read = new Hono<Env>()
     return c.json({ stays: await getCancelledStays(range.from ?? addDays(today(), -365)) });
   })
 
+  // New and cancelled reservations since event `after`, worded for the iPhone app's Today; without
+  // `after`, only where to start from, so a phone just signed in is not told of old ones. Events are
+  // numbered per space: an `after` counted in another `space` (the last account's) says nothing here.
+  .get("/news", async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    const { after, space, lang } = query(
+      z.object({
+        after: z.coerce.number().int().min(0).optional(),
+        space: z.coerce.number().int().min(0).optional(),
+        lang: z.enum(LOCALES).default("en"),
+      }),
+      c.req.query(),
+    );
+    const here = c.get("space")?.id ?? 0;
+    if (after == null || space !== here) {
+      return c.json({ space: here, last: await latestEventId(), notifications: [] });
+    }
+    return c.json({ space: here, ...(await notificationsAfter(after, lang, ["new", "cancelled"])) });
+  })
+
   // How the calendar links are doing: when they were last read and how many fail.
   .get("/feeds", async (c) => {
     const feeds = (await getDb().select().from(listings)).filter((listing) => listing.icalUrl);
@@ -501,8 +523,16 @@ export const read = new Hono<Env>()
   // How fresh each piece of data read from the platforms is.
   .get("/freshness", async (c) => {
     const sources = await getDataSources();
+    const now = today();
+    const coming = await getDb()
+      .select()
+      .from(reservations)
+      .where(and(eq(reservations.status, "confirmed"), gt(reservations.checkOut, now)));
     return c.json({
       sources,
+      // For the sync button: how old the dates are, and the coming stays with no guest name.
+      dates: calendarDates(sources, Date.now()),
+      nameless: namelessStays(sources, coming, Date.now(), now),
       toRefresh: countToRefresh(sources),
       // When the oldest reservations page was read, if that was seven days ago or more:
       // the one thing Innkeep asks to refresh at the top of every page.

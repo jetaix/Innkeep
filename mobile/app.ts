@@ -1630,6 +1630,30 @@ const sources: Sources = {
     };
   },
 
+  // New and cancelled reservations since the last ones the host saw on this phone (`after`, counted
+  // in the space `seen`). A phone that has seen none of this space gets only where to start from.
+  loadNews: async ([server, seen, after, lang], store): Promise<Result<"loadNews">> => {
+    const locale = lang === "fr" ? "fr" : "en";
+    const at = `${server}#`;
+    const since = seen.startsWith(at) ? `&after=${after}&space=${seen.slice(at.length)}` : "";
+    const body = await read(server, store, `/news?lang=${locale}${since}`);
+    return {
+      server,
+      space: `${at}${count(body.space)}`,
+      last: count(body.last),
+      items: list(body.notifications).map((item) => ({
+        id: count(item.id),
+        kind: text(item.kind),
+        dates: item.dates === true,
+        gone: item.gone === true,
+        title: text(item.title),
+        body: text(item.body),
+        // A finished stay has no page here any more: its line opens the list of stays.
+        stay: count(item.stayId) > 0 && item.over !== true ? String(count(item.stayId)) : "",
+      })),
+    };
+  },
+
   // The extension's screen under More: what the Innkeep last heard from it, from any browser, and
   // on an iPhone whose app carries it, whether the Safari one has said it is on.
   loadExtension: async ([server], store, _storage, native): Promise<Result<"loadExtension">> => {

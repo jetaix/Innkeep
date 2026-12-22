@@ -376,6 +376,8 @@
   "names.calendars.late": "Not up to date",
   "names.calendars.note": "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself.",
   "names.calendars.late.note": "A calendar link has not been read for 12 hours, or answers with an error. If it still fails, check it under More, Properties.",
+  "news.title": "New and cancelled reservations",
+  "news.done": "Got It",
   "help.ext.title": "Safari Extension",
   "help.ext.status": "Extension",
   "help.ext.ready": "Connected",

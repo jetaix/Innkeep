@@ -102,9 +102,14 @@ persistent disk.
 - **Calendar.** Every stay across channels on one timeline, with double
   bookings flagged. Below it, each property's full calendar link (every stay,
   dates only) to add to Google Calendar or hand to your cleaner.
-- **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
-  startup and whenever you open the app after a pause, and
-  gives each platform a link that blocks what the other sold.
+- **Two-way sync.** Dates are what everything else hangs on, so they stay
+  current by themselves: each listing's calendar link is imported every 15
+  minutes, day and night, on startup, when you open the app and every few
+  minutes while it stays open. Each platform gets a link that blocks what the
+  other sold. At the top right of Overview and Reservations, a sync button
+  says how old the dates are, reads them again at a press, and, when coming
+  stays have dates but no guest name and the extension has not read the
+  reservations for 12 hours, says what to do to bring the names in.
 - **Reservations.** A summary on top (last 12 months and booked ahead, each
   platform's share of reservations and its average nights per stay, and a
   month by month chart), then tabs for upcoming, past and cancelled stays,
@@ -217,6 +222,8 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   (guests, payouts and prices, which calendar links don't carry) and what to
   do first (be signed in to Airbnb and the Booking.com Extranet in that
   browser), with **Add the Extension** or **Not Now**.
+  New and cancelled reservations show at the top, each opening its stay,
+  until **Got It**; the phone's own notifications stay a separate switch.
   When coming stays have dates but no guest name and the extension has not
   read the reservations for 12 hours, a sync button at the top right says what
   to do: sign in to Airbnb and Booking.com in Safari, open the Innkeep
@@ -277,7 +284,7 @@ and build it; the [commands](#commands) below list the release ones.
 | Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                                                  |
 | Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                                                   |
 | Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone (days left atop every tab) |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                                                  |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris), calendars every 15 minutes                                                                |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.

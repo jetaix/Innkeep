@@ -376,6 +376,8 @@
   "names.calendars.late": "Pas à jour",
   "names.calendars.note": "Les dates viennent de vos liens de calendrier Airbnb et Booking.com. Innkeep les relit tout seul.",
   "names.calendars.late.note": "Un lien de calendrier n’a pas été lu depuis 12 heures, ou renvoie une erreur. Si le problème persiste, vérifiez-le dans Plus, Logements.",
+  "news.title": "Réservations nouvelles et annulées",
+  "news.done": "J’ai compris",
   "help.ext.title": "Extension Safari",
   "help.ext.status": "Extension",
   "help.ext.ready": "Connectée",
