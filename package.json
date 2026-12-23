@@ -18,7 +18,7 @@
     "db:check": "bun --conditions=react-server scripts/db-check.ts",
     "lint": "biome lint .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && bun scripts/check-awaits.ts",
+    "typecheck": "tsc --noEmit && tsx scripts/check-awaits.ts",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check": "biome check . && bun run typecheck && bun run test && bun run web:check",
@@ -50,7 +50,7 @@
     "e2e": "^0.26.1",
     "sharp": "^0.35.6",
     "tsx": "^4.23.15",
-    "typescript": "^5",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.1"
   },
   "license": "MIT",

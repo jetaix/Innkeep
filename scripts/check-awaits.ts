@@ -1,42 +1,46 @@
-#!/usr/bin/env bun
+#!/usr/bin/env tsx
 /**
  * Fails when a promise is started and dropped: a call used as a statement
  * whose result can be awaited but is not. The database is asynchronous, so a
  * query without `await` runs late or not at all, and nothing else says so.
  * Biome's own rule does not see through the query builder's types; this asks
  * the TypeScript compiler, which does. Write `void call()` to drop one on purpose.
+ * Runs on Node through tsx: the compiler's synchronous client does not start in Bun.
  */
 import path from "node:path";
-import ts from "typescript";
+import {
+  type CallExpression,
+  isCallExpression,
+  isExpressionStatement,
+  isPropertyAccessExpression,
+  type Node,
+  type SourceFile,
+} from "typescript/ast";
+import { API, flattenDiagnosticMessage, type Type } from "typescript/sync";
 
 const root = path.resolve(import.meta.dirname, "..");
 const configFile = path.join(root, "tsconfig.json");
-const config = ts.getParsedCommandLineOfConfigFile(
-  configFile,
-  {},
-  {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-    },
-  },
-);
-if (!config) throw new Error(`Cannot read ${configFile}`);
+const source = `${path.join(root, "src").split(path.sep).join("/")}/`;
 
-const program = ts.createProgram(config.fileNames, config.options);
-const checker = program.getTypeChecker();
-const source = path.join(root, "src") + path.sep;
+using api = new API({ cwd: root });
+using snapshot = api.createSnapshot({ openProjects: [configFile] });
+const project = snapshot.getConfiguredProject(configFile);
+if (!project) throw new Error(`Cannot read ${configFile}`);
+const { checker, parsedCommandLine, program } = project;
+if (parsedCommandLine.errors.length > 0) {
+  throw new Error(parsedCommandLine.errors.map((error) => flattenDiagnosticMessage(error, "\n")).join("\n"));
+}
 
-const awaitable = (type: ts.Type): boolean =>
-  type.isUnion() ? type.types.some(awaitable) : type.getProperty("then") !== undefined;
+const awaitable = (type: Type): boolean =>
+  type.isUnionType() ? type.getTypes().some(awaitable) : type.getProperty("then") !== undefined;
 
 /** `promise.catch(...)` deals with the failure, so it is not dropped. */
-const handled = (call: ts.CallExpression) =>
-  ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === "catch";
+const handled = (call: CallExpression) =>
+  isPropertyAccessExpression(call.expression) && call.expression.name.text === "catch";
 
 const dropped: string[] = [];
-function visit(node: ts.Node, file: ts.SourceFile) {
-  if (ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)) {
+function visit(node: Node, file: SourceFile) {
+  if (isExpressionStatement(node) && isCallExpression(node.expression)) {
     const call = node.expression;
     if (!handled(call) && awaitable(checker.getTypeAtLocation(call))) {
       const { line, character } = file.getLineAndCharacterOfPosition(call.getStart(file));
@@ -44,11 +48,14 @@ function visit(node: ts.Node, file: ts.SourceFile) {
       dropped.push(`${path.relative(root, file.fileName)}:${line + 1}:${character + 1}  ${text}`);
     }
   }
-  ts.forEachChild(node, (child) => visit(child, file));
+  node.forEachChild((child) => visit(child, file));
 }
 
-for (const file of program.getSourceFiles()) {
-  if (file.fileName.startsWith(source)) visit(file, file);
+for (const fileName of program.getSourceFileNames()) {
+  if (!fileName.startsWith(source)) continue;
+  const file = program.getSourceFile(fileName);
+  if (!file) throw new Error(`Cannot read ${fileName}`);
+  visit(file, file);
 }
 
 if (dropped.length > 0) {
