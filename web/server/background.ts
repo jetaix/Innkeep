@@ -58,6 +58,6 @@ export async function startBackground() {
   };
 
   // Catch up straight away after a restart, then keep going on the interval.
-  setTimeout(run, 5_000).unref();
-  setInterval(run, (syncing ? minutes : 15) * 60_000).unref();
+  setTimeout(() => void run(), 5_000).unref();
+  setInterval(() => void run(), (syncing ? minutes : 15) * 60_000).unref();
 }

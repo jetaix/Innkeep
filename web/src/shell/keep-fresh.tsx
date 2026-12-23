@@ -31,11 +31,12 @@ export function KeepFresh() {
       }
     }
 
+    const onReturn = () => void freshen();
     mutateAsync(true).catch(() => {});
-    document.addEventListener("visibilitychange", freshen);
-    const timer = setInterval(freshen, EVERY_MS);
+    document.addEventListener("visibilitychange", onReturn);
+    const timer = setInterval(onReturn, EVERY_MS);
     return () => {
-      document.removeEventListener("visibilitychange", freshen);
+      document.removeEventListener("visibilitychange", onReturn);
       clearInterval(timer);
     };
   }, [client, mutateAsync]);

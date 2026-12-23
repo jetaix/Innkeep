@@ -46,10 +46,8 @@ function num(raw: string): number {
  * What was sent, as an object. Declared on each route that takes a body, so
  * the client knows it may send one; the change itself checks every field.
  */
-const json = validator(
-  "json",
-  (value): Record<string, unknown> =>
-    value && typeof value === "object" ? (value as Record<string, unknown>) : {},
+const json = validator("json", (value): Record<string, unknown> =>
+  value && typeof value === "object" ? (value as Record<string, unknown>) : {},
 );
 
 /**

@@ -1,0 +1,106 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Rules that need types run through tsgolint, on TypeScript's own compiler.
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "vitest"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["safari", "mobile/exact.mjs", ".claude/skills/impeccable"],
+  "rules": {
+    // A promise started and dropped, Drizzle's query builder included (a "thenable", not a Promise).
+    // Write `void call()` to drop one on purpose.
+    "typescript/no-floating-promises": ["error", { "checkThenables": true }],
+    // React event handlers and mutation callbacks may be async.
+    "typescript/no-misused-promises": [
+      "error",
+      { "checksVoidReturn": { "attributes": false, "properties": false } }
+    ],
+
+    // Beyond the "correctness" category, what Biome's recommended rules checked.
+    "eslint/default-case-last": "error",
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eslint/no-case-declarations": "error",
+    "eslint/no-constructor-return": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-inner-declarations": "error",
+    "eslint/no-label-var": "error",
+    "eslint/no-lone-blocks": "error",
+    "eslint/no-proto": "error",
+    "eslint/no-prototype-builtins": "error",
+    "eslint/no-regex-spaces": "error",
+    "eslint/no-script-url": "error",
+    "eslint/no-self-compare": "error",
+    "eslint/no-template-curly-in-string": "error",
+    "eslint/no-unneeded-ternary": "error",
+    "eslint/no-useless-constructor": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": ["error", { "destructuring": "all" }],
+    "eslint/prefer-exponentiation-operator": "error",
+    "eslint/prefer-rest-params": "error",
+    "eslint/prefer-template": "error",
+    "eslint/radix": "error",
+    "oxc/approx-constant": "error",
+    "oxc/misrefactored-assign-op": "error",
+    "oxc/no-accumulating-spread": "error",
+    "oxc/no-const-enum": "error",
+    "react/button-has-type": "error",
+    "react/jsx-no-comment-textnodes": "error",
+    "react/jsx-no-target-blank": ["error", { "allowReferrer": true }],
+    "react/jsx-no-useless-fragment": "error",
+    "react/rules-of-hooks": "error",
+    "typescript/adjacent-overload-signatures": "error",
+    "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
+    "typescript/no-empty-interface": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/prefer-function-type": "error",
+    "unicorn/no-document-cookie": "error",
+    "unicorn/no-instanceof-array": "error",
+    "unicorn/no-static-only-class": "error",
+    "unicorn/no-useless-switch-case": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-date-now": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-number-properties": "error",
+
+    // Off in Biome's configuration too.
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/role-supports-aria-props": "off",
+
+    // `expect(value, "what it is about")` is Vitest's own second argument.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+
+    // React Compiler's rules, which Biome does not have: shown, not blocking.
+    "react/purity": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/use-memo": "warn",
+
+    // Correct code reported here (JavaScript's `String(formData.get(...))`, Vite's `?url` imports...).
+    "import/default": "off",
+    "jsx-a11y/no-autofocus": "off",
+    "jsx-a11y/heading-has-content": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "typescript/await-thenable": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/unbound-method": "off",
+    "unicorn/prefer-string-starts-ends-with": "off",
+    "vitest/no-conditional-expect": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "off"
+  },
+  "overrides": [
+    {
+      "files": ["extension/**", "scripts/**"],
+      "rules": {
+        "typescript/no-floating-promises": "off",
+        "typescript/no-misused-promises": "off"
+      }
+    },
+    { "files": ["extension/**"], "rules": { "eslint/prefer-template": "off" } },
+    { "files": ["**/*.test.ts"], "rules": { "eslint/no-script-url": "off" } }
+  ]
+}

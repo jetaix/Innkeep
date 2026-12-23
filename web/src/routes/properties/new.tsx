@@ -449,7 +449,7 @@ function Screen({
   const counted = first ? COUNTED_FIRST : COUNTED;
   const position = counted.indexOf(COUNTS_AS[step] ?? step) + 1;
   // A new step starts at its top, as a new page would.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes, not on every draw
+  // Runs when the step changes, not on every draw
   useEffect(() => window.scrollTo(0, 0), [step]);
 
   const [before] = useState(() => lastReached);
@@ -951,7 +951,6 @@ function ContinueWhen({
   const before = useRef<{ any: number; each: Record<OtaChannel, number> } | null>(null);
   const [read, setRead] = useState<ReadonlySet<OtaChannel>>(new Set());
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataUpdatedAt` marks each answer, even an unchanged one
   useEffect(() => {
     if (!data) return;
     if (!before.current) {
@@ -968,6 +967,7 @@ function ContinueWhen({
           ? platforms.every((platform) => now.has(platform))
           : data.readAt > since.any;
     if (done) go();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `dataUpdatedAt` marks each answer, even an unchanged one
   }, [data, dataUpdatedAt]);
 
   function go() {

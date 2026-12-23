@@ -597,14 +597,12 @@ export default function ShortcutsDialog({ only, onClose }: { only?: readonly Nav
     keys: ["G", item.key.toUpperCase()],
     codes: [where("g") ?? "KeyG", where(item.key) ?? ""],
   }));
-  const onPages: Row[] = [
-    ...(has("calendar")
-      ? [
-          { label: t.move, keys: ["←", "→"], codes: ["ArrowLeft", "ArrowRight"] },
-          { label: t.today, keys: ["T"], codes: [where("t") ?? "KeyT"] },
-        ]
-      : []),
-  ];
+  const onPages: Row[] = has("calendar")
+    ? [
+        { label: t.move, keys: ["←", "→"], codes: ["ArrowLeft", "ArrowRight"] },
+        { label: t.today, keys: ["T"], codes: [where("t") ?? "KeyT"] },
+      ]
+    : [];
 
   return (
     <dialog
@@ -661,8 +659,8 @@ export default function ShortcutsDialog({ only, onClose }: { only?: readonly Nav
         </header>
 
         {/* The drawing is for the mouse; the real keyboard plays the same keys. */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: hidden from assistive technology, which reads the line below */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard itself is the keyboard way in */}
+        {/* Hidden from assistive technology, which reads the line below */}
+        {/* The keyboard itself is the keyboard way in */}
         <div
           aria-hidden
           onPointerDown={(event) => {

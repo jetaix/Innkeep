@@ -105,10 +105,8 @@ async function admit(sent: unknown) {
 }
 
 /** What was sent, as an object: the change itself checks every field. */
-const json = validator(
-  "json",
-  (value): Record<string, unknown> =>
-    value && typeof value === "object" ? (value as Record<string, unknown>) : {},
+const json = validator("json", (value): Record<string, unknown> =>
+  value && typeof value === "object" ? (value as Record<string, unknown>) : {},
 );
 
 const signingIn = z.object({ email: z.string().max(200), password: z.string().max(500) });

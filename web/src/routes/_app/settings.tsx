@@ -555,7 +555,7 @@ function Assistant() {
           innkeep: {
             command: "npx",
             // No space inside the argument: some systems split it there. The value comes from `env`.
-            // biome-ignore lint/suspicious/noTemplateCurlyInString: mcp-remote fills this in, not JavaScript
+            // oxlint-disable-next-line eslint/no-template-curly-in-string -- mcp-remote fills this in, not JavaScript
             args: ["-y", "mcp-remote", mcpUrl, "--header", "Authorization:${AUTH_HEADER}"],
             env: { AUTH_HEADER: `Bearer ${token}` },
           },

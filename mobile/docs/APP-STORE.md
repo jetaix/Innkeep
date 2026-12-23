@@ -241,7 +241,7 @@ The same run then sends the iPhone archive to App Store Connect. Expo does
 that without asking anything, so it needs two things set once:
 
 - An App Store Connect API key in the project's credentials: `bunx eas
-credentials`, iOS, production, App Store Connect API key.
+  credentials`, iOS, production, App Store Connect API key.
 - The app's number in App Store Connect (App Information, Apple ID) as
   `ascAppId` under `submit.production.ios` in `eas.json`.
 

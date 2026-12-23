@@ -26,7 +26,7 @@ be in only one of them, and once.
 
 1. **Keyword before brand.** Nobody searches "Innkeep" yet, so the name starts with what the
    app is, then the brand: `Rental Manager: Innkeep Club`, not `Innkeep Club: Rental
-Manager`. The brand stays `Innkeep Club` ("Innkeep" alone belongs to another developer).
+   Manager`. The brand stays `Innkeep Club` ("Innkeep" alone belongs to another developer).
 2. **Subtitle adds keywords.** It reads as a benefit, and uses none of the name's words.
 3. **Keywords field: single words, commas, no spaces.** `vacation,turnover,cleaner`, not
    `vacation rental, turnover cleaning`. Never repeat a word of the name or subtitle, never
@@ -40,7 +40,7 @@ Manager`. The brand stays `Innkeep Club` ("Innkeep" alone belongs to another dev
    is mostly guests; `rental manager`, `channel manager`, `turnover`, `cleaner` are hosts.
 6. **Localize by how people search, not by translating.** French keywords are chosen from
    what French hosts type (`gîte`, `meublé de tourisme`, `gestion locative`, `location
-saisonnière`, `ménage`, `conciergerie`), following `docs/FRENCH.md`, and may differ in
+   saisonnière`, `ménage`, `conciergerie`), following `docs/FRENCH.md`, and may differ in
    meaning from the English ones. Check an AI's or a tool's suggestions before using them.
 7. **Description and promotional text are for people.** No keyword stuffing. Promotional text
    (changeable without a new version) carries what's new or seasonal.

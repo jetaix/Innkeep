@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortPackageJson": false,
+  "useTabs": false,
+  "tabWidth": 2,
+  "printWidth": 110,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "semi": true,
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "ignorePatterns": [
+    "DESIGN.md",
+    "docs/ALTERNATIVES.md",
+    "docs/store",
+    "docs/screenshots",
+    "bun.lock",
+    "safari",
+    "mobile/exact.mjs",
+    "mobile/bun.lock",
+    "mobile/.vscode",
+    ".claude/skills/impeccable",
+    ".claude/agents/impeccable-*.md",
+    ".agents/skills/e2e",
+    "mobile/AGENTS.md",
+    "**/*.html"
+  ]
+}

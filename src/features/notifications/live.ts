@@ -134,17 +134,15 @@ function stateOf(
   words: LiveWords,
   day: LiveDay,
 ): TodayState {
-  const rows = moves.map(
-    (move, index): TodayMove => ({
-      key: `${move.propertyId}-${move.out ? "out" : "in"}-${index}`,
-      time: move.time,
-      at: day.instant(move.time),
-      out: move.out,
-      label: `${move.out ? words.out : words.in} · ${move.place}`,
-      note: move.note,
-      done: move.done,
-    }),
-  );
+  const rows = moves.map((move, index): TodayMove => ({
+    key: `${move.propertyId}-${move.out ? "out" : "in"}-${index}`,
+    time: move.time,
+    at: day.instant(move.time),
+    out: move.out,
+    label: `${move.out ? words.out : words.in} · ${move.place}`,
+    note: move.note,
+    done: move.done,
+  }));
   const left = rows.filter((row) => !row.done);
   const { shown, more } = rowsThatFit(rows, words);
   return {

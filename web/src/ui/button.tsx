@@ -82,5 +82,6 @@ export function Button({
   type = "button",
   ...props
 }: Omit<ComponentProps<"button">, "className" | "style"> & ButtonStyle & { xstyle?: stylex.StyleXStyles }) {
+  // oxlint-disable-next-line react/button-has-type -- `type` is "button" unless the caller says otherwise
   return <button type={type} {...props} {...stylex.props(buttonStyle({ variant, size }), xstyle)} />;
 }

@@ -492,7 +492,7 @@ describe("the MCP server's tools", () => {
     const { result } = await rpc("tools/call", { name, arguments: args });
     const text = (result.content as { text: string }[])[0].text;
     const refused = result.isError === true;
-    // biome-ignore lint/suspicious/noExplicitAny: each test reads the shape it asked for.
+    // oxlint-disable-next-line typescript/no-explicit-any -- each test reads the shape it asked for.
     return { refused, text, data: (refused ? null : JSON.parse(text)) as any };
   };
   const day = (ahead: number) => addDays(today(), ahead);

@@ -12,7 +12,7 @@
 | Database                    | **Postgres**: **PGlite** in a local folder, or a server such as **Supabase**; **Drizzle ORM** |
 | Validation                  | **zod**                                                                                       |
 | Tests                       | **Vitest**                                                                                    |
-| Lint / format               | **Biome**                                                                                     |
+| Lint / format               | **Oxlint** + **Oxfmt**                                                                        |
 | Mobile                      | **Exact** (custom native shell under `mobile/`, EAS builds for iOS/Android)                   |
 | Browser extension           | Vanilla JS (Chrome / Safari packaging in-repo)                                                |
 

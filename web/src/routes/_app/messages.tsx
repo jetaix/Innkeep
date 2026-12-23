@@ -279,9 +279,9 @@ function Thread({ id }: { id: number }) {
   const read = useMutation(markConversationRead);
   const unread = conversation?.unread ?? 0;
   // Opening a conversation reads it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once per opened conversation with news
   useEffect(() => {
     if (unread > 0) read.mutate(id);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per opened conversation with news
   }, [id, unread]);
 
   if (isPending || !conversation) return <Loading />;
