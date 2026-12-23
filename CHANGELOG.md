@@ -7,6 +7,12 @@ minor version may change how things work.
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-23
+
+### Changed
+
+- Check types with TypeScript 7 (#305)
+
 ## 0.5.0 - 2026-12-22
 
 ### Added
