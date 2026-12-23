@@ -239,7 +239,7 @@
   "purpose.unlock": "Déverrouiller Innkeep",
   "setup.sounds": "Sons",
   "setup.optional": "Facultatif",
-  "setup.other.title": "Aussi sur {platform} ?",
+  "setup.other.title": "Votre calendrier {platform} aussi",
   "setup.place.default": "Mon logement",
   "setup.calendar.title": "Importez vos réservations",
   "setup.calendar.intro": "Innkeep lit le lien de calendrier que vous donne Airbnb ou Booking.com. Aucun mot de passe, rien à installer.",

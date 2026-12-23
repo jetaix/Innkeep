@@ -239,7 +239,7 @@
   "purpose.unlock": "Unlock Innkeep",
   "setup.sounds": "Sounds",
   "setup.optional": "Optional",
-  "setup.other.title": "Also on {platform}?",
+  "setup.other.title": "Your {platform} calendar too",
   "setup.place.default": "My rental",
   "setup.calendar.title": "Bring in your reservations",
   "setup.calendar.intro": "Innkeep reads the calendar link that Airbnb or Booking.com gives you. No password, nothing to install.",

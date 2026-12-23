@@ -151,9 +151,16 @@ test "a new host pastes one calendar link, sees every reservation it brought in,
   tap "setup-link"
   clock settle
   expect text "setup-calendar-error" == "This link is from neither Airbnb nor Booking.com. Copy the calendar link one of them gives you."
+  // A link typed by hand is not sent half-written: only a paste reads by itself (the earlier error stays).
+  type "setup-calendar-link" "https://ical.booking.com/v1/export?t"
+  type "setup-calendar-link" "https://ical.booking.com/v1/export?t="
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Paste at least one calendar link, from Airbnb or Booking.com, to continue."
+  type "setup-calendar-link" ""
   // A whole Booking.com link reads as it is pasted, under Booking.com's name; one that does not read holds the host there.
   answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
-  type "setup-calendar-link" "https://ical.booking.com/v1/export?t=wrong"
+  type "setup-calendar-link" paste "https://ical.booking.com/v1/export?t=wrong"
   clock data
   clock settle
   expect text "setup-calendar-error" == "Innkeep could not read this link. Check that you copied the whole link, then try again."
@@ -162,7 +169,7 @@ test "a new host pastes one calendar link, sees every reservation it brought in,
   answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": false}
   answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "My rental"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}]}
   answer fetch "https://inn.test/api/app/setup/1" method GET with 200 {"property": {"id": 1, "name": "My rental"}, "listings": [], "summary": {"stays": 2, "named": 0, "found": {"airbnb": 2, "booking": 0}, "upcoming": [{"source": "airbnb", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}], "ahead": [{"source": "airbnb", "kind": "reservation", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"source": "airbnb", "kind": "reservation", "checkIn": "2026-03-10", "checkOut": "2026-03-12"}]}}
-  type "setup-calendar-link" "https://www.airbnb.com/calendar/ical/1.ics?s=abc"
+  type "setup-calendar-link" paste "https://www.airbnb.com/calendar/ical/1.ics?s=abc"
   clock data
   clock settle
   expect text "setup-title" == "Your reservations are in"
@@ -176,6 +183,23 @@ test "a new host pastes one calendar link, sees every reservation it brought in,
   expect tree has "setup-other"
   expect tree has "setup-open-booking"
   expect tree missing "setup-open-airbnb"
+  // A Booking.com link that does not read: the error shows and its field stays open, though the link was kept.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
+  answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "My rental"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}, {"id": 2, "propertyId": 1, "channel": "booking", "icalUrl": "https://ical.booking.com/v1/export?t=wrong", "lastSyncedAt": null, "lastSyncError": "404"}]}
+  type "setup-calendar-link" paste "https://ical.booking.com/v1/export?t=wrong"
+  clock data
+  clock settle
+  expect text "setup-calendar-error" == "Innkeep could not read this link. Check that you copied the whole link, then try again."
+  expect tree has "setup-other"
+  expect tree has "setup-calendar-link"
+  // The right one reads: the field goes, both platforms are in.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": false}
+  answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "My rental"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}, {"id": 2, "propertyId": 1, "channel": "booking", "icalUrl": "https://ical.booking.com/v1/export?t=good", "lastSyncedAt": 1767225600000, "lastSyncError": null}]}
+  type "setup-calendar-link" paste "https://ical.booking.com/v1/export?t=good"
+  clock data
+  clock settle
+  expect tree missing "setup-calendar-error"
+  expect tree missing "setup-other"
   // No extension step: the app opens, and Today offers the extension there.
   expect state setupFor == ""
   tap "setup-finish"

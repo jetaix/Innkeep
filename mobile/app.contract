@@ -586,8 +586,9 @@ fn bothText(n: number, closed: number): string = t("setup.found.both", stays=(n 
 // Which platform a pasted calendar link is from, by its address: "" when neither. One field takes
 // either, so a link can never land under the wrong platform's name.
 fn linkPlatform(v: string): string = v.toLowerCase().includes("airbnb.") ? "airbnb" : v.toLowerCase().includes("booking.com") ? "booking" : ""
-// A whole calendar link, as each platform gives it: read as soon as it is pasted, nothing to press.
-fn linkComplete(v: string): bool = v.trim().startsWith("http") and (linkPlatform(v) == "airbnb" ? v.toLowerCase().includes(".ics") : linkPlatform(v) == "booking" ? v.toLowerCase().includes("ical") : false)
+// A whole calendar link, as each platform gives it (Airbnb's ends its path in .ics, Booking.com's
+// carries its token): read as soon as it is pasted, nothing to press.
+fn linkComplete(v: string): bool = v.trim().startsWith("http") and (linkPlatform(v) == "airbnb" ? v.toLowerCase().includes(".ics") : linkPlatform(v) == "booking" ? v.toLowerCase().includes("ical") and v.includes("t=") : false)
 fn platformName(p: string): string = p == "airbnb" ? "Airbnb" : "Booking.com"
 fn foundText(lane: string, n: number, closed: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : staysText(n)) : n == 0 ? (closed == 0 ? t("setup.found.booking.none") : closedText(closed)) : closed == 0 ? staysText(n) : bothText(n, closed)
 // The live calendar's day under the finger: taken on which platform, or free.
@@ -727,10 +728,12 @@ component App
   // What the host pastes: one field for either platform's link, told apart by its address.
   state calendarLink = ""
   // The platform still missing once one calendar is in, offered on the reservations step.
-  derive otherPlatform = setup.airbnb and not setup.booking ? "booking" : setup.booking and not setup.airbnb ? "airbnb" : ""
+  derive otherPlatform = setup.airbnb and not setup.booking ? "booking" : setup.booking and not setup.airbnb ? "airbnb" : calendarError != "" ? adding : ""
   mutation calendared as shape Reply refreshes setup then afterCalendars
   // Read was pressed on a link that is neither platform's: said under the field.
   state tried = false
+  // The platform of the link last sent: a second one that does not read keeps its field open.
+  state adding = ""
   derive calendarError = pending(calendared) ? "" : calendarLink.trim() != "" and linkPlatform(calendarLink) == "" and tried ? t("setup.calendar.which") : failed(calendared) ? t("error.server") : match calendared { case some(r) => r.error == "empty" ? t("setup.calendar.empty") : r.error == "unreadable" ? t("setup.calendar.unreadable") : r.error == "input" ? t("setup.calendar.input") : errorText(r.error), case none => "" }
   // The sounds of the first steps (a soft tap, a chime once the calendar reads): on unless turned off.
   state setupSounds = true persist
@@ -1097,12 +1100,17 @@ component App
       calendarLink = ""
       haptic("success")
       pull()
-  // A whole link pasted reads at once: the host has nothing else to press.
+  // Typed by hand, a link waits for Read or Go: half a link is never sent.
   action setCalendarLink(v: string)
     calendarLink = v
     tried = false
-    if linkComplete(v)
-      readLink(v)
+  // A whole link pasted takes the field's place and reads at once: nothing else to press.
+  action pasteLink(e: ClipboardEvent)
+    if linkComplete(e.text.trim())
+      preventDefault()
+      calendarLink = e.text.trim()
+      tried = false
+      readLink(e.text.trim())
   action readCalendars
     readLink(calendarLink)
   // The link goes under its own platform's name; one from neither is said before anything is sent.
@@ -1114,6 +1122,7 @@ component App
       else
         cue("bubble")
         haptic("impact-light")
+        adding = linkPlatform(v)
         send calendared = linkCalendars(server, setup.place, t("setup.place.default"), linkPlatform(v) == "airbnb" ? v : "", linkPlatform(v) == "booking" ? v : "")
   // The platform's own calendar page, in Safari or its app, where the link is copied.
   action openPlatform(p: string)
@@ -2261,7 +2270,7 @@ component App
                   // 2. Paste: either platform's link, read the moment it is whole.
                   column gap=8 animation=(still ? "none" : "rise 600ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     text t("setup.calendar.paste") role="heading" aria-level=2 font="-exact-headline"
-                    LinkField(value=calendarLink, change=setCalendarLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
+                    LinkField(value=calendarLink, change=setCalendarLink, paste=pasteLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
                     if calendarError != ""
                       text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
                   // Done on a computer instead: this screen looks again every few seconds and moves on.
@@ -2290,7 +2299,7 @@ component App
                         Badge(label=t("setup.optional"), tint=none)
                       column background-color="panel" border-radius=14 padding="4px 16px"
                         PlatformRow(platform=otherPlatform, where=(otherPlatform == "airbnb" ? t("setup.calendar.where.airbnb") : t("setup.calendar.where.booking")), open=openPlatform(otherPlatform), last=true)
-                      LinkField(value=calendarLink, change=setCalendarLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
+                      LinkField(value=calendarLink, change=setCalendarLink, paste=pasteLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
                       if calendarError != ""
                         text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
                 if setupError != ""
@@ -2337,13 +2346,14 @@ component LinkField
   props
     value: string
     change: action
+    paste: action
     read: action
     busy: bool
     label: string
     name: string
   view
     column gap=10 background-color="panel" border-radius=14 padding="12px 16px"
-      input value=value input=change placeholder=t("setup.calendar.placeholder") aria-label=label
+      input value=value input=change paste=paste disabled=busy placeholder=t("setup.calendar.placeholder") aria-label=label
         inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false
         enterkeyhint="go" submit=read testId=`setup-${name}-link` min-width=0 min-height=44
       button press=read buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="setup-link"

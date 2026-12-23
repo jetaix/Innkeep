@@ -206,7 +206,8 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   (team ID and `club.innkeep.main`) and Sign in with Apple on the App ID.
 - **First steps** for a new host: one screen opens Airbnb's or Booking.com's
   calendar page (**Open**) and takes either calendar link in one field, read
-  as soon as it's pasted and filed under the platform its address belongs to
+  as soon as it's pasted (a link typed by hand waits for **Read My Calendar**)
+  and filed under the platform its address belongs to
   (the one step that can't be skipped; the place is called "My rental" until
   renamed). It also says the link can be pasted on www.innkeep.club from a
   computer instead: the screen moves on by itself. Every coming reservation
