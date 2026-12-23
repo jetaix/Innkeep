@@ -102,8 +102,6 @@ test "today draws each place's day as a bar, and its glass opens the stay"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect text "occupancy" == "50%"
@@ -120,7 +118,7 @@ test "today draws each place's day as a bar, and its glass opens the stay"
   expect text "detail-property" == "Loft"
   expect text "detail-source" == "Airbnb"
 
-test "a new host links a calendar first, sees every reservation it brought in, can leave the extension for later, and the app opens"
+test "a new host pastes one calendar link, sees every reservation it brought in, and the app opens"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "missing"}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [], "toRefresh": 0, "old": [], "extension": "missing"}
@@ -136,35 +134,37 @@ test "a new host links a calendar first, sees every reservation it brought in, c
   clock settle
   expect state server == "https://inn.test"
   expect tree has "setup"
-  // No name to give: the calendar links come first.
-  expect text "setup-progress" == "Step 1 of 3"
-  expect text "setup-title" == "Welcome to Innkeep"
-  expect tree missing "setup-place-name"
+  // No name to give and no count of steps: where the link is, then one field for it.
+  expect tree missing "setup-progress"
+  expect text "setup-title" == "Bring in your reservations"
+  expect tree has "setup-open-airbnb"
+  expect tree has "setup-open-booking"
+  expect text "setup-computer" == "Easier on a computer? Sign in at inn.test with this account and paste the link there. This screen moves on by itself."
   // The calendar cannot be skipped: nothing pasted, nothing goes on.
   tap "setup-link"
   clock data
   clock settle
   expect text "setup-calendar-error" == "Paste at least one calendar link, from Airbnb or Booking.com, to continue."
-  expect text "setup-progress" == "Step 1 of 3"
   expect state setupFor == ""
-  // A link that does not read is said, and holds the host there.
-  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
-  type "setup-booking-link" "https://admin.booking.com/wrong.ics"
+  // A link from neither platform is said before anything is sent.
+  type "setup-calendar-link" "https://example.com/calendar"
   tap "setup-link"
+  clock settle
+  expect text "setup-calendar-error" == "This link is from neither Airbnb nor Booking.com. Copy the calendar link one of them gives you."
+  // A whole Booking.com link reads as it is pasted, under Booking.com's name; one that does not read holds the host there.
+  answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": true}
+  type "setup-calendar-link" "https://ical.booking.com/v1/export?t=wrong"
   clock data
   clock settle
   expect text "setup-calendar-error" == "Innkeep could not read this link. Check that you copied the whole link, then try again."
-  expect text "setup-progress" == "Step 1 of 3"
+  expect text "setup-title" == "Bring in your reservations"
   // Airbnb's link reads: every coming reservation it brought in, month by month, dates only.
   answer fetch "https://inn.test/api/app/setup/1/calendars" method PUT with 200 {"unreadable": false}
   answer fetch "https://inn.test/api/app/properties" method GET with 200 {"properties": [{"id": 1, "name": "My rental"}], "listings": [{"id": 1, "propertyId": 1, "channel": "airbnb", "icalUrl": "https://www.airbnb.com/calendar/ical/1.ics", "lastSyncedAt": 1767225600000, "lastSyncError": null}]}
   answer fetch "https://inn.test/api/app/setup/1" method GET with 200 {"property": {"id": 1, "name": "My rental"}, "listings": [], "summary": {"stays": 2, "named": 0, "found": {"airbnb": 2, "booking": 0}, "upcoming": [{"source": "airbnb", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}], "ahead": [{"source": "airbnb", "kind": "reservation", "checkIn": "2026-01-03", "checkOut": "2026-01-06"}, {"source": "airbnb", "kind": "reservation", "checkIn": "2026-03-10", "checkOut": "2026-03-12"}]}}
-  type "setup-booking-link" ""
-  type "setup-airbnb-link" "https://www.airbnb.com/calendar/ical/1.ics"
-  tap "setup-link"
+  type "setup-calendar-link" "https://www.airbnb.com/calendar/ical/1.ics?s=abc"
   clock data
   clock settle
-  expect text "setup-progress" == "Step 2 of 3"
   expect text "setup-title" == "Your reservations are in"
   expect text "setup-found-airbnb" == "Airbnb: 2 coming reservations found."
   expect text "setup-found-booking" == "Booking.com: not linked."
@@ -172,12 +172,11 @@ test "a new host links a calendar first, sees every reservation it brought in, c
   expect tree has "month-2026-01"
   expect tree has "month-2026-03"
   expect tree missing "month-2026-04"
-  tap "setup-stays-next"
-  clock settle
-  // The extension can wait: Later goes on.
-  expect text "setup-progress" == "Step 3 of 3"
-  expect tree has "setup-extension-todo"
-  expect text "setup-finish" == "Later"
+  // Booking.com can still be added here, and can wait.
+  expect tree has "setup-other"
+  expect tree has "setup-open-booking"
+  expect tree missing "setup-open-airbnb"
+  // No extension step: the app opens, and Today offers the extension there.
   expect state setupFor == ""
   tap "setup-finish"
   clock settle
@@ -203,7 +202,7 @@ test "a host who set everything up on a computer still sees their reservations b
   tap "connect"
   clock data
   clock settle
-  expect text "setup-progress" == "Step 1 of 3"
+  expect text "setup-title" == "Bring in your reservations"
   answer fetch "https://inn.test/api/app/properties" with 200 {"properties": [{"id": 1, "name": "Loft"}], "listings": []}
   answer fetch "https://inn.test/api/app/extension" with 200 {"status": {"state": "ready", "version": "0.17.0", "at": 1767225600000}, "required": "0.17.0", "token": "x", "links": []}
   answer fetch "https://inn.test/api/app/freshness" with 200 {"sources": [{"id": "reservations:airbnb", "kind": "reservations", "propertyId": null, "channel": "airbnb", "at": 1767225600000}], "toRefresh": 0, "old": [], "extension": "ready"}
@@ -212,10 +211,8 @@ test "a host who set everything up on a computer still sees their reservations b
   clock data
   clock settle
   // Nothing is skipped: the host sees what their calendar brought in, and goes on from there.
-  expect text "setup-progress" == "Step 2 of 3"
+  expect text "setup-title" == "Your reservations are in"
   expect state setupFor == ""
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect state setupFor == "https://inn.test"
@@ -232,8 +229,6 @@ test "a host whose space has no place left goes through the steps again, without
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect tree missing "setup"
@@ -245,8 +240,7 @@ test "a host whose space has no place left goes through the steps again, without
   clock data
   clock settle
   expect tree has "setup"
-  expect text "setup-progress" == "Step 1 of 3"
-  expect text "setup-title" == "Welcome to Innkeep"
+  expect text "setup-title" == "Bring in your reservations"
 
 test "today is never empty: this month's calendar, and Booking.com's closed periods among the next arrivals"
   answer fetch "https://inn.test/api/app/overview" with 200 {"properties": 1, "currency": "EUR", "arrivingToday": 0, "occupancy": 0.1, "urgent": 0, "today": "2026-01-01", "places": [], "months": [], "upcoming": [{"id": 9, "property": "My rental", "guest": null, "source": "booking", "kind": "block", "checkIn": "2026-01-09", "checkOut": "2026-01-12"}]}
@@ -258,8 +252,6 @@ test "today is never empty: this month's calendar, and Booking.com's closed peri
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock data
@@ -311,8 +303,6 @@ test "stays list who is there and who comes, and a row opens its stay"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-stays"
@@ -342,8 +332,6 @@ test "the calendar marks each night taken, by where it was booked"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -375,8 +363,6 @@ test "a stay is added, with its dates checked before it is sent"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -414,8 +400,6 @@ test "a stay's notes are changed, and one the host added can be deleted"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-stays"
@@ -448,8 +432,6 @@ test "cancelled reservations are kept and listed"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-stays"
@@ -467,8 +449,6 @@ test "a cleaning is ticked off on the Innkeep"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -493,8 +473,6 @@ test "a cleaning day is skipped from its own screen, and one is added by hand"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -528,8 +506,6 @@ test "a cleaning's status changes back and forth from its own screen, and a fail
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -570,8 +546,6 @@ test "the host asks the cleaner to confirm from a cleaning day, in Messages"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-cleaning"
@@ -600,8 +574,6 @@ test "a refused change is said, and signing out returns to the welcome"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-cleaning"
@@ -629,8 +601,6 @@ test "revenue shows each month after costs, and a cost is added and removed"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -668,8 +638,6 @@ test "a cost and a loan open their forms filled, to be changed"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -729,8 +697,6 @@ test "a cost and a loan are deleted from their own forms, after asking, without 
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -773,8 +739,6 @@ test "suggestions are listed, swiped away and brought back"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -798,8 +762,6 @@ test "properties show their calendars, and syncing can be asked for"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -827,8 +789,6 @@ test "reviews and prices are read"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -852,8 +812,6 @@ test "members are listed, and someone is invited by a link"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -883,8 +841,6 @@ test "a password is changed, the new one long enough"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -974,8 +930,6 @@ test "an admin turns on notifications for new and cancelled bookings, and the ph
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1007,8 +961,6 @@ test "an admin picks the notification sound: each tap plays it, and the pick is 
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1045,8 +997,6 @@ test "notifications turned off in the phone's settings are said, and the switch 
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1064,8 +1014,6 @@ test "a new host is asked for notifications once, after the first steps and befo
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1094,8 +1042,6 @@ test "turning notifications on from the first steps asks the phone only then"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect state alerts == false
@@ -1115,8 +1061,6 @@ test "a host whose Innkeep has not heard from the extension sees why and what to
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock data
@@ -1143,8 +1087,6 @@ test "stays with dates and no guest name, unread for 12 hours, put a sync button
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock data
@@ -1181,8 +1123,6 @@ test "calendar links unread for 12 hours are read again as the app opens, and by
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock data
   clock settle
@@ -1214,8 +1154,6 @@ test "a reservation booked since the host last looked shows on Today, opens its 
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock data
@@ -1280,8 +1218,6 @@ test "with every guest named, or an extension never heard from, Today has no syn
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock data
   clock settle
@@ -1300,8 +1236,6 @@ test "an admin puts the day on the Lock Screen, and the Innkeep is told how to s
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1332,8 +1266,6 @@ test "on the hosted Innkeep, Account says how long the trial has left and offers
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect tree missing "paywall"
@@ -1362,8 +1294,6 @@ test "a host who pays through the App Store can manage the subscription from Acc
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1438,8 +1368,6 @@ test "on the hosted Innkeep, the free week is offered once as setup ends, and No
   clock data
   clock settle
   expect tree missing "trial"
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect tree missing "setup"
@@ -1534,8 +1462,6 @@ test "a host who has used the app for weeks is asked for a rating on Revenue aft
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1559,8 +1485,6 @@ test "a new host is not asked for a rating, even after a good month"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1582,8 +1506,6 @@ test "leaving Revenue before two seconds asks for nothing"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1608,8 +1530,6 @@ test "a month already asked about is not asked about again"
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1699,8 +1619,6 @@ test "a host finds how to add the extension and the widgets under More"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1740,8 +1658,6 @@ test "on an iPhone, More offers Innkeep's icon and two others for the Home Scree
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1765,8 +1681,6 @@ test "where icons cannot change, More has no App Icon section"
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   tap "tab-more"
@@ -1784,8 +1698,6 @@ test "on the phone, a host on the free week sees the days left and Subscribe at 
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle
@@ -1819,8 +1731,6 @@ test "on the smallest iPhone, the notifications buttons and the free week's link
   tap "connect"
   clock data
   clock settle
-  tap "setup-stays-next"
-  clock settle
   tap "setup-finish"
   clock settle
   expect layout "notify-later" bottom <= layout "notify-page" bottom
@@ -1843,8 +1753,6 @@ test "on an iPhone with a home indicator, the notifications buttons sit at the f
   type "password" "the right one"
   tap "connect"
   clock data
-  clock settle
-  tap "setup-stays-next"
   clock settle
   tap "setup-finish"
   clock settle

@@ -204,11 +204,15 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   makes the account. Your own Innkeep signs in with its address, e-mail and
   password. It needs Clerk's Native API on, the app registered in Clerk
   (team ID and `club.innkeep.main`) and Sign in with Apple on the App ID.
-- **First steps** for a new host, as on the web: paste an Airbnb or
-  Booking.com calendar link, or both (the one step that can't be skipped; the
-  place is called "My rental" until renamed). Every coming reservation the
-  links brought in then shows month by month, and the extension comes last
-  and can wait (**Later**). A host who set everything up on a computer still
+- **First steps** for a new host: one screen opens Airbnb's or Booking.com's
+  calendar page (**Open**) and takes either calendar link in one field, read
+  as soon as it's pasted and filed under the platform its address belongs to
+  (the one step that can't be skipped; the place is called "My rental" until
+  renamed). It also says the link can be pasted on www.innkeep.club from a
+  computer instead: the screen moves on by itself. Every coming reservation
+  then shows month by month, with the other platform's link as an optional
+  extra, and **Open Innkeep** goes in. The extension isn't a step on the
+  iPhone: Today's card offers it. A host who set everything up on a computer still
   sees their reservations, then goes on (to the free week's offer on the
   hosted Innkeep). A host whose space has no place left goes through the same
   steps again, without the offer. Small sounds (with a switch) and haptics
