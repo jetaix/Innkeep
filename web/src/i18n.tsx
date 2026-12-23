@@ -108,7 +108,7 @@ export function currentLocale(): Locale {
 
 /** Remembers the host's language for a year and redraws the page in it. */
 export function setLocale(locale: Locale) {
-  // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every browser Innkeep supports
+  // oxlint-disable-next-line unicorn/no-document-cookie -- the Cookie Store API is not in every browser Innkeep supports
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
   document.documentElement.lang = locale;
   for (const listener of listeners) listener();

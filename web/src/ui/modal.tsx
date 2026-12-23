@@ -81,7 +81,7 @@ export function Modal({
           {label}
         </Button>
       )}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes it with Escape or the close button */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the keyboard closes it with Escape or the close button */}
       <dialog
         ref={dialog}
         aria-labelledby={heading}

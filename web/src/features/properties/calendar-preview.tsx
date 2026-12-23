@@ -3,7 +3,7 @@ import type { OtaChannel } from "@/db/schema";
 import { addDays, diffDays, type ISODate, today } from "@/lib/dates";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
-import { color, font, radius, text } from "../../tokens.stylex";
+import { color, radius, text } from "../../tokens.stylex";
 import { Hidden } from "../../ui/primitives";
 import { PLATFORMS } from "./shared";
 

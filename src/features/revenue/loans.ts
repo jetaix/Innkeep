@@ -179,19 +179,17 @@ function scheduleCosts(loan: CostedLoan, schedule: Line[]): Cost[] {
     .map((cost) => ({ ...cost, endsOn: `${addMonths(first, -1)}-01` }));
   return [
     ...earlier,
-    ...[...months].map(
-      ([month, amount]): Cost => ({
-        id: -loan.id,
-        propertyId: loan.propertyId,
-        label: loan.label,
-        category: "loan",
-        frequency: "once",
-        amount,
-        appliesTo: "all",
-        startsOn: `${month}-01`,
-        endsOn: null,
-      }),
-    ),
+    ...[...months].map(([month, amount]): Cost => ({
+      id: -loan.id,
+      propertyId: loan.propertyId,
+      label: loan.label,
+      category: "loan",
+      frequency: "once",
+      amount,
+      appliesTo: "all",
+      startsOn: `${month}-01`,
+      endsOn: null,
+    })),
   ];
 }
 

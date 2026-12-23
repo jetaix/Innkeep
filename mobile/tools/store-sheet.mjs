@@ -26,7 +26,7 @@ function block(label, text, limit) {
   return [`**${label}**${count}`, "", "```text", text, "```", ""];
 }
 
-/** A table with its columns aligned, as Biome formats Markdown. */
+/** A table with its columns aligned, as Oxfmt formats Markdown. */
 function table(rows) {
   const widths = rows[0].map((_, at) => Math.max(3, ...rows.map((row) => [...row[at]].length)));
   const line = (cells) => `| ${cells.map((cell, at) => cell.padEnd(widths[at])).join(" | ")} |`;

@@ -89,7 +89,7 @@ export function SidebarNav({
   const { m } = useI18n();
   // On a phone the menu is a strip that scrolls sideways: keep the current page in view.
   const strip = useRef<HTMLElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the page changes
+  // Runs again when the page changes
   useEffect(() => {
     const nav = strip.current;
     const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');

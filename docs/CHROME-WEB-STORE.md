@@ -168,6 +168,7 @@ The only network requests the extension makes go to the address saved in step 3 
   to Chrome** button too; it reads the link when the site is built, so
   build (or redeploy) again after setting it. Hosts still open **Settings** in the extension to paste
   their Innkeep address and token.
+
 - Each merge to `main` that changes `extension/` raises its version by itself
   (README.md, "Versions and releases"): then upload the ZIP of the new
   `extension-vX.Y.Z` release, or build it with `bun run package:extension`.

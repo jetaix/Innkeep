@@ -11,7 +11,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it describes the folder layout an
 - Every control is keyboard reachable and labelled. Page shortcuts use `data-shortcut`.
 - Every page works on a phone (390 px wide): no sideways scrolling of the page, wide tables inside a wrapper that scrolls sideways (`position: relative; overflow-x: auto`), grids start at one column, form fields at 16 px. Check it before finishing.
 - No user-visible text in components: add it to `src/i18n/messages/<area>.ts` in English and French, read it with `useI18n("<area>")`, and format dates and amounts with `fmt` from the same call. Write the French natively, not as a translation of the English: follow [docs/FRENCH.md](docs/FRENCH.md) ("vous", French typography, Apple's French terms, Innkeep's glossary).
-- Use bun for installs and scripts (`bun install`, `bun run <script>`), and Biome for formatting and linting.
+- Use bun for installs and scripts (`bun install`, `bun run <script>`), Oxfmt for formatting and Oxlint for linting.
 - Tests run with Vitest: `bun run test`, not `bun test`.
 - Run `bun run check` before finishing.
 - Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): description`, with `!` before the colon and a `BREAKING CHANGE:` footer for a breaking change. The types and scopes are in CONTRIBUTING.md, “Commit messages”.

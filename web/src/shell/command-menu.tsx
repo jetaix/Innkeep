@@ -217,16 +217,14 @@ export function CommandMenu({
   }, [navigate, only]);
 
   const entries: Entry[] = [
-    ...pages.map(
-      (item): Entry => ({
-        id: item.id,
-        group: "goTo",
-        label: m.common.nav[item.id],
-        icon: item.icon,
-        keys: ["G", item.key.toUpperCase()],
-        run: () => void navigate({ to: item.href }),
-      }),
-    ),
+    ...pages.map((item): Entry => ({
+      id: item.id,
+      group: "goTo",
+      label: m.common.nav[item.id],
+      icon: item.icon,
+      keys: ["G", item.key.toUpperCase()],
+      run: () => void navigate({ to: item.href }),
+    })),
     // Someone who can only read has nothing to add.
     ...(only
       ? []
@@ -292,7 +290,7 @@ export function CommandMenu({
         <Kbd>⌘K</Kbd>
       </button>
 
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes it with Escape */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the keyboard closes it with Escape */}
       <dialog
         ref={dialog}
         aria-label={c.label}
@@ -346,7 +344,7 @@ export function CommandMenu({
                   {c[group]}
                 </div>
                 {items.map((entry) => (
-                  // biome-ignore lint/a11y/useKeyWithClickEvents: the field above handles the keyboard for every option
+                  // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the field above handles the keyboard for every option
                   <div
                     key={entry.id}
                     id={optionId(entry)}
