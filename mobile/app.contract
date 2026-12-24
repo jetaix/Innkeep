@@ -583,6 +583,13 @@ fn inviteTone(i: number): string = i == 0 ? "welcome.coral" : "welcome.blue"
 fn staysText(n: number): string = n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)
 fn closedText(n: number): string = n == 1 ? t("setup.found.closed.one") : t("setup.found.closed", count=`${n}`)
 fn bothText(n: number, closed: number): string = t("setup.found.both", stays=(n == 1 ? t("setup.found.stays.one") : t("setup.found.stays", count=`${n}`)), periods=(closed == 1 ? t("setup.found.periods.one") : t("setup.found.periods", count=`${closed}`)), why=(closed == 1 ? t("setup.found.why.one") : t("setup.found.why")))
+// Which platform a pasted calendar link is from, by its address: "" when neither. One field takes
+// either, so a link can never land under the wrong platform's name.
+fn linkPlatform(v: string): string = v.toLowerCase().includes("airbnb.") ? "airbnb" : v.toLowerCase().includes("booking.com") ? "booking" : ""
+// A whole calendar link, as each platform gives it (Airbnb's ends its path in .ics, Booking.com's
+// carries its token): read as soon as it is pasted, nothing to press.
+fn linkComplete(v: string): bool = v.trim().startsWith("http") and (linkPlatform(v) == "airbnb" ? v.toLowerCase().includes(".ics") : linkPlatform(v) == "booking" ? v.toLowerCase().includes("ical") and v.includes("t=") : false)
+fn platformName(p: string): string = p == "airbnb" ? "Airbnb" : "Booking.com"
 fn foundText(lane: string, n: number, closed: number): string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : staysText(n)) : n == 0 ? (closed == 0 ? t("setup.found.booking.none") : closedText(closed)) : closed == 0 ? staysText(n) : bothText(n, closed)
 // The live calendar's day under the finger: taken on which platform, or free.
 fn joinText(code: string): string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
@@ -713,16 +720,21 @@ component App
   derive setupKnown = setup.server == server
   // The calendar is in: a link saved, or bookings the extension has already read.
   derive setupReady = setup.linked or setup.synced
-  // The step a host is on: 1 the calendar links (the one that cannot be skipped), 2 the
-  // reservations they brought in, 3 the extension, which can wait.
-  state setupPast = 1
-  derive setupStage = not setupReady ? 1 : setupPast < 2 ? 2 : 3
+  // The step a host is on: 1 the calendar link (the one that cannot be skipped), 2 the
+  // reservations it brought in, where a second platform's link can still be added. The extension
+  // is not a step: Today's card offers it once the host is in.
+  derive setupStage = not setupReady ? 1 : 2
   derive setupError = pending(setup) ? "" : match failure(setup) { case some(f) => loadText(f.code), case none => "" }
-  // What the host types on the first step.
-  state airbnbLink = ""
-  state bookingLink = ""
+  // What the host pastes: one field for either platform's link, told apart by its address.
+  state calendarLink = ""
+  // The platform still missing once one calendar is in, offered on the reservations step.
+  derive otherPlatform = setup.airbnb and not setup.booking ? "booking" : setup.booking and not setup.airbnb ? "airbnb" : calendarError != "" ? adding : ""
   mutation calendared as shape Reply refreshes setup then afterCalendars
-  derive calendarError = pending(calendared) ? "" : failed(calendared) ? t("error.server") : match calendared { case some(r) => r.error == "empty" ? t("setup.calendar.empty") : r.error == "unreadable" ? t("setup.calendar.unreadable") : r.error == "input" ? t("setup.calendar.input") : errorText(r.error), case none => "" }
+  // Read was pressed on a link that is neither platform's: said under the field.
+  state tried = false
+  // The platform of the link last sent: a second one that does not read keeps its field open.
+  state adding = ""
+  derive calendarError = pending(calendared) ? "" : calendarLink.trim() != "" and linkPlatform(calendarLink) == "" and tried ? t("setup.calendar.which") : failed(calendared) ? t("error.server") : match calendared { case some(r) => r.error == "empty" ? t("setup.calendar.empty") : r.error == "unreadable" ? t("setup.calendar.unreadable") : r.error == "input" ? t("setup.calendar.input") : errorText(r.error), case none => "" }
   // The sounds of the first steps (a soft tap, a chime once the calendar reads): on unless turned off.
   state setupSounds = true persist
   // Stays as a list, or as the months' calendar.
@@ -788,10 +800,6 @@ component App
   mutation wrote as shape Reply refreshes overview, stays, cancelled, cleaning, revenue, tips, places, people then afterWrite
   mutation invited as shape Linked refreshes people then afterInvite
   mutation rekeyed as shape Reply then afterRekey
-  // The film of the Safari steps, floated over Safari by the phone's own module.
-  mutation guided as shape Reply then afterGuide
-
-  derive guidedOpen = match guided { case some(r) => r.ok, case none => false }
   derive connectError = pending(connected) ? "" : match connected { case some(r) => r.error, case none => "" }
   derive connectedTo = match connected { case some(r) => r.server, case none => "" }
   derive connectedAs = match connected { case some(r) => r.role, case none => "" }
@@ -1089,21 +1097,37 @@ component App
         offerFor = server
         alertsFor = server
       setupFor = server
-      setupPast = 1
+      calendarLink = ""
       haptic("success")
       pull()
-  action seeStays
-    haptic("selection")
-    setupPast = 2
-  action setAirbnbLink(v: string)
-    airbnbLink = v
-  action setBookingLink(v: string)
-    bookingLink = v
+  // Typed by hand, a link waits for Read or Go: half a link is never sent.
+  action setCalendarLink(v: string)
+    calendarLink = v
+    tried = false
+  // A whole link pasted takes the field's place and reads at once: nothing else to press.
+  action pasteLink(e: ClipboardEvent)
+    if linkComplete(e.text.trim())
+      preventDefault()
+      calendarLink = e.text.trim()
+      tried = false
+      readLink(e.text.trim())
   action readCalendars
+    readLink(calendarLink)
+  // The link goes under its own platform's name; one from neither is said before anything is sent.
+  action readLink(v: string)
     if not pending(calendared)
-      cue("bubble")
-      haptic("impact-light")
-      send calendared = linkCalendars(server, setup.place, t("setup.place.default"), airbnbLink, bookingLink)
+      if v.trim() != "" and linkPlatform(v) == ""
+        tried = true
+        haptic("error")
+      else
+        cue("bubble")
+        haptic("impact-light")
+        adding = linkPlatform(v)
+        send calendared = linkCalendars(server, setup.place, t("setup.place.default"), linkPlatform(v) == "airbnb" ? v : "", linkPlatform(v) == "booking" ? v : "")
+  // The platform's own calendar page, in Safari or its app, where the link is copied.
+  action openPlatform(p: string)
+    haptic("impact-light")
+    openURL(p == "airbnb" ? "https://www.airbnb.com/multicalendar" : "https://admin.booking.com/")
   // The calendar reads: the chime, the success in the hand, and the live calendar fills.
   action afterCalendars
     match calendared
@@ -1111,8 +1135,7 @@ component App
         if r.ok
           cue("chime")
           haptic("success")
-          airbnbLink = ""
-          bookingLink = ""
+          calendarLink = ""
         else
           haptic("error")
       case none
@@ -1126,15 +1149,6 @@ component App
   action checkSetup
     haptic("impact-light")
     refresh setup
-  // Safari opens on the Innkeep's own guide, the film of the steps floating over it.
-  action addExtension
-    if not pending(guided)
-      haptic("impact-light")
-      send guided = showGuide(setup.guide, lang)
-  // Where the phone's module opened nothing, the guide still opens, as a link.
-  action afterGuide
-    if not guidedOpen
-      openURL(setup.guide)
   // The film of the Safari steps, from the extension's screen under More.
   action watchGuide
     if not pending(helped)
@@ -2236,36 +2250,33 @@ component App
           else
             scroll flex=1 min-height=0
               column gap=22 padding="calc(16px + var(--exact-safe-area-inset-top)) 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px"
-                // Three segments; the one just reached fills from the left.
-                row align-items="center" gap=12
-                  row flex=1 gap=6 aria-hidden=true
-                    for n in [1, 2, 3] key=`${n}`
-                      view flex=1 height=4 border-radius=2 background-color="sunken" overflow="hidden"
-                        view height="100%" border-radius=2 background-color="-exact-label" transform-origin="0% 50%"
-                          scale=(n <= setupStage ? "1 1" : "0 1") transition=(still ? "none" : "scale 700ms cubic-bezier(0.16, 1, 0.3, 1)")
-                  text t("setup.progress", step=`${setupStage}`) font="-exact-footnote" color="-exact-secondary-label" testId="setup-progress"
+                // No count of steps: one screen, the calendar, then the app. Only the sounds' switch.
+                row justify-content="flex-end"
                   button press=setSetupSounds(not setupSounds) aria-label=t("setup.sounds") aria-pressed=setupSounds testId="setup-sounds"
                     image (setupSounds ? "symbol:speaker" : "symbol:speaker-mute") color="-exact-secondary-label"
+                // The one step that cannot be skipped: where the link is, first, then one field for it.
                 if setupStage == 1
                   column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    text t("setup.welcome") role="heading" aria-level=1 font="-exact-title1" font-weight=700
+                    text t("setup.calendar.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
                       font-size="min(-exact-title1, 34px)" testId="setup-title"
                     text t("setup.calendar.intro") color="-exact-secondary-label"
-                  column background-color="panel" border-radius=14 padding="4px 16px"
-                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    CalendarField(label=t("setup.calendar.airbnb"), value=airbnbLink, change=setAirbnbLink, tone="source.airbnb", name="airbnb", last=false)
-                    hr
-                    CalendarField(label=t("setup.calendar.booking"), value=bookingLink, change=setBookingLink, tone="source.booking", name="booking", last=true)
-                  if calendarError != ""
-                    text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
-                  button press=readCalendars buttonStyle="prominent-glass" -exact-control-size="large" disabled=pending(calendared) testId="setup-link"
-                    text (pending(calendared) ? t("setup.calendar.reading") : t("setup.calendar.read"))
-                  column gap=6
-                    text t("setup.calendar.find") font="-exact-headline"
-                    text t("setup.calendar.where.airbnb") font="-exact-subheadline" color="-exact-secondary-label"
-                    text t("setup.calendar.where.booking") font="-exact-subheadline" color="-exact-secondary-label"
-                // Every coming reservation the links brought in, month by month: what Innkeep already
-                // knows, before anything else is asked.
+                  // 1. Copy: each platform's calendar page opens in one tap, with the way to its link.
+                  column gap=8 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.calendar.copy") role="heading" aria-level=2 font="-exact-headline"
+                    column background-color="panel" border-radius=14 padding="4px 16px"
+                      PlatformRow(platform="airbnb", where=t("setup.calendar.where.airbnb"), open=openPlatform("airbnb"), last=false)
+                      hr
+                      PlatformRow(platform="booking", where=t("setup.calendar.where.booking"), open=openPlatform("booking"), last=true)
+                  // 2. Paste: either platform's link, read the moment it is whole.
+                  column gap=8 animation=(still ? "none" : "rise 600ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.calendar.paste") role="heading" aria-level=2 font="-exact-headline"
+                    LinkField(value=calendarLink, change=setCalendarLink, paste=pasteLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
+                    if calendarError != ""
+                      text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
+                  // Done on a computer instead: this screen looks again every few seconds and moves on.
+                  text t("setup.calendar.computer", address=server.replaceAll("https://", "").replaceAll("http://", "")) font="-exact-footnote" color="-exact-secondary-label" testId="setup-computer"
+                // Every coming reservation the link brought in, month by month: what Innkeep already
+                // knows. The other platform's link can be added here, and the app opens.
                 if setupStage == 2
                   column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     text t("setup.stays.title") role="heading" aria-level=1 font="-exact-title1" font-weight=700
@@ -2274,30 +2285,23 @@ component App
                   column gap=4 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
                     LaneKey(name="Airbnb", tone="source.airbnb", words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound, 0) : t("setup.live.notLinked")), test="airbnb")
                     LaneKey(name="Booking.com", tone="source.booking", words=(setup.booking ? foundText("booking", setup.bookingFound, setup.bookingClosed) : t("setup.live.notLinked")), test="booking")
+                  button press=finishSetup buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-finish"
+                    animation=(still ? "none" : "rise 600ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                    text t("setup.finish")
                   for m, i in setup.months key=m.key
-                    view animation=(still ? "none" : `rise 600ms ${120 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
+                    view animation=(still ? "none" : `rise 600ms ${160 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
                       MonthCard(month=m, name="month")
-                  button press=seeStays buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-stays-next"
-                    text t("setup.continue")
-                // The extension: optional, and it can wait.
-                if setupStage == 3
-                  column gap=8 animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    row align-items="center" gap=8 flex-wrap="wrap"
-                      text (setup.carried ? t("setup.extension.safari") : t("setup.extension")) role="heading" aria-level=1 font="-exact-title1" font-weight=700
-                        font-size="min(-exact-title1, 34px)" testId="setup-title" flex="0 1 auto"
-                      Badge(label=t("setup.optional"), tint=none)
-                    text t("setup.rest.intro") color="-exact-secondary-label"
-                  // On the iPhone that carries it, the extension is added here, in Safari, the film
-                  // of the steps floating over it. Elsewhere, the computer's way.
-                  column role="list" background-color="panel" border-radius=14 padding="4px 16px"
-                    animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both")
-                    SetupStep(done=setup.extension, title=(setup.carried ? t("setup.extension.safari") : t("setup.extension")),
-                      detail=(setup.carried ? (setup.safari ? t("setup.safari.on") : t("setup.add.note")) : t("setup.extension.detail", address=setup.guide)), name="extension")
-                  if setup.carried and not setup.extension
-                    button press=addExtension buttonStyle="prominent-glass" -exact-control-size="large" disabled=pending(guided) testId="setup-add"
-                      text t("setup.add")
-                  button press=finishSetup buttonStyle=(setup.extension or not setup.carried ? "prominent-glass" : "glass") -exact-control-size="large" testId="setup-finish"
-                    text (setup.extension ? t("setup.finish") : t("setup.later"))
+                  // Also on the other platform: its link, here, optional.
+                  if otherPlatform != ""
+                    column gap=8 testId="setup-other"
+                      row align-items="center" gap=8 flex-wrap="wrap"
+                        text t("setup.other.title", platform=platformName(otherPlatform)) role="heading" aria-level=2 font="-exact-headline" flex="0 1 auto"
+                        Badge(label=t("setup.optional"), tint=none)
+                      column background-color="panel" border-radius=14 padding="4px 16px"
+                        PlatformRow(platform=otherPlatform, where=(otherPlatform == "airbnb" ? t("setup.calendar.where.airbnb") : t("setup.calendar.where.booking")), open=openPlatform(otherPlatform), last=true)
+                      LinkField(value=calendarLink, change=setCalendarLink, paste=pasteLink, read=readCalendars, busy=pending(calendared), label=t("setup.calendar.link"), name="calendar")
+                      if calendarError != ""
+                        text calendarError color="critical.text" role="alert" testId="setup-calendar-error"
                 if setupError != ""
                   Trouble(error=setupError, retry=checkSetup, name="setup")
 
@@ -2337,22 +2341,41 @@ component App
           text t("cancel")
 
 // A calendar link to paste, under the platform's colour.
-component CalendarField
+// The one field a calendar link is pasted in, either platform's, with its Read button beside it.
+component LinkField
   props
-    label: string
     value: string
     change: action
-    tone: string
+    paste: action
+    read: action
+    busy: bool
+    label: string
     name: string
+  view
+    column gap=10 background-color="panel" border-radius=14 padding="12px 16px"
+      input value=value input=change paste=paste disabled=busy placeholder=t("setup.calendar.placeholder") aria-label=label
+        inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false
+        enterkeyhint="go" submit=read testId=`setup-${name}-link` min-width=0 min-height=44
+      button press=read buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="setup-link"
+        text (busy ? t("setup.calendar.reading") : t("setup.calendar.read"))
+
+// A platform the link is copied from: its name in its colour, the way to the link, and its page.
+component PlatformRow
+  props
+    platform: string
+    where: string
+    open: action
     last: bool
   view
-    column gap=4 padding="12px 0"
-      row align-items="center" gap=8
-        view width=8 height=8 border-radius=4 background-color=tone aria-hidden=true
-        text label font="-exact-subheadline" font-weight=600
-      input value=value input=change placeholder="https://…" aria-label=label
-        inputmode="url" autocapitalize="none" autocorrect="off" spellcheck=false
-        enterkeyhint=(last ? "done" : "next") testId=`setup-${name}-link` min-width=0
+    row align-items="center" gap=12 padding="12px 0" testId=`setup-from-${platform}`
+      column gap=2 flex=1 min-width=0
+        row align-items="center" gap=8
+          view width=8 height=8 border-radius=4 background-color=(platform == "airbnb" ? "source.airbnb" : "source.booking") aria-hidden=true
+          text (platform == "airbnb" ? "Airbnb" : "Booking.com") font="-exact-headline"
+        text where font="-exact-subheadline" color="-exact-secondary-label"
+      button press=open buttonStyle="glass" testId=`setup-open-${platform}`
+        aria-label=t("setup.calendar.open.label", platform=(platform == "airbnb" ? "Airbnb" : "Booking.com"))
+        text t("setup.calendar.open")
 
 // One month of stays: seven equal columns, a lane per place under each day, in the colour of
 // where each night was booked.
@@ -2399,22 +2422,6 @@ component LaneKey
     row align-items="flex-start" gap=8 testId=`setup-found-${test}`
       view width=8 height=8 border-radius=4 background-color=tone margin-top=6 aria-hidden=true
       text t("setup.lane", platform=name, words=words) font="-exact-footnote" color="-exact-secondary-label" flex=1 min-width=0
-
-// One step of the setup on the web: ticked once the Innkeep sees it done.
-component SetupStep
-  props
-    done: bool
-    title: string
-    detail: string
-    name: string
-  view
-    row role="listitem" align-items="flex-start" flex-wrap="wrap" gap=12 padding="12px 0" testId=`setup-${name}`
-      aria-label=`${title}, ${done ? t("setup.done") : t("setup.todo")}`
-      image (done ? "symbol:select-fill" : "symbol:circle") aria-hidden=true
-        color=(done ? "-exact-system-green" : "-exact-tertiary-label") testId=`setup-${name}-${done ? "done" : "todo"}`
-      column gap=2 flex="1 1 12rem" min-width=0
-        text title font="-exact-headline"
-        text detail font="-exact-subheadline" color="-exact-secondary-label"
 
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet
