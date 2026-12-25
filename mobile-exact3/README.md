@@ -84,7 +84,14 @@ bun run test                            # the TypeScript's pure parts (Vitest, N
   turns picture in picture off, and App Review 2.5.4 depends on it.
 - **Widgets** run the same TypeScript, but they read the Keychain from the
   widget extension, which needs a shared Keychain access group.
-- **Tests.** `app.test.contract` still uses Exact 2's test syntax.
+- **Tests.** `app.test.contract` still uses Exact 2's test syntax, and its
+  canned server answers (`answer fetch`) no longer reach the app: Exact 3
+  answers a resource's request only for Contract `api` sources, and the
+  app's own network module has one canned answer per operation, not per
+  address. The screen tests move to `answer source "<source>" with <result>`
+  (what `innkeep.ts` makes of the server's answer), and module calls get
+  `answer call` (for example `answer call "readKept" with []`). The
+  server-answer parsing stays tested in Vitest.
 - **None of the Swift has been compiled.** That needs a Mac with Xcode.
 - **macOS** needs Mac providers for `local/identity`, `local/app-icon` and
   `local/lock`, and has no push. The web build needs a VAPID key for push.
