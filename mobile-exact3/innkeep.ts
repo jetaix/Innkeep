@@ -2,7 +2,7 @@ import { acknowledge, getDetails, purchasesStatus, unfinishedPurchases } from "l
 import { storeReviewStatus } from "local/store-review";
 import { lockAbility as deviceLock } from "local/lock";
 import { appIcon } from "local/app-icon";
-import { language, powerState } from "local/phone";
+import { language, notificationPermission, powerState } from "local/phone";
 import { identityCapabilities, openSignInPage, signInWithApple } from "local/identity";
 import { getExpoPushTokenAsync } from "./push-expo";
 import {
@@ -2397,8 +2397,8 @@ const sources: Legacy = {
   identityStatus: async (): Promise<Result<"identityStatus">> => await identityCapabilities(),
   iconStatus: async (): Promise<Result<"iconStatus">> => await appIcon(),
   powerStatus: async (): Promise<Result<"powerStatus">> => await powerState(),
-  // Exact 3 asks for leave only when alerts are turned on, and cannot say beforehand.
-  pushPermission: async (): Promise<Result<"pushPermission">> => ({ available: true, state: "prompt" }),
+  // Exact's notifications package asks only when alerts are turned on; the phone says what was answered.
+  pushPermission: async (): Promise<Result<"pushPermission">> => await notificationPermission(),
 };
 
 /** Exact 3 calls one named export per source, with its arguments as they are. */

@@ -27,7 +27,17 @@ TypeScript compiler in Exact's cache ("TypeScript tools" in Exact's
 exact check ios                         # the iPhone host: 0 errors today
 contract types app.contract -o app.contract.d.ts   # after changing a resource or mutation
 bun run test                            # the TypeScript's pure parts (Vitest, Node)
+bun run test:contract                   # the screens: exact test app.test.contract (66 tests)
 ```
+
+The Contract tests run `app.ts` for real, without a phone. Each test answers
+the app's sources with what `innkeep.ts` makes of the Innkeep's replies
+(`answer source "loadStays" with …`), and the app's own modules with
+`answer call` (the defaults are at the top of the file: the web build's,
+where phone-only modules say they are unavailable). The parsing of the
+Innkeep's and Clerk's replies is tested in Vitest instead (`*.test.ts`). A
+reply is at most 64 KiB, so the stays calendar there holds nine months; the
+hostless runner plays no sound and starts at `/` after `reload`.
 
 `exact check macos` and `exact check web` still report findings (see below).
 
@@ -57,7 +67,7 @@ bun run test                            # the TypeScript's pure parts (Vitest, N
   | `local/app-icon`               | The Night and Sunrise icons                                                              |
   | `local/identity`               | Sign in with Apple's sheet, and Google's page in the system browser                      |
   | `local/lock`                   | Face ID, Touch ID or the passcode (Exact 3's `@exact/local-auth` has no iPhone provider) |
-  | `local/phone`                  | Low Power Mode and the phone's language (for the widgets)                                |
+  | `local/phone`                  | Low Power Mode, the phone's language (for the widgets), the notifications permission     |
   | `local/http`, `local/keychain` | See above                                                                                |
 
 - **Screens.** What Exact 3's iPhone host cannot draw was changed:
@@ -77,21 +87,17 @@ bun run test                            # the TypeScript's pure parts (Vitest, N
 
 - **Live Activities.** Exact 3 does not give the push-to-start token, so the
   Innkeep cannot start the day's activity by itself. A module of the app's
-  own has to read it from ActivityKit.
+  own has to read it from ActivityKit. Until then More hides the switch
+  (tested).
 - **Swift from `mobile/modules/apple/`** (Safari extension status and the
   guide film in picture in picture, App Clip, App Shortcuts, RevenueCat's
   Customer Center, the welcome's wave) becomes app modules. Exact 3's video
   turns picture in picture off, and App Review 2.5.4 depends on it.
 - **Widgets** run the same TypeScript, but they read the Keychain from the
   widget extension, which needs a shared Keychain access group.
-- **Tests.** `app.test.contract` still uses Exact 2's test syntax, and its
-  canned server answers (`answer fetch`) no longer reach the app: Exact 3
-  answers a resource's request only for Contract `api` sources, and the
-  app's own network module has one canned answer per operation, not per
-  address. The screen tests move to `answer source "<source>" with <result>`
-  (what `innkeep.ts` makes of the server's answer), and module calls get
-  `answer call` (for example `answer call "readKept" with []`). The
-  server-answer parsing stays tested in Vitest.
+- **Checked only on an iPhone:** the sound each pick plays, and the App
+  Clip opened at Apple's default address with its `?p=` query (the hostless
+  runner refuses a query no route reads).
 - **None of the Swift has been compiled.** That needs a Mac with Xcode.
 - **macOS** needs Mac providers for `local/identity`, `local/app-icon` and
   `local/lock`, and has no push. The web build needs a VAPID key for push.
