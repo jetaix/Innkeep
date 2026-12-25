@@ -2,3 +2,6 @@
 export async function powerState() {
   return { lowPowerMode: false };
 }
+export async function language() {
+  return globalThis.navigator?.language ?? "en";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETUP_DAYS, setupCalendar, setupMonths } from "./app";
+import { SETUP_DAYS, setupCalendar, setupMonths } from "./innkeep";
 
 describe("setupCalendar", () => {
   it("places each period on the next four weeks and counts the nights taken once", () => {

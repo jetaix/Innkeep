@@ -4,14 +4,14 @@
 // Innkeep the host signed in to. Colours, type and bars are left to the platform; every
 // word is in strings/<locale>.json.
 use Badge, EmptyState, SummaryCard from "exact:content"
-use authenticate, LocalAuthCapabilities from "@exact/local-auth"
+use unlock, LockAbility from "local/lock"
 use subscribePush, PushSubscription from "@exact/notifications"
 use purchase, restorePurchases, ItemDetails, PurchaseDetails, PurchasesStatus from "local/purchases"
 use setAppShortcuts, ShortcutItem, AppleShortcutItem from "local/quick-actions"
 use requestReview, StoreReviewStatus from "local/store-review"
 use setAppIcon, AppIconStatus from "local/app-icon"
 use IdentityCapabilities from "local/identity"
-use PowerState from "local/power"
+use PowerState from "local/phone"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -99,13 +99,9 @@ type Reply = {
   error: string,
 }
 
-// What the phone says of its Live Activities: Apple's token to start one from the Innkeep, what
-// this version draws, and the ones on screen, each with the token that updates it.
-type LiveStart = {
-  kind: string,
-  generation: string,
-  shape: string,
-}
+// What the phone says of its Live Activities: the ones on screen, each with the token that
+// updates it. Exact 3 does not hand over Apple's push-to-start token yet, so the Innkeep cannot
+// start the day's activity by itself until a module of the app's own reads it.
 type LiveFact = {
   id: string,
   kind: string,
@@ -114,9 +110,7 @@ type LiveFact = {
 }
 type LiveFacts = {
   linked: bool,
-  pushToStartToken: string?,
-  pushToStartActivities: LiveStart[],
-  activities: LiveFact[],
+  activities: LiveFact[64],
 }
 
 // New and cancelled reservations since the host last put them away on this phone, in the Innkeep's
@@ -683,8 +677,8 @@ fn firstId(items: Choice[]) -> string = match first(items) { case some(c) => c.i
 // A screen that is a form over the page: it closes itself once its write is taken.
 // A notification sound's name, in the phone's language.
 fn soundName(s: string) -> string = s == "doorbell" ? t("sound.doorbell") : s == "desk-bell" ? t("sound.desk-bell") : s == "keys" ? t("sound.keys") : s == "cha-ching" ? t("sound.cha-ching") : s == "chime" ? t("sound.chime") : s == "bubble" ? t("sound.bubble") : s == "morning" ? t("sound.morning") : s == "wave" ? t("sound.wave") : s == "none" ? t("sound.none") : t("sound.default")
-// Exact 3 tells only whether biometry is there, not which: the lock names the device's own.
-fn lockName(kind: string) -> string = t("lock.device")
+// The lock by its own name (brand names, the same in every language), or the passcode.
+fn lockName(kind: string) -> string = kind == "faceID" ? "Face ID" : kind == "touchID" ? "Touch ID" : kind == "opticID" ? "Optic ID" : t("lock.device")
 fn isForm(name: string) -> bool = name == "newStay" || name == "editStay" || name == "newCleaning" || name == "newCost" || name == "editCost" || name == "newLoan" || name == "editLoan" || name == "invite"
 fn extStatus(state: string) -> string = state == "ready" ? t("help.ext.ready") : state == "outdated" ? t("help.ext.outdated") : state == "off" ? t("help.ext.off") : t("help.ext.missing")
 fn namesSignIn(airbnb: bool, booking: bool) -> string = airbnb && booking ? t("names.signin.both") : airbnb ? t("names.signin.airbnb") : t("names.signin.booking")
@@ -874,7 +868,7 @@ component App:
   derive quickUrls = quickActions.map(q => q.url).join(" ")
   task shortcuts when host.native key=`${server}|${myRole}|${lang}`:
     after(1, setQuickActions)
-  resource bio = lockAbility() as shape LocalAuthCapabilities else empty()
+  resource bio = lockAbility() as shape LockAbility else empty()
   // The Home Screen icon: Innkeep's own or an alternate from app.json's alternate_icons (iOS only;
   // `available` is false everywhere else, and the section stays hidden).
   resource shownIcon = iconStatus() as shape AppIconStatus else empty()
@@ -1259,7 +1253,7 @@ component App:
     after(250, prove)
   action prove:
     if !pending(proved):
-      send proved = authenticate(reason="purpose.unlock")
+      send proved = unlock(reason=t("purpose.unlock"))
   action afterProve:
     match proved:
       some(yes):
@@ -1474,7 +1468,7 @@ component App:
                           object-fit="cover"
                           testId="welcome-still"
                       else:
-                        video "assets/welcome.mp4" poster="assets/welcome.jpg"
+                        video "assets/welcome.mp4"
                           autoplay=true
                           muted=true
                           loop=true
@@ -1560,7 +1554,7 @@ component App:
                           background-color="rgba(255, 255, 255, 0.14)"
                           border="1px solid rgba(255, 255, 255, 0.35)"
                           color="welcome.ink"
-                          backdrop-filter="blur(16px)"
+                          backgroundMaterial="ultra-thin"
                           text t("welcome.have") font="-exact-headline"
                         button press=look
                           disabled=busy
@@ -2145,11 +2139,20 @@ component App:
                                       label=stepShort(c.step),
                                       tint=(c.step == "confirmed" ? some("-exact-system-green") : none)
                                     )
-                                  input type="checkbox"
-                                    checked=c.done
-                                    change=tick(c.propertyId, c.date)
+                                  // A tick that iOS reads as a toggle (UIKit has no checkbox).
+                                  button press=tick(c.propertyId, c.date, !c.done)
+                                    aria-pressed=c.done
                                     aria-label=t("cleaning.done", property=c.property, date=formatDate(c.date, 0, "month-day"))
+                                    min-width=44
+                                    min-height=44
+                                    display="flex"
+                                    align-items="center"
+                                    justify-content="center"
                                     testId=`done-${c.key}`
+                                    if c.done:
+                                      image "symbol:select-fill" width=26 height=26 color="good.text" aria-hidden=true
+                                    else:
+                                      image "symbol:circle" width=26 height=26 color="-exact-tertiary-label" aria-hidden=true
                                 CleanBar(
                                   c=c,
                                   now=(c.date == cleaning.today ? barAt(minute) : -1),
@@ -2606,7 +2609,6 @@ component App:
                                         right=0
                                         width=`${m.costShare}%`
                                         background-color="sunken"
-                                        background-image="repeating-linear-gradient(135deg, transparent 0px 4px, hatch 4px 5px)"
                                     text t("revenue.share", share=`${m.costShare}`) font="-exact-footnote"
                                       color="-exact-secondary-label"
                                       testId="figure-share"
@@ -3153,7 +3155,7 @@ component App:
                       test="booking"
                     )
                   for m, i in setup.months key=m.key:
-                    view animation=(still ? "none" : `rise 600ms ${120 + min(i, 5) * 70}ms cubic-bezier(0.16, 1, 0.3, 1) both`):
+                    view animation=(still ? "none" : "rise 600ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both"):
                       MonthCard(month=m, name="month")
                   button press=seeStays buttonStyle="prominent-glass" -exact-control-size="large" testId="setup-stays-next":
                     text t("setup.continue")
@@ -3445,7 +3447,6 @@ component SignInSheet:
   view:
     column navigationKey=`${route}`
       navigationPresentation="modal"
-      navigationDetent="large"
       navigationScroll=`form-${route}`
       position="absolute"
       inset=0
@@ -3946,7 +3947,7 @@ component TodayMoveRow:
     move: TodayMove
   view:
     row gap=8 align-items="center" opacity=(move.done ? 0.55 : 1):
-      image (move.done ? "symbol:sf/checkmark.circle.fill" : move.out ? "symbol:sf/arrow.up.right.circle" : "symbol:sf/arrow.down.left.circle")
+      image (move.done ? "symbol:select-fill" : move.out ? "symbol:sf/arrow.up.right.circle" : "symbol:sf/arrow.down.left.circle")
         color=(move.done ? "-exact-system-green" : "-exact-label")
         aria-hidden=true
       text move.time font="-exact-subheadline" font-weight=600 font-variant-numeric="tabular-nums"
@@ -3984,7 +3985,7 @@ component TodayActivity:
             text more font="-exact-footnote" color="-exact-secondary-label" line-clamp=1
     view slot="compactLeading" data-privacy="public":
       row gap=2 align-items="center":
-        image (next == "" ? "symbol:sf/checkmark.circle.fill" : nextOut ? "symbol:sf/arrow.up.right" : "symbol:sf/arrow.down.left")
+        image (next == "" ? "symbol:select-fill" : nextOut ? "symbol:sf/arrow.up.right" : "symbol:sf/arrow.down.left")
           aria-label=summary
         text left font-variant-numeric="tabular-nums"
     view slot="compactTrailing" data-privacy="public":
@@ -4085,7 +4086,6 @@ component TurnCard:
                 overflow="hidden"
                 box-sizing="border-box"
                 border-radius=(s.key == "closed" ? 12 : 0)
-                background-image="repeating-linear-gradient(135deg, transparent 0px 6px, hatch 6px 7px)"
                 text (s.key == "closed" ? t("stay.block") : turn.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=turn.cleaner))
                   font="-exact-caption1"
                   font-size="min(-exact-caption1, 16px)"
@@ -4099,7 +4099,8 @@ component TurnCard:
           if now >= 0:
             view position="absolute"
               top=-11
-              left=`calc(${now}% - 4px)`
+              left=`${now}%`
+              margin-left=-4
               width=8
               height=8
               border-radius=4
@@ -4107,7 +4108,8 @@ component TurnCard:
               aria-hidden=true
             view position="absolute"
               top=-4
-              left=`calc(${now}% - 1px)`
+              left=`${now}%`
+              margin-left=-1
               width=2
               height=6
               background-color="-exact-label"
@@ -4147,8 +4149,7 @@ component CleanBar:
             padding="0 6px"
             overflow="hidden"
             border-radius=(c.segs.length == 1 ? (tall ? 12 : 9) : 0)
-            background-color=(c.done ? "good.wash" : "transparent")
-            background-image=(c.done || c.status == "skipped" ? "none" : "repeating-linear-gradient(135deg, transparent 0px 6px, hatch 6px 7px)")
+            background-color=(c.done ? "good.wash" : c.status == "skipped" ? "transparent" : "sunken")
             if tall:
               text (c.done ? t("turn.cleaned") : c.cleaner == "" ? t("turn.clean") : t("turn.cleans", cleaner=c.cleaner))
                 font="-exact-caption1"
@@ -4184,7 +4185,8 @@ component CleanBar:
         view position="absolute"
           top=-3
           bottom=-3
-          left=`calc(${now}% - 1px)`
+          left=`${now}%`
+          margin-left=-1
           width=2
           border-radius=1
           background-color="-exact-label"
@@ -4345,7 +4347,7 @@ component CalendarLinks:
       footer:
         text (feedError != "" ? feedError : names.calendarsLate ? t("names.calendars.late.note") : t("names.calendars.note"))
           color=(feedError != "" ? "critical.text" : "-exact-secondary-label")
-          role=(feedError != "" ? "alert" : "note")
+          role=(feedError != "" ? "alert" : "none")
           testId="names-feed-note"
 
 // One value the extension's settings ask for: its name, the value itself (a long press selects it
@@ -4363,7 +4365,6 @@ component ConnectValue:
         text value color="-exact-label"
           font-family="ui-monospace"
           overflow-wrap="anywhere"
-          user-select="all"
           testId=`ext-${name}`
       button press=send aria-label=t("help.ext.copy.label", what=label) testId=`ext-${name}-copy`:
         text t("help.ext.copy")
@@ -5242,7 +5243,7 @@ component TrialOffer:
         // The drawing sits over its box rather than in it: an svg in the flow is as tall as its width
         // makes it on iOS, which pushed the small print below the screen.
         view flex="1 1 0" min-height=0 max-height=260 position="relative" overflow="hidden" aria-hidden=true pointer-events="none" testId="trial-art":
-          svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)":
+          svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet":
             path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z"
               fill="welcome.coral"
               opacity=0.85
@@ -5309,7 +5310,6 @@ component NewsCard:
       padding="8px 16px"
       box-shadow="panel.cast"
       testId="news"
-      role="region"
       aria-label=t("news.title")
       animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
       for n, i in items key=n.id:
@@ -5385,7 +5385,7 @@ component FullScreen:
     align: string
   slot
   view:
-    column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId=`${name}-page`:
+    column flex=1 min-height=0 position="relative" overflow-y="auto" testId=`${name}-page`:
       column flex="1 0 auto"
         box-sizing="border-box"
         justify-content=align
@@ -5561,9 +5561,7 @@ component JoinPage:
                     letter-spacing="-0.04em"
                     margin-top=4
                     padding-bottom=4
-                    background-image="linear-gradient(120deg, #ff5d73, #8a5cf0 55%, #3d6df2)"
-                    background-clip="text"
-                    color="transparent"
+                    color="-exact-label"
                     transform-origin="0% 60%"
                     animation=(still ? "none" : "pop 650ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both")
                     testId="join-count"
@@ -5595,7 +5593,7 @@ component JoinPage:
                           left=`${s.from * 100 / 14}%`
                           width=`${(s.to - s.from) * 100 / 14}%`
                           box-shadow="0 4px 12px rgba(0, 0, 0, 0.12)"
-                          animation=(still ? "none" : `slide 600ms ${450 + i * 180}ms both`)
+                          animation=(still ? "none" : "slide 600ms 450ms both")
           section:
             header:
               text t("join.stays")

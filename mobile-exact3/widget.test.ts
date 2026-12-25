@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aheadFigures, compactMoney, keptFigures, monthFigures, nextFigures } from "./app";
+import { aheadFigures, compactMoney, keptFigures, monthFigures, nextFigures } from "./innkeep";
 
 /** The phone's keychain, as the data module sees it. */
 function keychain(entries: Record<string, string>) {

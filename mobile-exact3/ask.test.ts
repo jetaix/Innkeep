@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleaningAsk, smsLink } from "./app";
+import { cleaningAsk, smsLink } from "./innkeep";
 
 describe("the request to the cleaner", () => {
   it("names the place, the day and the time, in French, and no guest", () => {

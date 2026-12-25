@@ -1,0 +1,9 @@
+// What the phone says of itself: whether it saves its battery (the welcome film then rests on its
+// first picture), and its language, for the widgets, which run without the app's screens.
+type PowerState = {
+  lowPowerMode: bool,
+}
+
+module:
+  async powerState() -> PowerState
+  async language() -> string

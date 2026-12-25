@@ -8,91 +8,87 @@ on Dec 15, 2026. It ships nothing. The App Store app is still built from
 
 The port lives in its own folder so it never conflicts with work on `mobile/`.
 Once it can do everything `mobile/` does on an iPhone, it replaces `mobile/`.
+It was last brought up to date with `mobile/` and with Exact 3 (`ebeac784ee`)
+on Dec 25, 2026.
 
 ## Check it
 
 Exact 3 builds from source. In a clone of expo/exact, on `main`:
 
 ```sh
-bun install --frozen-lockfile
-cargo install --locked --path cli
+cargo build --release --locked -p exact-cli -p contract
 ```
 
-Then, in this folder:
+`exact check ios` also compiles the TypeScript, which needs esbuild and the
+TypeScript compiler in Exact's cache ("TypeScript tools" in Exact's
+`docs/site/pages/start.md`). Then, in this folder:
 
 ```sh
-exact check app.contract   # the contract compiles (0 errors today)
-exact check ios            # what the iPhone host refuses (see below)
-exact check web            # what the web host refuses
-exact migrate . --from-exact2
+exact check ios                         # the iPhone host: 0 errors today
+contract types app.contract -o app.contract.d.ts   # after changing a resource or mutation
+bun run test                            # the TypeScript's pure parts (Vitest, Node)
 ```
 
-## Done
+`exact check macos` and `exact check web` still report findings (see below).
 
-- `app.contract` is rewritten to Exact 3 syntax with `contract migrate`
-  (block headers end with `:`, `shape` becomes `type`). It then took
-  these changes by hand:
-  - `:active` takes paint rows only, so the press transition is gone.
-  - Exact 3 can't scale one axis, so the bars that grew sideways or upward
-    now animate their width or height with `-exact-layout-transition`.
-  - A changing footer is now one `footer` whose text changes.
-  - A virtualized list can hold nothing beside its `for`, so the months
-    calendar is no longer virtualized.
-  - The globe symbol is `symbol:sf/globe`.
-  - The welcome's bars are keyed by value, not by position.
-- `app.json` drops `extra` and `swiftPackages`. `localNetworking` is now
-  the usage text. It also lists the packages, grants and the Face ID text.
-- Exact 3 lacks some of Exact 2's packages, so they are now local modules:
-  - `local/purchases`: StoreKit 2, with the same shapes as before.
-  - `local/quick-actions`: the menu on a long press of the app icon.
-  - `local/store-review`: the rating prompt.
+## How it differs from `mobile/`
 
-  Each has a `module.contract`, an iOS provider in Swift and a web provider
-  that sells and asks nothing. Their reads are
-  operations, and `app.ts` awaits them for the screens.
-- Push now uses `@exact/notifications` `subscribePush`. Exact 3 has no
-  permission query and no Expo token exchange, so the exchange is copied
-  from Exact 2 (`push-expo.ts`).
-- Lock: `@exact/local-auth` now has `authenticate` and `canAuthenticate`.
-  It no longer says whether the phone uses Face ID or Touch ID, so the
-  lock names the device's own method.
+- **`app.ts` is only the grants and one export per source.** Exact 3 refuses
+  any other export there, so the code is in `innkeep.ts` (where the tests
+  reach the helpers) and `app.ts` re-exports the sources.
+- **The app's TypeScript has no network, store or `Intl` of its own** under
+  Exact 3, and an Innkeep can live at any address its host types, which
+  Contract's `api` blocks cannot express. So:
+  - `modules/http` sends requests with URLSession; `http.ts` puts the little
+    of `fetch` the app uses on top of it.
+  - `modules/keychain` keeps the session, the server, the push and Live
+    Activity tokens and the installation in the Keychain; `kept.ts` reads
+    them once per call and writes back what changed.
+  - `words.ts` writes dates, numbers and money in English and French by hand.
+    `words.test.ts` checks it against Node's `Intl` for en-GB and fr-FR.
+- **Exact 3 lacks packages the app used**, so they are modules of the app's
+  own, each with a `module.contract`, a Swift provider and a web provider:
 
-## Blocked upstream (Exact 3's iPhone host, Dec 16 2026)
+  | Module                         | What it does                                                                             |
+  | ------------------------------ | ---------------------------------------------------------------------------------------- |
+  | `local/purchases`              | StoreKit 2 subscription                                                                  |
+  | `local/quick-actions`          | The menu on a long press of the app icon                                                 |
+  | `local/store-review`           | The rating prompt                                                                        |
+  | `local/app-icon`               | The Night and Sunrise icons                                                              |
+  | `local/identity`               | Sign in with Apple's sheet, and Google's page in the system browser                      |
+  | `local/lock`                   | Face ID, Touch ID or the passcode (Exact 3's `@exact/local-auth` has no iPhone provider) |
+  | `local/phone`                  | Low Power Mode and the phone's language (for the widgets)                                |
+  | `local/http`, `local/keychain` | See above                                                                                |
 
-`exact check ios` refuses these, and no change to the app can fix them:
+- **Screens.** What Exact 3's iPhone host cannot draw was changed:
+  - The hatched backgrounds (unpaid months, cleanings to do) are a flat
+    `sunken` fill.
+  - The "join" count is plain text, not a gradient.
+  - The staggered entrances of the setup months and the invite bars all
+    start together.
+  - The cleaning "done" checkbox is a toggle button with a tick.
+  - The Apple button is drawn by the app, to Apple's guidelines.
+  - The welcome film has no poster frame; the frosted "I have an account"
+    button uses the system material.
+- **Push** uses `@exact/notifications` `subscribePush`, with Expo's token
+  exchange copied from Exact 2 (`push-expo.ts`).
 
-- Translated text (`t()`, 1,025 calls, and the string tables). Every
-  screen is in English and French.
-- Calls to native modules (`send.modules`), which purchases, push, lock,
-  review and quick actions all need.
-- Sounds (`playSound`, the alert sound picker), `filter`,
-  `background-image`, `background-clip`, computed style bindings,
-  checkboxes, `role="img"`, and buttons sized with a runtime title.
-- Video picture in picture: Exact 3's iOS video turns it off, and App
-  Review 2.5.4 depends on it.
-- Live Activities: Exact 3 has no ActivityKit support.
+## Not done yet
 
-## Left to port in the app
-
-- **Kept values.** `app.ts` now exports one function per source, as Exact 3
-  calls them (done Dec 16). They go through `kept.ts`, because Exact 3
-  doesn't yet show how a source reaches its store. Until it does, the
-  session lasts until the app is closed, and the Exact 2 native modules
-  answer "not here". The web build has no Face ID, so `@exact/local-auth`
-  still needs a web answer, or a way to list it for iOS only.
-- **Swift modules** in `modules/apple/` (Safari extension and its picture
-  in picture, App Clip, App Shortcuts, Customer Center, the welcome's wave
-  shaders) become `exact module` packages. RevenueCat's Customer Center
-  goes in as `SDK/RevenueCatUI/Package.swift` inside its module.
-- **Tests.** In `app.test.contract`, `source …`, `stored …` and
-  `expect sent` were retired. The pure TypeScript tests (`*.test.ts`) are
-  unchanged.
-- **Widgets and App Clip.** The app.json keys are accepted, but they
-  haven't been built on Exact 3 yet.
-- **List bounds.** The compiler warns 25 times that a list from the server
-  has no upper bound. Each one needs a cap (`.slice(0, n)`).
-- **Colours.** 13 literal `rgba(…)` colours on the welcome screens stay
-  the same in dark mode. They need roles or `light-dark()` pairs.
-- **Updates over the air.** The first Exact 3 build must be a store build
-  that carries Exact 3's update trust root. Exact 2 updates stop working
-  after that build.
+- **Live Activities.** Exact 3 does not give the push-to-start token, so the
+  Innkeep cannot start the day's activity by itself. A module of the app's
+  own has to read it from ActivityKit.
+- **Swift from `mobile/modules/apple/`** (Safari extension status and the
+  guide film in picture in picture, App Clip, App Shortcuts, RevenueCat's
+  Customer Center, the welcome's wave) becomes app modules. Exact 3's video
+  turns picture in picture off, and App Review 2.5.4 depends on it.
+- **Widgets** run the same TypeScript, but they read the Keychain from the
+  widget extension, which needs a shared Keychain access group.
+- **Tests.** `app.test.contract` still uses Exact 2's test syntax.
+- **None of the Swift has been compiled.** That needs a Mac with Xcode.
+- **macOS** needs Mac providers for `local/identity`, `local/app-icon` and
+  `local/lock`, and has no push. The web build needs a VAPID key for push.
+- **Switching.** The first Exact 3 build is a new App Store version that
+  carries Exact 3's update trust root: Exact 2 updates stop after it.
+  Everyone signs in again, unless `modules/keychain` learns to read the
+  items Exact 2 kept (not checked yet).

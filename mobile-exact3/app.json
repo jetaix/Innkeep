@@ -253,13 +253,15 @@
     "local/purchases",
     "local/quick-actions",
     "local/store-review",
-    "local/power",
+    "local/phone",
     "local/identity",
     "local/app-icon",
-    "@exact/local-auth",
-    "@exact/notifications"
+    "@exact/notifications",
+    "local/lock",
+    "local/http",
+    "local/keychain"
   ],
-  "grants": ["local-auth", "notifications.push"],
+  "grants": ["notifications.push"],
   "apple": {
     "permissions": {
       "NSFaceIDUsageDescription": "Innkeep uses Face ID to unlock the app when you turn on the lock."

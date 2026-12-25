@@ -1,3 +1,4 @@
+import { fetch } from "./http";
 // Expo's push token exchange, copied from Exact 2's @exact/push/expo (exact2-final),
 // which Exact 3 does not ship: the Innkeep sends alerts through Expo's push service.
 export interface ExpoPushApp {
@@ -51,7 +52,7 @@ export async function getExpoPushTokenAsync(
     const detail = (await response.text().catch(() => "")).slice(0, 500);
     throw new Error(`Expo push token exchange failed (${response.status})${detail ? ` ${detail}` : ""}`);
   }
-  const result = await response.json();
+  const result = (await response.json()) as { data?: { expoPushToken?: unknown } } | null;
   if (typeof result?.data?.expoPushToken !== "string" || !result.data.expoPushToken) {
     throw new Error("Expo push token exchange returned no expoPushToken");
   }
