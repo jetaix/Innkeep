@@ -16,5 +16,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.mts"],
-  "exclude": ["node_modules", "web", "mobile"]
+  "exclude": ["node_modules", "web", "mobile", "mobile-exact3"]
 }

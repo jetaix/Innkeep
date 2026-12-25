@@ -1,0 +1,10 @@
+// The lock a host may ask for when Innkeep opens: Face ID, Touch ID, Optic ID or the passcode
+// (LocalAuthentication). Exact 3's own local-auth package has no iPhone provider yet.
+type LockAbility = {
+  canProtectSecrets: bool,
+  biometry: string,
+}
+
+module:
+  async lockAbility() -> LockAbility
+  async unlock(reason: string) -> bool

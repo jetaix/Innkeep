@@ -1,0 +1,28 @@
+// Sign in with Apple, from Apple's own sheet, and Google's page in the system browser
+// (AuthenticationServices). The ID token, or the page's answer, goes to Clerk.
+type IdentityProviderCapabilities = {
+  active: bool,
+  passive: bool,
+  withPublicKey: bool,
+}
+
+type IdentityProviderList = {
+  apple: IdentityProviderCapabilities,
+  google: IdentityProviderCapabilities,
+}
+
+type IdentityCapabilities = {
+  available: bool,
+  providers: IdentityProviderList,
+}
+
+type AppleCredential = {
+  idToken: string,
+  firstName: string,
+  lastName: string,
+}
+
+module:
+  async identityCapabilities() -> IdentityCapabilities
+  async signInWithApple(nonce: string) -> AppleCredential
+  async openSignInPage(url: string, callback: string) -> string

@@ -1,0 +1,17 @@
+// The app's own requests (URLSession): Exact 3 gives the app's TypeScript no network of its own,
+// and an Innkeep can live at any address its host chooses, so the address cannot be written into
+// app.contract. No cookies are kept; a redirect is followed only when asked.
+type HttpHeader = {
+  name: string,
+  value: string,
+}
+
+type HttpReply = {
+  status: number,
+  url: string,
+  headers: HttpHeader[],
+  body: string,
+}
+
+module:
+  async request(url: string, method: string, headers: HttpHeader[], body: string?, timeoutMs: number, follow: bool) -> HttpReply

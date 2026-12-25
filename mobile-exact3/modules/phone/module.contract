@@ -1,0 +1,17 @@
+// What the phone says of itself: whether it saves its battery (the welcome film then rests on its
+// first picture), its language, for the widgets, which run without the app's screens, and whether
+// notifications are allowed (Exact's notifications package asks, but cannot say what was answered).
+type PowerState = {
+  lowPowerMode: bool,
+}
+
+// state: "granted", "denied" (turned off in Settings) or "prompt" (never asked yet).
+type NotificationPermission = {
+  available: bool,
+  state: string,
+}
+
+module:
+  async powerState() -> PowerState
+  async language() -> string
+  async notificationPermission() -> NotificationPermission
