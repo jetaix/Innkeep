@@ -20,7 +20,8 @@ import {
 } from "./words";
 import type { Args, Result, Source, Store, TypeScriptSources } from "./app.contract.d.ts";
 import { type Ask, fetch, formEncode, originOf, queryParam, type Reply } from "./http";
-import { appNative, keptStore } from "./kept";
+import { keptStore } from "./kept";
+import { appNative } from "./native";
 import manifest from "./app.json";
 
 /*
@@ -203,10 +204,7 @@ export function missingNames(sources: Json[], stays: Json[], now: number, today:
   };
 }
 
-type Native =
-  | { available: boolean; call(request: Json): unknown; later(request: Json): Promise<unknown> }
-  | null
-  | undefined;
+type Native = { available: boolean; later(request: Json): Promise<unknown> } | null | undefined;
 
 /** Asks the phone's own module for a step of the delete wave (modules/apple/DeleteWave.swift). */
 async function wave(native: Native, ask: "wave-before" | "wave") {
@@ -313,19 +311,15 @@ export function liveRegistration(activities: unknown, locale: string, sandbox: b
 
 /**
  * The Safari extension the iPhone app carries: whether this build has it, and whether it has
- * said it is on. The phone's own module answers (modules/apple/Safari.swift), from the moment
+ * said it is on. The phone's own module answers (modules/apple/ios/Apple.swift), from the moment
  * the extension leaves in the group it shares with the app. Elsewhere there is none to ask.
  */
-export function safariOn(native: { available: boolean; call(request: Json): unknown } | null | undefined): {
-  carried: boolean;
-  safari: boolean;
-} {
+export async function safariOn(native: Native): Promise<{ carried: boolean; safari: boolean }> {
   if (!native?.available) return { carried: false, safari: false };
   try {
-    const seen = record(native.call({ ask: "safari" }));
+    const seen = record(await native.later({ ask: "safari" }));
     return { carried: seen.carried === true, safari: seen.carried === true && count(seen.seenAt) > 0 };
   } catch (e) {
-    // The build compiles no answer for this: the phone is asked when the app runs.
     if ((e as { code?: string }).code === "bake") throw e;
     return { carried: false, safari: false };
   }
@@ -1606,7 +1600,7 @@ const sources: Legacy = {
       read(server, store, "/freshness"),
     ]);
     const state = text(record(extension.status).state);
-    const safari = safariOn(native);
+    const safari = await safariOn(native);
     // The place being set up: the last one added, as on the web's guide.
     const place = list(places.properties).reduce<Json | null>(
       (last, item) => (last === null || count(item.id) > count(last.id) ? item : last),
@@ -1675,7 +1669,7 @@ const sources: Legacy = {
     const status = record(answer.status);
     const home = server === HOSTED_BEFORE ? HOSTED : server;
     return {
-      ...safariOn(native),
+      ...(await safariOn(native)),
       server,
       state: text(status.state) || "missing",
       at: count(status.at),
@@ -1698,7 +1692,7 @@ const sources: Legacy = {
     const now = Date.now();
     const page = (channel: string) => text(list(body.links).find((link) => link.channel === channel)?.href);
     return {
-      ...safariOn(native),
+      ...(await safariOn(native)),
       ...missingNames(heard ? list(freshness.sources) : [], list(body.stays), now, dayKey(now)),
       ...calendarLinks(list(freshness.sources), now),
       server,

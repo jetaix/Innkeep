@@ -1,21 +1,22 @@
 import AppIntents
 import Foundation
+import UIKit
 
 /// The app's screens as App Shortcuts: what Spotlight shows under Innkeep
 /// when a host types its name, and what Siri and the Shortcuts app offer.
 /// Each opens the app on its screen, as the app icon's menu does (that menu
-/// is set from app.contract, `setQuickActions`, through @exact/quick-actions).
+/// is set from app.contract, `setAppShortcuts`, through local/quick-actions).
 ///
 /// The titles and phrases are English here and French in
 /// native/lproj/fr.lproj (Localizable.strings and AppShortcuts.strings),
 /// which .ci/graft-safari.sh places in the app: Exact copies no .lproj of an
 /// app's own.
 ///
-/// Opening goes through Exact's own channel, the one its generated intents
-/// use for a search result (`exact.contentIndex.open` `{url}`, ExactKit's
-/// ShortcutItems.swift): a navigation to that location at the root of its tab.
-@MainActor private func openScreen(_ url: String) {
-    NotificationCenter.default.post(name: Notification.Name("exact.contentIndex.open"), object: NSMutableDictionary(dictionary: ["url": url]))
+/// Opening goes through the app's own address scheme (app.json `urlSchemes`), which Exact routes
+/// like a link: `innkeep:///new-stay` opens that screen at the root of its tab.
+@MainActor private func openScreen(_ path: String) {
+    guard let url = URL(string: "innkeep://\(path)") else { return }
+    UIApplication.shared.open(url)
 }
 
 struct OpenNewStay: AppIntent {

@@ -3,7 +3,7 @@ import UIKit
 
 /// The colourful wave that runs over the screen when something is deleted,
 /// as on the web (web/src/ui/delete-wave.ts). Two steps, asked through the
-/// app's module (Safari.swift):
+/// app's module (Apple.swift):
 ///
 /// - `{ask: "wave-before"}`, as a deletion is sent: a picture of the screen as
 ///   it stands, the item still in it.
@@ -13,10 +13,9 @@ import UIKit
 ///   the confirming button was. Then the pictures are taken away.
 ///
 /// The wave is Distortion waves' SwiftUI port (DistortionWave.swift and the
-/// files beside it). Its shaders are compiled on the build worker into
-/// assets/delete-wave.metallib (.ci/prepare-native.sh, from
-/// native/DistortionWaveShaders.metal): a build without that file, a scripted
-/// drive, and a phone set to reduce motion show no wave.
+/// files beside it). Its shaders (DistortionWaveShaders.metal, beside this
+/// file) are compiled by Exact into the app's default library; a phone set to
+/// reduce motion shows no wave.
 enum DeleteWave {
     private static var before: UIImage?
     private static var beforeAt = Date.distantPast
@@ -28,7 +27,7 @@ enum DeleteWave {
     private static let settle: TimeInterval = 0.35
 
     static var available: Bool {
-        WaveShaders.url != nil && !UIAccessibility.isReduceMotionEnabled
+        !UIAccessibility.isReduceMotionEnabled
     }
 
     /// Takes the picture of the screen before the deletion. On the main thread.
@@ -92,9 +91,8 @@ enum DeleteWave {
 
 /// Where the shaders were compiled to, and their library.
 enum WaveShaders {
-    static let url = Bundle.main.url(forResource: "delete-wave", withExtension: "metallib", subdirectory: "assets")
-        ?? Bundle.main.url(forResource: "delete-wave", withExtension: "metallib")
-    static let library: ShaderLibrary = url.map { ShaderLibrary(url: $0) } ?? .default
+    /// Exact compiles each module's `.metal` files into the app's default library.
+    static let library: ShaderLibrary = .default
 }
 
 /// The two pictures and which one shows.

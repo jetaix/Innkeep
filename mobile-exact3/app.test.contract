@@ -20,6 +20,13 @@ answer call "purchasesStatus" with {"available": false, "canMakePayments": false
 answer call "unfinishedPurchases" with []
 answer call "getDetails" with []
 answer call "setAppShortcuts" with true
+answer call "safariStatus" with {"carried": false, "seenAt": 0}
+answer call "inClip" with false
+answer call "deleteWave" with false
+answer call "showGuide__module" with false
+answer call "openPage__module" with false
+answer call "offerFullApp" with false
+answer call "customerCenter__module" with false
 // Every test starts on an unconnected phone. The Innkeep at https://inn.test is these
 // canned answers; the day is 2026-01-01 (the epoch above).
 

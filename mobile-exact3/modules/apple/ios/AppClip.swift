@@ -10,7 +10,7 @@ import UIKit
 @MainActor
 enum AppClip {
     /// Whether this copy is the App Clip. Only reads the bundle id, so any thread may ask
-    /// (Safari.swift asks from the bridge's thread, not the main one).
+    /// (Apple.swift asks off the main thread).
     nonisolated static var running: Bool {
         Bundle.main.bundleIdentifier?.hasSuffix(".Clip") == true
     }

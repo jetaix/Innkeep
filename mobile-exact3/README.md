@@ -59,16 +59,17 @@ hostless runner plays no sound and starts at `/` after `reload`.
 - **Exact 3 lacks packages the app used**, so they are modules of the app's
   own, each with a `module.contract`, a Swift provider and a web provider:
 
-  | Module                         | What it does                                                                             |
-  | ------------------------------ | ---------------------------------------------------------------------------------------- |
-  | `local/purchases`              | StoreKit 2 subscription                                                                  |
-  | `local/quick-actions`          | The menu on a long press of the app icon                                                 |
-  | `local/store-review`           | The rating prompt                                                                        |
-  | `local/app-icon`               | The Night and Sunrise icons                                                              |
-  | `local/identity`               | Sign in with Apple's sheet, and Google's page in the system browser                      |
-  | `local/lock`                   | Face ID, Touch ID or the passcode (Exact 3's `@exact/local-auth` has no iPhone provider) |
-  | `local/phone`                  | Low Power Mode, the phone's language (for the widgets), the notifications permission     |
-  | `local/http`, `local/keychain` | See above                                                                                |
+  | Module                         | What it does                                                                                           |
+  | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+  | `local/purchases`              | StoreKit 2 subscription                                                                                |
+  | `local/quick-actions`          | The menu on a long press of the app icon                                                               |
+  | `local/store-review`           | The rating prompt                                                                                      |
+  | `local/app-icon`               | The Night and Sunrise icons                                                                            |
+  | `local/identity`               | Sign in with Apple's sheet, and Google's page in the system browser                                    |
+  | `local/lock`                   | Face ID, Touch ID or the passcode (Exact 3's `@exact/local-auth` has no iPhone provider)               |
+  | `local/phone`                  | Low Power Mode, the phone's language (for the widgets), the notifications permission                   |
+  | `local/apple`                  | Safari extension status, the guide film, the delete wave, the App Clip, Customer Center, App Shortcuts |
+  | `local/http`, `local/keychain` | See above                                                                                              |
 
 - **Screens.** What Exact 3's iPhone host cannot draw was changed:
   - The hatched backgrounds (unpaid months, cleanings to do) are a flat
@@ -89,10 +90,14 @@ hostless runner plays no sound and starts at `/` after `reload`.
   Innkeep cannot start the day's activity by itself. A module of the app's
   own has to read it from ActivityKit. Until then More hides the switch
   (tested).
-- **Swift from `mobile/modules/apple/`** (Safari extension status and the
-  guide film in picture in picture, App Clip, App Shortcuts, RevenueCat's
-  Customer Center, the welcome's wave) becomes app modules. Exact 3's video
-  turns picture in picture off, and App Review 2.5.4 depends on it.
+- **`local/apple` on a Mac.** The Swift from `mobile/modules/apple/` moved
+  there (`native.ts` maps Exact 2's `{ask: …}` calls to its operations).
+  Before the first build: resolve RevenueCat's package into
+  `modules/Package.resolved` (AUTHORING.md, "Pin Swift dependencies"), check
+  that iOS finds the App Shortcuts in a module, and that the French
+  `.lproj` strings (`mobile/native/lproj`) reach the app. The Safari
+  extension itself is still grafted into the build by `mobile/`'s
+  `.ci/graft-safari.sh`; an Exact 3 build needs the same step.
 - **Widgets** run the same TypeScript, but they read the Keychain from the
   widget extension, which needs a shared Keychain access group.
 - **Checked only on an iPhone:** the sound each pick plays, and the App

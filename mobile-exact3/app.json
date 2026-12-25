@@ -259,7 +259,8 @@
     "@exact/notifications",
     "local/lock",
     "local/http",
-    "local/keychain"
+    "local/keychain",
+    "local/apple"
   ],
   "grants": ["notifications.push"],
   "apple": {

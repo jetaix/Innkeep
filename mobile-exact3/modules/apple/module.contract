@@ -1,0 +1,23 @@
+// What the iPhone app does with iOS itself, beyond Exact's own packages: the Safari extension it
+// carries, the guide film floating over Safari, the delete wave, the App Clip's offer of the full
+// app, and RevenueCat's Customer Center.
+
+// Whether this build carries the Safari extension, and when the extension last said it was on
+// (seconds since 1970, 0 if never), from the App Group the two share.
+type SafariStatus = {
+  carried: bool,
+  seenAt: number,
+}
+
+module:
+  async safariStatus() -> SafariStatus
+  // Floats the film of the steps in picture in picture, then opens Safari on `url` under it.
+  async showGuide(url: string, locale: string) -> bool
+  // Opens one of the host's pages in Safari itself, never in Airbnb's or Booking.com's app.
+  async openPage(url: string) -> bool
+  // "before": a picture of the screen as a deletion is sent; "after": the wave, once it is done.
+  async deleteWave(step: string) -> bool
+  async inClip() -> bool
+  async offerFullApp() -> bool
+  // Answers once the Customer Center is closed; false when it could not be shown.
+  async customerCenter(key: string, customer: string, locale: string) -> bool

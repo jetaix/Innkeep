@@ -6,10 +6,6 @@ import type { Store } from "./app.contract.d.ts";
  * Keychain) and the native modules. Exact 3 calls a source with its arguments only, so each
  * call opens the store itself through the app's Keychain module (modules/keychain): it reads the
  * few names the app keeps once, works on that copy, and writes back what changed when it ends.
- *
- * `appNative()` answers that no Exact 2 native module is here (Safari extension status, the
- * guide film in picture in picture, Customer Center, the App Clip, the delete wave): each caller
- * already does without one. They come back as modules of the app's own.
  */
 
 /** Every name the app keeps (app.ts grants `secret.keep` for the same ones). */
@@ -51,8 +47,4 @@ export async function keptStore(): Promise<OpenStore> {
       changed.clear();
     },
   };
-}
-
-export function appNative(): null {
-  return null;
 }

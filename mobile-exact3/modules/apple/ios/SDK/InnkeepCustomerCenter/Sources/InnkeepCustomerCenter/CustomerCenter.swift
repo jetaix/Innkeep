@@ -9,18 +9,18 @@ import UIKit
 /// RevenueCat is told the space's own id (`innkeep-space-<id>`, the one the
 /// server hands purchases over with, src/features/billing/config.ts) and the
 /// app's public key, both from the Innkeep's `/billing`. It only reads and
-/// shows: purchases are still bought and finished by Exact's
-/// `@exact/purchases`, so RevenueCat is set up as an app that completes its
+/// shows: purchases are still bought and finished by the app's own
+/// `local/purchases`, so RevenueCat is set up as an app that completes its
 /// own purchases (`purchasesAreCompletedBy: .myApp`). A restore it makes goes
 /// to RevenueCat for that id, whose webhook then tells the Innkeep.
 @MainActor
-enum CustomerCenter {
+public enum CustomerCenter {
     /// The one open at a time.
     private static weak var shown: Holder?
 
     /// Opens it over the front screen; `done` answers once it is closed,
     /// or at once with false where nothing could be shown.
-    static func show(key: String, customer: String, locale: String, done: @escaping (Bool) -> Void) {
+    public static func show(key: String, customer: String, locale: String, done: @escaping (Bool) -> Void) {
         guard !key.isEmpty, !customer.isEmpty, shown == nil, let front = frontController() else { return done(false) }
         Task { @MainActor in
             if Purchases.isConfigured {

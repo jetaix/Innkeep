@@ -1,103 +1,90 @@
 import AVFoundation
 import AVKit
+import ExactAppModules
+import InnkeepCustomerCenter
 import Foundation
 import StoreKit
 import UIKit
 
-/// What the app knows of the Safari extension it carries, for the setup
-/// checklist: whether this build carries it at all (the signed builds do,
-/// .ci/graft-safari.sh adds it), and when it last said it was on. The
-/// extension's native half writes that moment in the App Group the two share
-/// (safari/Innkeep/Shared (Extension)/SafariWebExtensionHandler.swift); iOS
-/// itself does not say whether an extension is turned on.
-///
-/// It also runs the delete wave (DeleteWave.swift), and opens RevenueCat's
-/// Customer Center (CustomerCenter.swift).
-///
-/// It also says whether this copy is the App Clip an invitation link opened
-/// (`{ask: "clip"}`), and there offers the full app with the App Store's own
-/// overlay (`{ask: "full-app"}`, AppClip.swift).
-///
-/// It also shows the way: `{ask: "guide"}` floats the short film of the steps
-/// (assets/guide-<language>.mp4, made by tools/guide-video.mjs) in picture in
-/// picture, then opens Safari under it. `{ask: "page"}` opens a page in Safari
-/// alone: Airbnb's own app would otherwise take its links.
-final class Safari: ExactModule {
-    /// The key the extension writes: seconds since 1970, as a number.
-    private static let seenKey = "safari.seenAt"
+import struct ExactModules.CallContext
 
-    /// The app's one module, made as each session starts: it also keeps the
-    /// app awake long enough to finish its writes when it leaves (Suspension.swift).
-    required init(context: ExactModuleContext) {
-        super.init(context: context)
-        if !context.agent { Suspension.install() }
-    }
+/// What the app does with iOS beyond Exact's own packages (module.contract).
+///
+/// The Safari extension's native half writes the moment it last ran in the
+/// App Group the two share (safari/Innkeep/Shared (Extension)/
+/// SafariWebExtensionHandler.swift); iOS itself does not say whether an
+/// extension is turned on. The guide film (assets/guide-<language>.mp4, made by
+/// tools/guide-video.mjs) floats in picture in picture over Safari.
+final class AppleModule: ExactModule {
+  /// The key the extension writes: seconds since 1970, as a number.
+  private static let seenKey = "safari.seenAt"
 
-    override func call(_ request: [String: Any]) -> [String: Any] {
-        // A scripted drive has no Safari beside it.
-        if context.agent { return ["carried": false, "seenAt": 0] }
-        let appex = Bundle.main.builtInPlugInsURL?.appendingPathComponent("InnkeepSafari.appex")
-        let carried = appex.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
-        guard carried,
-              let group = Bundle.main.object(forInfoDictionaryKey: "ExactAppGroup") as? String,
-              let shared = UserDefaults(suiteName: group) else {
-            return ["carried": carried, "seenAt": 0]
-        }
-        return ["carried": true, "seenAt": shared.double(forKey: Self.seenKey)]
-    }
+  func safariStatus(context: CallContext, args: LocalApple_SafariStatusArgs) async throws
+    -> SafariStatus
+  {
+    // Made as a session starts: from then on the app stays awake long enough to finish its
+    // writes when it leaves (Suspension.swift).
+    Suspension.install()
+    let appex = Bundle.main.builtInPlugInsURL?.appendingPathComponent("InnkeepSafari.appex")
+    let carried = appex.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    guard carried,
+      let group = Bundle.main.object(forInfoDictionaryKey: "ExactAppGroup") as? String,
+      let shared = UserDefaults(suiteName: group)
+    else { return SafariStatus(carried: carried, seenAt: 0) }
+    return SafariStatus(carried: true, seenAt: shared.double(forKey: Self.seenKey))
+  }
 
-    override func later(_ request: [String: Any], reply: ExactReply) {
-        // The delete wave (DeleteWave.swift): a picture before the deletion, the wave after it.
-        if let ask = request["ask"] as? String, ask == "wave-before" || ask == "wave" {
-            guard !context.agent else { return reply.send(["ok": false]) }
-            return DispatchQueue.main.async {
-                if ask == "wave" { DeleteWave.play() } else { DeleteWave.remember() }
-                reply.send(["ok": DeleteWave.available])
-            }
-        }
-        // The App Clip: the same app under its own bundle id, `club.innkeep.main.Clip` (app.json `host.ios.appClip`).
-        if request["ask"] as? String == "clip" {
-            return reply.send(["clip": !context.agent && AppClip.running])
-        }
-        if request["ask"] as? String == "full-app" {
-            guard !context.agent else { return reply.send(["ok": false]) }
-            return DispatchQueue.main.async {
-                MainActor.assumeIsolated { reply.send(["ok": AppClip.offerFullApp()]) }
-            }
-        }
-        // RevenueCat's Customer Center (CustomerCenter.swift), answered once it is closed.
-        if request["ask"] as? String == "customer-center" {
-            guard !context.agent else { return reply.send(["ok": false, "error": ""]) }
-            let key = request["key"] as? String ?? "", customer = request["customer"] as? String ?? ""
-            let locale = request["locale"] as? String ?? "en"
-            return DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    CustomerCenter.show(key: key, customer: customer, locale: locale) { shown in
-                        reply.send(["ok": shown, "error": ""])
-                    }
-                }
-            }
-        }
-        if request["ask"] as? String == "page" {
-            guard !context.agent, let page = (request["url"] as? String).flatMap(URL.init(string:)),
-                  page.scheme?.lowercased() == "https" else {
-                return reply.send(["ok": false, "error": ""])
-            }
-            return DispatchQueue.main.async {
-                Guide.openSafari(page) { opened in reply.send(["ok": opened, "error": ""]) }
-            }
-        }
-        guard request["ask"] as? String == "guide" else { return reply.send(call(request)) }
-        // A scripted drive opens nothing: the view falls back on its own link.
-        guard !context.agent, let page = (request["url"] as? String).flatMap(URL.init(string:)) else {
-            return reply.send(["ok": false, "error": ""])
-        }
-        let language = request["locale"] as? String == "fr" ? "fr" : "en"
-        let film = Bundle.main.url(forResource: "guide-\(language)", withExtension: "mp4", subdirectory: "assets")
-        Guide.show(film: film, over: page) { opened in
-            reply.send(["ok": opened, "error": ""])
-        }
+  func showGuide(context: CallContext, args: LocalApple_ShowGuideArgs) async throws -> Bool {
+    guard let page = URL(string: args.url) else { return false }
+    let language = args.locale == "fr" ? "fr" : "en"
+    let film = Bundle.main.url(
+      forResource: "guide-\(language)", withExtension: "mp4", subdirectory: "assets")
+    return await withCheckedContinuation { done in
+      DispatchQueue.main.async {
+        Guide.show(film: film, over: page) { opened in done.resume(returning: opened) }
+      }
     }
+  }
+
+  func openPage(context: CallContext, args: LocalApple_OpenPageArgs) async throws -> Bool {
+    guard let page = URL(string: args.url), page.scheme?.lowercased() == "https" else {
+      return false
+    }
+    return await withCheckedContinuation { done in
+      DispatchQueue.main.async {
+        Guide.openSafari(page) { opened in done.resume(returning: opened) }
+      }
+    }
+  }
+
+  func deleteWave(context: CallContext, args: LocalApple_DeleteWaveArgs) async throws -> Bool {
+    await MainActor.run {
+      if args.step == "after" { DeleteWave.play() } else { DeleteWave.remember() }
+      return DeleteWave.available
+    }
+  }
+
+  /// Asked as the app opens (the `appHost` source), so Suspension is installed then too.
+  func inClip(context: CallContext, args: LocalApple_InClipArgs) async throws -> Bool {
+    Suspension.install()
+    return AppClip.running
+  }
+
+  func offerFullApp(context: CallContext, args: LocalApple_OfferFullAppArgs) async throws -> Bool {
+    await MainActor.run { AppClip.offerFullApp() }
+  }
+
+  func customerCenter(context: CallContext, args: LocalApple_CustomerCenterArgs) async throws
+    -> Bool
+  {
+    await withCheckedContinuation { done in
+      Task { @MainActor in
+        CustomerCenter.show(key: args.key, customer: args.customer, locale: args.locale) {
+          shown in done.resume(returning: shown)
+        }
+      }
+    }
+  }
 }
 
 /// The film of the steps, floating over Safari. One at a time: asking again
@@ -237,4 +224,3 @@ private final class Guide: NSObject, AVPictureInPictureControllerDelegate {
     }
 }
 
-let exactModule: ExactModule.Type = Safari.self
