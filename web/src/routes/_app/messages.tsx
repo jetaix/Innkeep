@@ -12,7 +12,7 @@ import { color, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton, SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Textarea } from "../../ui/form";
-import { Card, EmptyState, Hidden, Loading, PageHeader, SourceBadge } from "../../ui/primitives";
+import { Card, EmptyState, Hidden, Loading, Notice, PageHeader, SourceBadge } from "../../ui/primitives";
 
 /** The open conversation, when there is one: on a phone it takes the whole page. */
 export type MessagesSearch = { c?: number };
@@ -336,6 +336,7 @@ function Thread({ id }: { id: number }) {
                 {[
                   mine && message.author && message.author !== name ? message.author : null,
                   message.delivery === "email" ? t.sentByEmail : null,
+                  message.delivery === "sent" ? t.sentByInnkeep : null,
                   fmt.dateTime(message.sentAt),
                 ]
                   .filter(Boolean)
@@ -345,12 +346,23 @@ function Thread({ id }: { id: number }) {
           );
         })}
       </ol>
-      <Reply id={id} name={name} replyTo={conversation.replyTo} />
+      <Reply id={id} name={name} replyTo={conversation.replyTo} sends={conversation.sendsReplies} />
     </Card>
   );
 }
 
-function Reply({ id, name, replyTo }: { id: number; name: string; replyTo: string | null }) {
+function Reply({
+  id,
+  name,
+  replyTo,
+  sends,
+}: {
+  id: number;
+  name: string;
+  replyTo: string | null;
+  /** Innkeep sends the reply itself; otherwise the host's mail app does. */
+  sends: boolean;
+}) {
   const { m } = useI18n("messages");
   const t = m.messages;
   const field = useId();
@@ -367,10 +379,11 @@ function Reply({ id, name, replyTo }: { id: number; name: string; replyTo: strin
     send.mutate(
       { conversation: id, body: text },
       {
-        onSuccess: (sent) => {
+        onSuccess: (result) => {
           setBody("");
-          // The host's own mail app sends it, from their own address: Airbnb passes it on.
-          window.location.href = `mailto:${sent.replyTo}?body=${encodeURIComponent(text)}`;
+          // Without a mail service, the host's own mail app sends it: Airbnb passes it on.
+          if (!result.sent)
+            window.location.href = `mailto:${result.replyTo}?body=${encodeURIComponent(text)}`;
         },
       },
     );
@@ -395,11 +408,16 @@ function Reply({ id, name, replyTo }: { id: number; name: string; replyTo: strin
         />
         <SubmitButton variant="primary" pending={send.isPending}>
           <Send size={14} aria-hidden />
-          <span>{t.reply.send}</span>
+          <span>{sends ? t.reply.sendNow : t.reply.send}</span>
         </SubmitButton>
       </div>
+      {send.error ? (
+        <Notice tone="critical" role="alert">
+          {t.reply.failed}
+        </Notice>
+      ) : null}
       <p id={hint} {...stylex.props(styles.hint)}>
-        {t.reply.hint(name)}
+        {sends ? t.reply.sendsHint(name) : t.reply.hint(name)}
       </p>
     </form>
   );

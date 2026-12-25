@@ -3,6 +3,11 @@
  * build from the same variables the server reads, so the static pages, the
  * app and the files written for search engines all agree.
  */
+import { readFileSync } from "node:fs";
+
+/** Innkeep's version: the root package.json, raised by `bun run release:web`. */
+const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
 const landingOnly = process.env.LANDING_ONLY === "1";
 const demo = !landingOnly && process.env.PUBLIC_DEMO === "1";
 
@@ -32,6 +37,8 @@ export const siteEnv = {
   demo,
   /** The public website presents the hosted version and its free trial. */
   hostedSite: landingOnly || demo,
+  /** The version this build was made from; its GitHub Release is tagged `web-v<version>`. */
+  version,
   /** Where the browser extension is on the Chrome Web Store, once `EXTENSION_STORE_URL` says so. */
   extensionStore,
   /** Where to get the Safari extension, once `SAFARI_EXTENSION_URL` says so. */

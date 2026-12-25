@@ -1,14 +1,20 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import {
   airbnbSearchLink,
+  DEFAULT_RENTAL_SORT,
   MIN_RENTALS,
+  type Compared,
+  type RentalSort,
+  type RentalSortKey,
   type SearchTerms,
   type Standing,
+  sortRentals,
   stayProblem,
+  toggleRentalSort,
 } from "@/features/similar/compute";
 import { forgetSimilar, requestSimilar } from "../../api/mutations";
 import { similarQuery } from "../../api/queries";
@@ -17,6 +23,7 @@ import { color, radius, text } from "../../tokens.stylex";
 import { ConfirmButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Field, Input } from "../../ui/form";
+import { Modal } from "../../ui/modal";
 import { Badge, Card, Hidden, Loading, Notice, SectionTitle, SourceDot } from "../../ui/primitives";
 import { figureStyle } from "../../ui/slab";
 import type { SimilarAnswer } from "../properties/shared";
@@ -219,6 +226,25 @@ const styles = stylex.create({
     borderBottomColor: color.line,
     verticalAlign: "top",
   },
+  thNumber: { textAlign: "end" },
+  // The whole heading is the button: the arrow shows on the sorted column only.
+  sort: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    margin: "-0.25rem",
+    padding: "0.25rem",
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: "transparent", ":hover": color.sunken },
+    color: { default: "inherit", ":hover": color.ink },
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transition: "background-color 120ms ease, color 120ms ease",
+  },
+  sorted: { color: color.ink },
+  hiddenArrow: { visibility: "hidden" },
   rowHead: { fontWeight: 400, textAlign: "start" },
   number: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   rowOwn: { backgroundColor: color.subtle },
@@ -229,7 +255,46 @@ const styles = stylex.create({
     textDecoration: { default: "none", ":hover": "underline" },
     textUnderlineOffset: 2,
   },
+  // The name opens the details window: a button that reads as the link it replaces.
+  nameButton: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    textAlign: "start",
+    cursor: "pointer",
+  },
   sub: { display: "block", color: color.muted, fontSize: text.sm },
+  // The details window.
+  detailFigures: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+    gap: "0.75rem",
+    margin: 0,
+  },
+  detailFigure: {
+    margin: 0,
+    padding: "0.75rem",
+    borderRadius: radius.md,
+    backgroundColor: color.subtle,
+  },
+  detailLabel: { margin: 0, color: color.muted, fontSize: text.sm },
+  detailValue: {
+    margin: "0.125rem 0 0",
+    fontSize: text.lg,
+    fontWeight: 600,
+    fontVariantNumeric: "tabular-nums",
+  },
+  detailSub: { display: "block", color: color.muted, fontSize: text.sm, fontWeight: 400 },
+  detailLine: { margin: "1rem 0 0", fontSize: text.base },
+  detailActions: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "0.5rem",
+    marginTop: "1.25rem",
+  },
+
   was: { display: "block", color: color.muted, fontSize: text.sm, textDecoration: "line-through" },
   foot: {
     display: "flex",
@@ -445,6 +510,15 @@ function Result({
   const { own, spread, standing, counted } = comparison;
   const cheaper = comparison.cheaper ?? 0;
   const link = airbnbSearchLink(terms, current.checkIn, current.checkOut);
+  // Cheapest first; any heading sorts the table, a second click turns the order round.
+  const [sort, setSort] = useState<RentalSort>(DEFAULT_RENTAL_SORT);
+  const rows = sortRentals(comparison.rentals, sort, locale);
+  const columns = [
+    { key: "name", label: t.table.rental, number: false },
+    { key: "rating", label: t.table.rating, number: false },
+    { key: "nightly", label: t.table.perNight, number: true },
+    { key: "total", label: t.table.stay, number: true },
+  ] satisfies readonly { key: RentalSortKey; label: string; number: boolean }[];
 
   const head = (
     <div {...stylex.props(styles.head)}>
@@ -531,25 +605,39 @@ function Result({
 
       <div {...stylex.props(styles.scroll)}>
         <table {...stylex.props(styles.table)}>
-          <caption {...stylex.props(styles.caption)}>{t.table.caption}</caption>
+          <caption {...stylex.props(styles.caption)}>{t.table.caption[sort.key][sort.dir]}</caption>
           <thead>
             <tr>
-              <th scope="col" {...stylex.props(styles.th)}>
-                {t.table.rental}
-              </th>
-              <th scope="col" {...stylex.props(styles.th)}>
-                {t.table.rating}
-              </th>
-              <th scope="col" {...stylex.props(styles.th, styles.number)}>
-                {t.table.perNight}
-              </th>
-              <th scope="col" {...stylex.props(styles.th, styles.number)}>
-                {t.table.stay}
-              </th>
+              {columns.map((column) => {
+                const sorted = sort.key === column.key;
+                const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    aria-sort={sorted ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                    {...stylex.props(styles.th, column.number && styles.thNumber)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSort(toggleRentalSort(sort, column.key))}
+                      {...stylex.props(styles.sort, sorted && styles.sorted)}
+                    >
+                      {column.number && (
+                        <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                      )}
+                      {column.label}
+                      {!column.number && (
+                        <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                      )}
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {comparison.rentals.map((rental) => (
+            {rows.map((rental) => (
               <tr
                 key={rental.externalId}
                 {...stylex.props(
@@ -558,15 +646,19 @@ function Result({
                 )}
               >
                 <th scope="row" {...stylex.props(styles.td, styles.rowHead)}>
-                  <a
+                  <RentalDetails
+                    rental={rental}
                     href={`${terms.origin}/rooms/${rental.externalId}?check_in=${current.checkIn}&check_out=${current.checkOut}&adults=${current.guests}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    {...stylex.props(styles.name)}
-                  >
-                    {rental.name || rental.title || t.table.unnamed}
-                    <Hidden> {m.common.actions.newTab}</Hidden>
-                  </a>{" "}
+                    stay={t.details.forStay(
+                      t.stay(day(current.checkIn), day(current.checkOut)),
+                      current.guests,
+                    )}
+                    ownNightly={own?.nightly ?? null}
+                    money={money}
+                    rating={(rating) =>
+                      rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+                    }
+                  />{" "}
                   {rental.own && <Badge>{t.table.yours}</Badge>}
                   {rental.name && rental.title && <span {...stylex.props(styles.sub)}>{rental.title}</span>}
                   {rental.otherSize && !rental.own && rental.bedrooms != null && (
@@ -689,5 +781,89 @@ function Strip({ comparison, money }: { comparison: Comparison; money: (amount: 
         </li>
       </ul>
     </div>
+  );
+}
+
+/**
+ * A rental's name, opening what was read about it in a window over the page.
+ * Airbnb refuses to be shown inside another site (X-Frame-Options), so the
+ * listing itself is one button away, in a new tab.
+ */
+function RentalDetails({
+  rental,
+  href,
+  stay,
+  ownNightly,
+  money,
+  rating,
+}: {
+  rental: Compared;
+  href: string;
+  /** "8 Jan – 10 Jan, 2 guests" */
+  stay: string;
+  ownNightly: number | null;
+  money: (amount: number) => string;
+  rating: (rating: number) => string;
+}) {
+  const { m } = useI18n("similar");
+  const t = m.similar;
+  const name = rental.name || rental.title || t.table.unnamed;
+  const gap = ownNightly == null || rental.own ? null : rental.nightly - ownNightly;
+
+  return (
+    <Modal
+      label={name}
+      title={name}
+      description={rental.name && rental.title ? `${rental.title} · ${stay}` : stay}
+      trigger={[styles.nameButton, styles.name]}
+      wide
+    >
+      <dl {...stylex.props(styles.detailFigures)}>
+        <div {...stylex.props(styles.detailFigure)}>
+          <dt {...stylex.props(styles.detailLabel)}>{t.details.night}</dt>
+          <dd {...stylex.props(styles.detailValue)}>{money(rental.nightly)}</dd>
+        </div>
+        <div {...stylex.props(styles.detailFigure)}>
+          <dt {...stylex.props(styles.detailLabel)}>{t.details.stay}</dt>
+          <dd {...stylex.props(styles.detailValue)}>
+            {money(rental.total)}
+            {rental.original && (
+              <span {...stylex.props(styles.was)}>{t.table.was(money(rental.original))}</span>
+            )}
+          </dd>
+        </div>
+        <div {...stylex.props(styles.detailFigure)}>
+          <dt {...stylex.props(styles.detailLabel)}>{t.details.rating}</dt>
+          <dd {...stylex.props(styles.detailValue)}>
+            {rental.rating == null ? t.table.noRating : rating(rental.rating)}
+            <span {...stylex.props(styles.detailSub)}>
+              {rental.reviews ? t.details.reviews(rental.reviews) : t.details.noReviews}
+            </span>
+          </dd>
+        </div>
+      </dl>
+      {rental.own && <p {...stylex.props(styles.detailLine)}>{t.details.ownListing}</p>}
+      {gap != null && (
+        <p {...stylex.props(styles.detailLine)}>
+          {gap > 0 ? t.details.more(money(gap)) : gap < 0 ? t.details.less(money(-gap)) : t.details.same}
+        </p>
+      )}
+      {rental.otherSize && !rental.own && rental.bedrooms != null && (
+        <p {...stylex.props(styles.detailLine)}>{t.table.otherSize(rental.bedrooms)}</p>
+      )}
+      <div {...stylex.props(styles.detailActions)}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          {...stylex.props(buttonStyle({ variant: "primary" }))}
+        >
+          {t.details.open}
+          <ExternalLink aria-hidden size={14} />
+          <Hidden>{m.common.actions.newTab}</Hidden>
+        </a>
+        <p {...stylex.props(styles.note)}>{t.details.note}</p>
+      </div>
+    </Modal>
   );
 }

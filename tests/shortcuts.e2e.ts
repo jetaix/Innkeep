@@ -34,8 +34,8 @@ describe("keyboard shortcuts", { session: "host" }, () => {
     await browser.keyboard.press("Shift+Slash");
     const dialog = screen.getByRole("dialog", "Keyboard shortcuts");
     await expect(dialog).toBeVisible();
-    await browser.keyboard.press("n");
-    await expect(dialog.getByText("on the Reservations page")).toBeVisible();
+    await browser.keyboard.press("t");
+    await expect(dialog.getByText("on the Calendar page")).toBeVisible();
     await browser.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 

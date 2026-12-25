@@ -9,7 +9,8 @@ const notifyResult = document.getElementById("notifyResult");
 chrome.storage.local.get(["baseUrl", "token", "autoSend", "notify"]).then((saved) => {
   autoSend.checked = saved.autoSend ?? true;
   notify.checked = saved.notify === true;
-  baseUrl.value = saved.baseUrl ?? "";
+  // Most hosts use Innkeep Club; someone who runs their own Innkeep types its address instead.
+  baseUrl.value = saved.baseUrl ?? "https://www.innkeep.club";
   token.value = saved.token ?? "";
 });
 
@@ -73,6 +74,16 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  // A notifications line written before the extension was connected ("not connected yet")
+  // would now contradict "Connected": set notifications up again and say how that went.
+  notifyResult.textContent = "";
+  if (notify.checked) {
+    const notifying = await chrome.runtime.sendMessage({ type: "innkeep:notify-setup", test: true });
+    notifyResult.textContent = notifying?.ok
+      ? "Notifications are on. While the browser is open, the extension asks your Innkeep every five minutes."
+      : (notifying?.error ?? "");
+  }
+
   // Innkeep answers with the host's own reservations pages; opening one sends its rows.
   const links = Array.isArray(response.links) ? response.links : [];
   result.textContent = links.length
@@ -98,3 +109,25 @@ form.addEventListener("submit", async (event) => {
   });
   result.append(".");
 });
+
+/**
+ * "Version 0.18.1 · What's new" at the foot of the page: the version in
+ * manifest.json, linked to its GitHub Release (`extension-v<version>`, made
+ * by .github/workflows/releases.yml), in French when the browser is.
+ * (Kept in both popup.js and options.js: Safari's Xcode project lists each file.)
+ */
+function showVersion() {
+  const link = document.getElementById("version");
+  if (!link) return;
+  const { version } = chrome.runtime.getManifest();
+  const french = chrome.i18n.getUILanguage().toLowerCase().startsWith("fr");
+  const words = french
+    ? { news: "Nouveautés", label: `Nouveautés de l’extension Innkeep ${version}, sur GitHub` }
+    : { news: "What’s new", label: `What’s new in the Innkeep extension ${version}, on GitHub` };
+  link.href = `https://github.com/jetaix/Innkeep/releases/tag/extension-v${version}`;
+  link.setAttribute("aria-label", words.label);
+  link.title = words.label;
+  document.getElementById("versionName").textContent = `Version ${version}`;
+  document.getElementById("versionNews").textContent = words.news;
+}
+showVersion();

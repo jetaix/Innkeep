@@ -10,6 +10,109 @@ InnkeepUI.reservations({
   lang: () => document.documentElement.lang || navigator.language,
 });
 
+// The Today page ("/hosting", Upcoming tab), where Airbnb now sends every old reservations
+// address. Its cards carry no confirmation code, so the stays are read from the data the
+// page is built from: code, dates and the guest's first name.
+(() => {
+  const read = () => {
+    const text = document.getElementById("data-injector-instances")?.textContent;
+    if (!text) return [];
+    try {
+      const now = new Date();
+      const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+      return InnkeepParse.parseAirbnbUpcoming(
+        JSON.parse(text),
+        document.documentElement.lang || navigator.language,
+        today,
+      );
+    } catch {
+      return [];
+    }
+  };
+
+  InnkeepUI.mount({
+    isActive: () => /^\/hosting\/?$/.test(location.pathname) && read().length > 0,
+    prompt: "Innkeep can add the guests' names to your coming stays.",
+    button: "Send to Innkeep",
+    autoKey: () => {
+      if (!/^\/hosting\/?$/.test(location.pathname)) return null;
+      return (
+        read()
+          .map((stay) => stay.code)
+          .join(",") || null
+      );
+    },
+    collect() {
+      const stays = read();
+      return stays.length
+        ? {
+            path: "/api/ingest/reservations",
+            payload: { source: "airbnb", listingId: null, reservations: stays },
+          }
+        : { error: "Could not read any reservation on this page." };
+    },
+    describe(result) {
+      const parts = [`${result.updated} updated`];
+      if (result.unchanged) parts.push(`${result.unchanged} already up to date`);
+      if (result.unmatched.length) parts.push(`${result.unmatched.length} not in your Innkeep calendar`);
+      if (result.cancelled) parts.push(`${result.cancelled} cancelled`);
+      return { text: `${parts.join(", ")}.`, tone: result.unmatched.length ? "neutral" : "good" };
+    },
+  });
+})();
+
+// One stay's page ("/hosting/stay/<code>"): what the host earns for it, which the Today
+// page does not show.
+(() => {
+  const STAY = /^\/hosting\/stay\/([A-Z0-9]{6,12})\/?$/;
+  /** Airbnb's check-in instant as a day on the host's own calendar. */
+  const dayOf = (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  };
+  const read = () => {
+    const code = STAY.exec(location.pathname)?.[1];
+    const text = document.getElementById("data-injector-instances")?.textContent;
+    if (!code || !text) return null;
+    try {
+      return InnkeepParse.parseAirbnbStay(
+        JSON.parse(text),
+        code,
+        document.documentElement.lang || navigator.language,
+        dayOf,
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  InnkeepUI.mount({
+    isActive: () => read() !== null,
+    prompt: "Innkeep can add this stay's payout.",
+    button: "Send to Innkeep",
+    autoKey: () => {
+      const stay = read();
+      return stay ? `${stay.code}:${stay.payout}` : null;
+    },
+    collect() {
+      const stay = read();
+      return stay
+        ? {
+            path: "/api/ingest/reservations",
+            payload: { source: "airbnb", listingId: null, reservations: [stay] },
+          }
+        : { error: "Could not read this stay's payout." };
+    },
+    describe(result) {
+      if (result.unmatched.length)
+        return { text: "This stay is not in your Innkeep calendar.", tone: "neutral" };
+      return { text: result.updated ? "Payout saved." : "Already up to date.", tone: "good" };
+    },
+  });
+})();
+
 // Listing editor: add the listing to Innkeep, or bring its details up to date.
 (() => {
   /** The text of every editor card on screen, keyed by the section it links to. */
@@ -342,6 +445,27 @@ InnkeepUI.reservations({
     collect: () => ({
       path: "/api/ingest/page",
       payload: { source: "airbnb", listingId: listingId(), page: read() },
+    }),
+  });
+})();
+
+// The calendar with no listing chosen ("/multicalendar"): the one Airbnb page that names
+// the host's listings with their numbers. Innkeep learns its listing's number from it, so
+// the editor, the calendar and the public page can be opened without reading anything else first.
+(() => {
+  const numbers = () => {
+    const data = document.getElementById("data-injector-instances")?.textContent ?? "";
+    return [...new Set([...data.matchAll(/"listingId":"?(\d{5,25})"?/g)].map((match) => match[1]))];
+  };
+  InnkeepUI.mount({
+    quiet: true,
+    keepOpen: true,
+    isActive: () =>
+      /^\/multicalendar\/?$/.test(location.pathname) && InnkeepUI.trusted() && numbers().length > 0,
+    autoKey: () => numbers().join(","),
+    collect: () => ({
+      path: "/api/ingest/identify",
+      payload: { source: "airbnb", listings: numbers().map((listingId) => ({ listingId })) },
     }),
   });
 })();

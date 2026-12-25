@@ -38,7 +38,7 @@ const GUARDED = [
   ["GET", "/api/extension/tour", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
   ["GET", "/api/extension/events", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
   ["GET", "/api/ingest/reservations", "EXTENSION_TOKEN", "Set EXTENSION_TOKEN to enable the extension"],
-  ...["listing", "page", "preview", "prices", "quote", "reservations", "reviews", "similar"].map(
+  ...["identify", "listing", "page", "preview", "prices", "quote", "reservations", "reviews", "similar"].map(
     (kind) =>
       [
         "POST",
@@ -694,6 +694,142 @@ describe("GET /extension/start", () => {
     expect(stranger.status).toBe(307);
     expect(stranger.headers.get("location")).toBe(`${ORIGIN}/login`);
     expect(await keys()).toBe(before);
+  });
+});
+
+describe("one row of the Data page at a time", () => {
+  /** Starts the run of one row from a click in Innkeep, and gives the pages the extension is told to read. */
+  async function runOf(source: string) {
+    const response = await call(`/extension/start?scope=source&source=${encodeURIComponent(source)}`, {
+      headers: { cookie: session, "sec-fetch-site": "same-origin" },
+      redirect: "manual",
+    });
+    const target = new URL(response.headers.get("location") ?? "");
+    expect(target.pathname).toBe("/extension/run");
+    expect(target.searchParams.get("scope")).toBe("source");
+    return tourOf(target.searchParams.get("key") ?? "");
+  }
+  async function tourOf(key: string) {
+    const response = await call(`/api/extension/tour?key=${key}`, { headers: bearer(EXTENSION) });
+    expect(response.status).toBe(200);
+    return (await response.json()) as { steps: { url: string }[]; doneUrl: string };
+  }
+
+  it("reads only that row's page when Innkeep knows the listing", async () => {
+    const plan = await runOf(`prices:${propertyId}:airbnb`);
+    expect(plan.steps.map((step) => step.url)).toEqual(["https://www.airbnb.com/multicalendar/4242"]);
+    expect(plan.doneUrl).toBe(`${ORIGIN}/settings?tab=data`);
+  });
+
+  it("follows Airbnb's Today page with the page of each stay that has no payout, for an extension that reads it", async () => {
+    const db = getDb();
+    const [stay] = await db
+      .insert(reservations)
+      .values({
+        propertyId,
+        source: "airbnb",
+        externalCode: "HMNOPAY123",
+        checkIn: addDays(today(), 40),
+        checkOut: addDays(today(), 43),
+        createdAt: 0,
+      })
+      .returning({ id: reservations.id });
+    onTestFinished(async () => {
+      await db.delete(reservations).where(eq(reservations.id, stay.id));
+    });
+    const seenAs = async (version: string) => {
+      const value = JSON.stringify({ version, at: Date.now() });
+      await db
+        .insert(appState)
+        .values({ key: "extension", value })
+        .onConflictDoUpdate({ target: appState.key, set: { value } });
+    };
+
+    await seenAs("0.19.0");
+    expect((await runOf("reservations:airbnb")).steps.map((step) => step.url)).toEqual([
+      "https://www.airbnb.com/hosting?tab=upcoming",
+    ]);
+
+    await seenAs("0.20.0");
+    expect((await runOf("reservations:airbnb")).steps.map((step) => step.url)).toEqual([
+      "https://www.airbnb.com/hosting?tab=upcoming",
+      "https://www.airbnb.com/hosting/stay/HMNOPAY123",
+    ]);
+  });
+
+  it("finds a Booking.com listing on the extranet home first, then reads its page", async () => {
+    const db = getDb();
+    const [booking] = await db
+      .insert(listings)
+      .values({ propertyId, channel: "booking", icalUrl: "https://ical.booking.com/v1/export?t=x" })
+      .returning({ id: listings.id });
+    onTestFinished(async () => {
+      await db.delete(listings).where(eq(listings.id, booking.id));
+    });
+
+    const first = await runOf(`preview:${propertyId}:booking`);
+    expect(first.steps.map((step) => step.url)).toEqual(["https://admin.booking.com/"]);
+    const next = new URL(first.doneUrl);
+    expect(next.pathname).toBe("/extension/run");
+
+    // The extension reads the extranet home it was sent to.
+    const named = await post("/api/ingest/identify", {
+      source: "booking",
+      listings: [{ listingId: "777001", publicUrl: "https://www.booking.com/hotel/fr/the-flat.html" }],
+    });
+    expect(await named.json()).toEqual({ ok: true, linked: 1 });
+    const stored = await db
+      .select()
+      .from(listings)
+      .where(eq(listings.id, booking.id))
+      .then((rows) => rows[0]);
+    expect(stored).toMatchObject({
+      externalId: "777001",
+      listingUrl: "https://www.booking.com/hotel/fr/the-flat.html",
+    });
+
+    // Ending the first run on the second key starts the pages themselves.
+    const second = await tourOf(next.searchParams.get("key") ?? "");
+    expect(second.steps.map((step) => step.url)).toEqual(["https://www.booking.com/hotel/fr/the-flat.html"]);
+    expect(second.doneUrl).toBe(`${ORIGIN}/settings?tab=data`);
+  });
+
+  it("does not look twice when the listing could not be found", async () => {
+    const db = getDb();
+    const [booking] = await db
+      .insert(listings)
+      .values({ propertyId, channel: "booking", icalUrl: "https://ical.booking.com/v1/export?t=x" })
+      .returning({ id: listings.id });
+    onTestFinished(async () => {
+      await db.delete(listings).where(eq(listings.id, booking.id));
+    });
+    const first = await runOf(`prices:${propertyId}:booking`);
+    const second = await tourOf(new URL(first.doneUrl).searchParams.get("key") ?? "");
+    expect(second.steps.map((step) => step.url)).toEqual([`${ORIGIN}/settings?tab=data`]);
+    expect(second.doneUrl).toBe(`${ORIGIN}/settings?tab=data`);
+  });
+
+  it("never guesses which listing a page names", async () => {
+    const response = await post("/api/ingest/identify", {
+      source: "airbnb",
+      listings: [{ listingId: "999999" }, { listingId: "888888" }],
+    });
+    // The only Airbnb listing already has its number: nothing to learn, nothing changed.
+    expect(await response.json()).toEqual({ ok: true, linked: 0 });
+    const airbnb = await getDb()
+      .select()
+      .from(listings)
+      .where(eq(listings.channel, "airbnb"))
+      .then((rows) => rows[0]);
+    expect(airbnb.externalId).toBe("4242");
+  });
+
+  it("refuses a row it does not know", async () => {
+    const response = await call("/extension/start?scope=source&source=everything", {
+      headers: { cookie: session, "sec-fetch-site": "same-origin" },
+      redirect: "manual",
+    });
+    expect(new URL(response.headers.get("location") ?? "").searchParams.get("scope")).toBe("reservations");
   });
 });
 

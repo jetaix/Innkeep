@@ -10,6 +10,8 @@ export default defineConfig({
       "@exact/push/expo": path.resolve(import.meta.dirname, "mobile/tools/push-expo.stub.ts"),
       // So does its App Store package.
       "@exact/purchases": path.resolve(import.meta.dirname, "mobile/tools/purchases.stub.ts"),
+      // And its sign-in package, for Sign in with Apple.
+      "@exact/passkeys": path.resolve(import.meta.dirname, "mobile/tools/passkeys.stub.ts"),
     },
   },
   test: {

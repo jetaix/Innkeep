@@ -28,29 +28,38 @@ describe("cleaning", { session: "host" }, () => {
     await dialog.getByRole("button", "Add cleaning").tap();
     await dialog.waitFor({ state: "hidden" });
     const row = screen.getByRole("listitem").filter({ hasText: note });
-    await row.getByRole("button", "Mark done").tap();
-    await row.getByRole("button", "Mark done").waitFor({ state: "hidden" });
+    await row.getByRole("combobox", "Status").selectOption("Done");
+    await expect(row.getByRole("combobox", "Status")).toHaveValue("done");
     await app.open("/cleaning");
 
-    await expect(screen.getByRole("listitem").filter({ hasText: note })).toContainText("Done");
+    await expect(
+      screen.getByRole("listitem").filter({ hasText: note }).getByRole("combobox", "Status"),
+    ).toHaveValue("done");
   });
 
-  test("a new cleaner can be chosen for a property", async ({ screen }) => {
+  test("a new cleaner is given a property right on their line, on the Cleaners tab", async ({
+    app,
+    screen,
+  }) => {
     const name = fresh("Sandrine Morel");
+    await app.open("/cleaning?tab=agents");
     await screen.getByRole("button", "Add cleaner").tap();
     const dialog = screen.getByRole("dialog", "Add cleaner");
     await dialog.getByLabel("Name").fill(name);
     await dialog.getByRole("button", "Add cleaner").tap();
     await dialog.waitFor({ state: "hidden" });
 
-    const pine = screen
-      .getByRole("listitem")
-      .filter({ hasText: "Pine Cabin" })
-      .filter({ hasText: "Usual cleaner" });
-    await expect(pine.getByRole("combobox", "Usual cleaner")).toContainText(name);
+    const places = screen.getByRole("group", `Places ${name} cleans`);
+    await places.getByRole("button", "Pine Cabin").tap();
+    await expect(places.getByRole("button", "Pine Cabin")).toHaveAttribute("aria-pressed", "true");
+    await app.open("/cleaning?tab=agents");
+
+    await expect(
+      screen.getByRole("group", `Places ${name} cleans`).getByRole("button", "Pine Cabin"),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("a request to the cleaner goes from sent to confirmed and stays so after a reload", async ({
+  test("a cleaning's status goes from message sent to refused and back, and stays so after a reload", async ({
     app,
     screen,
   }) => {
@@ -62,14 +71,22 @@ describe("cleaning", { session: "host" }, () => {
     await dialog.getByRole("button", "Add cleaning").tap();
     await dialog.waitFor({ state: "hidden" });
     const row = screen.getByRole("listitem").filter({ hasText: note });
-    // The status is chosen in one place, under the message for the cleaner.
-    await row.getByText("Message for the cleaner").tap();
-    await row.getByRole("button", "Request sent").tap();
-    await expect(row.getByRole("button", "Request sent")).toHaveAttribute("aria-pressed", "true");
-    await row.getByRole("button", "Request confirmed").tap();
-    await expect(row.getByRole("button", "Request confirmed")).toHaveAttribute("aria-pressed", "true");
+    const status = row.getByRole("combobox", "Status");
+    // One status per cleaning, changed in place on its row.
+    await expect(status).toHaveValue("none");
+    for (const [label, value] of [
+      ["Message sent", "asked"],
+      ["Waiting for reply", "waiting"],
+      ["Declined", "refused"],
+      ["Confirmed", "confirmed"],
+    ] as const) {
+      await status.selectOption(label);
+      await expect(status).toHaveValue(value);
+    }
     await app.open("/cleaning");
 
-    await expect(screen.getByRole("listitem").filter({ hasText: note })).toContainText("Request confirmed");
+    await expect(
+      screen.getByRole("listitem").filter({ hasText: note }).getByRole("combobox", "Status"),
+    ).toHaveValue("confirmed");
   });
 });

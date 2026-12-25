@@ -34,12 +34,12 @@ const en = {
       scheduled: "When the scheduler calls",
       body: "Imports every connected Airbnb and Booking.com calendar, so new bookings and blocked dates show up without you asking.",
       onOpen:
-        "Opening Innkeep, or coming back to its tab, also imports them when the last import is more than 10 minutes old.",
+        "Opening Innkeep, coming back to its tab or leaving it open also imports them when the last import is more than 10 minutes old.",
       /** For the host on Vercel: why a scheduler, what CRON_SECRET is, and who calls. */
       howHosted:
         "On Vercel nothing keeps running between visits, so something has to call Innkeep: a scheduler asks for /api/cron with CRON_SECRET as its password. Each call imports the calendars and sends the Telegram messages, phone notifications and webhooks that are due.",
       whoHosted:
-        "Vercel calls once a day, as vercel.json asks: the most its free plan allows. For every 15 minutes, add to the GitHub repository, under Settings, Secrets and variables, Actions, the variable INNKEEP_URL (your address) and the secret CRON_SECRET (the same value as on Vercel): its Sync workflow then calls Innkeep.",
+        "Vercel calls every 15 minutes, day and night, as vercel.json asks, which takes a paid plan. On the free one, keep only one call a day in vercel.json and add to the GitHub repository, under Settings, Secrets and variables, Actions, the variable INNKEEP_URL (your address) and the secret CRON_SECRET (the same value as on Vercel): its Sync workflow then calls Innkeep.",
       offHosted:
         "CRON_SECRET is not set, so no scheduler can call Innkeep: calendars are imported only when you open it. Add it in Vercel (your project, Settings, Environment Variables) with a long random value, then redeploy.",
       /** For the host on their own server: the built-in timer. */
@@ -279,11 +279,11 @@ const fr: typeof en = {
       scheduled: "À chaque appel du planificateur",
       body: "Importe tous les calendriers Airbnb et Booking.com connectés, pour que les nouvelles réservations et les dates bloquées apparaissent sans que vous le demandiez.",
       onOpen:
-        "Ouvrir Innkeep, ou revenir sur son onglet, les importe aussi quand le dernier import date de plus de 10 minutes.",
+        "Ouvrir Innkeep, revenir sur son onglet ou le laisser ouvert les importe aussi quand le dernier import date de plus de 10 minutes.",
       howHosted:
         "Sur Vercel, rien ne tourne entre deux visites : quelque chose doit appeler Innkeep. Un planificateur demande /api/cron avec CRON_SECRET comme mot de passe. Chaque appel importe les calendriers et envoie les messages Telegram, les notifications du téléphone et les webhooks prévus.",
       whoHosted:
-        "Vercel appelle une fois par jour, comme le demande vercel.json : le maximum de son offre gratuite. Pour toutes les 15 minutes, ajoutez au dépôt GitHub, dans Settings, Secrets and variables, Actions, la variable INNKEEP_URL (votre adresse) et le secret CRON_SECRET (la même valeur que sur Vercel) : son workflow Sync appelle alors Innkeep.",
+        "Vercel appelle toutes les 15 minutes, jour et nuit, comme le demande vercel.json, ce qui demande une offre payante. Avec l’offre gratuite, gardez un seul appel par jour dans vercel.json et ajoutez au dépôt GitHub, dans Settings, Secrets and variables, Actions, la variable INNKEEP_URL (votre adresse) et le secret CRON_SECRET (la même valeur que sur Vercel) : son workflow Sync appelle alors Innkeep.",
       offHosted:
         "CRON_SECRET n’est pas défini : aucun planificateur ne peut appeler Innkeep, et les calendriers ne sont importés que quand vous l’ouvrez. Ajoutez-le dans Vercel (votre projet, Settings, Environment Variables) avec une longue valeur aléatoire, puis redéployez.",
       howSelf: (minutes) =>

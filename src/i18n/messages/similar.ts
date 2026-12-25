@@ -78,7 +78,12 @@ const en = {
     rental: (name: string, price: string): string => `${name}: ${price} a night`,
   },
   table: {
-    caption: "The rentals read, cheapest first",
+    caption: {
+      nightly: { asc: "The rentals read, cheapest first", desc: "The rentals read, dearest first" },
+      total: { asc: "The rentals read, cheapest stay first", desc: "The rentals read, dearest stay first" },
+      rating: { asc: "The rentals read, lowest rated first", desc: "The rentals read, best rated first" },
+      name: { asc: "The rentals read, A to Z", desc: "The rentals read, Z to A" },
+    },
     rental: "Rental",
     rating: "Rating",
     perNight: "A night",
@@ -91,6 +96,21 @@ const en = {
       reviews == null ? rating : `${rating} (${reviews})`,
     was: (price: string): string => `was ${price}`,
     unnamed: "Rental on Airbnb",
+  },
+  /** The window a rental's name opens: what was read about it, without leaving Innkeep. */
+  details: {
+    forStay: (dates: string, guests: number): string => `${dates}, ${guests} guest${guests === 1 ? "" : "s"}`,
+    night: "A night",
+    stay: "The stay",
+    rating: "Rating",
+    reviews: (n: number): string => `${n} review${n === 1 ? "" : "s"}`,
+    noReviews: "No reviews yet",
+    more: (gap: string): string => `${gap} a night more than yours`,
+    less: (gap: string): string => `${gap} a night less than yours`,
+    same: "The same price a night as yours",
+    ownListing: "This is your own listing, as guests see it in the search.",
+    open: "View on Airbnb",
+    note: "Airbnb doesn’t let other sites show its pages inside them, so the listing opens in a new tab.",
   },
   setAside: (n: number): string =>
     `${n} larger or smaller rental${n === 1 ? " is" : "s are"} listed but left out of the figures.`,
@@ -180,7 +200,21 @@ const fr: typeof en = {
     rental: (name, price) => `${name} : ${price} par nuit`,
   },
   table: {
-    caption: "Les locations lues, de la moins chère à la plus chère",
+    caption: {
+      nightly: {
+        asc: "Les locations lues, de la moins chère à la plus chère",
+        desc: "Les locations lues, de la plus chère à la moins chère",
+      },
+      total: {
+        asc: "Les locations lues, du séjour le moins cher au plus cher",
+        desc: "Les locations lues, du séjour le plus cher au moins cher",
+      },
+      rating: {
+        asc: "Les locations lues, de la moins bien notée à la mieux notée",
+        desc: "Les locations lues, de la mieux notée à la moins bien notée",
+      },
+      name: { asc: "Les locations lues, de A à Z", desc: "Les locations lues, de Z à A" },
+    },
     rental: "Location",
     rating: "Note",
     perNight: "Par nuit",
@@ -192,6 +226,20 @@ const fr: typeof en = {
     reviews: (rating, reviews) => (reviews == null ? rating : `${rating} (${reviews})`),
     was: (price) => `au lieu de ${price}`,
     unnamed: "Location sur Airbnb",
+  },
+  details: {
+    forStay: (dates, guests) => `${dates}, ${guests} voyageur${guests > 1 ? "s" : ""}`,
+    night: "La nuit",
+    stay: "Le séjour",
+    rating: "Note",
+    reviews: (n) => `${n} avis`,
+    noReviews: "Pas encore d’avis",
+    more: (gap) => `${gap} de plus par nuit que la vôtre`,
+    less: (gap) => `${gap} de moins par nuit que la vôtre`,
+    same: "Le même prix par nuit que la vôtre",
+    ownListing: "C’est votre annonce, telle que les voyageurs la voient dans la recherche.",
+    open: "Voir sur Airbnb",
+    note: "Airbnb n’autorise pas l’affichage de ses pages dans un autre site : l’annonce s’ouvre dans un nouvel onglet.",
   },
   setAside: (n) =>
     n > 1

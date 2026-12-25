@@ -86,6 +86,7 @@ export type LiveWords = {
   cleaning: {
     confirmed: (cleaner: string) => string;
     asked: (cleaner: string) => string;
+    refused: (cleaner: string) => string;
     notAsked: (cleaner: string) => string;
     nobody: string;
   };
@@ -204,9 +205,11 @@ export function eveState(
       ? words.cleaning.nobody
       : cleaning.request === "confirmed"
         ? words.cleaning.confirmed(cleaning.cleaner)
-        : cleaning.request === "asked"
-          ? words.cleaning.asked(cleaning.cleaner)
-          : words.cleaning.notAsked(cleaning.cleaner);
+        : cleaning.request === "refused"
+          ? words.cleaning.refused(cleaning.cleaner)
+          : cleaning.request === "asked" || cleaning.request === "waiting"
+            ? words.cleaning.asked(cleaning.cleaner)
+            : words.cleaning.notAsked(cleaning.cleaner);
   const moves = plans
     .flatMap((plan): Move[] => {
       const cleaning = cleanings.find((entry) => entry.propertyId === plan.propertyId);

@@ -54,10 +54,47 @@ export type Cleaning = {
   backup: Cleaner | null;
 };
 
+/**
+ * The one status a host sees and changes on each cleaning, from asking the cleaner to the
+ * cleaning done. "Done" is the cleaning's own status; the others are where the request to
+ * the cleaner stands, while the cleaning is still to do.
+ */
+export const CLEANING_STEPS = ["asked", "waiting", "confirmed", "refused", "done"] as const;
+export type CleaningStep = (typeof CLEANING_STEPS)[number];
+
+/** Where a cleaning stands: done, or where the request is; "none" before anyone was asked. */
+export function cleaningStep(entry: Pick<Cleaning, "status" | "request">): CleaningStep | "none" {
+  return entry.status === "done" ? "done" : entry.request;
+}
+
+/**
+ * What to store for a step. Done keeps the request as it was; any other step means the
+ * cleaning is still to do, so a cleaning marked done by mistake comes back by picking one.
+ */
+export function stepChange(step: CleaningStep): { status: CleaningStatus; request?: CleaningRequest } {
+  return step === "done" ? { status: "done" } : { status: "pending", request: step };
+}
+
 const minutes = (time: string) => {
   const [hour, minute] = time.split(":").map(Number);
   return hour * 60 + (minute || 0);
 };
+
+/**
+ * How many days the schedule runs from `now`: to the day after the last departure of a
+ * confirmed guest stay, so every booked stay has its cleaning, and at least `least` days.
+ * Cancelled stays and blocks do not stretch it.
+ */
+export function scheduleDays(
+  now: ISODate,
+  stays: Pick<Stay, "kind" | "status" | "checkOut">[],
+  least: number,
+): number {
+  const last = stays
+    .filter((stay) => stay.kind === "reservation" && stay.status === "confirmed")
+    .reduce((latest, stay) => (stay.checkOut > latest ? stay.checkOut : latest), now);
+  return Math.max(least, diffDays(now, last) + 1);
+}
 
 export function buildSchedule(input: {
   from: ISODate;

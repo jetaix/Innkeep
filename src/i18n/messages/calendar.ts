@@ -45,6 +45,10 @@ const en = {
     move: "move",
     today: "today",
   },
+  fullCalendar: {
+    heading: "Full calendar link",
+    body: "Every stay from every channel, for Google Calendar or your cleaner. Anyone with the link sees booked dates, never guest names.",
+  },
   panel: {
     reservation: "Reservation",
     blockedDates: "Blocked dates",
@@ -61,6 +65,10 @@ const en = {
     fees: "Commission and fees",
     guestName: "Guest name",
     guestNamePlaceholder: "Not included in calendar feeds",
+    /** On a platform stay with no guest name: the calendar link gave dates only. */
+    details: (source: string) =>
+      `The calendar link gives dates only. The guest's name and payout come from your ${source} pages.`,
+    syncDetails: "Sync details",
     payoutIn: (currency: string) => `Payout (${currency})`,
     payoutHint: (estimate: string) => `Leave empty to estimate ${estimate} from the nightly rate.`,
     checkIn: "Check-in",
@@ -135,6 +143,10 @@ const fr: typeof en = {
     move: "naviguer",
     today: "aujourd’hui",
   },
+  fullCalendar: {
+    heading: "Lien du calendrier complet",
+    body: "Tous les séjours de toutes les plateformes, pour Google Agenda ou votre équipe de ménage. Toute personne disposant du lien voit les dates réservées, jamais le nom des voyageurs.",
+  },
   panel: {
     reservation: "Réservation",
     blockedDates: "Dates bloquées",
@@ -149,6 +161,9 @@ const fr: typeof en = {
     fees: "Commission et frais",
     guestName: "Nom du voyageur",
     guestNamePlaceholder: "Absent des calendriers",
+    details: (source) =>
+      `Le lien du calendrier ne donne que les dates. Le nom du voyageur et le versement viennent de vos pages ${source}.`,
+    syncDetails: "Synchroniser les détails",
     payoutIn: (currency) => `Versement (${currency})`,
     payoutHint: (estimate) => `Laissez vide pour estimer ${estimate} à partir du tarif par nuit.`,
     checkIn: "Arrivée",

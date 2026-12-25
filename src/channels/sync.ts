@@ -1,7 +1,20 @@
-import { and, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
-import { getDb, listings, properties, reservations, type OtaChannel } from "@/db";
+import { and, asc, desc, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm";
+import {
+  getDb,
+  listings,
+  properties,
+  reservationEvents,
+  reservations,
+  type OtaChannel,
+  type Reservation,
+} from "@/db";
 import { recordReservationEvent } from "@/features/notifications/record";
-import { fitClosedDates, keepsOwnDates } from "@/features/reservations/closed";
+import {
+  cancelledOnPage,
+  fitClosedDates,
+  keepsOwnDates,
+  releaseCancelled,
+} from "@/features/reservations/closed";
 import { addDays, today } from "@/lib/dates";
 import { parseICal, type CalendarEvent } from "@/lib/ical";
 import { CHANNELS, sourceLabel } from "./index";
@@ -47,6 +60,8 @@ async function loadFeedPatiently(url: string): Promise<string> {
  * - Events are matched to reservations by UID, so changed dates update in place.
  * - A Booking.com stay keeps the dates its reservations page gave when the
  *   feed closes more nights around it; those stay closed beside it.
+ * - A booking Booking.com's page says is cancelled stays cancelled, even when
+ *   its nights are closed again under the same UID: those are a new row.
  * - Upcoming reservations that disappeared from the feed are marked cancelled.
  * - Guest names and notes typed in Innkeep are never overwritten.
  */
@@ -90,12 +105,27 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
       );
     const before = new Map(stored.map((row) => [row.externalUid, row]));
 
+    // Nights closed under the name of a booking that was cancelled are not that guest's any more.
+    // Where they never opened in between, there is nothing new to tell.
+    const quiet = new Set<string>();
+    for (const was of stored) {
+      const uid = was.externalUid;
+      if (!uid || uid.includes("#") || !cancelledOnPage(was)) continue;
+      // One an earlier import brought back is put right even when the feed has renamed its nights since.
+      const broughtBack = was.status === "confirmed" && was.checkOut > now;
+      if (!seen.has(uid) && !broughtBack) continue;
+      if (await neverOpened(tx, was, listing.lastSyncedAt)) quiet.add(uid);
+      if (await releaseCancelled(tx, was)) before.delete(uid);
+      else quiet.add(uid);
+    }
+
     // Some feeds name the same nights afresh on each export: Booking.com's closed dates, a
     // window that moves on by a day every morning. A new event over the nights of a stay
     // that is no longer in the feed takes that stay's place, so the host is told about a
     // change of dates, not a cancellation and a new booking.
     const vanished = stored.filter(
       (row) =>
+        before.has(row.externalUid) &&
         row.status === "confirmed" &&
         row.checkOut > now &&
         !row.externalUid?.includes("#") &&
@@ -151,7 +181,9 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
         .returning()
         .then((rows) => rows[0]);
       for (const uid of await fitClosedDates(tx, saved, closed)) seen.add(uid);
-      await recordReservationEvent(tx, saved, before.get(event.uid) ?? null, saved, now);
+      if (!quiet.has(event.uid)) {
+        await recordReservationEvent(tx, saved, before.get(event.uid) ?? null, saved, now);
+      }
     }
 
     const upcoming = await tx
@@ -181,6 +213,41 @@ export async function syncListing(listingId: number): Promise<SyncResult> {
   });
 
   return { ok: true, imported: relevant.length, cancelled };
+}
+
+/**
+ * Whether a cancelled booking's nights have been closed since before it was
+ * cancelled: the page said so after the last import, which still had them. A
+ * stay still confirmed is one an import brought back by mistake; every "new
+ * reservation" noted after its first cancellation is taken back, so no summary
+ * repeats it. The one from when it was really booked stays.
+ */
+async function neverOpened(
+  tx: Pick<ReturnType<typeof getDb>, "select" | "delete">,
+  stay: Reservation,
+  lastSyncedAt: number | null,
+): Promise<boolean> {
+  const of = (kind: "new" | "cancelled") =>
+    and(eq(reservationEvents.reservationId, stay.id), eq(reservationEvents.kind, kind));
+  if (stay.status === "confirmed") {
+    const first = await tx
+      .select({ id: reservationEvents.id })
+      .from(reservationEvents)
+      .where(of("cancelled"))
+      .orderBy(asc(reservationEvents.id))
+      .limit(1)
+      .then((rows) => rows[0]);
+    if (first) await tx.delete(reservationEvents).where(and(of("new"), gt(reservationEvents.id, first.id)));
+    return true;
+  }
+  const told = await tx
+    .select({ at: reservationEvents.at })
+    .from(reservationEvents)
+    .where(of("cancelled"))
+    .orderBy(desc(reservationEvents.id))
+    .limit(1)
+    .then((rows) => rows[0]);
+  return told != null && told.at > (lastSyncedAt ?? 0);
 }
 
 /** Gives a stay, and the closed nights kept beside it ("<uid>#before", "<uid>#after"), the feed's new name. */

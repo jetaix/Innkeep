@@ -664,3 +664,185 @@ describe("an Airbnb search read for similar rentals", () => {
     expect(parseAirbnbCard("https://www.airbnb.fr/experiences/99", ["Walk", "€20"], 1)).toBeNull();
   });
 });
+
+describe("Airbnb Today page", () => {
+  const { parseAirbnbStayDates, parseAirbnbUpcoming } = (
+    globalThis as unknown as {
+      InnkeepParse: {
+        parseAirbnbStayDates(header: string, lang: string, today: string): object | null;
+        parseAirbnbUpcoming(data: unknown, lang: string, today: string): object[];
+      };
+    }
+  ).InnkeepParse;
+  const today = "2026-12-18";
+
+  it("reads a card's dates, finding the year the page leaves out", () => {
+    expect(parseAirbnbStayDates("23–31 janv.", "fr", today)).toEqual({
+      checkIn: "2027-01-23",
+      checkOut: "2027-01-31",
+    });
+    expect(parseAirbnbStayDates("7–21 août", "fr", today)).toEqual({
+      checkIn: "2027-08-07",
+      checkOut: "2027-08-21",
+    });
+    expect(parseAirbnbStayDates("30 janv.–2 févr.", "fr", today)).toEqual({
+      checkIn: "2027-01-30",
+      checkOut: "2027-02-02",
+    });
+    expect(parseAirbnbStayDates("Dec 28 – Jan 3", "en", today)).toEqual({
+      checkIn: "2026-12-28",
+      checkOut: "2027-01-03",
+    });
+    expect(parseAirbnbStayDates("Jan 30–Feb 2", "en", today)).toEqual({
+      checkIn: "2027-01-30",
+      checkOut: "2027-02-02",
+    });
+    // A stay under way started a few days ago: this year, not next.
+    expect(parseAirbnbStayDates("12–20 déc.", "fr", today)).toEqual({
+      checkIn: "2026-12-12",
+      checkOut: "2026-12-20",
+    });
+    expect(parseAirbnbStayDates("28 déc. 2027–3 janv. 2028", "fr", today)).toEqual({
+      checkIn: "2027-12-28",
+      checkOut: "2028-01-03",
+    });
+  });
+
+  it("refuses a header with no dates", () => {
+    expect(parseAirbnbStayDates("Toute la journée", "fr", today)).toBeNull();
+    expect(parseAirbnbStayDates("", "fr", today)).toBeNull();
+  });
+
+  it("reads the stays from the data the page is built from, once each", () => {
+    const card = (code: string, header: string, title: string) => ({
+      __typename: "ReservationDetailedCard",
+      confirmationCode: code,
+      header,
+      title,
+      type: "STAY_CHECK_IN",
+      action: { __typename: "ReservationTabOpenHRDAction", confirmationCode: code },
+      reservationStatusDescription: null,
+    });
+    const data = {
+      root: [
+        {
+          hostReservationTab: {
+            nowReservationEvents: { reservationEvents: [card("HMNOWNOW01", "Toute la journée", "Léa")] },
+            nextReservationEvents: {
+              reservationEvents: [
+                card("HMAAAAAAAA", "23–31 janv.", "Martine"),
+                card("HMBBBBBBBB", "7–21 août", "Cécile"),
+                card("HMAAAAAAAA", "23–31 janv.", "Martine"),
+              ],
+            },
+          },
+        },
+      ],
+    };
+    expect(parseAirbnbUpcoming(data, "fr", today)).toEqual([
+      {
+        code: "HMAAAAAAAA",
+        checkIn: "2027-01-23",
+        checkOut: "2027-01-31",
+        guestName: "Martine",
+        status: "confirmed",
+        statusText: "",
+      },
+      {
+        code: "HMBBBBBBBB",
+        checkIn: "2027-08-07",
+        checkOut: "2027-08-21",
+        guestName: "Cécile",
+        status: "confirmed",
+        statusText: "",
+      },
+    ]);
+  });
+});
+
+describe("Airbnb stay page", () => {
+  type StayParse = {
+    parseAirbnbStay(
+      data: unknown,
+      code: string,
+      lang: string,
+      dayOf?: (iso: string) => string,
+    ): Record<string, unknown> | null;
+  };
+  const { parseAirbnbStay } = (globalThis as unknown as { InnkeepParse: StayParse }).InnkeepParse;
+  const line = (label: string, formattedValue: string) => ({
+    __typename: "HostingDetailsPaymentInfoLineItem",
+    label,
+    formattedValue,
+  });
+  // The shape of `#data-injector-instances` on /hosting/stay/<code>, trimmed and made up.
+  const page = (code: string) => ({
+    root: [
+      {
+        sectionData: {
+          checkInAction: {
+            __typename: "EditReservationCheckInCheckOutTimeAction",
+            confirmationCodeGlobalId: btoa(`StayReservationByCode:${code}`),
+            checkInTime: "2027-08-07T14:00:00.000Z",
+            checkOutTime: "2027-08-21T08:00:00.000Z",
+          },
+        },
+      },
+      {
+        sectionData: {
+          __typename: "HostingDetailsPaymentInfoSection",
+          title: "Revenus",
+          summaryLineItem: line("Total pour 14 nuits", "920,63 €"),
+          guestPaidGroup: {
+            groupName: "Le voyageur a payé",
+            lineItems: [line("76,50 € x 14 nuits", "1 071,00 €"), line("Taxes", "46,20 €")],
+            totalLineItem: line("Total (EUR)", "1 177,20 €"),
+          },
+          hostEarningsGroup: {
+            groupName: "Vous gagnez",
+            lineItems: [
+              line("Frais de chambre pour 14 nuits", "1 500,00 €"),
+              line("Frais de ménage", "60,00 €"),
+              line("Ajustement du tarif par nuit", "-204,00 €"),
+              line("Réduction pour les voyageurs les mieux notés", "-225,00 €"),
+              line("Frais de service hôte (15,5 % + TVA)", "-210,37 €"),
+            ],
+            totalLineItem: line("Total (EUR)", "920,63 €"),
+          },
+        },
+      },
+      {
+        sectionData: {
+          __typename: "HostingDetailsReservationInfoSection",
+          rows: [
+            {
+              __typename: "HostingDetailsReservationInfoRow",
+              title: "Booking date",
+              subtitle: "vendredi 18 décembre 2026",
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  it("reads what the host earns, Airbnb's fee and the booking date", () => {
+    expect(parseAirbnbStay(page("HMTEST1234"), "HMTEST1234", "fr")).toEqual({
+      code: "HMTEST1234",
+      checkIn: "2027-08-07",
+      checkOut: "2027-08-21",
+      payout: 92_063,
+      price: 113_100,
+      fees: 21_037,
+      bookedOn: "2026-12-18",
+    });
+  });
+
+  it("ignores the data of another stay, left over after a move inside the site", () => {
+    expect(parseAirbnbStay(page("HMOTHER123"), "HMTEST1234", "fr")).toBeNull();
+  });
+
+  it("ignores a page with no earnings", () => {
+    expect(parseAirbnbStay({ root: [] }, "HMTEST1234", "fr")).toBeNull();
+  });
+});

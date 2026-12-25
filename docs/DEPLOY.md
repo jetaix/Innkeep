@@ -43,20 +43,21 @@ Vercel keeps no process awake, so something has to ask Innkeep to sync the
 calendars and send the Telegram messages: a `GET /api/cron` with the header
 `Authorization: Bearer <CRON_SECRET>`.
 
-- `vercel.json` already asks Vercel to do it **every morning at 9:00 Paris
-  time**, which also sends the phone's summary of new and cancelled
-  reservations, and **on Sundays at 10:00** for the week's summary. These are
+- `vercel.json` already asks Vercel to do it **every 15 minutes, day and
+  night**, so the dates stay current with nobody on the app; **every morning
+  at 9:00 Paris time**, which also sends the phone's summary of new and
+  cancelled reservations; and **on Sundays at 10:00** for the week's summary. These are
   [Vercel Schedules](https://vercel.com/docs/schedules), which keep to Paris
   time through summer time; on the free plan each run may start up to 15
   minutes late. `/api/cron/daily` and `/api/cron/weekly` do nothing when called
   outside their hour. For another time zone, change `timezone` there and set
   `NOTIFY_TIME_ZONE` to the same. To try one now: `vercel schedules invoke
   daily-summary` (only between 9:00 and 10:00), or the schedule's page in the
-  Vercel dashboard. On a paid plan, add a schedule for `/api/cron` at
-  `*/15 * * * *` to sync more often; the summaries still go out once, at their
-  hour.
-- To sync in the afternoon and evening too, this repository has a GitHub
-  Actions workflow that calls it twice a day, at 13:17 and 18:17 UTC (add hours
+  Vercel dashboard. Schedules this frequent (`calendar-sync` and
+  `live-activity`) take a paid plan: on the free one, remove those two from
+  `vercel.json` and use the next point.
+- As a second caller, or in place of the frequent schedules, this repository
+  has a GitHub Actions workflow that calls it twice a day, at 13:17 and 18:17 UTC (add hours
   to its cron for more), [sync.yml](../.github/workflows/sync.yml). In the repository's
   settings, under _Secrets and variables_ then _Actions_, add the variable
   `INNKEEP_URL` (your address) and the secret `CRON_SECRET` (the same value as
@@ -189,6 +190,16 @@ Innkeep sets none of it and never shows a price, a trial or a paywall.
   The entitlement is `hosted` unless `REVENUECAT_ENTITLEMENT` says otherwise.
   The app hands its purchase to `POST /api/app/billing/apple` (`{ jws }`), and
   RevenueCat knows each space as `innkeep-space-<id>`.
+- **Web subscriptions in RevenueCat too (optional).** To see Stripe and App
+  Store subscribers in one RevenueCat dashboard, connect Stripe in RevenueCat
+  (Project settings, Apps & providers, Stripe; the project owner only), add
+  the Stripe product to the `hosted` entitlement, and set
+  `REVENUECAT_STRIPE_API_KEY` to the public key of RevenueCat's Stripe app
+  (`strp_…`). Each Stripe event that starts, changes or ends a subscription
+  then sends it to RevenueCat under the same `innkeep-space-<id>`. Stripe's
+  webhook still decides the space's plan: the RevenueCat webhook skips events
+  whose store is `STRIPE`, and a RevenueCat error is logged without failing
+  Stripe's webhook.
 - **Signing in with Clerk.** With `CLERK_PUBLISHABLE_KEY` and
   `CLERK_SECRET_KEY` set, the sign-in and sign-up pages show Clerk's forms
   instead of the email and password ones. Turn on what Clerk should offer in
@@ -223,8 +234,8 @@ extension and the MCP server.
 
 Airbnb emails the host each guest message, and passes an email reply on to
 the guest. Innkeep reads those emails when the host forwards them to an
-address of their own, shows the conversations on the Messages page, and opens
-the host's mail app to reply. It is off until a domain receives mail for it:
+address of their own, shows the conversations on the Messages page, and sends
+the host's reply (or opens it in the host's mail app, see below). It is off until a domain receives mail for it:
 
 ```sh
 INBOUND_EMAIL_DOMAIN=in.example.com   # each space's address is m<number>-<signature>@ this domain
@@ -245,6 +256,14 @@ Then pick one way for the mail to reach Innkeep:
     -H "Authorization: Bearer $INBOUND_EMAIL_SECRET" \
     -H "Content-Type: message/rfc822" --data-binary @message.eml
   ```
+
+To have Innkeep send replies itself instead of opening the host's mail app,
+verify a sending domain in Resend and set (with `RESEND_API_KEY`, which then
+needs sending access too):
+
+```sh
+REPLY_FROM_EMAIL="Innkeep <messages@example.com>"   # From of every reply; Reply-To is the space's address
+```
 
 The host finds their address, and the code Gmail sends to confirm forwarding,
 on the Messages page. Messages stay in the space's own data.

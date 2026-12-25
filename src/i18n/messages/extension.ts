@@ -56,6 +56,9 @@ const en = {
       title: "Install the extension",
       body: "Press the button: the Chrome Web Store opens in a new tab. Click “Add to Chrome”, then “Add extension”. This works in Chrome, Edge, Brave and Arc.",
       button: "Install from the Chrome Web Store",
+      /** Under the store button: the store can lag behind the version Innkeep ships. */
+      latest:
+        "The Chrome Web Store can be a few days behind. To get the newest version now, download it below, unzip it, then on chrome://extensions turn on Developer mode and click Load unpacked to choose the innkeep-extension folder. To update it later, unzip the new download in place of that folder and click the round arrow ↻ on the Innkeep card.",
     },
     pin: {
       title: "Keep its icon in view",
@@ -219,30 +222,71 @@ const en = {
     /** Shown on a phone in place of the button that starts a run. */
     computer: "To read it, open Innkeep on a computer.",
   },
+  /** The sync button at the top right of Overview and Reservations, and the window it opens. */
+  sync: {
+    /** On the button: "Dates synced 3 min ago". */
+    synced: (ago: string) => `Dates synced ${ago}`,
+    notSynced: "Dates not synced yet",
+    late: "Dates not up to date",
+    names: (n: number) => `${n} stay${n === 1 ? "" : "s"} without a name`,
+    title: "Sync",
+    dates: {
+      title: "Dates",
+      fresh: (ago: string) => `Up to date, read ${ago}.`,
+      late: "Not up to date: a calendar link has not been read for 12 hours, or answers with an error.",
+      never: "Not read yet.",
+      how: "Dates come from your Airbnb and Booking.com calendar links. Innkeep reads them again by itself, and as often as you ask.",
+      now: "Sync dates now",
+      running: "Syncing…",
+      failed: "The dates could not be read. Check your connection, then try again.",
+      check: "Check the calendar links",
+    },
+    guests: {
+      title: "Guest names",
+      count: (n: number) =>
+        `${n} coming stay${n === 1 ? " has" : "s have"} dates but no guest name. Calendar links only carry dates: the Innkeep extension reads the names on your own pages, in your browser.`,
+      done: "Nothing to bring in: every coming stay has its name, or your reservations were read less than 12 hours ago.",
+      signIn: (platforms: string) =>
+        `Be signed in to ${platforms} in this browser. If a page asks you to sign in on the way, sign in, then start again.`,
+      /** Joins the two platforms: "Airbnb and the Booking.com Extranet". */
+      booking: "the Booking.com Extranet",
+      both: "Airbnb and to the Booking.com Extranet",
+      press:
+        "Press Update names and payouts. A tab opens your reservations pages one by one and reads them: leave it open until it is back on Innkeep.",
+      back: "Come back here: the names appear on their own.",
+      missing: "First, add the Innkeep extension to this browser. About five minutes, once.",
+      outdated: "First, update the Innkeep extension in this browser.",
+      guide: "Open the extension guide",
+    },
+  },
   /** The line across the top of a page when reservations are a week old or more, and the buttons that start a run. */
   prompt: {
     refresh: {
-      title: "Your reservations are out of date",
-      body: (days: number) =>
-        `Your reservations were last read ${days} days ago: new bookings and changes may be missing.`,
+      title: "Guest names and payouts are out of date",
+      body: (days: number, calendarsFresh: boolean) =>
+        `${calendarsFresh ? "Your calendars are up to date, so no booking is missing. " : ""}Guest names and payouts were last read ${days} days ago: bookings made since then show without them.`,
       what: "See all your data",
       everything: "Refresh everything",
       reservations: "Reservations only",
-      update: "Update reservations",
+      update: "Update names and payouts",
     },
   },
   run: {
     title: "Refreshing your data",
-    description: "The extension takes this tab through your own Airbnb and Booking.com pages.",
+    description:
+      "The Innkeep extension opens your own Airbnb and Booking.com pages in this tab and reads them.",
     starting: "Starting…",
     keepOpen:
-      "Keep this tab open. It moves from page to page by itself, shows a Stop button on each, and comes back to Innkeep when it is done.",
+      "You have nothing to do. Keep this tab open: in a few seconds it moves to your Airbnb and Booking.com pages by itself, then comes back here when it is done. A Stop button stays at the top of each page.",
     stuck: {
-      title: "Still on this page after ten seconds?",
+      title: "Nothing is happening",
+      intro: "The Innkeep extension did not answer. In this browser, on this computer:",
+      install: "Check that the Innkeep extension is installed.",
       reload: (version: string) =>
-        `The extension is missing or older than ${version}. Open chrome://extensions and press the reload arrow on Innkeep, then press the button again.`,
-      popup: "Or click the Innkeep icon in the browser's toolbar and choose a button there.",
-      guide: "Extension setup",
+        `If it is, reload it: type chrome://extensions in the address bar, find the Innkeep card and click its round arrow ↻. It must be version ${version} or later.`,
+      retry: "Come back to this tab and press Try again.",
+      again: "Try again",
+      guide: "Install the extension",
       data: "Back to Data",
     },
   },
@@ -302,6 +346,8 @@ const fr: typeof en = {
       title: "Installez l’extension",
       body: "Appuyez sur le bouton : le Chrome Web Store s’ouvre dans un nouvel onglet. Cliquez sur « Ajouter à Chrome », puis sur « Ajouter l’extension ». Cela fonctionne dans Chrome, Edge, Brave et Arc.",
       button: "Installer depuis le Chrome Web Store",
+      latest:
+        "Le Chrome Web Store peut avoir quelques jours de retard. Pour avoir tout de suite la dernière version, téléchargez-la ci-dessous et décompressez-la. Sur chrome://extensions, activez le Mode développeur, cliquez sur « Charger l’extension non empaquetée » et choisissez le dossier innkeep-extension. Pour la mettre à jour ensuite, décompressez le nouveau téléchargement à la place de ce dossier et cliquez sur la flèche ronde ↻ de la carte Innkeep.",
     },
     pin: {
       title: "Gardez son icône visible",
@@ -462,28 +508,66 @@ const fr: typeof en = {
   cta: {
     computer: "Pour le lire, ouvrez Innkeep sur un ordinateur.",
   },
+  sync: {
+    synced: (ago) => `Dates synchronisées ${ago}`,
+    notSynced: "Dates pas encore synchronisées",
+    late: "Dates pas à jour",
+    names: (n) => `${n} séjour${n > 1 ? "s" : ""} sans nom`,
+    title: "Synchronisation",
+    dates: {
+      title: "Dates",
+      fresh: (ago) => `À jour, lues ${ago}.`,
+      late: "Pas à jour : un lien de calendrier n’a pas été lu depuis 12 heures, ou renvoie une erreur.",
+      never: "Pas encore lues.",
+      how: "Les dates viennent de vos liens de calendrier Airbnb et Booking.com. Innkeep les relit tout seul, et chaque fois que vous le demandez.",
+      now: "Synchroniser les dates",
+      running: "Synchronisation…",
+      failed: "Impossible de lire les dates. Vérifiez votre connexion, puis réessayez.",
+      check: "Vérifier les liens de calendrier",
+    },
+    guests: {
+      title: "Noms des voyageurs",
+      count: (n) =>
+        `${n} séjour${n > 1 ? "s à venir ont" : " à venir a"} des dates, mais pas de nom de voyageur. Les liens de calendrier ne contiennent que des dates : l’extension Innkeep lit les noms sur vos propres pages, dans votre navigateur.`,
+      done: "Rien à récupérer : chaque séjour à venir a son nom, ou vos réservations ont été lues il y a moins de 12 heures.",
+      signIn: (platforms) =>
+        `Connectez-vous à ${platforms} dans ce navigateur. Si une page vous demande de vous connecter en cours de route, connectez-vous, puis recommencez.`,
+      booking: "l’Extranet Booking.com",
+      both: "Airbnb et à l’Extranet Booking.com",
+      press:
+        "Cliquez sur Mettre à jour noms et versements. Un onglet ouvre vos pages de réservations une à une et les lit : gardez-le ouvert jusqu’au retour sur Innkeep.",
+      back: "Revenez ici : les noms s’affichent tout seuls.",
+      missing: "D’abord, ajoutez l’extension Innkeep à ce navigateur. Environ cinq minutes, une seule fois.",
+      outdated: "D’abord, mettez à jour l’extension Innkeep dans ce navigateur.",
+      guide: "Ouvrir le guide de l’extension",
+    },
+  },
   prompt: {
     refresh: {
-      title: "Vos réservations ne sont plus à jour",
-      body: (days) =>
-        `Vos réservations ont été lues il y a ${days} jours : il peut manquer des réservations ou des changements.`,
+      title: "Noms des voyageurs et versements à mettre à jour",
+      body: (days, calendarsFresh) =>
+        `${calendarsFresh ? "Vos calendriers sont à jour : aucune réservation ne manque. " : ""}Les noms des voyageurs et les versements ont été lus il y a ${days} jours : les réservations arrivées depuis s’affichent sans eux.`,
       what: "Voir toutes vos données",
       everything: "Tout mettre à jour",
       reservations: "Réservations seulement",
-      update: "Mettre à jour les réservations",
+      update: "Mettre à jour noms et versements",
     },
   },
   run: {
     title: "Mise à jour de vos données",
-    description: "L’extension fait parcourir à cet onglet vos propres pages Airbnb et Booking.com.",
+    description:
+      "L’extension Innkeep ouvre vos propres pages Airbnb et Booking.com dans cet onglet et les lit.",
     starting: "Démarrage…",
     keepOpen:
-      "Gardez cet onglet ouvert. Il passe de page en page tout seul, affiche un bouton Stop sur chacune, puis revient sur Innkeep une fois terminé.",
+      "Vous n’avez rien à faire. Gardez cet onglet ouvert : dans quelques secondes, il passe tout seul sur vos pages Airbnb et Booking.com, puis revient ici une fois terminé. Un bouton Stop reste en haut de chaque page.",
     stuck: {
-      title: "Toujours sur cette page après dix secondes ?",
+      title: "Rien ne se passe",
+      intro: "L’extension Innkeep n’a pas répondu. Dans ce navigateur, sur cet ordinateur :",
+      install: "Vérifiez que l’extension Innkeep est installée.",
       reload: (version) =>
-        `L’extension est absente ou antérieure à la version ${version}. Ouvrez chrome://extensions, appuyez sur la flèche de rechargement d’Innkeep, puis appuyez de nouveau sur le bouton.`,
-      popup: "Ou cliquez sur l’icône Innkeep dans la barre d’outils du navigateur et choisissez un bouton.",
+        `Si elle l’est, rechargez-la : tapez chrome://extensions dans la barre d’adresse, repérez la carte Innkeep et cliquez sur sa flèche ronde ↻. Il faut la version ${version} ou plus récente.`,
+      retry: "Revenez sur cet onglet et appuyez sur Réessayer.",
+      again: "Réessayer",
       guide: "Installer l’extension",
       data: "Retour aux Données",
     },

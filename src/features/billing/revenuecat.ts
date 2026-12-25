@@ -1,4 +1,4 @@
-import { revenueCatEntitlement, revenueCatKey } from "./config";
+import { revenueCatEntitlement, revenueCatKey, revenueCatStripeKey } from "./config";
 
 /**
  * The iPhone app sells the same subscription through Apple. The app buys with
@@ -47,10 +47,45 @@ export async function sendAppleTransaction(appUserId: string, jws: string): Prom
   return entitlementOf(body, revenueCatEntitlement());
 }
 
+/**
+ * Tells RevenueCat about a web subscription, so it shows beside the App
+ * Store ones (charts, customers, the same entitlement) under the same app
+ * user id. Only a copy: Stripe's own webhook still decides the space's plan.
+ * Sending the same subscription again refreshes it at once (a cancellation,
+ * a renewal) instead of at RevenueCat's next check.
+ */
+export async function sendStripeSubscription(appUserId: string, subscription: string) {
+  const response = await fetch(`${API}/receipts`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${revenueCatStripeKey()}`,
+      "content-type": "application/json",
+      "x-platform": "stripe",
+    },
+    body: JSON.stringify({ app_user_id: appUserId, fetch_token: subscription }),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? `RevenueCat answered ${response.status}`);
+  }
+}
+
+/**
+ * Stores whose RevenueCat events the server leaves alone: web purchases,
+ * which Stripe's own webhook already applies. Everything else (the App Store,
+ * a promotional grant from RevenueCat's dashboard) counts as the iPhone's.
+ */
+const WEB_STORES = new Set(["STRIPE", "RC_BILLING", "PADDLE"]);
+
 /** What a RevenueCat webhook event changes on a space; null for events that change nothing. */
 export type AppleChange = { plan: string; paidUntil: number | null };
 
-export function appleChange(event: { type?: string; expiration_at_ms?: number | null }): AppleChange | null {
+export function appleChange(event: {
+  type?: string;
+  store?: string;
+  expiration_at_ms?: number | null;
+}): AppleChange | null {
+  if (event.store && WEB_STORES.has(event.store)) return null;
   const until = event.expiration_at_ms ?? null;
   switch (event.type) {
     case "INITIAL_PURCHASE":

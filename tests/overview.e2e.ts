@@ -31,3 +31,35 @@ describe("free trial", { session: "host" }, () => {
     await expect(screen.getByText(/days left|Last day/)).toHaveCount(0);
   });
 });
+
+describe("overview figures", { session: "host" }, () => {
+  test("the occupancy rate looks six months ahead, and the host can pick one or twelve", async ({
+    app,
+    screen,
+  }) => {
+    await app.open("/overview");
+    const period = screen.getByRole("radiogroup", "Period");
+    await expect(period.getByRole("radio", "6 months")).toBeChecked();
+    await expect(screen.getByText(/Next 6 months · \d+ propert/)).toBeVisible();
+
+    await period.getByRole("radio", "12 months").tap();
+    await expect(screen.getByText(/Next 12 months · \d+ propert/)).toBeVisible();
+    await expect(screen.getByText(/gross − .* costs/).first()).toBeVisible();
+  });
+});
+
+describe("overview nights", { session: "host" }, () => {
+  test("the strip shows the next 30 nights and steps 30 nights at a time", async ({ app, screen }) => {
+    await app.open("/overview");
+    await expect(screen.getByRole("heading", "The next 30 nights")).toBeVisible();
+    await expect(screen.getByRole("button", "Previous 30 nights")).toBeDisabled();
+
+    await screen.getByRole("button", "Next 30 nights").tap();
+    await expect(screen.getByRole("heading", "The next 30 nights")).toHaveCount(0);
+    await expect(screen.getByRole("heading", / – /, { level: 2 })).toBeVisible();
+    await expect(screen.getByRole("button", "Previous 30 nights")).toBeEnabled();
+
+    await screen.getByRole("button", "Today").tap();
+    await expect(screen.getByRole("heading", "The next 30 nights")).toBeVisible();
+  });
+});

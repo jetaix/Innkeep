@@ -10,6 +10,12 @@
       "path": "/api/cron/daily",
       "requestMethod": "GET"
     },
+    "calendar-sync": {
+      "schedule": "7,22,37,52 * * * *",
+      "timezone": "Europe/Paris",
+      "path": "/api/cron",
+      "requestMethod": "GET"
+    },
     "live-activity": {
       "schedule": "*/15 8-21 * * *",
       "timezone": "Europe/Paris",

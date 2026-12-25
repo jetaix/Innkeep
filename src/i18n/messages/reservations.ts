@@ -1,8 +1,8 @@
 /** The Reservations page, the stay rows it shares with the Overview, and the "update from" buttons. */
 const en = {
   title: "Reservations",
-  description: "Every stay across your channels: upcoming first, then the past year and the cancelled ones.",
-  addBooking: "Add a booking",
+  description:
+    "Every stay across your channels, with where they come from: upcoming, the past year and the cancelled ones.",
   empty: {
     title: "No upcoming reservations",
     body: "Bookings appear here once a calendar is connected and synced. You can also add a direct booking yourself.",
@@ -25,6 +25,29 @@ const en = {
     net: "Net",
     profitable: "Profitable",
     loss: "At a loss",
+  },
+  tabs: {
+    label: "Reservations to show",
+    upcoming: "Upcoming",
+    past: "Past",
+    cancelled: "Cancelled",
+    noneUpcoming: "No upcoming reservation yet.",
+    nonePast: "No reservation in the last 12 months.",
+  },
+  platforms: {
+    title: "By platform",
+    hint: "The last 12 months and everything booked ahead.",
+    share: "Share of reservations",
+    /** Read aloud for one platform: "Airbnb: 62% of reservations, 18 stays". */
+    shareLabel: (name: string, percent: string, stays: number): string =>
+      `${name}: ${percent} of reservations, ${stays} stay${stays === 1 ? "" : "s"}`,
+    nights: "Average nights per reservation",
+    /** "3.4 nights": the number already written the reader's way. */
+    averageNights: (formatted: string, value: number): string =>
+      `${formatted} night${value === 1 ? "" : "s"}`,
+    /** Read aloud: "Airbnb: 3.4 nights per reservation on average". */
+    nightsLabel: (name: string, nights: string): string => `${name}: ${nights} per reservation on average`,
+    all: "All platforms",
   },
   view: {
     label: "View",
@@ -97,8 +120,7 @@ const en = {
 const fr: typeof en = {
   title: "Réservations",
   description:
-    "Tous les séjours de vos plateformes : d’abord ceux à venir, puis l’année écoulée et les annulations.",
-  addBooking: "Ajouter une réservation",
+    "Tous les séjours de vos plateformes et leur provenance : à venir, sur l’année écoulée et annulés.",
   empty: {
     title: "Aucune réservation à venir",
     body: "Les réservations apparaissent ici dès qu’un calendrier est connecté et synchronisé. Vous pouvez aussi ajouter vous-même une réservation en direct.",
@@ -120,6 +142,26 @@ const fr: typeof en = {
     net: "Net",
     profitable: "Rentable",
     loss: "À perte",
+  },
+  tabs: {
+    label: "Réservations à afficher",
+    upcoming: "À venir",
+    past: "Passées",
+    cancelled: "Annulées",
+    noneUpcoming: "Aucune réservation à venir pour l’instant.",
+    nonePast: "Aucune réservation sur les 12 derniers mois.",
+  },
+  platforms: {
+    title: "Par plateforme",
+    hint: "Les 12 derniers mois et tout ce qui est déjà réservé.",
+    share: "Part des réservations",
+    shareLabel: (name, percent, stays) =>
+      `${name} : ${percent} des réservations, ${stays} séjour${stays > 1 ? "s" : ""}`,
+    nights: "Durée moyenne d’un séjour",
+    // En français, le pluriel commence à 2 : « 1,5 nuit ».
+    averageNights: (formatted, value) => `${formatted} nuit${value >= 2 ? "s" : ""}`,
+    nightsLabel: (name, nights) => `${name} : ${nights} en moyenne par réservation`,
+    all: "Toutes plateformes",
   },
   view: {
     label: "Vue",

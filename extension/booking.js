@@ -13,6 +13,29 @@ InnkeepUI.reservations({
   listingId: () => new URLSearchParams(location.search).get("hotel_id"),
 });
 
+// Extranet home, where Booking.com sends a host who opens admin.booking.com: its address
+// names the property's number and the page links to its public page. Innkeep learns both
+// from it, so every other page can be opened for the host without them pasting anything.
+(() => {
+  const hotelId = () => new URLSearchParams(location.search).get("hotel_id");
+  const publicUrl = () => {
+    const link = [...document.querySelectorAll('a[href^="https://www.booking.com/hotel/"]')][0];
+    if (!link) return null;
+    const url = new URL(link.href);
+    return url.origin + url.pathname;
+  };
+  InnkeepUI.mount({
+    quiet: true,
+    keepOpen: true,
+    isActive: () => location.pathname.endsWith("/manage/home.html") && /^\d{3,25}$/.test(hotelId() ?? ""),
+    autoKey: () => `${hotelId()}:${publicUrl() ?? ""}`,
+    collect: () => ({
+      path: "/api/ingest/identify",
+      payload: { source: "booking", listings: [{ listingId: hotelId(), publicUrl: publicUrl() }] },
+    }),
+  });
+})();
+
 // Extranet calendar: every rate row on screen, night by night.
 (() => {
   const byTestId = (root, value, prefix = false) =>

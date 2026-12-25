@@ -24,8 +24,20 @@ export async function recordExtension(request: Request) {
     .onConflictDoUpdate({ target: appState.key, set: { value } });
 }
 
-const older = (version: string, than: string) =>
+/**
+ * The first version that reads the page naming the host's listings (the
+ * extranet home, Airbnb's calendar), so one row of the Data page can be
+ * refreshed before Innkeep knows the listing's number. Older ones still read
+ * every page, once Innkeep has that number.
+ */
+export const LOOKUP_EXTENSION = "0.18.0";
+
+/** The first version that reads a stay's own page on Airbnb, where its payout is. */
+export const STAY_PAYOUT_EXTENSION = "0.20.0";
+
+export const olderThan = (version: string, than: string) =>
   version.localeCompare(than, undefined, { numeric: true }) < 0;
+const older = olderThan;
 
 export type ExtensionStatus =
   /** EXTENSION_TOKEN is not set, so the extension cannot connect. */

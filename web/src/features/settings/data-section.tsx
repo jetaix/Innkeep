@@ -1,17 +1,24 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
-import type { ExtensionStatus } from "@/features/extension/status";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState } from "react";
+import {
+  type SourceSort,
+  type SourceSortKey,
+  sortSources,
+  toggleSourceSort,
+} from "@/features/freshness/sort";
 import type { DataSource } from "@/features/freshness/sources";
 import { syncListing } from "../../api/mutations";
 import { freshnessQuery, propertiesQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
-import { color, text } from "../../tokens.stylex";
+import { color, radius, text } from "../../tokens.stylex";
 import { SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Badge, Hidden, SourceDot } from "../../ui/primitives";
-import { SyncCta } from "../extension/sync-cta";
+
+const WIDE = "@media (min-width: 48rem)";
 
 const styles = stylex.create({
   section: { display: "flex", flexDirection: "column", gap: "2.5rem" },
@@ -77,6 +84,24 @@ const styles = stylex.create({
     textAlign: "start",
     verticalAlign: "top",
   },
+  // The whole heading is the button: the arrow shows on the sorted column only.
+  sort: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.25rem",
+    margin: "-0.25rem",
+    padding: "0.25rem",
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: "transparent", ":hover": color.sunken },
+    color: { default: "inherit", ":hover": color.ink },
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transition: "background-color 120ms ease, color 120ms ease",
+  },
+  sorted: { color: color.ink },
+  hiddenArrow: { visibility: "hidden" },
   first: { paddingInlineStart: 0 },
   last: { paddingInlineEnd: 0, textAlign: "end" },
   nowrap: { whiteSpace: "nowrap" },
@@ -110,6 +135,18 @@ const styles = stylex.create({
     lineHeight: 1.625,
     textAlign: "start",
   },
+  lookup: {
+    display: "block",
+    maxWidth: "26ch",
+    marginInlineStart: "auto",
+    marginTop: "0.375rem",
+    color: color.muted,
+    fontSize: text.sm,
+    lineHeight: 1.5,
+  },
+  desktop: { display: { default: "none", [WIDE]: "inline-flex" } },
+  desktopBlock: { display: { default: "none", [WIDE]: "block" } },
+  phone: { display: { default: "inline", [WIDE]: "none" }, color: color.muted, fontSize: text.sm },
   link: { color: color.ink, textDecorationColor: color.lineStrong, textUnderlineOffset: 4 },
   below: { display: "block", marginTop: "0.375rem" },
   limits: { maxWidth: "44rem" },
@@ -127,16 +164,26 @@ const styles = stylex.create({
   why: { maxWidth: "80ch", margin: "0.75rem 0 0", color: color.muted, fontSize: text.sm, lineHeight: 1.625 },
 });
 
-type ExtensionState = ExtensionStatus["state"];
-
 /**
  * Where each piece of data comes from, how fresh it is and the one thing to
  * press to refresh it. Shown as a section of the Settings page.
  */
 export function DataSection() {
-  const { m } = useI18n("data", "extension");
+  const { m, locale } = useI18n("data", "extension");
   const t = m.data;
-  const { sources, toRefresh, extension } = useSuspenseQuery(freshnessQuery).data;
+  // As listed until a heading is pressed; one order for every table, a second press turns it round.
+  const [sort, setSort] = useState<SourceSort | null>(null);
+  const labels = {
+    name: (source: DataSource) => t.kinds[source.kind].name,
+    from: (source: DataSource) => (source.channel ? m.common.sources[source.channel] : t.claude),
+  };
+  const columns = [
+    { key: "name", label: t.columns.source },
+    { key: "from", label: t.columns.from },
+    { key: "read", label: t.columns.read },
+    { key: "state", label: t.columns.state },
+  ] satisfies readonly { key: SourceSortKey; label: string }[];
+  const { sources, toRefresh } = useSuspenseQuery(freshnessQuery).data;
   const { properties } = useSuspenseQuery(propertiesQuery).data;
   const groups = [
     { key: "account", title: t.account, rows: sources.filter((source) => source.propertyId == null) },
@@ -198,26 +245,35 @@ export function DataSection() {
             <table {...stylex.props(styles.table)}>
               <thead>
                 <tr>
-                  <th scope="col" {...stylex.props(styles.th, styles.first)}>
-                    {t.columns.source}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.from}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.read}
-                  </th>
-                  <th scope="col" {...stylex.props(styles.th)}>
-                    {t.columns.state}
-                  </th>
+                  {columns.map((column, index) => {
+                    const sorted = sort?.key === column.key;
+                    const Arrow = sort?.dir === "desc" ? ArrowDown : ArrowUp;
+                    return (
+                      <th
+                        key={column.key}
+                        scope="col"
+                        aria-sort={sorted ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        {...stylex.props(styles.th, index === 0 && styles.first)}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSort(toggleSourceSort(sort, column.key))}
+                          {...stylex.props(styles.sort, sorted && styles.sorted)}
+                        >
+                          {column.label}
+                          <Arrow aria-hidden size={12} {...stylex.props(!sorted && styles.hiddenArrow)} />
+                        </button>
+                      </th>
+                    );
+                  })}
                   <th scope="col" {...stylex.props(styles.th, styles.last)}>
                     {t.columns.action}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {group.rows.map((source) => (
-                  <SourceRow key={source.id} source={source} extension={extension} />
+                {sortSources(group.rows, sort, labels, locale).map((source) => (
+                  <SourceRow key={source.id} source={source} />
                 ))}
               </tbody>
             </table>
@@ -240,7 +296,7 @@ export function DataSection() {
 
 const STATE_TONE = { fresh: "good", stale: "warn", never: "neutral" } as const;
 
-function SourceRow({ source, extension }: { source: DataSource; extension: ExtensionState }) {
+function SourceRow({ source }: { source: DataSource }) {
   const { m, fmt } = useI18n("data");
   const t = m.data;
   const kind = t.kinds[source.kind];
@@ -276,22 +332,14 @@ function SourceRow({ source, extension }: { source: DataSource; extension: Exten
         {source.error && <span {...stylex.props(styles.error)}>{source.error}</span>}
       </td>
       <td {...stylex.props(styles.cell, styles.last)}>
-        <SourceAction source={source} platform={platform} extension={extension} />
+        <SourceAction source={source} />
       </td>
     </tr>
   );
 }
 
-function SourceAction({
-  source,
-  platform,
-  extension,
-}: {
-  source: DataSource;
-  platform: string;
-  extension: ExtensionState;
-}) {
-  const { m } = useI18n("data");
+function SourceAction({ source }: { source: DataSource }) {
+  const { m } = useI18n("data", "extension");
   const t = m.data;
   const sync = useMutation(syncListing);
   const { action } = source;
@@ -299,20 +347,28 @@ function SourceAction({
   const variant = source.state === "fresh" ? "secondary" : "primary";
 
   switch (action.type) {
-    case "open":
+    case "run":
       return (
-        // Not `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer.
-        <a
-          href={action.href}
-          target="_blank"
-          rel="noopener"
-          title={t.actions.hint}
-          {...stylex.props(buttonStyle({ size: "sm", variant }))}
-        >
-          {t.actions.open(platform)}
-          <ExternalLink aria-hidden size={14} />
-          <Hidden>{m.common.actions.newTab}</Hidden>
-        </a>
+        <>
+          {source.tried && <span {...stylex.props(styles.tried)}>{t.actions.tried}</span>}
+          {/* Not `noreferrer`: the extension recognises a tab opened from Innkeep by its referrer. */}
+          <a
+            href={`/extension/start?scope=source&source=${encodeURIComponent(action.sourceId)}`}
+            target="_blank"
+            rel="noopener"
+            title={t.actions.runHint}
+            {...stylex.props(buttonStyle({ size: "sm", variant }), styles.desktop)}
+          >
+            {t.actions.sync}
+            <Hidden>{m.common.actions.newTab}</Hidden>
+          </a>
+          {action.lookup && source.channel && (
+            <span {...stylex.props(styles.lookup, styles.desktopBlock)}>
+              {t.actions.lookup(m.common.sources[source.channel])}
+            </span>
+          )}
+          <span {...stylex.props(styles.phone)}>{m.extension.cta.computer}</span>
+        </>
       );
     case "sync":
       return (
@@ -347,19 +403,12 @@ function SourceAction({
           {t.actions.assistant}
         </Link>
       );
-    case "popup":
-      return (
-        <>
-          {source.tried && <span {...stylex.props(styles.tried)}>{t.actions.tried}</span>}
-          <SyncCta state={extension} scope="all" variant={source.tried ? "secondary" : variant} />
-        </>
-      );
     case "blocked": {
       const blocked = t.blocked[action.reason];
       return (
         <span {...stylex.props(styles.blocked)}>
           {blocked.text}{" "}
-          {action.reason === "extension" && (
+          {(action.reason === "extension" || action.reason === "extensionUpdate") && (
             <Link to="/extension" {...stylex.props(styles.link)}>
               {blocked.link}
             </Link>
@@ -369,15 +418,10 @@ function SourceAction({
               {blocked.link}
             </Link>
           )}
-          {(action.reason === "listingUrl" || action.reason === "calendarLink") && source.propertyId && (
+          {action.reason === "calendarLink" && source.propertyId && (
             <Link to="/properties/$id" params={{ id: source.propertyId }} {...stylex.props(styles.link)}>
               {blocked.link}
             </Link>
-          )}
-          {action.reason === "listingId" && (
-            <span {...stylex.props(styles.below)}>
-              <SyncCta state={extension} scope="reservations" />
-            </span>
           )}
         </span>
       );

@@ -47,6 +47,13 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Compile the screens and type-check the data module
         run: bun exact.mjs contract build app.contract --json --errors-only
+      - name: Start the runner's Chrome once
+        # A fresh runner's first Chrome launch builds its caches and can take
+        # longer than the 15 s Exact gives Chrome to answer, which failed the
+        # tests with "Target.getTargets did not answer" before any test ran
+        # (main on Dec 16 and Dec 17 2026). A first headless launch here pays
+        # that cost, so the tests' launch is a warm one.
+        run: timeout 120 "$(command -v google-chrome)" --headless=new --no-sandbox --disable-gpu --no-first-run --dump-dom about:blank > /dev/null 2>&1
       - name: Run the app's tests
         # The runner's own Chrome, rather than one downloaded by Exact.
         run: CHROME=$(command -v google-chrome) bun exact.mjs test web

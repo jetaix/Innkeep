@@ -27,6 +27,18 @@ tests run before every `git push`, and a failure stops the push. GitHub Actions
 runs the same checks plus the build on every push to `main` and every pull
 request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
+### Chrome and Safari extensions stay aligned
+
+`extension/` is the only copy of the browser extension: Safari's Xcode project
+(`safari/`) points at its files and the iPhone build wraps them. A pull request
+that changes what the extension reads (Airbnb or Booking.com addresses,
+parsing, the Innkeep address) changes it there, once, for both browsers, or
+says clearly why one browser must differ. A new file in `extension/` is added
+to `safari/Innkeep/Innkeep.xcodeproj` in both extension targets;
+`extension/safari.test.ts` fails until it is. Say in the pull request that
+Safari users get the change with the next iPhone build. Details:
+[extension/README.md](extension/README.md#one-extension-for-chrome-and-safari).
+
 ## Design polish
 
 Screens are polished with [Impeccable](https://impeccable.style) (Apache 2.0):
@@ -180,6 +192,33 @@ pull request lands the whole stack, each as its own commit on `main`. Each one
 must pass the same checks as any pull request to `main`. A merge through the
 API has to use the asynchronous merge endpoint. A stack's branches must all be
 in this repository; stacks across forks are not supported.
+
+## Versions and releases
+
+The web app and server, the iPhone app and the browser extension are versioned
+apart, with [Semantic Versioning](https://semver.org/), and each version gets a
+GitHub Release (README.md, "Versions and releases", has the table):
+
+- **Web app and server:** `version` in the root `package.json`. Each pull
+  request that changes something people see adds a line under "Unreleased" in
+  [CHANGELOG.md](CHANGELOG.md). Releasing is automatic: after each merge to
+  `main`, the Releases workflow (`scripts/auto-release.mjs`) raises the
+  version from the merged titles (`feat` → minor, other types → patch;
+  `docs`/`test`/`ci`/`style` alone → nothing), turns "Unreleased" into
+  `## X.Y.Z - date`, merges that through its own `chore(release): …` pull
+  request once its checks pass, tags `web-vX.Y.Z` and publishes that part of
+  the changelog as the release notes. To pick a version yourself, run
+  `bun run release:web minor` (or a version written out) in your pull request:
+  it is released as it is.
+  Settings and the website footer show "Version X.Y.Z · What's new", linked
+  to that release.
+- **iPhone app:** `bun run release patch --no-build` in `mobile/`, merge, then
+  run the iPhone build workflow, which tags `ios-vX.Y.Z`. More shows "What's New ·
+  Version X.Y.Z (build)", read from `exactDelivery()`, linked to that release.
+- **Browser extension:** raised the same way, automatically, when a merged
+  pull request changed `extension/` (or by hand with `bun run release:extension`);
+  the Releases workflow tags `extension-vX.Y.Z` with its ZIP. Its popup and settings show "Version X.Y.Z ·
+  What's new", linked to that release (`showVersion` in popup.js and options.js).
 
 ## How the code is organised
 

@@ -1,6 +1,6 @@
 # Innkeep browser extension: privacy policy
 
-_Last updated: 25 November 2026_
+_Last updated: 16 December 2026_
 
 The Innkeep extension is a browser extension for hosts who use
 [Innkeep](https://github.com/jetaix/Innkeep), a free, open-source dashboard
@@ -32,6 +32,9 @@ Only from pages you open, or that it opens during a run you start yourself:
   public name, rating, date, text, and your reply.
 - **Property pages of your host admin** (for example photos, facilities,
   policies), kept as text.
+- **Your listings' numbers:** the property number on Booking.com's extranet
+  home with the address of its public page, and the number of each listing in
+  Airbnb's calendar, so Innkeep knows which listing is yours.
 
 ## What it never reads
 

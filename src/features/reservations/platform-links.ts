@@ -2,11 +2,21 @@ import "server-only";
 import { getDb, listings, type OtaChannel } from "@/db";
 import { today } from "@/lib/dates";
 
+/** The Airbnb site the host uses (airbnb.fr, airbnb.co.uk…), from any address saved for the listing. */
+export function airbnbOrigin(listing: { listingUrl: string; icalUrl: string }): string {
+  for (const address of [listing.listingUrl, listing.icalUrl]) {
+    if (!URL.canParse(address)) continue;
+    const url = new URL(address);
+    if (/^www\.airbnb\.[a-z.]+$/.test(url.hostname)) return url.origin;
+  }
+  return "https://www.airbnb.com";
+}
+
 export type PlatformLink = { id: number; channel: OtaChannel; href: string };
 
 /**
- * The host's own reservations page on each connected platform, opened on the
- * view that lists the most: finished stays as well as upcoming ones.
+ * The host's own reservations page on each connected platform: Airbnb's Today
+ * page on its Upcoming tab, Booking.com's reservations search.
  */
 export async function reservationLinks(): Promise<PlatformLink[]> {
   const now = today();
@@ -14,12 +24,16 @@ export async function reservationLinks(): Promise<PlatformLink[]> {
     (await getDb().select().from(listings))
       .flatMap((listing): PlatformLink[] => {
         if (listing.channel === "airbnb") {
-          // Stay on the Airbnb domain the host uses (airbnb.fr, airbnb.co.uk…). The
-          // "all" tab also lists finished stays, which become revenue history.
-          const origin = URL.canParse(listing.listingUrl)
-            ? new URL(listing.listingUrl).origin
-            : "https://www.airbnb.com";
-          return [{ id: listing.id, channel: listing.channel, href: `${origin}/hosting/reservations/all` }];
+          // Stay on the Airbnb domain the host uses (airbnb.fr, airbnb.co.uk…). Airbnb
+          // retired its reservations table (every /hosting/reservations address now
+          // lands on the Today page), so this is that page's Upcoming tab.
+          return [
+            {
+              id: listing.id,
+              channel: listing.channel,
+              href: `${airbnbOrigin(listing)}/hosting?tab=upcoming`,
+            },
+          ];
         }
         // Booking.com needs the property id, and only lists the dates asked for:
         // arrivals from today to the end of next year.
@@ -51,12 +65,9 @@ export async function calendarLinks(propertyId: number): Promise<PlatformLink[]>
   return (await getDb().select().from(listings))
     .filter((listing) => listing.propertyId === propertyId && listing.externalId)
     .map((listing) => {
-      const origin = URL.canParse(listing.listingUrl)
-        ? new URL(listing.listingUrl).origin
-        : "https://www.airbnb.com";
       const href =
         listing.channel === "airbnb"
-          ? `${origin}/multicalendar/${listing.externalId}`
+          ? `${airbnbOrigin(listing)}/multicalendar/${listing.externalId}`
           : `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/calendar/index.html?hotel_id=${listing.externalId}`;
       return { id: listing.id, channel: listing.channel, href };
     });
@@ -79,7 +90,7 @@ export async function guestViewLinks(
     const url = URL.canParse(listing.listingUrl) ? new URL(listing.listingUrl) : null;
     if (listing.channel === "airbnb" && listing.externalId) {
       const query = new URLSearchParams({ check_in: checkIn, check_out: checkOut, adults: String(adults) });
-      links.airbnb = `${url?.origin ?? "https://www.airbnb.com"}/rooms/${listing.externalId}?${query}`;
+      links.airbnb = `${airbnbOrigin(listing)}/rooms/${listing.externalId}?${query}`;
     }
     if (
       listing.channel === "booking" &&
@@ -106,7 +117,7 @@ export async function publicPageLinks(propertyId: number): Promise<Partial<Recor
     if (listing.propertyId !== propertyId) continue;
     const url = URL.canParse(listing.listingUrl) ? new URL(listing.listingUrl) : null;
     if (listing.channel === "airbnb" && listing.externalId) {
-      links.airbnb = `${url?.origin ?? "https://www.airbnb.com"}/rooms/${listing.externalId}`;
+      links.airbnb = `${airbnbOrigin(listing)}/rooms/${listing.externalId}`;
     }
     if (
       listing.channel === "booking" &&

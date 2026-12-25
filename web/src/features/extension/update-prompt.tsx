@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import { freshnessQuery } from "../../api/queries";
 import { useI18n } from "../../i18n";
@@ -58,8 +58,10 @@ const styles = stylex.create({
 });
 
 /**
- * One line across the top of every page when the reservations were last read
- * seven days ago or more: how long ago, the button that lets the extension
+ * One line across the top of every page when the reservations pages were last
+ * read seven days ago or more. Bookings themselves come from the calendar
+ * links, so the line says what is old (guest names and payouts), that the
+ * calendars are current when they are, how long ago, the button that lets the extension
  * read them again in one tab, and "Later". Everything else that is old, and
  * the way to refresh one source alone, are under Settings, Data.
  *
@@ -73,15 +75,19 @@ export function UpdatePrompt() {
   const { m } = useI18n("extension", "data");
   const t = m.extension.prompt.refresh;
   const hidden = useSyncExternalStore(subscribe, dismissed, () => false);
+  // The extension's own pages (its setup guide, a run under way) need no reminder to start one.
+  const onExtensionPage = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/extension"),
+  });
   const { data } = useQuery(freshnessQuery);
   const readAt = data?.reservationsReadAt;
-  if (hidden || !data || data.extension !== "ready" || readAt == null) return null;
+  if (hidden || onExtensionPage || !data || data.extension !== "ready" || readAt == null) return null;
   const days = Math.floor((Date.now() - readAt) / 86_400_000);
 
   return (
     <section aria-label={t.title} {...stylex.props(styles.prompt)}>
       <p {...stylex.props(styles.what)}>
-        {t.body(days)}{" "}
+        {t.body(days, data.calendarsFresh)}{" "}
         <Link to="/settings" search={{ tab: "data" }} {...stylex.props(styles.link)}>
           {t.what}
         </Link>

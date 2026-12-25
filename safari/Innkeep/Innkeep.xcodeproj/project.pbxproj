@@ -51,6 +51,8 @@
 		B894900230B6D62600A784C9 /* airbnb.js in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEA30B6D62600A784C9 /* airbnb.js */; };
 		B894900330B6D62600A784C9 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEB30B6D62600A784C9 /* manifest.json */; };
 		B894900430B6D62600A784C9 /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = B8948FEC30B6D62600A784C9 /* options.html */; };
+		B894900630B6D62600A784C9 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = B894900530B6D62600A784C9 /* fonts */; };
+		B894900730B6D62600A784C9 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = B894900530B6D62600A784C9 /* fonts */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -128,6 +130,7 @@
 		B8948FEA30B6D62600A784C9 /* airbnb.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = airbnb.js; path = ../../../extension/airbnb.js; sourceTree = "<group>"; };
 		B8948FEB30B6D62600A784C9 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../../extension/manifest.json; sourceTree = "<group>"; };
 		B8948FEC30B6D62600A784C9 /* options.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = options.html; path = ../../../extension/options.html; sourceTree = "<group>"; };
+		B894900530B6D62600A784C9 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../../extension/fonts; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -268,6 +271,7 @@
 				B8948FEA30B6D62600A784C9 /* airbnb.js */,
 				B8948FEB30B6D62600A784C9 /* manifest.json */,
 				B8948FEC30B6D62600A784C9 /* options.html */,
+				B894900530B6D62600A784C9 /* fonts */,
 			);
 			name = Resources;
 			path = "Shared (Extension)";
@@ -445,6 +449,7 @@
 				B894900030B6D62600A784C9 /* parse.js in Resources */,
 				B8948FF930B6D62600A784C9 /* booking.js in Resources */,
 				B894900430B6D62600A784C9 /* options.html in Resources */,
+				B894900630B6D62600A784C9 /* fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,6 +468,7 @@
 				B8948FF430B6D62600A784C9 /* parse.js in Resources */,
 				B8948FED30B6D62600A784C9 /* booking.js in Resources */,
 				B8948FF830B6D62600A784C9 /* options.html in Resources */,
+				B894900730B6D62600A784C9 /* fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

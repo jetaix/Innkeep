@@ -7,80 +7,131 @@ minor version may change how things work.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-22
+
 ### Added
 
+- Three more iPhone widgets on the next 12 months, for the Home Screen and the
+  Lock Screen, one per way of counting. "Payouts" is what the platforms pay you
+  after their fees, known payouts only; "After costs" takes off twelve months
+  of your costs; "After loan" takes off twelve loan payments too. Each writes
+  its own sum, such as "€5,172 after costs − €10,872 loan", and More › Widgets
+  explains them. They need the next app build and an up-to-date Innkeep.
+- Overview and Reservations: a sync button at the top right says how old your
+  dates are, or how many coming stays have no guest name. Its window syncs the
+  dates at once and explains how to get the names.
+
+### Changed
+
+- iPhone, More › Widgets: "Next 12 Months" now says that its figure is after
+  platform fees, and that a stay with no payout yet counts at your nightly
+  price.
+- Hosted version: calendars now sync every 15 minutes, day and night, even
+  when nobody has Innkeep open. An open tab also syncs them every 5 minutes.
+
+### Fixed
+
+- Alerts: a Booking.com guest who cancelled is no longer announced as a new
+  reservation when the same nights are taken again. They stay cancelled, and
+  the nights show without a name until the reservations page gives one.
+- Alerts, morning summary and webhook: nights Booking.com's calendar gives
+  without saying why are now called unavailable, not closed, since they are
+  often a booking.
+- README, privacy policy and App Store text: they now say that a booking alert
+  can show the guest's name on the Lock Screen, as it always has. Widgets and
+  the Live Activity still show none.
+- Safari extension: its settings and popup use Innkeep's fonts, like Chrome's.
+  Safari reads the same Airbnb and Booking.com pages as Chrome (Airbnb's Today
+  page and each stay's page); on iPhone this arrives with the next app build.
+
+## 0.4.0 - 2026-12-19
+
+### Added
+
+- Browser extension 0.20: real Airbnb payouts. Airbnb's Today page shows no
+  money, so **Update reservations** then opens the page of each Airbnb stay
+  Innkeep has no payout for and reads what you earn (the "You earn" total),
+  Airbnb's host service fee and the booking date. Those stays stop being
+  estimated (≈).
+- The browser extension shows its version at the foot of its popup and its
+  settings, "Version 0.18.1 · What’s new", linked to that version’s notes on
+  GitHub (in French when the browser is).
+- iPhone, More: a "What's New" row at the bottom shows the app's version and
+  build ("Version 0.1.15 (58)") and opens that version's notes on GitHub.
+
+### Changed
+
+- Releases are automatic: each merge to `main` raises the web app's and the
+  browser extension's versions when they changed, and publishes their GitHub
+  Releases. No `bun run release:web` to remember.
+- Browser extension 0.20.2: once a page is saved in Innkeep (by itself or
+  with a click), its box says so and its button becomes a light **Send
+  again**, instead of still asking to **Send to Innkeep**. The box is now
+  frosted glass, and each save plays a short glow in Innkeep's colours
+  (none when the system asks for reduced motion).
+- The count on Settings in the menu now leads somewhere: the item opens the
+  Data tab, which shows the same count, with each source to refresh marked
+  in its list.
+- Browser extension 0.20.1: its settings start with Innkeep Club's address
+  (`https://www.innkeep.club`) filled in; self-hosted Innkeeps type their own.
+- Extension page on a hosted Innkeep: under the Chrome Web Store button, a
+  download of the newest version, for when the store is a few days behind.
+- The "Refreshing your data" page no longer shows the line asking to update
+  names and payouts (a run is already under way there). It says plainly that
+  there is nothing to do, and only after ten seconds without the extension
+  answering does it show three numbered steps (check it is installed, reload
+  it from chrome://extensions, come back) and a **Try again** button.
+- The line at the top of every page when reservations pages were last read a
+  week ago or more now says what is old: guest names and payouts. When every
+  calendar link was imported in the last half hour it says so too ("Your
+  calendars are up to date, so no booking is missing"), so a booking made today
+  showing without a name no longer looks like a bug. Its button reads **Update
+  names and payouts**.
+- A reservation from Airbnb or Booking.com with no guest name says why in its
+  panel (the calendar link gives dates only) and has a **Sync details** button
+  that sends the extension through that platform's reservations page alone.
+
+### Fixed
+
+- Automatic releases no longer wait for a click: the Releases workflow opens
+  its `chore(release)` pull request with the `RELEASE_TOKEN` secret, so its
+  checks run like on any pull request instead of waiting for "Approve
+  workflows to run".
+
+- Browser extension 0.19: the extension now runs on Airbnb's Today page (`/hosting?tab=upcoming`), the page Innkeep opens for your Airbnb reservations. Chrome left it out because the extension only ran on `/hosting/…` addresses, so the Airbnb button opened the page but read nothing.
+- Browser extension settings: after **Save and test** connects, the
+  notifications line no longer keeps saying "This extension is not connected
+  to your Innkeep yet" next to "Connected"; it sets notifications up again and
+  says whether they are on.
+- Browser extension 0.19: **Update reservations** reads Airbnb again. Airbnb
+  retired its reservations table and sends every old address to the Today
+  page, so Innkeep now opens that page's Upcoming tab
+  (`airbnb.fr/hosting?tab=upcoming`) and the extension reads each coming
+  stay's guest name there. That page shows no payouts or finished stays, so
+  those keep what Innkeep already had.
+
+## 0.3.0 - 2026-12-16
+
+### Added
+
+- Innkeep has versions you can see. Settings and the website's footer show
+  "Version 0.3.0 · What's new", which opens this version's notes on GitHub
+  (the same page for innkeep.club and a server of your own). Each version of
+  the web app is a GitHub Release tagged `web-v<version>`, next to the iPhone
+  app's (`ios-v…`) and the browser extension's (`extension-v…`). For
+  maintainers: `bun run release:web` starts a new version.
+- Settings › Data: every row has its own **Sync**, which sends the extension
+  through that data's pages only (nightly prices, the listing preview, reviews,
+  admin pages, listing settings, each platform's reservations). When Innkeep
+  does not know the listing's number or Booking.com public page yet, the run
+  finds them first on the extranet home or Airbnb's calendar: no more "read
+  your reservations first" or "add your public page address". Extension 0.18
+  learns those two pages.
 - iPhone, More: two new screens. **Safari Extension** says whether the
   extension is connected and turned on in Safari, plays the short film of its
   steps over Safari, and lists the steps (on a computer, where the app has no
   Safari extension). **Widgets** shows Innkeep's three widgets and how to add
   them to the Home Screen and the Lock Screen.
-
-### Changed
-
-- iPhone, first steps: "Add the Extension" now floats the short film of the
-  steps over Safari in picture in picture, as intended (it opened Safari alone
-  before; needs a new app build). The steps no longer offer to send the link to
-  a computer or to sign out, and notice by themselves when something was done
-  elsewhere. Their main buttons are larger.
-- The iPhone app's welcome is now four full-colour slides: one calendar for
-  Airbnb and Booking.com, cleanings that plan themselves, what you really earn,
-  and why it is safe to try. Create an Account and I Already Have an Account
-  stay below every slide. Ask for Access and the light game are gone: anyone
-  can create an account.
-- The hosted version is open to everyone: the early access waitlist is gone.
-  Every "Request early access" button now starts the free trial's sign-up, and
-  anyone can create an account. On your own server, sign-up is open by default
-  too; set `SIGN_UP=closed` to take nobody new (`SIGN_UP=beta` and the Beta
-  access list in Settings are removed).
-- Pricing, "What a guest really pays": each 3-night stay now shows your
-  Booking.com calendar total next to Airbnb's, one line per platform, with what
-  the guest pays and a Check button on each line. The gap between the two guest
-  totals is said in words beside the dates, a discount shows as a crossed-out
-  price, and when the totals were read is said once below the table. It fits a
-  phone without scrolling sideways.
-- A new account now opens on the setup guide on the web, and every page leads
-  back to it until one Airbnb or Booking.com calendar link is saved: without a
-  calendar, no reservation comes in. The extension steps after it are marked
-  optional, and the guide's first screen can still load sample data.
-- The setup guide's calendar step shows your next four weeks filling in beside
-  the form as soon as a link reads, with a tick and what each link found. The
-  guide's progress is one segment per step, its first and last titles turn to
-  glass under the pointer as on the home page, it plays small sounds (with a
-  switch to turn them off), and a hosted space's first run ends on its free week
-  with Subscribe. Every animation has a calmer version when the system asks for
-  reduced motion.
-- A new host on the iPhone app now sets up on the phone, as on the web: name
-  a place, paste at least one Airbnb or Booking.com calendar link, and watch
-  the next four weeks fill in (run a finger along them to read each day). The
-  extension is optional and can wait; before, the app held you until the
-  extension had synced from a computer. A soft sound and a tap in the hand
-  mark each step, with a switch to turn the sounds off, and a hosted space
-  still ends on its free week from the App Store.
-- Innkeep now keeps its data in Postgres. On your own computer or server it
-  is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
-  still nothing to install. The first start of this version copies your
-  `data/innkeep.db` and the files in `data/spaces/` into it by itself and
-  leaves the old files alone. The hosted version and Vercel installs use a
-  Postgres server such as Supabase through `DATABASE_URL`;
-  `bun run db:move` copies a Turso database there. `DATABASE_PATH`,
-  `TURSO_DATABASE_URL` and the other `TURSO_…` settings are no longer read,
-  except by the move (see docs/DEPLOY.md, "Moving from SQLite or Turso").
-
-### Fixed
-
-- Signing out says so: the button shows "Signing out…" with a spinner until the
-  sign-in page opens, cannot be pressed twice, and no longer waits for every open
-  page to be reloaded first. The iPhone app shows "Signing Out…" while it takes
-  its notifications back from your Innkeep.
-- The morning summary no longer reports a run of closed dates on Booking.com
-  as a cancellation and a new booking of six months. Booking.com names a run
-  of closed nights afresh each day as it moves on; Innkeep now takes it as the
-  same closed dates, and the summary counts closed dates apart from bookings.
-  The nights past how far ahead the platforms take bookings (about a year),
-  which they close and which move on every day, are no longer told at all,
-  and a date in another year shows its year.
-
-### Added
 
 - A member invitation link opens an App Clip on an iPhone that does not have
   Innkeep yet. A big countdown says how many days until the next guests arrive
@@ -272,6 +323,57 @@ minor version may change how things work.
 
 ### Changed
 
+- iPhone, first steps: "Add the Extension" now floats the short film of the
+  steps over Safari in picture in picture, as intended (it opened Safari alone
+  before; needs a new app build). The steps no longer offer to send the link to
+  a computer or to sign out, and notice by themselves when something was done
+  elsewhere. Their main buttons are larger.
+- The iPhone app's welcome is now a short looping film of Innkeep's own
+  screens (a month of stays, cleanings ticked off, revenue growing) behind one
+  sentence, "Airbnb and Booking.com, one calendar", a line on why it is safe to
+  try (7 days free, data in the EU, open source) and Create an Account / I
+  Already Have an Account. With Reduce Motion or Low Power Mode on, the film's
+  first frame shows still. Needs a new app build. Ask for Access and the light
+  game are gone: anyone can create an account.
+- The hosted version is open to everyone: the early access waitlist is gone.
+  Every "Request early access" button now starts the free trial's sign-up, and
+  anyone can create an account. On your own server, sign-up is open by default
+  too; set `SIGN_UP=closed` to take nobody new (`SIGN_UP=beta` and the Beta
+  access list in Settings are removed).
+- Pricing, "What a guest really pays": each 3-night stay now shows your
+  Booking.com calendar total next to Airbnb's, one line per platform, with what
+  the guest pays and a Check button on each line. The gap between the two guest
+  totals is said in words beside the dates, a discount shows as a crossed-out
+  price, and when the totals were read is said once below the table. It fits a
+  phone without scrolling sideways.
+- A new account now opens on the setup guide on the web, and every page leads
+  back to it until one Airbnb or Booking.com calendar link is saved: without a
+  calendar, no reservation comes in. The extension steps after it are marked
+  optional, and the guide's first screen can still load sample data.
+- The setup guide's calendar step shows your next four weeks filling in beside
+  the form as soon as a link reads, with a tick and what each link found. The
+  guide's progress is one segment per step, its first and last titles turn to
+  glass under the pointer as on the home page, it plays small sounds (with a
+  switch to turn them off), and a hosted space's first run ends on its free week
+  with Subscribe. Every animation has a calmer version when the system asks for
+  reduced motion.
+- A new host on the iPhone app now sets up on the phone, as on the web: name
+  a place, paste at least one Airbnb or Booking.com calendar link, and watch
+  the next four weeks fill in (run a finger along them to read each day). The
+  extension is optional and can wait; before, the app held you until the
+  extension had synced from a computer. A soft sound and a tap in the hand
+  mark each step, with a switch to turn the sounds off, and a hosted space
+  still ends on its free week from the App Store.
+- Innkeep now keeps its data in Postgres. On your own computer or server it
+  is PGlite, a Postgres that runs inside Innkeep, in `data/postgres`: there is
+  still nothing to install. The first start of this version copies your
+  `data/innkeep.db` and the files in `data/spaces/` into it by itself and
+  leaves the old files alone. The hosted version and Vercel installs use a
+  Postgres server such as Supabase through `DATABASE_URL`;
+  `bun run db:move` copies a Turso database there. `DATABASE_PATH`,
+  `TURSO_DATABASE_URL` and the other `TURSO_…` settings are no longer read,
+  except by the move (see docs/DEPLOY.md, "Moving from SQLite or Turso").
+
 - A notification about a reservation, on the iPhone and from the browser
   extension, says how many nights the stay is: "Léa Martin · 12 Dec to 15 Dec
   · 3 nights · Canal Loft".
@@ -351,6 +453,18 @@ minor version may change how things work.
 - Guest messaging. Messages are read and answered on each platform.
 
 ### Fixed
+
+- Signing out says so: the button shows "Signing out…" with a spinner until the
+  sign-in page opens, cannot be pressed twice, and no longer waits for every open
+  page to be reloaded first. The iPhone app shows "Signing Out…" while it takes
+  its notifications back from your Innkeep.
+- The morning summary no longer reports a run of closed dates on Booking.com
+  as a cancellation and a new booking of six months. Booking.com names a run
+  of closed nights afresh each day as it moves on; Innkeep now takes it as the
+  same closed dates, and the summary counts closed dates apart from bookings.
+  The nights past how far ahead the platforms take bookings (about a year),
+  which they close and which move on every day, are no longer told at all,
+  and a date in another year shows its year.
 
 - "Read everything" in the extension no longer signs you out of Booking.com at
   the end of the run. It went last through the extranet pages listed in

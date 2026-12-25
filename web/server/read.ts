@@ -1,5 +1,5 @@
 import path from "node:path";
-import { and, count, eq, gte, lte } from "drizzle-orm";
+import { and, count, eq, gt, gte, lte } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { CHANNELS } from "../../src/channels";
@@ -18,9 +18,11 @@ import { hasSampleData } from "../../src/db/seed";
 import { getKeyStatus } from "../../src/features/assistant/key";
 import { getCleaning } from "../../src/features/cleaning/queries";
 import { getTelegramChat } from "../../src/features/cleaning/telegram-chat";
+import { latestEventId, notificationsAfter } from "../../src/features/notifications/queries";
 import { getWebhook } from "../../src/features/notifications/webhook";
 import { installFacts } from "../../src/features/extension/install";
 import { getExtensionStatus, REQUIRED_EXTENSION } from "../../src/features/extension/status";
+import { calendarDates, namelessStays } from "../../src/features/freshness/dates";
 import { countToRefresh, getDataSources, oldReservations } from "../../src/features/freshness/sources";
 import { AI_MODEL, aiConfigured } from "../../src/features/insights/ai";
 import { getAdvice, getSuggestions } from "../../src/features/insights/queries";
@@ -56,7 +58,7 @@ import {
   getSetupSummary,
 } from "../../src/features/setup/queries";
 import { comingStays } from "../../src/features/reservations/next";
-import { bookedWithin, occupancyAhead } from "../../src/features/revenue/compute";
+import { bookedWithin, keptWithin, occupancyAhead } from "../../src/features/revenue/compute";
 import { getInvitations, getMembers } from "../../src/features/members/queries";
 import { accountSecurity } from "../../src/features/members/security";
 import { deletionPlan } from "../../src/features/members/delete-account";
@@ -69,7 +71,7 @@ import { machineToken, publicDemo } from "../../src/lib/session";
 import { serverSecret } from "../../src/features/members/secret";
 import { dataScope, inHostSpace } from "../../src/db";
 import { telegramBot } from "../../src/lib/telegram";
-import { badRequest, type Env, hostOnly, notFound } from "./env";
+import { badRequest, type Env, hostOnly, notFound, publicOrigin } from "./env";
 
 /** The folder Innkeep itself is in: the extension is loaded from a folder beside this one. */
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -82,6 +84,17 @@ function query<T>(schema: z.ZodType<T>, given: Record<string, string>): T {
   const parsed = schema.safeParse(given);
   if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message ?? "Check the address.");
   return parsed.data;
+}
+
+/**
+ * Where calendar apps and the platforms fetch the export links from: the public address,
+ * on www when that is where the page was opened (the bare domain only redirects there, and
+ * some calendar apps do not follow redirects). Not configured: the address the page was opened at.
+ */
+function feedOrigin(request: Context<Env>["req"]): string {
+  return (
+    publicOrigin(request) ?? `${request.header("x-forwarded-proto") ?? "http"}://${request.header("host")}`
+  );
 }
 
 /** A number from the address; anything else names nothing that exists. */
@@ -230,7 +243,9 @@ export const read = new Hono<Env>()
     });
   })
 
-  // What the stays already booked bring in over the next twelve months, for the phone's widget.
+  // What the stays already booked bring in over the next twelve months, for the phone's widgets:
+  // the payouts with an estimate where one is missing (`gross`), then the known payouts alone,
+  // after charges and after the loans (`kept`).
   .get("/ahead", async (c) => {
     const places = await getProperties();
     const from = today();
@@ -241,6 +256,7 @@ export const read = new Hono<Env>()
       to,
       currency: places[0]?.currency ?? "EUR",
       ...bookedWithin(guests, places, from, to),
+      kept: keptWithin(guests, await getCosts(), from),
     });
   })
 
@@ -279,9 +295,7 @@ export const read = new Hono<Env>()
     const property = await propertyOr404(idOf(c.req.param("id")));
     const own = await getDb().select().from(listings).where(eq(listings.propertyId, property.id));
     // Where the platforms fetch this property's calendars from.
-    const origin =
-      process.env.APP_URL?.replace(/\/$/, "") ??
-      `${c.req.header("x-forwarded-proto") ?? "http"}://${c.req.header("host")}`;
+    const origin = feedOrigin(c.req);
     return c.json({
       property,
       listings: await Promise.all(
@@ -357,10 +371,32 @@ export const read = new Hono<Env>()
     return c.json({ stays: await getCancelledStays(range.from ?? addDays(today(), -365)) });
   })
 
+  // New and cancelled reservations since event `after`, worded for the iPhone app's Today; without
+  // `after`, only where to start from, so a phone just signed in is not told of old ones. Events are
+  // numbered per space: an `after` counted in another `space` (the last account's) says nothing here.
+  .get("/news", async (c) => {
+    if (!c.get("signedIn")) throw hostOnly();
+    const { after, space, lang } = query(
+      z.object({
+        after: z.coerce.number().int().min(0).optional(),
+        space: z.coerce.number().int().min(0).optional(),
+        lang: z.enum(LOCALES).default("en"),
+      }),
+      c.req.query(),
+    );
+    const here = c.get("space")?.id ?? 0;
+    if (after == null || space !== here) {
+      return c.json({ space: here, last: await latestEventId(), notifications: [] });
+    }
+    return c.json({ space: here, ...(await notificationsAfter(after, lang, ["new", "cancelled"])) });
+  })
+
   // How the calendar links are doing: when they were last read and how many fail.
   .get("/feeds", async (c) => {
     const feeds = (await getDb().select().from(listings)).filter((listing) => listing.icalUrl);
     return c.json({
+      // Where the full calendar link is read from, shown on the Calendar page.
+      origin: feedOrigin(c.req),
       count: feeds.length,
       lastSync: Math.max(0, ...feeds.map((listing) => listing.lastSyncedAt ?? 0)),
       failing: feeds.filter((listing) => listing.lastSyncError).length,
@@ -373,7 +409,7 @@ export const read = new Hono<Env>()
     const range = query(
       z.object({
         back: z.coerce.number().int().min(0).max(36).default(1),
-        ahead: z.coerce.number().int().min(0).max(36).default(4),
+        ahead: z.coerce.number().int().min(0).max(36).optional(),
       }),
       c.req.query(),
     );
@@ -487,8 +523,16 @@ export const read = new Hono<Env>()
   // How fresh each piece of data read from the platforms is.
   .get("/freshness", async (c) => {
     const sources = await getDataSources();
+    const now = today();
+    const coming = await getDb()
+      .select()
+      .from(reservations)
+      .where(and(eq(reservations.status, "confirmed"), gt(reservations.checkOut, now)));
     return c.json({
       sources,
+      // For the sync button: how old the dates are, and the coming stays with no guest name.
+      dates: calendarDates(sources, Date.now()),
+      nameless: namelessStays(sources, coming, Date.now(), now),
       toRefresh: countToRefresh(sources),
       // When the oldest reservations page was read, if that was seven days ago or more:
       // the one thing Innkeep asks to refresh at the top of every page.
@@ -496,6 +540,11 @@ export const read = new Hono<Env>()
         (oldest, { at }) => (at != null && (oldest == null || at < oldest) ? at : oldest),
         null,
       ),
+      // Whether every calendar link was imported within the last half hour without an error:
+      // the top line can then say plainly that no booking is missing, only its details.
+      calendarsFresh:
+        sources.some((source) => source.kind === "calendar") &&
+        sources.every((source) => source.kind !== "calendar" || source.state === "fresh"),
       // Whether the extension can be asked to read: decides what the "refresh" buttons offer.
       extension: (await getExtensionStatus()).state,
     });
@@ -510,7 +559,7 @@ export const read = new Hono<Env>()
       required: REQUIRED_EXTENSION,
       // What the setup guide gives the host to paste in the extension's settings. The address is
       // the public one when it is configured; otherwise the page uses the one it was opened at.
-      origin: process.env.APP_URL?.replace(/\/$/, "") ?? null,
+      origin: publicOrigin(c.req),
       token: token || null,
       ...installFacts(ROOT),
       // The host's own reservations page on each platform, to read one at a time.
@@ -557,6 +606,6 @@ export const read = new Hono<Env>()
         interval: Number(process.env.SYNC_INTERVAL_MINUTES ?? 15),
       },
       // The public address when one is configured; otherwise the page uses the one it was opened at.
-      appUrl: process.env.APP_URL?.replace(/\/$/, "") ?? null,
+      appUrl: publicOrigin(c.req),
     });
   });

@@ -74,7 +74,10 @@ Innkeep). A new account opens on a short guide: paste your Airbnb and/or
 Booking.com calendar link (the one step that can't be skipped, since the
 calendar is what brings your reservations in; your place is called "My
 rental" until you rename it in Properties). The next screen shows every coming
-reservation those links brought in, month by month. The browser extension
+reservation those links brought in, month by month. Booking.com's link says
+"closed" for a booking and for dates you blocked alike, so until the extension
+names them those nights are counted as "unavailable", never as closed; nights
+Booking.com closes past its booking window are left out. The browser extension
 comes next and can wait (**Later**). On the hosted version the guide ends on
 the free week (**Start my free week**, or subscribe), then opens the dashboard.
 The guide plays small sounds as you go (the speaker button turns them off).
@@ -89,27 +92,47 @@ persistent disk.
 ## Features
 
 - **Overview.** Today's arrivals and departures (or, on a quiet day, what
-  comes next), the next fourteen nights, the month's figures and the next
+  comes next), the next 30 nights (with arrows to
+  step 30 nights at a time through the coming months), net revenue for this month and next
+  (shown as gross minus costs), the occupancy rate over the next 1, 6 or 12
+  months (6 by default, the choice is kept in the browser) and the next
   reservations. Booking.com's closed periods count as coming bookings until
   the extension names the guest, so a host who only linked Booking.com's
   calendar never sees an empty page.
 - **Calendar.** Every stay across channels on one timeline, with double
-  bookings flagged.
-- **Two-way sync.** Imports each listing's calendar link every 15 minutes, on
-  startup and whenever you open the app after a pause, and
-  gives each platform a link that blocks what the other sold.
-- **Reservations.** Who is staying, arriving this week and later, with nights
-  and expected payout.
-- **Cleaning.** A cleaning after every check-out, the time there is to do it,
-  who does it, done or skipped, and a schedule to copy or print for your
-  cleaner. A Telegram message tells you each time one has to be arranged. The
+  bookings flagged. Below it, each property's full calendar link (every stay,
+  dates only) to add to Google Calendar or hand to your cleaner.
+- **Two-way sync.** Dates are what everything else hangs on, so they stay
+  current by themselves: each listing's calendar link is imported every 15
+  minutes, day and night, on startup, when you open the app and every few
+  minutes while it stays open. Each platform gets a link that blocks what the
+  other sold. At the top right of Overview and Reservations, a sync button
+  says how old the dates are, reads them again at a press, and, when coming
+  stays have dates but no guest name and the extension has not read the
+  reservations for 12 hours, says what to do to bring the names in.
+- **Reservations.** A summary on top (last 12 months and booked ahead, each
+  platform's share of reservations and its average nights per stay, and a
+  month by month chart), then tabs for upcoming, past and cancelled stays,
+  as a list or by month, with nights and expected payout.
+- **Cleaning.** A cleaning after every check-out of every booked stay, however
+  far ahead, the time there is to do it, who does it, one status you change
+  in place (message sent, waiting for reply, confirmed, refused, done), and a
+  schedule to copy or print for your cleaner. A cancelled stay takes its
+  cleaning with it. The page has two tabs: Schedule, and Cleaners, where
+  each cleaner's line shows the places they clean (and stand in at) to tap
+  on or off, with a warning for a place nobody cleans. A Telegram message tells you each time one has to be
+  arranged in the next four months. The
   idea comes from [RentTools.io](https://github.com/Gribadan/RentTools.io) (MIT).
 - **Guest messages.** Forward Airbnb's message emails (Gmail included) to your
   Innkeep address: the conversations show on the Messages page, next to the
-  stay they belong to, and a reply opens in your own mail app. Off until a
+  stay they belong to, and you reply from there: Innkeep emails your reply to
+  Airbnb (or opens it in your own mail app on a server that sends no email). Off until a
   domain receives mail for it ([how](#guest-messages)).
-- **Revenue.** Month-by-month revenue, costs and net. Add cleaning per stay,
-  commission as a percentage, monthly or yearly subscriptions and one-off bills.
+- **Revenue.** Opens on revenue: what each month brings in (its costs stacked
+  on what is left), nights booked, occupancy, and each platform month by month,
+  every month up to the last booked night. A second tab, **Charges and
+  fees**, holds the costs and the net: add cleaning per stay, commission as a
+  percentage, monthly or yearly subscriptions and one-off bills.
 - **Loans.** Add a mortgage or a works loan (amount, rate, duration, insurance),
   or import the bank's amortisation table from its PDF, CSV or text. Each
   monthly payment counts as a cost until the last one, next to what is still
@@ -121,13 +144,25 @@ persistent disk.
   stopped syncing, guests waiting for a reply, single unsold nights, pricing
   signals. Optionally, advice written by Claude for your listings.
 - **Listing details.** One master copy with per-channel overrides, and a flag
-  when a platform is out of date.
+  when a platform is out of date. The title field counts its characters
+  against the 32 Airbnb shows in full.
 - **Listing preview.** Each platform's public listing as guests see it, side
   by side: title, photos, rating, description, amenities and the price shown
   for the same stay.
+- **Similar rentals.** Pick a stay on a property's page: the extension reads
+  an Airbnb search for places like yours around your address, and Innkeep
+  shows where your price stands (median, spread) and the rentals read, in a
+  table you sort by name, rating, price a night or price of the stay. A
+  rental's name opens its details (prices, rating, gap to yours) in a window,
+  with a button to its Airbnb page.
 - **Data freshness.** A section of Settings lists everything read from the platforms and
   from Claude, how old it is and the button that refreshes it; the sidebar
-  counts what has gone stale.
+  counts what has gone stale. Each row syncs on its own: its **Sync** button
+  sends the extension through that data's pages only. When Innkeep does not
+  know the listing's number or public page yet, the run first finds them on
+  the Booking.com extranet home or Airbnb's calendar (extension 0.18 or later).
+  Press a column heading (data, source, last read, state) to sort the tables
+  by it; state puts what needs updating first.
 - **Reviews.** What guests wrote on Airbnb and Booking.com in one list, with
   ratings, your replies, and filters for unanswered and lower-rated ones and
   by rating (Excellent, Good, Mixed, Poor: the same bands on Airbnb's 5 stars
@@ -157,11 +192,18 @@ persistent disk.
 
 ## iPhone app
 
-Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club)
-signs in to innkeep.club or to your own Innkeep. It shows:
+Innkeep for iPhone ([`mobile/`](mobile/), on the App Store as Innkeep Club,
+listed as "Rental Manager: Innkeep Club"; search rules in
+[`mobile/docs/store/ASO.md`](mobile/docs/store/ASO.md)) signs in to innkeep.club or to your own Innkeep. It shows:
 
-- **A welcome** that links Innkeep with Airbnb and Booking.com in one stroke,
-  then large cards to sign in, ask for access or look at a demo.
+- **A welcome:** four full-colour slides on what Innkeep does, then Create an
+  Account, I Already Have an Account and a demo.
+- **Sign-in inside the app** (hosted version): Apple's own button and sheet,
+  Continue with Google (Google's page in the system browser), or an e-mail
+  address and the 6-digit code Clerk sends, with no password. The first time
+  makes the account. Your own Innkeep signs in with its address, e-mail and
+  password. It needs Clerk's Native API on, the app registered in Clerk
+  (team ID and `club.innkeep.main`) and Sign in with Apple on the App ID.
 - **First steps** for a new host, as on the web: paste an Airbnb or
   Booking.com calendar link, or both (the one step that can't be skipped; the
   place is called "My rental" until renamed). Every coming reservation the
@@ -170,18 +212,36 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   sees their reservations, then goes on (to the free week's offer on the
   hosted Innkeep). A host whose space has no place left goes through the same
   steps again, without the offer. Small sounds (with a switch) and haptics
-  mark each step.
+  mark each step. Right after them, before the free week, one screen offers
+  notifications for new and cancelled reservations (**Turn On Notifications**
+  or **Not Now**); iOS asks for permission only after the tap.
 - **Today:** each place's day as one bar (who leaves, the window to clean in,
   who arrives), the month's figures, this month's calendar, the next arrivals
-  (Booking.com's closed periods among them) and what needs attention.
+  (Booking.com's closed periods among them) and what needs attention. Until
+  the Innkeep has heard from the browser extension, a card says why to add it
+  (guests, payouts and prices, which calendar links don't carry) and what to
+  do first (be signed in to Airbnb and the Booking.com Extranet in that
+  browser), with **Add the Extension** or **Not Now**.
+  New and cancelled reservations show at the top, each opening its stay,
+  until **Got It**; the phone's own notifications stay a separate switch.
+  When coming stays have dates but no guest name and the extension has not
+  read the reservations for 12 hours, a sync button at the top right says what
+  to do: sign in to Airbnb and Booking.com in Safari, open the Innkeep
+  extension from Safari's menu, then **Update reservations**. The calendar
+  links are read again as the app opens when the last read is over ten
+  minutes old, and at once when a screen is pulled down; the same button
+  shows when one has gone unread for 12 hours or fails.
 - **Stays:** a list or a month calendar (this month through the same month
   next year), adding a stay or blocking dates.
 - **Cleanings** to tick off or set back to do, with a button that opens
-  Messages to ask the cleaner to confirm, and the request's status. Under
+  Messages to ask the cleaner to confirm, and the same status as on the web
+  (message sent, waiting for reply, confirmed, refused, done). Under
   **More**: the properties, reviews, revenue and costs, prices, suggestions,
   members and the account.
 - **Widgets** on the Home Screen and the Lock Screen: this month, the next
-  booking, the next 12 months.
+  booking, and four on the next 12 months, each saying how it is worked out:
+  what is booked (with an estimate for a stay without a payout yet), the known
+  payouts after platform fees, what is left after costs, and after the loan.
 - **A Live Activity** with today's check-outs and check-ins on the Lock Screen
   and in the Dynamic Island, and an evening reminder when tomorrow's cleaning
   is not arranged. It needs the `APNS_…` settings on the server.
@@ -189,22 +249,28 @@ signs in to innkeep.club or to your own Innkeep. It shows:
   Spotlight and Siri; `innkeep://` links open a screen directly.
 - **Notification sounds:** pick one of eight Innkeep sounds, the iPhone's own
   or none for booking notifications.
+- **App icon:** More › App Icon offers Innkeep's own icon, Night (dark) and
+  Sunrise (coral to blue) for the Home Screen.
 - **An App Clip:** a member invitation link opens it on an iPhone without the
   app, with the next two stays and a way to join (hosted version).
 - **The Safari extension**, which comes inside the app, and Face ID to lock it.
   More › Safari Extension says whether it is connected, plays the film of its
-  steps over Safari and lists them; More › Widgets shows the three widgets and
+  steps over Safari and lists them, and shows the Innkeep address and token
+  its settings ask for, selectable and with **Copy or Send** (the share
+  sheet: Copy, or AirDrop to a computer); More › Widgets explains the six widgets and
   how to add them to the Home Screen and the Lock Screen.
 - **The subscription** (hosted version only): a 7-day free trial offered at
-  the end of setting up, then managed in RevenueCat's Customer Center from the
-  account screen.
+  the end of setting up; during the trial, the top right of every tab shows
+  the days left and **Subscribe**, which opens that offer again; then managed
+  in RevenueCat's Customer Center from the account screen.
 
 After a good month on Revenue, the app asks once for an App Store rating
 with Apple's own prompt. It reads well with VoiceOver, very large text and
 for people with low vision.
 
-No guest name ever shows on the Lock Screen (widgets, Live Activity or
-notification previews). Every word is in English and French.
+Booking alerts give the guest's name when Innkeep knows it, on the Lock Screen
+too; the widgets and the Live Activity show none. Every word is in English and
+French.
 
 The app is written with Expo's [Exact](https://exact.expo.dev/docs), not React
 Native. [mobile/README.md](mobile/README.md) explains how to run it, test it
@@ -216,13 +282,13 @@ works and what Exact 3's iPhone host still refuses.
 
 ## Self-hosted or hosted
 
-|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                 |
-| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                        |
-| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                       |
-| Sign-in        | Email and password, built in              | Clerk: Google, Apple, passkeys, email                                                           |
-| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone |
-| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris) and a GitHub Actions sync                                       |
+|                | Self-hosted                               | Hosted, at [innkeep.club](https://innkeep.club)                                                                            |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Price          | Free, MIT                                 | 7-day free trial, then 10 € a month on the web (9,99 € in the App Store)                                                   |
+| Database       | PGlite in `data/postgres`, nothing to set | Postgres on Supabase, one schema and role per account, row-level security                                                  |
+| Sign-in        | Email and password, built in              | Clerk: Google, Apple, email code (in the iPhone app too)                                                                   |
+| Billing        | None: no price, trial or paywall anywhere | Stripe on the web (trial days left atop every page), App Store through RevenueCat on the iPhone (days left atop every tab) |
+| Scheduled work | A built-in timer                          | Vercel Schedules (Europe/Paris), calendars every 15 minutes                                                                |
 
 Everything hosted-only is switched on by its environment variables and is off
 by default, so a self-hosted Innkeep needs none of them.
@@ -260,6 +326,11 @@ approved software partners, and Innkeep is not one.
 | Changing prices on platforms   | No          | Suggestions tell you what to change; you change it there                  |
 | Login and multiple users       | Yes         | An account each; members you invite, admin or visitor                     |
 
+Calendar links carry dates only, so a booking first shows as "Guest name
+missing". Its panel has a **Sync details** button that sends the extension
+through that platform's reservations page; the line at the top of every page
+says how old names and payouts are, and whether the calendars are current.
+
 iCal is not instant: platforms re-read links on their own schedule, so a
 double booking is still possible in the gap. Innkeep flags it; it cannot
 prevent it. If you need instant sync and in-app messaging, a partner-API
@@ -274,68 +345,75 @@ To run Innkeep online for you and your partner, with Telegram
 notifications, see [docs/DEPLOY.md](docs/DEPLOY.md).
 The Settings page shows what is switched on.
 
-| Variable                | Default             | Purpose                                                             |
-| ----------------------- | ------------------- | ------------------------------------------------------------------- |
-| `DATA_DIR`              | `./data`            | Folder the local database (PGlite) is kept in                       |
-| `DATABASE_URL`          | unset               | A Postgres server (Supabase…) instead of the folder                 |
-| `PORT`                  | `3000`              | Port `bun run start` listens on                                     |
-| `HOSTNAME_BIND`         | `0.0.0.0`           | Address `bun run start` listens on                                  |
-| `APP_URL`               | from the request    | Public URL used in export links                                     |
-| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)             |
-| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                              |
-| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries               |
-| `SIGN_UP`               | `open`              | Who may sign up: anyone (`open`) or nobody new (`closed`)           |
-| `OWNER_EMAIL`           | unset               | Only this address may take the data already there                   |
-| `SESSION_SECRET`        | made and kept       | Signs the sessions                                                  |
-| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                   |
-| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                            |
-| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                               |
-| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                             |
-| `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build)               |
-| `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                         |
-| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                |
-| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications go to                             |
-| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                         |
-| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                       |
-| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity              |
-| `APNS_KEY_ID`           | unset               | That key's ID                                                       |
-| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                                   |
-| `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                              |
-| `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at  |
-| `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret         |
-| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body              |
-| `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead           |
-| `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in |
-| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages               |
+| Variable                | Default             | Purpose                                                                                                                                                                                                                       |
+| ----------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATA_DIR`              | `./data`            | Folder the local database (PGlite) is kept in                                                                                                                                                                                 |
+| `DATABASE_URL`          | unset               | A Postgres server (Supabase…) instead of the folder                                                                                                                                                                           |
+| `PORT`                  | `3000`              | Port `bun run start` listens on                                                                                                                                                                                               |
+| `HOSTNAME_BIND`         | `0.0.0.0`           | Address `bun run start` listens on                                                                                                                                                                                            |
+| `APP_URL`               | from the request    | Public URL used in export links and given to the extension, Claude and the iPhone app (when the page is opened at the same name with or without `www.`, that address is given instead, since one only redirects to the other) |
+| `CRON_SECRET`           | unset               | Turns on `/api/cron` for a scheduler (serverless hosts)                                                                                                                                                                       |
+| `SYNC_INTERVAL_MINUTES` | `15`                | Background sync period, `0` to disable                                                                                                                                                                                        |
+| `NOTIFY_TIME_ZONE`      | `Europe/Paris`      | Time zone of the phone's morning and Sunday summaries                                                                                                                                                                         |
+| `SIGN_UP`               | `open`              | Who may sign up: anyone (`open`) or nobody new (`closed`)                                                                                                                                                                     |
+| `OWNER_EMAIL`           | unset               | Only this address may take the data already there                                                                                                                                                                             |
+| `SESSION_SECRET`        | made and kept       | Signs the sessions                                                                                                                                                                                                            |
+| `ANTHROPIC_API_KEY`     | unset               | Claude's key; or paste it on the Suggestions page                                                                                                                                                                             |
+| `AI_MODEL`              | `claude-opus-5-5`   | Model used for AI advice                                                                                                                                                                                                      |
+| `MCP_TOKEN`             | unset               | Turns on the MCP server at `/api/mcp`                                                                                                                                                                                         |
+| `EXTENSION_TOKEN`       | unset               | Lets the browser extension send details                                                                                                                                                                                       |
+| `EXTENSION_STORE_URL`   | unset               | The Chrome Web Store page, once there (read at build); the ZIP download stays below it                                                                                                                                        |
+| `SAFARI_EXTENSION_URL`  | the App Store page  | Where "Add to Safari" leads (read at build)                                                                                                                                                                                   |
+| `TELEGRAM_BOT_TOKEN`    | unset               | With the chat below, turns on Telegram notifications                                                                                                                                                                          |
+| `TELEGRAM_CHAT_ID`      | unset               | The person or group notifications go to                                                                                                                                                                                       |
+| `TELEGRAM_LANGUAGE`     | `en`                | Language of the notifications: `en` or `fr`                                                                                                                                                                                   |
+| `EXPO_ACCESS_TOKEN`     | unset               | Only if the Expo project requires it for push                                                                                                                                                                                 |
+| `APNS_KEY`              | unset               | Apple's push key (the .p8 text), for the Live Activity                                                                                                                                                                        |
+| `APNS_KEY_ID`           | unset               | That key's ID                                                                                                                                                                                                                 |
+| `APNS_TEAM_ID`          | unset               | The Apple team the key belongs to                                                                                                                                                                                             |
+| `APNS_BUNDLE_ID`        | `club.innkeep.main` | The app the Live Activity pushes go to                                                                                                                                                                                        |
+| `INBOUND_EMAIL_DOMAIN`  | unset               | Turns on guest messages: the domain the forwarded emails arrive at                                                                                                                                                            |
+| `RESEND_WEBHOOK_SECRET` | unset               | Guest messages through Resend: the webhook's signing secret                                                                                                                                                                   |
+| `RESEND_API_KEY`        | unset               | Guest messages through Resend: reads each email's body, and sends replies with `REPLY_FROM_EMAIL`                                                                                                                             |
+| `REPLY_FROM_EMAIL`      | unset               | With `RESEND_API_KEY`, Innkeep sends guest replies itself from this address (a domain Resend sends from)                                                                                                                      |
+| `INBOUND_EMAIL_SECRET`  | unset               | Guest messages posted raw to `/api/inbound/email` instead                                                                                                                                                                     |
+| `PUBLIC_DEMO`           | unset               | `1` shows a read-only demo on sample data to visitors not signed in                                                                                                                                                           |
+| `LANDING_ONLY`          | unset               | `1` publishes only the landing and Alternatives pages                                                                                                                                                                         |
 
 The hosted version adds the settings below. Each feature is off until its
 variables are set, and they are explained in
 [docs/DEPLOY.md](docs/DEPLOY.md#running-the-hosted-version). A self-hosted
 Innkeep needs none of them and stays free.
 
-| Variable                  | Purpose                                                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `STRIPE_SECRET_KEY`       | With the price below, the 7-day trial and the monthly plan on the web                    |
-| `STRIPE_PRICE_ID`         | The monthly price (10 € in EUR); signed-in pages show its amount and currency            |
-| `STRIPE_WEBHOOK_SECRET`   | Signing secret of the webhook at `/api/stripe/webhook`                                   |
-| `REVENUECAT_API_KEY`      | The iPhone app's public RevenueCat key, for the App Store subscription                   |
-| `REVENUECAT_WEBHOOK_AUTH` | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                |
-| `REVENUECAT_ENTITLEMENT`  | The entitlement, `hosted` by default                                                     |
-| `CLERK_PUBLISHABLE_KEY`   | With the secret key, sign-in through Clerk (Google, Apple, passkeys)                     |
-| `CLERK_SECRET_KEY`        | Clerk's secret key                                                                       |
-| `CLERK_JWT_KEY`           | Optional: checks sessions without a call to Clerk                                        |
-| `ADMIN_USERNAME`          | With the password, the operator's page at `/admin`: every account and its plan           |
-| `ADMIN_PASSWORD`          | The operator's password                                                                  |
-| `APPLE_TEAM_ID`           | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`) |
+| Variable                    | Purpose                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`         | With the price below, the 7-day trial and the monthly plan on the web                         |
+| `STRIPE_PRICE_ID`           | The monthly price (10 € in EUR); signed-in pages show its amount and currency                 |
+| `STRIPE_WEBHOOK_SECRET`     | Signing secret of the webhook at `/api/stripe/webhook`                                        |
+| `REVENUECAT_API_KEY`        | The iPhone app's public RevenueCat key, for the App Store subscription                        |
+| `REVENUECAT_WEBHOOK_AUTH`   | Authorization header of RevenueCat's webhook at `/api/revenuecat/webhook`                     |
+| `REVENUECAT_ENTITLEMENT`    | The entitlement, `hosted` by default                                                          |
+| `REVENUECAT_STRIPE_API_KEY` | Optional: RevenueCat's Stripe app key (`strp_…`), to list web subscriptions in RevenueCat too |
+| `CLERK_PUBLISHABLE_KEY`     | With the secret key, sign-in through Clerk (Google, Apple, email code)                        |
+| `CLERK_SECRET_KEY`          | Clerk's secret key                                                                            |
+| `CLERK_JWT_KEY`             | Optional: checks sessions without a call to Clerk                                             |
+| `ADMIN_USERNAME`            | With the password, the operator's page at `/admin`: every account and its plan                |
+| `ADMIN_PASSWORD`            | The operator's password                                                                       |
+| `APPLE_TEAM_ID`             | The team that signs the app, for invitation links and the App Clip (else `APNS_TEAM_ID`)      |
 
 ### Browser extension
 
 Calendar links carry dates only. The **Innkeep** extension in
 [`extension/`](extension/) reads the rest from your own Airbnb and Booking.com
-pages: reservations with guest names and payouts, past and cancelled stays,
+pages: reservations with guest names (on Booking.com also payouts, past and
+cancelled stays; on Airbnb, coming stays from the Today page, then each stay's
+page for its payout),
 nightly prices, your listing's details and photos, the public listing as
 guests see it, and reviews. Its toolbar button offers **Update reservations**
-(quick) and **Read everything** (a guided run through your pages in one tab).
+(quick) and **Read everything** (a guided run through your pages in one tab);
+each row of Settings › Data also has its own **Sync** for just that data.
+The number beside Settings in the menu counts the rows to sync, and opens
+that tab.
 See [extension/README.md](extension/README.md) for setup and for the risk you
 take by using it: the platforms' terms restrict automated data collection.
 
@@ -346,7 +424,10 @@ The same extension runs in **Safari**. On an iPhone or iPad it comes inside the
 [iPhone app](#iphone-app): turn it on in the Settings app, Apps → Safari →
 Extensions ([steps](extension/README.md#safari-on-an-iphone-or-ipad)). On a Mac,
 `bun run build:safari` builds a small app that carries it (Xcode needed); see
-[extension/README.md](extension/README.md#safari-on-a-mac).
+[extension/README.md](extension/README.md#safari-on-a-mac). Both browsers run the
+same files of `extension/`, so they read the same pages the same way; Safari on
+iPhone gets a change with the next iPhone build
+([why](extension/README.md#one-extension-for-chrome-and-safari)).
 
 ### Guest messages
 
@@ -354,8 +435,10 @@ Airbnb emails you each guest message. Forward those emails to the address the
 Messages page gives you (in Gmail, the code or the approval link Gmail sends
 to confirm forwarding shows on that page too), and the conversations appear in
 Innkeep. Forward with a filter on `express@airbnb.com` only, and leave Gmail's
-"Disable forwarding" selected: the other choice sends your whole inbox. A reply opens your own mail app, so Airbnb passes it on to the guest;
-Innkeep never sends anything by itself. Booking.com's emails are not read yet.
+"Disable forwarding" selected: the other choice sends your whole inbox. When you
+press Send, Innkeep emails your reply to Airbnb, which passes it on to the
+guest; without `REPLY_FROM_EMAIL` the reply opens in your own mail app instead.
+Innkeep never writes or sends a reply on its own. Booking.com's emails are not read yet.
 
 It is off until a domain receives mail for it: set `INBOUND_EMAIL_DOMAIN`, then
 either Resend (`RESEND_WEBHOOK_SECRET`, `RESEND_API_KEY`, a webhook at
@@ -454,31 +537,31 @@ snippet for your address):
 It has 23 tools. Twelve only read; eleven change something, and only inside
 Innkeep.
 
-| Tool                          |         | What it does                                                                                                                                                      |
-| ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_properties`             | Reads   | Your places: capacity, nightly rate, the listing's title, description and house rules, and how each platform's calendar link is doing.                            |
-| `list_reservations`           | Reads   | Stays and blocked dates in a period, across Airbnb, Booking.com and direct bookings, with guest names, payouts, confirmation codes and a flag on double bookings. |
-| `list_cancelled_reservations` | Reads   | The stays that were cancelled, which the calendar and the figures leave out.                                                                                      |
-| `get_cleaning_schedule`       | Reads   | A cleaning for each departure: the day, when the place is free, who cleans, whether a guest arrives the same day, and whether it is done.                         |
-| `get_revenue`                 | Reads   | Revenue, costs, net and occupancy month by month, and what each platform brought in and cost.                                                                     |
-| `list_costs`                  | Reads   | What is counted against revenue: each cost with how often it falls, and each loan with what it costs a month.                                                     |
-| `list_reviews`                | Reads   | What guests wrote on Airbnb and Booking.com, with ratings and your replies.                                                                                       |
-| `get_pricing`                 | Reads   | The nightly price each platform shows for the nights ahead, what you keep after its cut, and where the two disagree.                                              |
-| `get_similar_rentals`         | Reads   | How your price for a stay compares with similar rentals nearby, for the stays you asked to compare.                                                               |
-| `list_suggestions`            | Reads   | What Innkeep thinks needs attention: double bookings, calendars that stopped syncing, listings that read poorly, pricing signals.                                 |
-| `get_advice`                  | Reads   | The advice Claude last wrote for you in the dashboard, when you have asked for some. It never asks for more.                                                      |
-| `get_data_freshness`          | Reads   | When each thing read from the platforms was last read, and what has gone stale.                                                                                   |
-| `block_dates`                 | Changes | Blocks nights on a place. It refuses when the dates overlap a stay, and the platforms close the nights at their next read of your calendar link, not at once.     |
-| `add_reservation`             | Changes | Adds a stay you took directly. It refuses dates that overlap another stay.                                                                                        |
-| `update_reservation`          | Changes | Changes a stay's guest name, notes and payout, and the dates of a stay you added. A platform's booking keeps its dates.                                           |
-| `delete_reservation`          | Changes | Removes a stay or a block you added. A platform's booking is refused: that is cancelled on the platform.                                                          |
-| `set_cleaning_status`         | Changes | Marks a cleaning done, skipped, or to do again.                                                                                                                   |
-| `add_cleaning`                | Changes | Plans a cleaning no departure asks for.                                                                                                                           |
-| `add_cost`                    | Changes | Adds a cost: what it is, how much, how often.                                                                                                                     |
-| `delete_cost`                 | Changes | Removes a cost. Loans are changed in the dashboard.                                                                                                               |
-| `dismiss_suggestion`          | Changes | Puts a suggestion aside once it is dealt with.                                                                                                                    |
-| `restore_suggestions`         | Changes | Brings back the suggestions that were put aside.                                                                                                                  |
-| `sync_calendars`              | Changes | Reads every calendar link again, now. It fetches the platforms' public calendars and changes nothing on them.                                                     |
+| Tool                          |         | What it does                                                                                                                                                                       |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_properties`             | Reads   | Your places: capacity, nightly rate, the listing's title, description and house rules, and how each platform's calendar link is doing.                                             |
+| `list_reservations`           | Reads   | Stays and blocked dates in a period, across Airbnb, Booking.com and direct bookings, with guest names, payouts, confirmation codes and a flag on double bookings.                  |
+| `list_cancelled_reservations` | Reads   | The stays that were cancelled, which the calendar and the figures leave out.                                                                                                       |
+| `get_cleaning_schedule`       | Reads   | A cleaning for each departure: the day, when the place is free, who cleans, whether a guest arrives the same day, whether it is done, and where the request to the cleaner stands. |
+| `get_revenue`                 | Reads   | Revenue, costs, net and occupancy month by month, and what each platform brought in and cost.                                                                                      |
+| `list_costs`                  | Reads   | What is counted against revenue: each cost with how often it falls, and each loan with what it costs a month.                                                                      |
+| `list_reviews`                | Reads   | What guests wrote on Airbnb and Booking.com, with ratings and your replies.                                                                                                        |
+| `get_pricing`                 | Reads   | The nightly price each platform shows for the nights ahead, what you keep after its cut, and where the two disagree.                                                               |
+| `get_similar_rentals`         | Reads   | How your price for a stay compares with similar rentals nearby, for the stays you asked to compare.                                                                                |
+| `list_suggestions`            | Reads   | What Innkeep thinks needs attention: double bookings, calendars that stopped syncing, listings that read poorly, pricing signals.                                                  |
+| `get_advice`                  | Reads   | The advice Claude last wrote for you in the dashboard, when you have asked for some. It never asks for more.                                                                       |
+| `get_data_freshness`          | Reads   | When each thing read from the platforms was last read, and what has gone stale.                                                                                                    |
+| `block_dates`                 | Changes | Blocks nights on a place. It refuses when the dates overlap a stay, and the platforms close the nights at their next read of your calendar link, not at once.                      |
+| `add_reservation`             | Changes | Adds a stay you took directly. It refuses dates that overlap another stay.                                                                                                         |
+| `update_reservation`          | Changes | Changes a stay's guest name, notes and payout, and the dates of a stay you added. A platform's booking keeps its dates.                                                            |
+| `delete_reservation`          | Changes | Removes a stay or a block you added. A platform's booking is refused: that is cancelled on the platform.                                                                           |
+| `set_cleaning_status`         | Changes | Marks a cleaning done, skipped, or to do again, and where the request to the cleaner stands (sent, waiting, confirmed, refused).                                                   |
+| `add_cleaning`                | Changes | Plans a cleaning no departure asks for.                                                                                                                                            |
+| `add_cost`                    | Changes | Adds a cost: what it is, how much, how often.                                                                                                                                      |
+| `delete_cost`                 | Changes | Removes a cost. Loans are changed in the dashboard.                                                                                                                                |
+| `dismiss_suggestion`          | Changes | Puts a suggestion aside once it is dealt with.                                                                                                                                     |
+| `restore_suggestions`         | Changes | Brings back the suggestions that were put aside.                                                                                                                                   |
+| `sync_calendars`              | Changes | Reads every calendar link again, now. It fetches the platforms' public calendars and changes nothing on them.                                                                      |
 
 Amounts are in minor units (cents) wherever a tool answers with money, and in
 units of the currency ("450", "612.50") wherever one takes an amount.
@@ -530,11 +613,14 @@ goes through Bun.
 | `bun run check`                    | root      | Format, lint, types, tests and build, as CI does                          |
 | `bun run test:e2e`                 | root      | The tests in a browser (Playwright)                                       |
 | `bun run db:move`                  | root      | Copies an old SQLite or Turso database into Postgres                      |
+| `bun run release:web`              | root      | Chooses the next web version by hand (releases are otherwise automatic)   |
+| `bun run release:extension`        | root      | Chooses the next extension version by hand and builds its ZIP             |
 | `bun run package:extension`        | root      | Builds the ZIP to upload to the Chrome Web Store                          |
 | `bun run build:safari`             | root      | Builds the Safari extension's Mac app (Mac with Xcode)                    |
 | `bun run store:screenshots`        | root      | Draws the App Store screenshots                                           |
 | `bun exact.mjs web`                | `mobile/` | Serves the iPhone app in a browser                                        |
 | `bun exact.mjs test web`           | `mobile/` | Runs the iPhone app's tests                                               |
+| `bun exact.mjs test ios`           | `mobile/` | The same tests on an iPhone simulator, with its safe areas (Mac)          |
 | `bun run release patch --no-build` | `mobile/` | Bumps the app's version and its release notes                             |
 | `bun run ota`                      | `mobile/` | Sends a JS-only change to installed apps over the air (Mac, signing key)  |
 | `bun run ios:local`                | `mobile/` | Builds on a Mac and sends to TestFlight, signing in with the ASC API key  |
@@ -543,6 +629,39 @@ goes through Bun.
 A new native build (widgets, Live Activity, App Intents, App Clip) comes from
 the **iPhone build** workflow on GitHub Actions (Run workflow on `main`): it
 builds, sends to TestFlight and tags an `ios-vX.Y.Z` release.
+
+### Versions and releases
+
+The web app (with its server), the iPhone app and the browser extension each
+have their own version, and each version its own
+[GitHub Release](https://github.com/jetaix/Innkeep/releases):
+
+| Part                             | Version in                          | Raised by                                      | Release tag        | Shown in                 |
+| -------------------------------- | ----------------------------------- | ---------------------------------------------- | ------------------ | ------------------------ |
+| Web app and server               | `package.json`                      | Each merge to `main` (automatic)               | `web-vX.Y.Z`       | Settings, website footer |
+| iPhone app                       | `mobile/eas.json` (`EXACT_VERSION`) | `bun run release patch --no-build` (`mobile/`) | `ios-vX.Y.Z`       | More, at the bottom      |
+| Browser extension (and Safari's) | `extension/manifest.json`           | Each merge to `main` (automatic)               | `extension-vX.Y.Z` | Its popup and settings   |
+
+The web app and the extension need no command: after each merge to `main`,
+the **Releases** workflow (`scripts/auto-release.mjs`) raises the version of
+each one the merged pull requests changed (a `feat` title raises the minor
+version, anything else the patch version; `docs`, `test`, `ci` and `style`
+alone release nothing), opens a `chore(release): …` pull request, starts its
+checks, merges it once they pass, then tags `web-vX.Y.Z` / `extension-vX.Y.Z`
+and publishes the release. It needs, once, the repository secret
+`RELEASE_TOKEN`: a fine-grained personal access token of a maintainer, for
+this repository only, with **Contents**, **Pull requests** and **Actions** set
+to "Read and write" (Settings › Secrets and variables › Actions). Without it,
+GitHub holds the release pull request's checks until someone presses **Approve
+workflows to run**. To choose a
+version yourself, raise it in your pull request with `bun run release:web
+minor` or `bun run release:extension 1.0.0`: it is released as it is. The
+iPhone app is released by the **iPhone build** workflow. A web release's notes
+are its part of [CHANGELOG.md](CHANGELOG.md): write what changed under
+"Unreleased" in each pull request; the release names that part with the new
+version (or lists the merged titles when nobody wrote any).
+The version in Settings links to its release, so a self-hosted server shows the
+notes of the version it was built from.
 
 ## Stack
 

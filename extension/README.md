@@ -1,7 +1,9 @@
 # Innkeep browser extension
 
 A small browser extension that fills in what calendar links leave out. It
-shows a "Send to Innkeep" button on three pages of your own host accounts:
+shows a "Send to Innkeep" button on pages of your own host accounts (once a
+page is saved, by itself or with a click, the button becomes a light "Send
+again"):
 
 | Page                                                         | What it sends                                                                                                                                                                                                           |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,6 +15,8 @@ shows a "Send to Innkeep" button on three pages of your own host accounts:
 | Your public Airbnb listing, opened from Innkeep with dates   | The total a guest is shown for that stay, and the price before any discount                                                                                                                                             |
 | Your public Booking.com page, opened from Innkeep with dates | The cheapest offer's total for that stay, and the price before any discount                                                                                                                                             |
 | An Airbnb search, opened from a property's page in Innkeep   | For each rental the search lists: its Airbnb number, the card's title and name, rating and review count, bedrooms when shown, and the price of the stay. No card is opened, and a search you start yourself is not read |
+| Booking.com extranet → Home                                  | The property's number (in the page's address) and the address of its public page, so Innkeep knows which listing is yours                                                                                               |
+| Airbnb → Calendar, with no listing chosen, during a run      | The number of each listing in the calendar, so Innkeep knows which listing is yours                                                                                                                                     |
 | Either public page, opened from Innkeep                      | The listing as guests see it: title, photos, rating and review count, description, highlights and the amenities shown up front. Not host details                                                                        |
 
 Innkeep adds reservation details to stays it already imported from the
@@ -80,8 +84,9 @@ and token ready to copy. The same steps:
 4. **Pin it.** Click the puzzle-piece icon next to the address bar and pin
    Innkeep, so its icon stays in the toolbar.
 5. **Connect it.** Click the icon, then **Settings** at the bottom of the
-   popup. Enter your Innkeep address (for example `http://localhost:3000`)
-   and the token, then **Save and test**. Chrome asks permission to reach that
+   popup. The Innkeep address is filled in with Innkeep Club's
+   (`https://www.innkeep.club`); if you run Innkeep yourself, type its address
+   instead (for example `http://localhost:3000`). Paste the token, then **Save and test**. Chrome asks permission to reach that
    one address; allow it. The page should say "Connected".
 6. **Read your data.** Sign in to Airbnb and Booking.com in the same browser,
    then press **Refresh everything** in Innkeep, or **Read everything** in the
@@ -139,9 +144,22 @@ been tried on a phone.
 Once connected, the Reservations page in Innkeep shows **Update reservations
 from Airbnb / Booking.com**. Each button opens your reservations page in a new
 tab; the extension sends what it shows and closes the tab, and Innkeep
-refreshes when you are back on it. The Airbnb button opens the **All** tab.
+refreshes when you are back on it. The Airbnb button opens the **Upcoming** tab of Airbnb's Today page
+(`airbnb.xx/hosting?tab=upcoming`): Airbnb retired its reservations table, so
+the extension reads each coming stay's code, dates and guest's first name there
+(version 0.19 or later). That page shows no payouts, so a run then opens the page of
+each Airbnb stay Innkeep has no payout for (`airbnb.xx/hosting/stay/<code>`, at most 25
+per run) and reads what you earn there (version 0.20 or later).
 The Booking.com button asks for arrivals from a year ago to 18 months ahead,
 first page only.
+
+Each row of **Settings › Data** has its own **Sync** too. It opens one tab
+that goes through that data's pages only (the calendar for nightly prices,
+the public page for the preview, and so on) and ends back on the Data page.
+When Innkeep does not know the listing's number or Booking.com public page
+yet, the run first opens the extranet home (`admin.booking.com`) or Airbnb's
+calendar, which name them, then a second run reads the data. That first step
+needs version 0.18 or later.
 
 Starting from nothing? Open your listing in Airbnb's listing editor first: it
 creates the property from the real listing. Then paste the calendar links in
@@ -268,6 +286,26 @@ it would be counted twice.
   tested (French on the live page; English, German and Spanish in unit tests).
 - Firefox.
 
+## One extension for Chrome and Safari
+
+Chrome and Safari run the same files, from this folder: the same pages read,
+the same parsing, the same Innkeep address (`https://www.innkeep.club` on the
+hosted version). `safari/Innkeep/Innkeep.xcodeproj` holds no copy of them; it
+points at each file here. So:
+
+- **Change the logic here, once.** Never add Safari-only or Chrome-only data
+  logic, URLs or parsing. If a browser truly needs something different (a
+  Safari API that Chrome lacks), keep it in the same file, behind a feature
+  check, and say why in a comment and in the pull request.
+- **A new file or folder here is added to the Xcode project too**, in both
+  extension targets (iOS and macOS). `extension/safari.test.ts` fails until it
+  is, and also fails if a copy of the extension appears under `safari/`, or if
+  the iPhone build (`mobile/.ci/graft-safari.sh`) starts changing more of the
+  manifest than Safari's permission and description.
+- **Safari ships with the iPhone app.** A change here reaches Chrome with a
+  Chrome Web Store upload, and Safari on iPhone only with the next iPhone build
+  (the extension cannot be updated over the air). Say both in the pull request.
+
 ## Files
 
 | File                         | Role                                                                                             |
@@ -278,4 +316,5 @@ it would be counted twice.
 | `ui.js`                      | The "Send to Innkeep" control and automatic sending                                              |
 | `background.js`              | The only code that uses the network, and only to reach Innkeep                                   |
 | `options.html`, `options.js` | Connection settings                                                                              |
-| `../safari/`                 | The Xcode project that wraps this folder for Safari on a Mac                                     |
+| `safari.test.ts`             | Checks that Safari's Xcode project ships every file of this folder                               |
+| `../safari/`                 | The Xcode project that wraps this folder for Safari on a Mac, iPhone and iPad                    |

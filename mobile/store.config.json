@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "0.1.13",
+    "version": "0.1.16",
     "copyright": "2026 Innkeep contributors",
     "categories": ["BUSINESS", "PRODUCTIVITY"],
     "release": {
@@ -10,21 +10,23 @@
     },
     "info": {
       "en-US": {
-        "title": "Innkeep Club",
-        "subtitle": "Your rentals, in your pocket",
-        "description": "Your vacation rental, in your pocket. Who arrives today, which cleaning comes next, what the month brings in: all of it, at a glance.\n\nInnkeep is a free, open-source dashboard that brings the calendars of your booking platforms together in one place. The iPhone app puts what matters in your pocket: sign in to innkeep.club or to your own server.\n\nTODAY\n• Each place's day as one bar: who leaves, the window to clean in, who arrives\n• The arrivals after today's\n• How many of the next 30 nights are booked\n• What the month brings in, after costs\n• What needs your attention\n\nYOUR STAYS\n• Guests staying now and coming up, across your places\n• Dates, nights, guests, payout and confirmation code\n• The months as a calendar, each stay a band in its platform's colour\n• Add a stay or block dates; a warning when two bookings overlap\n\nCLEANINGS\n• A cleaning for each departure, with the time the place is free from\n• Same-day turnovers and late cleanings stand out\n• Tick a cleaning done, from the doorstep\n\nYOUR REVENUE, AND THE REST\n• Revenue after costs, month by month; add a cost in a tap\n• Reviews, prices and suggestions\n• Your places, and a sync of their calendars on demand\n• Members, their roles and invitations by link\n\nON YOUR IPHONE\n• Live Activity: today's check-outs and check-ins on the Lock Screen and in the Dynamic Island, ticked off as they pass\n• An evening reminder before a departure when the cleaning isn't arranged yet\n• Widgets for the Home Screen and the Lock Screen: this month, the next booking, the next 12 months\n• Press and hold the app icon for quick actions: add a stay, open stays, revenue or prices\n• App Shortcuts in Spotlight and Siri\n• Lock the app with Face ID\n• Nothing shows guest names on the Lock Screen\n\nIN SAFARI\n• The Innkeep extension for Safari comes with the app: send the reservations shown on your own host pages to your Innkeep, from the phone, without a computer\n• It reads a page when you open it, and sends what it shows to your Innkeep and nowhere else\n• Off until you turn it on in Settings, and only on the sites you allow\n\nPRIVATE BY DESIGN\n• No tracking, no analytics, no ads\n• Your password is exchanged once for a session kept in the iPhone keychain\n• In English and French\n\nInnkeep for iPhone needs an Innkeep account, on innkeep.club or on your own server. You can ask for access from the app, or look around a demo. Innkeep is free software under the MIT licence.\n\nInnkeep is an independent project. It is not affiliated with, endorsed by or a partner of Airbnb or Booking.com; it works from the calendar links those platforms give every host.\n\nINNKEEP HOSTED\nInnkeep hosted on innkeep.club is an optional monthly subscription that renews automatically, with a 7-day free trial. Payment is charged to your Apple Account. It renews unless you cancel it at least 24 hours before the end of the current period, in your Apple Account settings.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md",
+        "title": "Rental Manager: Innkeep Club",
+        "subtitle": "STR host calendar & cleaning",
+        "description": "Your vacation rental, in your pocket. Who arrives today, which cleaning comes next, what the month brings in: all of it, at a glance.\n\nInnkeep is a free, open-source dashboard that brings the calendars of your booking platforms together in one place. The iPhone app puts what matters in your pocket: sign in to innkeep.club or to your own server.\n\nTODAY\n• Each place's day as one bar: who leaves, the window to clean in, who arrives\n• The arrivals after today's\n• How many of the next 30 nights are booked\n• What the month brings in, after costs\n• What needs your attention\n\nYOUR STAYS\n• Guests staying now and coming up, across your places\n• Dates, nights, guests, payout and confirmation code\n• The months as a calendar, each stay a band in its platform's colour\n• Add a stay or block dates; a warning when two bookings overlap\n\nCLEANINGS\n• A cleaning for each departure, with the time the place is free from\n• Same-day turnovers and late cleanings stand out\n• Tick a cleaning done, from the doorstep\n\nYOUR REVENUE, AND THE REST\n• Revenue after costs, month by month; add a cost in a tap\n• Reviews, prices and suggestions\n• Your places, and a sync of their calendars on demand\n• Members, their roles and invitations by link\n\nON YOUR IPHONE\n• Live Activity: today's check-outs and check-ins on the Lock Screen and in the Dynamic Island, ticked off as they pass\n• An evening reminder before a departure when the cleaning isn't arranged yet\n• Widgets for the Home Screen and the Lock Screen: this month, the next booking, the next 12 months\n• Press and hold the app icon for quick actions: add a stay, open stays, revenue or prices\n• App Shortcuts in Spotlight and Siri\n• Lock the app with Face ID\n• Widgets show dates and amounts, never guest names\n\nIN SAFARI\n• The Innkeep extension for Safari comes with the app: send the reservations shown on your own host pages to your Innkeep, from the phone, without a computer\n• It reads a page when you open it, and sends what it shows to your Innkeep and nowhere else\n• Off until you turn it on in Settings, and only on the sites you allow\n\nPRIVATE BY DESIGN\n• No tracking, no analytics, no ads\n• Your password is exchanged once for a session kept in the iPhone keychain\n• In English and French\n\nInnkeep for iPhone needs an Innkeep account, on innkeep.club or on your own server. You can create an account from the app, or look around a demo. Innkeep is free software under the MIT licence.\n\nInnkeep is an independent project. It is not affiliated with, endorsed by or a partner of Airbnb or Booking.com; it works from the calendar links those platforms give every host.\n\nINNKEEP HOSTED\nInnkeep hosted on innkeep.club is an optional monthly subscription that renews automatically, with a 7-day free trial. Payment is charged to your Apple Account. It renews unless you cancel it at least 24 hours before the end of the current period, in your Apple Account settings.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md",
         "keywords": [
-          "host",
-          "rental",
-          "vacation rental",
-          "channel manager",
-          "cleaning",
-          "calendar",
-          "bookings",
-          "self-hosted",
-          "short-term"
+          "vacation",
+          "short-term",
+          "property",
+          "reservation",
+          "turnover",
+          "cleaner",
+          "schedule",
+          "occupancy",
+          "income",
+          "channel",
+          "cohost"
         ],
-        "releaseNotes": "• Under the hood: the app moves to the latest version of the framework it is built with, bringing two weeks of its fixes.",
+        "releaseNotes": "• Opened without an invitation, the App Clip now shows where to find your invitation link, instead of “Page not found”.\n• The App Store page says more plainly what Innkeep is for.",
         "promoText": "Who arrives today, what each month brings in, plan your cleanings, track your revenue, reviews, prices, ask for advice",
         "screenshots": {
           "APP_IPHONE_61": [
@@ -39,26 +41,29 @@
             "./docs/store/en/8-reviews.png"
           ]
         },
-        "marketingUrl": "https://github.com/jetaix/Innkeep",
+        "marketingUrl": "https://www.innkeep.club/",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
         "privacyPolicyUrl": "https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md"
       },
       "fr-FR": {
-        "title": "Innkeep Club",
-        "subtitle": "Vos locations, dans la poche",
-        "description": "Votre location saisonnière, dans la poche. Qui arrive aujourd’hui, quel ménage vient ensuite, ce que le mois vous rapporte : tout est là, d’un coup d’œil.\n\nInnkeep est un tableau de bord libre et gratuit qui réunit en un seul endroit les calendriers de vos plateformes de réservation. L’app iPhone en met l’essentiel dans votre poche : connectez-vous à innkeep.club ou à votre propre serveur.\n\nAUJOURD’HUI\n• La journée de chaque logement en une barre : qui part, le créneau du ménage, qui arrive\n• Les arrivées qui suivent\n• La part des 30 prochaines nuits déjà réservée\n• Ce que rapporte le mois, frais déduits\n• Ce qui demande votre attention\n\nVOS SÉJOURS\n• Les voyageurs présents et à venir, pour tous vos logements\n• Dates, nuits, voyageurs, versement et code de confirmation\n• Les mois en calendrier, chaque séjour en bande à la couleur de sa plateforme\n• Ajoutez un séjour ou bloquez des dates ; une alerte quand deux réservations se chevauchent\n\nLES MÉNAGES\n• Un ménage à chaque départ, avec l’heure à laquelle le logement se libère\n• Les enchaînements du jour et les ménages en retard ressortent\n• Cochez un ménage fait, depuis le pas de la porte\n\nVOS REVENUS, ET LE RESTE\n• Les revenus après frais, mois par mois ; ajoutez une dépense en un geste\n• Avis, prix et suggestions\n• Vos logements, et la synchronisation de leurs calendriers à la demande\n• Les membres, leurs rôles et les invitations par lien\n\nSUR VOTRE IPHONE\n• Activité en direct : les départs et arrivées du jour sur l’écran verrouillé et dans la Dynamic Island, cochés à leur heure\n• Un rappel la veille d’un départ si le ménage n’est pas encore organisé\n• Des widgets pour l’écran d’accueil et l’écran verrouillé : ce mois-ci, la prochaine réservation, les 12 prochains mois\n• Appuyez longuement sur l’icône de l’app pour des actions rapides : ajouter un séjour, ouvrir les séjours, revenus ou prix\n• Des raccourcis dans Spotlight et Siri\n• Verrouillage de l’app par Face ID\n• Aucun nom de voyageur sur l’écran verrouillé\n\nDANS SAFARI\n• L’extension Innkeep pour Safari est fournie avec l’app : envoyez à votre Innkeep les réservations affichées sur vos propres pages d’hôte, depuis le téléphone, sans ordinateur\n• Elle lit une page quand vous l’ouvrez, et envoie ce qu’elle affiche à votre Innkeep, et nulle part ailleurs\n• Désactivée tant que vous ne l’activez pas dans Réglages, et seulement sur les sites que vous autorisez\n\nPRIVÉ, PAR CONCEPTION\n• Aucun suivi, aucune mesure d’audience, aucune publicité\n• Votre mot de passe est échangé une seule fois contre une session gardée dans le trousseau de l’iPhone\n• En français et en anglais\n\nInnkeep pour iPhone nécessite un compte Innkeep, sur innkeep.club ou sur votre propre serveur. Vous pouvez demander un accès depuis l’app, ou découvrir une démo. Innkeep est un logiciel libre, sous licence MIT.\n\nInnkeep est un projet indépendant. Il n’est ni affilié à Airbnb ou Booking.com, ni approuvé par eux ; il s’appuie sur les liens de calendrier que ces plateformes donnent à chaque hôte.\n\nINNKEEP HÉBERGÉ\nInnkeep hébergé sur innkeep.club est un abonnement mensuel facultatif, à renouvellement automatique, avec 7 jours d’essai gratuit. Le paiement est débité sur votre compte Apple. L’abonnement se renouvelle sauf si vous le résiliez au moins 24 heures avant la fin de la période en cours, dans les réglages de votre compte Apple.\n\nConditions d’utilisation (CLUF) : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPolitique de confidentialité : https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md#français",
+        "title": "Gîte et meublé : Innkeep Club",
+        "subtitle": "Gestion locative saisonnière",
+        "description": "Votre location saisonnière, dans la poche. Qui arrive aujourd’hui, quel ménage vient ensuite, ce que le mois vous rapporte : tout est là, d’un coup d’œil.\n\nInnkeep est un tableau de bord libre et gratuit qui réunit en un seul endroit les calendriers de vos plateformes de réservation. L’app iPhone en met l’essentiel dans votre poche : connectez-vous à innkeep.club ou à votre propre serveur.\n\nAUJOURD’HUI\n• La journée de chaque logement en une barre : qui part, le créneau du ménage, qui arrive\n• Les arrivées qui suivent\n• La part des 30 prochaines nuits déjà réservée\n• Ce que rapporte le mois, frais déduits\n• Ce qui demande votre attention\n\nVOS SÉJOURS\n• Les voyageurs présents et à venir, pour tous vos logements\n• Dates, nuits, voyageurs, versement et code de confirmation\n• Les mois en calendrier, chaque séjour en bande à la couleur de sa plateforme\n• Ajoutez un séjour ou bloquez des dates ; une alerte quand deux réservations se chevauchent\n\nLES MÉNAGES\n• Un ménage à chaque départ, avec l’heure à laquelle le logement se libère\n• Les enchaînements du jour et les ménages en retard ressortent\n• Cochez un ménage fait, depuis le pas de la porte\n\nVOS REVENUS, ET LE RESTE\n• Les revenus après frais, mois par mois ; ajoutez une dépense en un geste\n• Avis, prix et suggestions\n• Vos logements, et la synchronisation de leurs calendriers à la demande\n• Les membres, leurs rôles et les invitations par lien\n\nSUR VOTRE IPHONE\n• Activité en direct : les départs et arrivées du jour sur l’écran verrouillé et dans la Dynamic Island, cochés à leur heure\n• Un rappel la veille d’un départ si le ménage n’est pas encore organisé\n• Des widgets pour l’écran d’accueil et l’écran verrouillé : ce mois-ci, la prochaine réservation, les 12 prochains mois\n• Appuyez longuement sur l’icône de l’app pour des actions rapides : ajouter un séjour, ouvrir les séjours, revenus ou prix\n• Des raccourcis dans Spotlight et Siri\n• Verrouillage de l’app par Face ID\n• Des widgets avec dates et montants, sans nom de voyageur\n\nDANS SAFARI\n• L’extension Innkeep pour Safari est fournie avec l’app : envoyez à votre Innkeep les réservations affichées sur vos propres pages d’hôte, depuis le téléphone, sans ordinateur\n• Elle lit une page quand vous l’ouvrez, et envoie ce qu’elle affiche à votre Innkeep, et nulle part ailleurs\n• Désactivée tant que vous ne l’activez pas dans Réglages, et seulement sur les sites que vous autorisez\n\nPRIVÉ, PAR CONCEPTION\n• Aucun suivi, aucune mesure d’audience, aucune publicité\n• Votre mot de passe est échangé une seule fois contre une session gardée dans le trousseau de l’iPhone\n• En français et en anglais\n\nInnkeep pour iPhone nécessite un compte Innkeep, sur innkeep.club ou sur votre propre serveur. Vous pouvez créer un compte depuis l’app, ou découvrir une démo. Innkeep est un logiciel libre, sous licence MIT.\n\nInnkeep est un projet indépendant. Il n’est ni affilié à Airbnb ou Booking.com, ni approuvé par eux ; il s’appuie sur les liens de calendrier que ces plateformes donnent à chaque hôte.\n\nINNKEEP HÉBERGÉ\nInnkeep hébergé sur innkeep.club est un abonnement mensuel facultatif, à renouvellement automatique, avec 7 jours d’essai gratuit. Le paiement est débité sur votre compte Apple. L’abonnement se renouvelle sauf si vous le résiliez au moins 24 heures avant la fin de la période en cours, dans les réglages de votre compte Apple.\n\nConditions d’utilisation (CLUF) : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPolitique de confidentialité : https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md#français",
         "keywords": [
-          "hôte",
           "location",
-          "saisonnière",
-          "gîte",
+          "courte",
+          "durée",
           "ménage",
+          "planning",
           "calendrier",
-          "réservations",
-          "channel manager",
-          "auto-hébergé"
+          "hôte",
+          "réservation",
+          "loueur",
+          "tourisme",
+          "chambre",
+          "revenus"
         ],
-        "releaseNotes": "• En coulisses : l’app passe à la dernière version du framework sur lequel elle repose, avec deux semaines de correctifs.",
+        "releaseNotes": "• Ouvert sans invitation, l’App Clip vous indique où trouver votre lien d’invitation, au lieu de « Page introuvable ».\n• La fiche App Store dit plus clairement à quoi sert Innkeep.",
         "promoText": "Qui arrive aujourd’hui, ce que rapporte chaque mois, planifier vos ménages, suivre vos revenus, avis, prix, demander des conseils",
         "screenshots": {
           "APP_IPHONE_61": [
@@ -73,7 +78,7 @@
             "./docs/store/fr/8-reviews.png"
           ]
         },
-        "marketingUrl": "https://github.com/jetaix/Innkeep",
+        "marketingUrl": "https://www.innkeep.club/",
         "supportUrl": "https://github.com/jetaix/Innkeep/issues",
         "privacyPolicyUrl": "https://github.com/jetaix/Innkeep/blob/main/mobile/docs/PRIVACY.md#français"
       }

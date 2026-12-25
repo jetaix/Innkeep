@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 /**
- * Gives each version of the iPhone app and of the browser extension its own
- * GitHub Release, tagged `ios-v<version>` or `extension-v<version>`, so the
- * history of each can be read on GitHub apart from the other.
+ * Gives each version of the web app, the iPhone app and the browser extension
+ * its own GitHub Release, tagged `web-v<version>`, `ios-v<version>` or
+ * `extension-v<version>`, so the history of each can be read on GitHub apart
+ * from the others. Each app shows its version with a link to its release.
+ *
+ *   node scripts/github-release.mjs web
+ *     on main, after a change to the version in package.json (`bun run release:web`,
+ *     .github/workflows/releases.yml): that version, if it has no release yet. Its
+ *     notes are that version's part of CHANGELOG.md.
  *
  *   node scripts/github-release.mjs extension
  *     on main, after each change to the extension (.github/workflows/releases.yml):
@@ -32,6 +38,30 @@ import path from "node:path";
 const BUILDS = "## Sent to App Store Connect";
 
 const APPS = {
+  web: {
+    title: "Innkeep",
+    // What a version of the web app and server is made of; the commits listed under its notes.
+    paths: ["web", "src", "package.json", "bun.lock", "Dockerfile", "vercel.json"],
+    version: (commit) => readJson(commit, "package.json").version,
+    // Before its first tag, the changes start at the date of the changelog's previous version.
+    since: (commit, version) => {
+      const dates = run("git", ["show", `${commit}:CHANGELOG.md`])
+        .out.split("\n")
+        .filter(
+          (line) => /^## \d+\.\d+\.\d+ - \d{4}-\d{2}-\d{2}$/.test(line) && !line.startsWith(`## ${version} `),
+        )
+        .map((line) => line.slice(-10));
+      return dates[0];
+    },
+    intro: (commit, version) => [
+      ...changelogPart(commit, version),
+      "",
+      "The web app and server: innkeep.club runs this version, and a self-hosted server",
+      "built from this tag does too. The iPhone app and the browser extension have their",
+      "own releases (`ios-v…`, `extension-v…`).",
+    ],
+    assets: () => [],
+  },
   ios: {
     title: "iPhone app",
     paths: ["mobile"],
@@ -93,6 +123,23 @@ function readJson(commit, file) {
   return JSON.parse(shown.out);
 }
 
+/** The part of CHANGELOG.md, as at `commit`, under `## <version> - <date>`, without its heading. */
+function changelogPart(commit, version) {
+  const shown = run("git", ["show", `${commit}:CHANGELOG.md`]);
+  if (!shown.ok) fail(`CHANGELOG.md is not in ${commit}.`);
+  const lines = shown.out.split("\n");
+  const start = lines.findIndex((line) => line.startsWith(`## ${version} `) || line === `## ${version}`);
+  if (start === -1) fail(`CHANGELOG.md has no part for ${version}: run \`bun run release:web\`.`);
+  const end = lines.findIndex((line, at) => at > start && line.startsWith("## "));
+  // Its headings move down one step, under the release's own title.
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .map((line) => (line.startsWith("### ") ? line.slice(1) : line))
+    .join("\n")
+    .trim()
+    .split("\n");
+}
+
 function fail(message) {
   console.error(message);
   process.exit(1);
@@ -116,7 +163,7 @@ function main(args) {
   const app = APPS[kind];
   if (!app) {
     fail(
-      "Usage: node scripts/github-release.mjs extension [--dry-run]\n" +
+      "Usage: node scripts/github-release.mjs web|extension [--dry-run]\n" +
         "       node scripts/github-release.mjs ios --version <1.2.3> --build <n> --commit <sha> [--dry-run]",
     );
   }
@@ -174,13 +221,14 @@ function main(args) {
   const previous = run("git", ["tag", "--list", `${kind}-v*`, "--sort=-v:refname"])
     .out.split("\n")
     .find((name) => name && name !== tag);
-  const range = previous ? [`${previous}..${sha}`] : [sha];
+  const since = previous ? undefined : app.since?.(sha, version);
+  const range = previous ? [`${previous}..${sha}`] : since ? [`--since=${since}`, sha] : [sha];
   const commits = run("git", ["log", "--no-merges", "--format=- %s (%h)", ...range, "--", ...app.paths]).out;
 
   const notes = [
     ...app.intro(sha, version),
     "",
-    previous ? `## Changes since ${previous}` : "## Changes",
+    previous ? `## Changes since ${previous}` : since ? `## Changes since ${since}` : "## Changes",
     "",
     commits || "- No change to its files since the previous release.",
     ...(build ? ["", BUILDS, "", build] : []),

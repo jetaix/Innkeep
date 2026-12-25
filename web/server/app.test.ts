@@ -145,6 +145,14 @@ describe("who sees which data", () => {
     expect(stays.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const ahead = await (await get("/ahead", session)).json();
     expect(ahead).toMatchObject({ gross: 0, nights: 0, stays: 0 });
+    expect(ahead.kept).toEqual({
+      payout: 0,
+      charges: 0,
+      loan: 0,
+      afterCharges: 0,
+      afterLoan: 0,
+      unpriced: 0,
+    });
     const sample = await (await get("/next")).json();
     expect(sample.stays.length).toBeGreaterThan(0);
     expect(Object.keys(sample.stays[0]).sort()).toEqual(["checkIn", "checkOut", "property"]);

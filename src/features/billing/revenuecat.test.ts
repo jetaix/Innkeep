@@ -27,4 +27,12 @@ describe("appleChange", () => {
     });
     expect(appleChange({ type: "TEST" })).toBeNull();
   });
+  it("leaves web subscriptions to Stripe's own webhook", () => {
+    expect(appleChange({ type: "RENEWAL", store: "STRIPE", expiration_at_ms: 5 })).toBeNull();
+    expect(appleChange({ type: "EXPIRATION", store: "STRIPE", expiration_at_ms: 5 })).toBeNull();
+    expect(appleChange({ type: "RENEWAL", store: "APP_STORE", expiration_at_ms: 5 })).toEqual({
+      plan: "active",
+      paidUntil: 5,
+    });
+  });
 });

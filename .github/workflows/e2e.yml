@@ -15,6 +15,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Started by the Releases workflow on its release branch (scripts/auto-release.mjs).
+  workflow_dispatch:
 
 permissions:
   contents: read

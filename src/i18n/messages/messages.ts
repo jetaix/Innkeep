@@ -19,12 +19,16 @@ const en = {
   original: "Original",
   showOriginal: "Show the original",
   sentByEmail: "Sent from your mail app",
+  sentByInnkeep: "Sent by Innkeep",
   reply: {
     label: (name: string) => `Reply to ${name}`,
     placeholder: (name: string) => `Reply to ${name}…`,
     send: "Send by email",
+    sendNow: "Send",
     hint: (name: string) =>
       `Your mail app opens with this reply. Send it from there: Airbnb passes it on to ${name}.`,
+    sendsHint: (name: string) => `Innkeep emails your reply to Airbnb, which passes it on to ${name}.`,
+    failed: "Your reply was not sent. Try again, or reply on Airbnb.",
     noAddress: "Airbnb gave no reply address for this conversation. Reply on Airbnb.",
   },
   setup: {
@@ -71,12 +75,16 @@ const fr: typeof en = {
   original: "Original",
   showOriginal: "Voir l’original",
   sentByEmail: "Envoyé depuis votre messagerie",
+  sentByInnkeep: "Envoyé par Innkeep",
   reply: {
     label: (name) => `Répondre à ${name}`,
     placeholder: (name) => `Répondre à ${name}…`,
     send: "Envoyer par e-mail",
+    sendNow: "Envoyer",
     hint: (name) =>
       `Votre messagerie s’ouvre avec cette réponse. Envoyez-la de là : Airbnb la transmet à ${name}.`,
+    sendsHint: (name) => `Innkeep envoie votre réponse par e-mail à Airbnb, qui la transmet à ${name}.`,
+    failed: "Votre réponse n’est pas partie. Réessayez, ou répondez sur Airbnb.",
     noAddress: "Airbnb n’a pas donné d’adresse de réponse pour cette conversation. Répondez sur Airbnb.",
   },
   setup: {

@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { central, getDb, spaces } from "@/db";
 import { parse } from "@/lib/form";
-import { appUserId, revenueCatKey, spaceOfAppUser, stripePrice } from "./config";
-import { appleChange, sendAppleTransaction } from "./revenuecat";
+import { appUserId, revenueCatKey, revenueCatStripeKey, spaceOfAppUser, stripePrice } from "./config";
+import { appleChange, sendAppleTransaction, sendStripeSubscription } from "./revenuecat";
 import { stripeTrialEnd, trialEnd } from "./rules";
 import {
   periodEnd,
@@ -164,6 +164,29 @@ export async function applyStripeEvent(event: { type?: string; data?: { object?:
   const replaced = space.stripeSubscription && space.stripeSubscription !== subscription.id;
   if (replaced && ENDED.has(subscription.status)) return;
   await recordPlan(spaceId, fromStripe(subscription));
+  if (revenueCatStripeKey() && TOLD_TO_REVENUECAT.has(event.type))
+    await copyToRevenueCat(spaceId, subscription.id);
+}
+
+/** The events that start, change or end a subscription: each one is copied to RevenueCat. */
+const TOLD_TO_REVENUECAT = new Set([
+  "checkout.session.completed",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+]);
+
+/**
+ * RevenueCat's copy is only for its dashboard, so a failure there is logged
+ * and never fails Stripe's webhook: the space is already up to date, and an
+ * error would make Stripe send the event again for days.
+ */
+async function copyToRevenueCat(spaceId: number, subscription: string) {
+  try {
+    await sendStripeSubscription(appUserId(spaceId), subscription);
+  } catch (error) {
+    console.error(`RevenueCat did not take Stripe subscription ${subscription}:`, error);
+  }
 }
 
 /** Statuses after which a subscription never bills again. */
@@ -206,10 +229,17 @@ export async function recordApplePurchase(spaceId: number, input: unknown) {
   return granted;
 }
 
-/** Applies a RevenueCat webhook event (its Authorization header already checked). */
+/**
+ * Applies a RevenueCat webhook event (its Authorization header already
+ * checked). Events about web subscriptions are skipped (see `appleChange`):
+ * Stripe's webhook has applied them, and recording them as Apple's would
+ * hide the Stripe subscription from Settings.
+ */
 export async function applyRevenueCatEvent(body: unknown) {
   const event = (
-    body as { event?: { type?: string; app_user_id?: string; expiration_at_ms?: number | null } } | null
+    body as {
+      event?: { type?: string; store?: string; app_user_id?: string; expiration_at_ms?: number | null };
+    } | null
   )?.event;
   if (!event) return;
   const spaceId = spaceOfAppUser(event.app_user_id);

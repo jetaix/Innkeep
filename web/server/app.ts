@@ -63,6 +63,8 @@ app.onError((error, c) => {
   // Deleting an account that must stay, or a confirmation that does not match: said by its reason.
   if (error.name === "DeletionRefused")
     return c.json({ error: (error as Error & { reason: string }).reason }, 409);
+  // The mail service refused a guest reply: nothing was kept, so it can be sent again.
+  if (error.name === "ReplyNotSent") return c.json({ error: error.message }, 502);
   if (error.name === "NoRoomError") return c.json({ error: error.message }, 503);
   if (error.name === "DemoReadOnlyError" || cause?.name === "DemoReadOnlyError") {
     return c.json({ error: "This is a demo: changes are not saved." }, 403);

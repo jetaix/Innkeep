@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getDb, properties } from "../../src/db";
+import { eq } from "drizzle-orm";
+import { getDb, properties, reservationEvents, reservations } from "../../src/db";
+import { addMonths, monthOf } from "../../src/features/revenue/compute";
+import { today } from "../../src/lib/dates";
 import { app } from "./app";
 import { signedUp } from "./testing";
 
@@ -30,7 +33,7 @@ const OPEN = [
   "/advice",
   "/freshness",
 ];
-const HOST_ONLY = ["/extension", "/settings", "/setup/progress", "/setup/1"];
+const HOST_ONLY = ["/news", "/extension", "/settings", "/setup/progress", "/setup/1"];
 
 describe("the read API", () => {
   beforeAll(async () => {
@@ -51,6 +54,23 @@ describe("the read API", () => {
 
   it.each(HOST_ONLY)("keeps how Innkeep is set up from a visitor: %s", async (path) => {
     expect((await get(path)).status).toBe(403);
+  });
+
+  it("gives calendar links on www when the bare domain only redirects there", async () => {
+    const before = process.env.APP_URL;
+    process.env.APP_URL = "https://innkeep.club";
+    try {
+      const headers = { cookie: session, host: "www.innkeep.club", "x-forwarded-proto": "https" };
+      const feeds = (await (await app.request("/api/app/feeds", { headers })).json()) as { origin: string };
+      const property = (await (await app.request("/api/app/properties/1", { headers })).json()) as {
+        origin: string;
+      };
+      expect(feeds.origin).toBe("https://www.innkeep.club");
+      expect(property.origin).toBe("https://www.innkeep.club");
+    } finally {
+      if (before === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = before;
+    }
   });
 
   it("shows the host their own properties", async () => {
@@ -75,14 +95,95 @@ describe("the read API", () => {
     expect(await (await get("/setup/1", session)).json()).toEqual({
       property: { id: 1, name: "The host's flat" },
       listings: [],
-      summary: { stays: 0, named: 0, found: { airbnb: 0, booking: 0 }, upcoming: [], ahead: [] },
+      summary: {
+        stays: 0,
+        named: 0,
+        found: { airbnb: 0, booking: 0 },
+        closed: { airbnb: 0, booking: 0 },
+        upcoming: [],
+        ahead: [],
+      },
     });
     expect(await (await get("/setup/progress", session)).json()).toEqual({
       extension: false,
       readAt: 0,
       read: { airbnb: 0, booking: 0 },
     });
-    expect(await (await get("/freshness", session)).json()).toMatchObject({ reservationsReadAt: null });
+    expect(await (await get("/freshness", session)).json()).toMatchObject({
+      reservationsReadAt: null,
+      // No calendar link yet: no date to be late, and no platform to read names from.
+      dates: { linked: 0, at: null, late: false },
+      nameless: { airbnb: 0, booking: 0 },
+    });
+  });
+
+  it("tells the phone of new and cancelled reservations since the last one it showed, never of old ones", async () => {
+    const [place] = await getDb().select().from(properties).limit(1);
+    const [stay] = await getDb()
+      .insert(reservations)
+      .values({
+        propertyId: place.id,
+        source: "airbnb",
+        guestName: "Ada Lovelace",
+        checkIn: "2020-01-10",
+        checkOut: "2020-01-12",
+        createdAt: 0,
+      })
+      .returning();
+    const note = (kind: "new" | "changed" | "cancelled") =>
+      getDb()
+        .insert(reservationEvents)
+        .values({ reservationId: stay.id, kind, at: 0 })
+        .returning()
+        .then((rows) => rows[0].id);
+    const old = await note("new");
+    const start = (await (await get("/news", session)).json()) as { space: number };
+    expect(start).toEqual({ space: expect.any(Number), last: old, notifications: [] });
+    const booked = await note("new");
+    await note("changed");
+    await getDb().update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, stay.id));
+    const last = await note("cancelled");
+    const news = (await (await get(`/news?after=${old}&space=${start.space}&lang=fr`, session)).json()) as {
+      last: number;
+      notifications: { kind: string; stayId: number; title: string }[];
+    };
+    expect(news.last).toBe(last);
+    expect(news.notifications).toMatchObject([
+      // Booked, then cancelled before the host looked: no stay left to open.
+      { id: booked, kind: "new", gone: true, over: true },
+      {
+        kind: "cancelled",
+        stayId: stay.id,
+        dates: false,
+        gone: true,
+        title: "Réservation annulée sur Airbnb",
+      },
+    ]);
+    // Counted in another account's space, `after` hides nothing: this one starts from now.
+    expect(await (await get(`/news?after=${last + 90}&space=${start.space + 1}`, session)).json()).toEqual({
+      space: start.space,
+      last,
+      notifications: [],
+    });
+    await getDb().delete(reservations).where(eq(reservations.id, stay.id));
+  });
+
+  it("lists the revenue months as far as the last booked night", async () => {
+    const far = addMonths(monthOf(today()), 9);
+    const [place] = await getDb().select().from(properties).limit(1);
+    await getDb()
+      .insert(reservations)
+      .values({
+        propertyId: place.id,
+        source: "airbnb",
+        checkIn: `${far}-10`,
+        checkOut: `${far}-14`,
+        createdAt: 0,
+      });
+    const body = (await (await get("/revenue", session)).json()) as { summaries: { month: string }[] };
+    expect(body.summaries.at(-1)?.month).toBe(far);
+    const set = (await (await get("/revenue?back=0&ahead=1", session)).json()) as { summaries: unknown[] };
+    expect(set.summaries).toHaveLength(2);
   });
 
   it("turns everyone without a session away when no demo is offered", async () => {

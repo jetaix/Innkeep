@@ -168,7 +168,10 @@ The only network requests the extension makes go to the address saved in step 3 
   to Chrome** button too; it reads the link when the site is built, so
   build (or redeploy) again after setting it. Hosts still open **Settings** in the extension to paste
   their Innkeep address and token.
-- To publish an update: run `bun run release:extension`. It raises `version`
+- Each merge to `main` that changes `extension/` raises its version by itself
+  (README.md, "Versions and releases"): then upload the ZIP of the new
+  `extension-vX.Y.Z` release, or build it with `bun run package:extension`.
+  To choose the version yourself: run `bun run release:extension`. It raises `version`
   in `extension/manifest.json` (0.17.0 becomes 0.17.1; add `minor`, `major`
   or an exact version to choose another) and writes the new zip. Commit the
   manifest, upload the zip under **Package**, and submit. Installed copies

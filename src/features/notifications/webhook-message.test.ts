@@ -58,7 +58,7 @@ describe("webhookText", () => {
       "12 March to 15 March",
     );
     expect(said).toBe(
-      "Dates now closed on Booking.com: 3 nights at Maison Colibri, 12 March to 15 March. A booking, or dates you closed.",
+      "Dates now unavailable on Booking.com: 3 nights at Maison Colibri, 12 March to 15 March. A booking, or dates you blocked.",
     );
   });
 });

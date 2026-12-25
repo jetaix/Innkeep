@@ -2,10 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { sync } from "../api/mutations";
 
+/** How often a page left open asks again; the server only imports dates more than ten minutes old. */
+const EVERY_MS = 5 * 60_000;
+
 /**
  * Keeps the dashboard current without the host doing anything: when the app
- * is opened or its tab comes back into view, stale calendars are imported
- * again and the pages read their data again (which also picks up details the
+ * is opened, its tab comes back into view, or every five minutes while it
+ * stays in view, stale calendars are imported again and the pages read their data again (which also picks up details the
  * browser extension just sent from another tab).
  */
 export function KeepFresh() {
@@ -30,7 +33,11 @@ export function KeepFresh() {
 
     mutateAsync(true).catch(() => {});
     document.addEventListener("visibilitychange", freshen);
-    return () => document.removeEventListener("visibilitychange", freshen);
+    const timer = setInterval(freshen, EVERY_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", freshen);
+      clearInterval(timer);
+    };
   }, [client, mutateAsync]);
 
   return null;

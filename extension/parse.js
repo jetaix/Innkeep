@@ -108,6 +108,182 @@
     };
   }
 
+  /** The month a word names ("janv.", "February"), 0 to 11, or null. */
+  function monthOf(word, lang) {
+    const folded = fold(word);
+    if (folded.length < 3) return null;
+    return (
+      monthNames(lang).find((entry) => folded.startsWith(entry.name) || entry.name.startsWith(folded))
+        ?.month ?? null
+    );
+  }
+
+  const isoDay = (year, month, day) => {
+    const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const check = new Date(`${iso}T00:00:00Z`);
+    return Number.isNaN(check.getTime()) || check.toISOString().slice(0, 10) !== iso ? null : iso;
+  };
+
+  /**
+   * The dates of a stay as Airbnb's Today page heads its card: "23–31 janv.",
+   * "30 janv.–2 févr.", "Jan 30 – Feb 2" or "28 déc. 2026–3 janv. 2027". The
+   * year is often left out: it is then the first one that puts the arrival no
+   * more than two months before `today` (the page lists stays to come).
+   */
+  function parseAirbnbStayDates(header, lang, today) {
+    const sides = String(header ?? "").split(/\s*[–—-]\s*/);
+    if (sides.length !== 2) return null;
+    const read = (side) => {
+      const year = /\b(20\d{2})\b/.exec(side)?.[1];
+      const rest = year ? side.replace(year, " ") : side;
+      const day = /\b(\d{1,2})\b/.exec(rest)?.[1];
+      const word = rest
+        .replace(/[\d,]/g, " ")
+        .split(/\s+/)
+        .find((token) => fold(token).length >= 3);
+      return {
+        year: year ? Number(year) : null,
+        day: day ? Number(day) : null,
+        month: word ? monthOf(word, lang) : null,
+      };
+    };
+    const start = read(sides[0]);
+    const end = read(sides[1]);
+    start.month ??= end.month;
+    end.month ??= start.month;
+    if (start.day == null || end.day == null || start.month == null) return null;
+
+    let year = start.year ?? end.year;
+    if (year == null || (start.year == null && end.year != null && end.month < start.month)) {
+      if (year == null) {
+        const now = new Date(`${today}T00:00:00Z`);
+        const earliest = new Date(now);
+        earliest.setUTCMonth(earliest.getUTCMonth() - 2);
+        year = now.getUTCFullYear() - 1;
+        while (new Date(Date.UTC(year, start.month, start.day)) < earliest) year++;
+      } else {
+        year -= 1;
+      }
+    }
+    const checkIn = isoDay(year, start.month, start.day);
+    let checkOut = isoDay(end.year ?? year, end.month, end.day);
+    if (checkIn && checkOut && checkOut <= checkIn && end.year == null) {
+      checkOut = isoDay(year + 1, end.month, end.day);
+    }
+    return checkIn && checkOut && checkOut > checkIn ? { checkIn, checkOut } : null;
+  }
+
+  /**
+   * The stays on Airbnb's Today page (airbnb.xx/hosting, "Upcoming" tab), from
+   * the data the page carries (`#data-injector-instances`): confirmation code,
+   * dates and the guest's first name. That page shows no payout or listing, so
+   * Innkeep keeps what it already has for those.
+   */
+  function parseAirbnbUpcoming(data, lang, today) {
+    const cards = [];
+    const walk = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (value.__typename === "ReservationDetailedCard" && typeof value.confirmationCode === "string") {
+        cards.push(value);
+        return;
+      }
+      Object.values(value).forEach(walk);
+    };
+    walk(data);
+
+    const seen = new Set();
+    const stays = [];
+    for (const card of cards) {
+      const code = card.confirmationCode.trim();
+      if (!/^[A-Z0-9]{6,12}$/.test(code) || seen.has(code)) continue;
+      const dates = parseAirbnbStayDates(card.header, lang, today);
+      if (!dates) continue;
+      seen.add(code);
+      const statusText =
+        typeof card.reservationStatusDescription === "string" ? card.reservationStatusDescription : "";
+      stays.push({
+        code,
+        ...dates,
+        guestName: typeof card.title === "string" ? card.title.trim().slice(0, 120) : "",
+        status: CANCELLED.test(statusText) ? "cancelled" : "confirmed",
+        statusText: statusText.slice(0, 80),
+      });
+    }
+    return stays;
+  }
+
+  /**
+   * One stay's page on Airbnb ("/hosting/stay/<code>"), from the data it is built from
+   * (`#data-injector-instances`): what the host earns ("You earn" total), Airbnb's host
+   * service fee, the dates and the booking date. `code` is the one in the address: after a
+   * move inside the site the data can still be another stay's, which is then ignored.
+   * `dayOf` turns Airbnb's check-in instant into the host's own calendar day.
+   */
+  /** "vendredi 18 décembre 2026" or "Friday, December 18, 2026": the weekday is dropped first. */
+  const withoutWeekday = (text, lang) => {
+    const words = text.trim().split(/\s+/);
+    for (let start = 0; start < Math.min(2, words.length); start++) {
+      const iso = parseDate(words.slice(start).join(" "), lang);
+      if (iso) return iso;
+    }
+    return null;
+  };
+
+  function parseAirbnbStay(data, code, lang, dayOf = (iso) => iso.slice(0, 10)) {
+    let payment = null;
+    let times = null;
+    let booked = null;
+    const walk = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (value.__typename === "HostingDetailsPaymentInfoSection" && !payment) payment = value;
+      if (
+        typeof value.checkInTime === "string" &&
+        typeof value.confirmationCodeGlobalId === "string" &&
+        !times
+      )
+        times = value;
+      if (
+        value.__typename === "HostingDetailsReservationInfoRow" &&
+        /booking date|date de r[eé]servation/i.test(String(value.title ?? ""))
+      )
+        booked = value.subtitle;
+      Object.values(value).forEach(walk);
+    };
+    walk(data);
+    if (!payment || !times) return null;
+
+    let owner = "";
+    try {
+      owner = atob(times.confirmationCodeGlobalId).split(":").pop() ?? "";
+    } catch {
+      return null;
+    }
+    if (owner !== code) return null;
+
+    const earnings = payment.hostEarningsGroup ?? payment;
+    const total = earnings?.totalLineItem?.formattedValue ?? payment.summaryLineItem?.formattedValue;
+    const payout = typeof total === "string" ? parseMoney(total) : null;
+    if (payout == null) return null;
+    const fees = (earnings?.lineItems ?? [])
+      .filter((item) => /servi[cz]e|geb[uü]hr/i.test(String(item.label ?? "")))
+      .reduce((sum, item) => sum + (parseMoney(String(item.formattedValue ?? "")) ?? 0), 0);
+
+    const checkIn = dayOf(times.checkInTime);
+    const checkOut = dayOf(times.checkOutTime);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn) || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) return null;
+    return {
+      code,
+      checkIn,
+      checkOut,
+      payout,
+      price: payout + fees,
+      fees,
+      bookedOn: typeof booked === "string" ? withoutWeekday(booked, lang) : null,
+    };
+  }
+
   /**
    * One row of the Booking.com extranet reservations table, as the text of its cells:
    * guest, arrival, departure, rooms, booked on, status, price, commission and fees, number.
@@ -656,6 +832,9 @@
     parseMoney,
     parseTime,
     parseAirbnbRow,
+    parseAirbnbStayDates,
+    parseAirbnbUpcoming,
+    parseAirbnbStay,
     parseBookingRow,
     parseAirbnbListing,
     parseAirbnbDay,

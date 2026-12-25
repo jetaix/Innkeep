@@ -15,7 +15,7 @@ export async function addStay(
   screen: Screen,
   stay: { checkIn: string; checkOut: string; guest?: string; payout?: string; block?: boolean },
 ) {
-  // The panel the Reservations page's "Add a booking" opens, and a click on an empty night.
+  // The panel the search's "Add a booking or block dates" opens, and a click on an empty night.
   await app.open("/calendar?new=1");
   const add = screen.getByRole("button", "Add to calendar");
   await add.waitFor();

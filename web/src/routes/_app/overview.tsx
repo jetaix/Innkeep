@@ -1,16 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import type { Reservation } from "@/db/schema";
 import { type Month, occupancyAhead } from "@/features/revenue/compute";
-import { addDays, rangesOverlap, today } from "@/lib/dates";
+import { addDays, diffDays, type ISODate, rangesOverlap, today } from "@/lib/dates";
 import { comingStays } from "@/features/reservations/next";
 import { loadSampleData } from "../../api/mutations";
 import { propertiesQuery, revenueQuery, staysQuery, suggestionsQuery } from "../../api/queries";
 import { Glass } from "../../brand/glass";
 import { LogoMark } from "../../brand/logo";
 import { SuggestionList } from "../../features/insights/suggestion-list";
+import { SyncButton } from "../../features/extension/sync-button";
 import { Fortnight } from "../../features/overview/fortnight";
 import { StayDrawer } from "../../features/reservations/stay-drawer";
 import { StayList } from "../../features/reservations/stay-list";
@@ -19,6 +20,7 @@ import { color, font, shadow, text } from "../../tokens.stylex";
 import { SubmitButton } from "../../ui/actions";
 import { buttonStyle } from "../../ui/button";
 import { Card, Loading, Notice, PageHeader, SectionTitle } from "../../ui/primitives";
+import { Segmented } from "../../ui/segmented";
 import { figureStyle } from "../../ui/slab";
 
 // Asking from yesterday keeps the stays that end today, for the departures line.
@@ -44,6 +46,40 @@ export const Route = createFileRoute("/_app/overview")({
   },
   component: OverviewPage,
 });
+
+/** How far ahead the occupancy rate looks, in months; the host's choice is kept in this browser. */
+const OCCUPANCY_PERIODS = ["1", "6", "12"] as const;
+type OccupancyPeriod = (typeof OCCUPANCY_PERIODS)[number];
+const OCCUPANCY_KEY = "innkeep.overview.occupancy";
+
+function storedPeriod(): OccupancyPeriod {
+  try {
+    const stored = localStorage.getItem(OCCUPANCY_KEY);
+    return OCCUPANCY_PERIODS.find((period) => period === stored) ?? "6";
+  } catch {
+    return "6";
+  }
+}
+
+function useOccupancyPeriod() {
+  const [period, setPeriod] = useState(storedPeriod);
+  const choose = (next: OccupancyPeriod) => {
+    setPeriod(next);
+    try {
+      localStorage.setItem(OCCUPANCY_KEY, next);
+    } catch {
+      // Storage can be refused (private window); the choice then lasts for this page only.
+    }
+  };
+  return [period, choose] as const;
+}
+
+/** Nights from `from` to the same day `months` months later. */
+function nightsOver(from: ISODate, months: number): number {
+  const end = new Date(`${from}T00:00:00Z`);
+  end.setUTCMonth(end.getUTCMonth() + months);
+  return diffDays(from, end.toISOString().slice(0, 10));
+}
 
 const LARGE = "@media (min-width: 64rem)";
 const XLARGE = "@media (min-width: 80rem)";
@@ -90,9 +126,13 @@ const styles = stylex.create({
     transitionProperty: "background-color",
     transitionDuration: "150ms",
   },
+  // The occupancy figure holds its period picker, so it is not one big link like the others.
+  still: { backgroundColor: { default: color.panel, ":hover": color.panel } },
   label: { color: color.muted, fontSize: text.sm },
   value: { margin: "0.375rem 0 0", fontSize: { default: "1.625rem", [WIDE]: "2rem" } },
   detail: { margin: "0.25rem 0 0", color: color.muted, fontSize: text.sm },
+  control: { margin: "0.75rem 0 0" },
+  picker: { maxWidth: "15rem" },
   columns: {
     display: "grid",
     gridTemplateColumns: { default: "minmax(0, 1fr)", [XLARGE]: "minmax(0, 1.4fr) minmax(0, 1fr)" },
@@ -190,6 +230,7 @@ function Overview() {
   const revenue = useSuspenseQuery(twoMonths).data;
   const { active: suggestions } = useSuspenseQuery(suggestionsQuery(locale)).data;
   const { r } = Route.useSearch();
+  const [period, setPeriod] = useOccupancyPeriod();
   if (properties.length === 0) return <Welcome />;
 
   const now = today();
@@ -206,8 +247,10 @@ function Overview() {
   const close = { to: "/overview", search: {} } as const;
 
   const [thisMonth, nextMonth] = revenue.summaries;
+  const months = Number(period);
+  const nights = nightsOver(now, months);
   const occupancy =
-    properties.reduce((sum, property) => sum + occupancyAhead(property.id, guests, now, 30), 0) /
+    properties.reduce((sum, property) => sum + occupancyAhead(property.id, guests, now, nights), 0) /
     properties.length;
 
   const names = (list: typeof guests) =>
@@ -233,7 +276,7 @@ function Overview() {
 
   return (
     <>
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} beside={<SyncButton />} />
 
       <div {...stylex.props(styles.lead)}>
         <p {...stylex.props(styles.today)}>
@@ -241,27 +284,42 @@ function Overview() {
         </p>
         <Fortnight properties={properties} stays={stays} today={now} />
         <dl {...stylex.props(styles.stats)}>
-          <Link to="/revenue" {...stylex.props(styles.stat)}>
+          <Link to="/revenue" search={{ tab: "charges" }} {...stylex.props(styles.stat)}>
             <Stat
               label={t.stats.netRevenue(monthName(thisMonth.month))}
               value={money(thisMonth.net)}
-              detail={t.stats.beforeCosts(money(thisMonth.gross), money(thisMonth.charges))}
+              detail={t.stats.grossMinusCosts(money(thisMonth.gross), money(thisMonth.charges))}
             />
           </Link>
-          <Link to="/revenue" {...stylex.props(styles.stat)}>
+          <Link to="/revenue" search={{ tab: "charges" }} {...stylex.props(styles.stat)}>
             <Stat
               label={t.stats.netRevenue(monthName(nextMonth.month))}
               value={money(nextMonth.net)}
-              detail={t.stats.arrivalsBooked(nextMonth.arrivals)}
+              detail={t.stats.grossMinusCosts(money(nextMonth.gross), money(nextMonth.charges))}
+              extra={t.stats.arrivalsBooked(nextMonth.arrivals)}
             />
           </Link>
-          <Link to="/calendar" {...stylex.props(styles.stat)}>
+          <div {...stylex.props(styles.stat, styles.still)}>
             <Stat
-              label={t.stats.booked}
+              label={t.stats.occupancy}
               value={fmt.percent(occupancy)}
-              detail={t.stats.acrossProperties(properties.length)}
+              detail={t.stats.occupancyOver(months, properties.length)}
+              extra={
+                <Segmented
+                  label={t.stats.occupancyPeriod}
+                  value={period}
+                  onChange={setPeriod}
+                  xstyle={styles.picker}
+                  options={OCCUPANCY_PERIODS.map((value) => ({
+                    value,
+                    label: t.stats.months(Number(value)),
+                    short: t.stats.monthsShort(Number(value)),
+                  }))}
+                />
+              }
+              extraStyle={styles.control}
             />
-          </Link>
+          </div>
           <Link to="/suggestions" {...stylex.props(styles.stat)}>
             <Stat
               label={t.stats.needsAttention}
@@ -322,12 +380,26 @@ function Overview() {
   );
 }
 
-function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
+function Stat({
+  label,
+  value,
+  detail,
+  extra,
+  extraStyle,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  /** A second line under the detail: a fact, or the figure's own control. */
+  extra?: ReactNode;
+  extraStyle?: stylex.StyleXStyles;
+}) {
   return (
     <>
       <dt {...stylex.props(styles.label)}>{label}</dt>
       <dd {...stylex.props(figureStyle, styles.value)}>{value}</dd>
       <dd {...stylex.props(styles.detail)}>{detail}</dd>
+      {extra !== undefined && <dd {...stylex.props(styles.detail, extraStyle)}>{extra}</dd>}
     </>
   );
 }

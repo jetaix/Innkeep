@@ -8,7 +8,7 @@ export const POLICY_SLUGS = ["app", "extension"] as const;
 export type PolicySlug = (typeof POLICY_SLUGS)[number];
 
 /** The day the policies last changed. Change it with the text. */
-export const PRIVACY_UPDATED_ON = "2026-12-15";
+export const PRIVACY_UPDATED_ON = "2026-12-22";
 
 export const isPolicy = (slug: string): slug is PolicySlug =>
   (POLICY_SLUGS as readonly string[]).includes(slug);

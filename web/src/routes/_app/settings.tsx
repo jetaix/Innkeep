@@ -11,6 +11,7 @@ import {
   billingQuery,
   freshnessQuery,
   membersQuery,
+  navQuery,
   propertiesQuery,
   sessionQuery,
   deletionQuery,
@@ -24,12 +25,13 @@ import { DataSection } from "../../features/settings/data-section";
 import { Webhook } from "../../features/settings/webhook";
 import { loadMessages, useI18n } from "../../i18n";
 import { LanguageSwitch, ThemeSwitch } from "../../shell/preferences";
+import { VersionLink } from "../../shell/version";
 import { site } from "../../site";
 import { color, font, radius, shadow, text } from "../../tokens.stylex";
 import { CopyButton } from "../../ui/actions";
 import { HandOff } from "../../ui/hand-off";
 import { buttonStyle } from "../../ui/button";
-import { Badge, PageHeader } from "../../ui/primitives";
+import { Badge, Hidden, PageHeader } from "../../ui/primitives";
 
 /**
  * The page in six parts, one on screen at a time, from what is closest to the
@@ -84,6 +86,7 @@ const DESK = "@media (min-width: 64rem)";
  */
 const styles = stylex.create({
   page: { display: "flex", flexDirection: "column", gap: "2.5rem", maxWidth: "68rem" },
+  version: { marginTop: "-0.5rem" },
   tabs: {
     display: "flex",
     alignSelf: "flex-start",
@@ -111,6 +114,17 @@ const styles = stylex.create({
     transitionDuration: "200ms",
   },
   current: { backgroundColor: color.panel, color: color.ink, boxShadow: shadow.card },
+  count: {
+    marginInlineStart: "0.5rem",
+    paddingInline: "0.375rem",
+    borderRadius: radius.full,
+    backgroundColor: color.ink,
+    color: color.inverse,
+    fontSize: text.xs,
+    fontWeight: 600,
+    lineHeight: "1rem",
+    fontVariantNumeric: "tabular-nums",
+  },
   parts: { display: "flex", flexDirection: "column", gap: "3rem" },
   section: {
     display: "grid",
@@ -249,13 +263,15 @@ function SettingsPage() {
 }
 
 function Settings() {
-  const { m } = useI18n("settings", "data");
+  const { m, locale } = useI18n("settings", "data");
   const t = m.settings;
   const { signedIn } = useSuspenseQuery(sessionQuery).data;
   const tabs = TABS.filter((value) => signedIn || !HOST_ONLY.includes(value));
   const first = tabs[0];
   const asked = Route.useSearch().tab ?? first;
   const tab: Tab = tabs.includes(asked) ? asked : first;
+  // The count the menu shows on Settings, shown again on the tab that lists those sources.
+  const toRefresh = useQuery(navQuery(locale)).data?.toRefresh ?? 0;
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -269,6 +285,12 @@ function Settings() {
             {...stylex.props(styles.tab, value === tab && styles.current)}
           >
             {t.tabs[value]}
+            {value === "data" && toRefresh > 0 && (
+              <span {...stylex.props(styles.count)}>
+                {toRefresh}
+                <Hidden> {m.common.nav.needAttention}</Hidden>
+              </span>
+            )}
           </Link>
         ))}
       </nav>
@@ -286,6 +308,11 @@ function Settings() {
           </Section>
         )}
       </Suspense>
+
+      {/* Which version this is, under every tab: what a bug report or a question needs first. */}
+      <footer {...stylex.props(styles.version)}>
+        <VersionLink />
+      </footer>
     </div>
   );
 }
