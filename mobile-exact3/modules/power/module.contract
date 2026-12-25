@@ -1,0 +1,7 @@
+// Whether the phone saves its battery: the welcome film then rests on its first picture.
+type PowerState = {
+  lowPowerMode: bool,
+}
+
+module:
+  async powerState() -> PowerState

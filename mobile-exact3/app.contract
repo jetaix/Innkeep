@@ -9,6 +9,9 @@ use subscribePush, PushSubscription from "@exact/notifications"
 use purchase, restorePurchases, ItemDetails, PurchaseDetails, PurchasesStatus from "local/purchases"
 use setAppShortcuts, ShortcutItem, AppleShortcutItem from "local/quick-actions"
 use requestReview, StoreReviewStatus from "local/store-review"
+use setAppIcon, AppIconStatus from "local/app-icon"
+use IdentityCapabilities from "local/identity"
+use PowerState from "local/power"
 
 // The brand's display face, for the one figure a screen is about.
 font "Funnel Display" = "assets/FunnelDisplay.ttf"
@@ -48,6 +51,7 @@ routes nav:
     // A member invitation (`https://www.innkeep.club/join?token=…`): the app opens it, and on a
     // phone without the app, its App Clip does.
     join "/join"
+    names "/guest-names"
   tab stays "/stays":
     stay "/stays/:id"
     editStay "/stays/:id/edit"
@@ -73,6 +77,17 @@ routes nav:
     sound "/notification-sound"
     extension "/safari-extension"
     widgets "/widgets"
+  // Any other address the app or its App Clip is opened at. Above all Apple's own for the clip
+  // (`https://appclip.apple.com/id?p=club.innkeep.main.Clip`): TestFlight, the App Store and the
+  // App Clip card open the clip there when no invitation link brought it.
+  notfound
+
+// The installed build's version and build number (EXACT_VERSION, EXACT_BUILD_NUMBER), answered by
+// Exact itself; an update over the air keeps them. "" on the web build when they are not set.
+type Delivery = {
+  version: string,
+  buildNumber: string,
+}
 
 type Time = {
   epochAtZero: number,
@@ -104,11 +119,47 @@ type LiveFacts = {
   activities: LiveFact[],
 }
 
+// New and cancelled reservations since the host last put them away on this phone, in the Innkeep's
+// own words; past a few, one line stands in for the rest ("many", with no stay).
+type NewsItem = {
+  id: number,
+  kind: string,
+  title: string,
+  body: string,
+  stay: string,
+  // Closed dates rather than a guest's booking, as far as the calendar link can tell.
+  dates: bool,
+  // Cancelled by now, so a line about its booking has no stay left to open.
+  gone: bool,
+}
+type News = {
+  server: string,
+  // The space it is about, on that server.
+  space: string,
+  last: number,
+  items: NewsItem[],
+}
+
+// The calendar links read again: whether they were (they are left alone when just read).
+type Synced = {
+  ok: bool,
+  error: string,
+  synced: bool,
+}
+
 type SignIn = {
   ok: bool,
   error: string,
   server: string,
   role: string,
+}
+
+// A sign-in code sent by e-mail (the hosted Innkeep, through Clerk): what to send back with it.
+type Mailed = {
+  ok: bool,
+  error: string,
+  // Clerk's attempt, kept by the app until the code is typed.
+  attempt: string,
 }
 
 // Whether the app runs on the phone itself, where Apple's sign-in and the App Store are.
@@ -332,8 +383,10 @@ type Cleaning = {
   cleaner: string,
   // The cleaner's number, as saved on the web; empty when none is.
   phone: string,
-  // Where the request to the cleaner stands: "none", "asked" or "confirmed", as on the web.
+  // Where the request to the cleaner stands: "none", "asked", "waiting", "confirmed" or "refused".
   request: string,
+  // The one status the host sees and changes: "done", else the request ("none" before asking).
+  step: string,
   // Messages on a new message to the cleaner, the request written in: an sms: link.
   ask: string,
   guest: string,
@@ -467,6 +520,7 @@ type Setup = {
   // What each link brought in: Airbnb's coming reservations, Booking.com's closed periods.
   airbnbFound: number,
   bookingFound: number,
+  bookingClosed: number,
   // The next four weeks, drawn as the live calendar: the nights taken, each period, and a date
   // at the start of each week.
   nights: number,
@@ -490,6 +544,30 @@ type ExtensionHelp = {
   carried: bool,
   safari: bool,
   guide: string,
+  address: string,
+  token: string,
+}
+
+// Coming stays the calendar links brought in with dates and no guest name, on platforms whose
+// reservations the extension has not read for 12 hours: how many, which platforms ("" for a page
+// to open when that platform is not concerned) and when each was last read (0 for never).
+type MissingNames = {
+  server: string,
+  count: number,
+  airbnb: bool,
+  booking: bool,
+  airbnbAt: number,
+  bookingAt: number,
+  airbnbPage: string,
+  bookingPage: string,
+  // The calendar links: read within the last half hour without an error, unread for 12 hours or
+  // failing, and when the oldest was read.
+  calendarsFresh: bool,
+  calendarsLate: bool,
+  calendarsAt: number,
+  // Where the app's own Safari extension is: in this build, and turned on.
+  carried: bool,
+  safari: bool,
 }
 
 type Review = {
@@ -549,7 +627,10 @@ type People = {
   invites: Invite[],
 }
 
-fn errorText(code: string) -> string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+fn errorText(code: string) -> string = code == "" ? "" : code == "no-access" ? t("error.no-access") : code == "address" ? t("error.address") : code == "unreachable" ? t("error.unreachable") : code == "not-innkeep" ? t("error.not-innkeep") : code == "email" ? t("error.email") : code == "password" ? t("error.password") : code == "current" ? t("error.current") : code == "input" ? t("error.input") : code == "too-many" ? t("error.too-many") : code == "code" ? t("error.code") : code == "code-expired" ? t("error.code-expired") : code == "outdated" ? t("error.outdated") : code == "no-demo" ? t("error.no-demo") : code == "demo" ? t("error.demo") : code == "role" ? t("error.role") : code == "signed-out" ? t("error.signed-out") : t("error.server")
+// The free week's days left, then the way to subscribe: "5 days left · Subscribe".
+fn premiumText(days: number) -> string = days <= 0 ? t("premium.last") : days == 1 ? t("premium.one") : t("premium.days", days=`${days}`)
+fn premiumLabel(days: number) -> string = days <= 0 ? t("premium.label.last") : days == 1 ? t("premium.label.one") : t("premium.label", days=`${days}`)
 fn planText(p: Plan) -> string = p.state == "trial" ? t("plan.trial", days=`${p.daysLeft}`) : p.state == "paid" ? (p.ending ? t("plan.ending", date=formatDate(p.paidUntil, 0, "month-day")) : p.through == "apple" ? t("plan.paid.apple") : t("plan.paid.web")) : p.state == "expired" ? t("plan.expired") : t("plan.free")
 fn loadText(code: string) -> string = code == "" ? "" : code == "signed-out" ? t("error.signed-out") : code == "offline" ? t("error.offline") : t("error.load")
 // Close enough to stop moving: a value that never quite arrives would redraw for ever.
@@ -557,8 +638,11 @@ fn loadText(code: string) -> string = code == "" ? "" : code == "signed-out" ? t
 fn countLead(soon: number, leaving: bool) -> string = leaving ? (soon <= 1 ? t("join.count.leave") : t("join.count.leaveIn")) : (soon <= 1 ? t("join.count.arrive") : t("join.count.arriveIn"))
 fn countFigure(soon: number) -> string = soon == 0 ? t("join.count.today") : soon == 1 ? t("join.count.tomorrow") : t("join.count.days", count=`${soon}`)
 fn inviteTone(i: number) -> string = i == 0 ? "welcome.coral" : "welcome.blue"
-// What one calendar link brought in: Airbnb's coming reservations, Booking.com's closed periods.
-fn foundText(lane: string, n: number) -> string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)) : (n == 0 ? t("setup.found.booking.none") : n == 1 ? t("setup.found.booking.one") : t("setup.found.booking", count=`${n}`))
+// What one calendar link brought in: its coming reservations, and Booking.com's nights shown closed without a name (a booking or dates the host blocked).
+fn staysText(n: number) -> string = n == 1 ? t("setup.found.airbnb.one") : t("setup.found.airbnb", count=`${n}`)
+fn closedText(n: number) -> string = n == 1 ? t("setup.found.closed.one") : t("setup.found.closed", count=`${n}`)
+fn bothText(n: number, closed: number) -> string = t("setup.found.both", stays=(n == 1 ? t("setup.found.stays.one") : t("setup.found.stays", count=`${n}`)), periods=(closed == 1 ? t("setup.found.periods.one") : t("setup.found.periods", count=`${closed}`)), why=(closed == 1 ? t("setup.found.why.one") : t("setup.found.why")))
+fn foundText(lane: string, n: number, closed: number) -> string = lane == "airbnb" ? (n == 0 ? t("setup.found.airbnb.none") : staysText(n)) : n == 0 ? (closed == 0 ? t("setup.found.booking.none") : closedText(closed)) : closed == 0 ? staysText(n) : bothText(n, closed)
 // The live calendar's day under the finger: taken on which platform, or free.
 fn joinText(code: string) -> string = code == "invitation" ? t("join.invalid") : code == "taken" ? t("join.taken") : errorText(code)
 fn guestName(name: string) -> string = name == "" ? t("stay.guest.unknown") : name
@@ -587,7 +671,9 @@ fn quickAction(name: string, url: string, symbol: string) -> ShortcutItem = Shor
 fn roleName(role: string) -> string = role == "visitor" ? t("people.role.visitor") : t("people.role.admin")
 fn frequencyName(f: string) -> string = f == "once" ? t("cost.once") : f == "monthly" ? t("cost.monthly") : f == "yearly" ? t("cost.yearly") : f == "per_stay" ? t("cost.per_stay") : f == "per_night" ? t("cost.per_night") : t("cost.percent")
 fn categoryName(c: string) -> string = c == "cleaning" ? t("cost.cat.cleaning") : c == "commission" ? t("cost.cat.commission") : c == "utilities" ? t("cost.cat.utilities") : c == "subscription" ? t("cost.cat.subscription") : c == "maintenance" ? t("cost.cat.maintenance") : c == "tax" ? t("cost.cat.tax") : t("cost.cat.other")
-fn requestName(s: string) -> string = s == "asked" ? t("cleaning.ask.asked") : s == "confirmed" ? t("cleaning.ask.confirmed") : t("cleaning.ask.none")
+// Shorter, for the badge beside the box to tick in the list.
+fn stepShort(s: string) -> string = s == "asked" ? t("cleaning.step.short.asked") : s == "waiting" ? t("cleaning.step.short.waiting") : stepName(s)
+fn stepName(s: string) -> string = s == "asked" ? t("cleaning.step.asked") : s == "waiting" ? t("cleaning.step.waiting") : s == "confirmed" ? t("cleaning.step.confirmed") : s == "refused" ? t("cleaning.step.refused") : s == "done" ? t("cleaning.step.done") : t("cleaning.step.none")
 fn statusName(s: string) -> string = s == "done" ? t("cleaning.status.done") : s == "skipped" ? t("cleaning.status.skipped") : t("cleaning.status.pending")
 fn span(checkIn: string, checkOut: string) -> string = `${formatDate(checkIn, 0, "month-day")} – ${formatDate(checkOut, 0, "month-day")}`
 fn stayTitle(items: Stay[], id: string) -> string = match first(items.filter(s => s.id == id)) { case some(s) => (s.kind == "block" ? t("stay.block") : guestName(s.guest)), case none => t("tab.stays") }
@@ -601,6 +687,7 @@ fn soundName(s: string) -> string = s == "doorbell" ? t("sound.doorbell") : s ==
 fn lockName(kind: string) -> string = t("lock.device")
 fn isForm(name: string) -> bool = name == "newStay" || name == "editStay" || name == "newCleaning" || name == "newCost" || name == "editCost" || name == "newLoan" || name == "editLoan" || name == "invite"
 fn extStatus(state: string) -> string = state == "ready" ? t("help.ext.ready") : state == "outdated" ? t("help.ext.outdated") : state == "off" ? t("help.ext.off") : t("help.ext.missing")
+fn namesSignIn(airbnb: bool, booking: bool) -> string = airbnb && booking ? t("names.signin.both") : airbnb ? t("names.signin.airbnb") : t("names.signin.booking")
 fn isRoot(name: string) -> bool = name == "today" || name == "stays" || name == "cleaning" || name == "more"
 fn title(name: string) -> string = name == "today" ? t("tab.today") : name == "stays" ? t("tab.stays") : name == "cleaning" ? t("tab.cleaning") : name == "more" ? t("tab.more") : name == "cancelled" ? t("stays.cancelled") : name == "places" ? t("more.places") : name == "reviews" ? t("more.reviews") : name == "revenue" ? t("more.revenue") : name == "pricing" ? t("more.pricing") : name == "tips" ? t("more.tips") : name == "people" ? t("more.people") : name == "sound" ? t("sound.title") : name == "extension" ? t("help.ext.title") : name == "widgets" ? t("help.widgets.title") : t("more.account")
 
@@ -615,13 +702,20 @@ component App:
   // The Innkeep whose setup was just seen through on this phone: its free week is offered once,
   // as the last step, then never again.
   state offerFor = "" persist
+  // The Innkeep whose first steps were just seen through on this phone: notifications are asked
+  // for once, before the free week, on a screen of their own; the phone's own prompt only follows a tap.
+  state alertsFor = "" persist
+  // The Innkeep on whose Today the host put the extension's card off for later.
+  state extLater = "" persist
   state opened = false
-  // Which page of the welcome's slides shows, for its dots.
-  state page = 0
   state now = 0
   resource time = exactTime() as shape Time else empty()
+  resource delivery = exactDelivery() as shape Delivery
   resource media = exactViewport() as shape Media else empty()
   derive still = media.prefersReducedMotion
+  // Low Power Mode: the welcome's film rests on its first frame, as it does under Reduce Motion.
+  resource power = powerStatus() when host.native as shape PowerState else empty()
+  derive filmStill = still || power.lowPowerMode
   derive today = formatDate(time.epochAtZero + now, time.utcOffset, "iso")
   derive lang = t("locale")
 
@@ -641,6 +735,8 @@ component App:
   derive expired = server != "" && planKnown && plan.state == "expired"
   // The App Store and the system browser's sign-in are the phone's: the web build offers neither.
   resource host = appHost() as shape Host else empty()
+  // Whether the phone offers Apple's own sign-in sheet (it does on iOS, once the app is signed for it).
+  resource identities = identityStatus() as shape IdentityCapabilities
   resource shop = shopStatus() when host.native as shape PurchasesStatus else empty()
   derive selling = host.native && shop.available && shop.canMakePayments && planKnown && plan.enabled
   resource products = storeProducts() when selling as shape ItemDetails[] else empty()
@@ -662,7 +758,13 @@ component App:
   derive gated = server != "" && admin && (setupFor != server || placeless) && !expired
   // The last step of a host's first steps, on the hosted Innkeep only: its free week, from the App
   // Store on the phone. An Innkeep that runs its own is free, and offers nothing.
-  derive offering = server != "" && admin && offerFor == server && setupFor == server && planKnown && plan.enabled && plan.state == "trial"
+  derive offering = server != "" && admin && offerFor == server && setupFor == server && planKnown && plan.enabled && plan.state == "trial" && !asking
+  // Notifications, asked for once at the end of the first steps: only where the phone can still
+  // ask (allowed or refused already, nothing to ask), and not yet on.
+  derive asking = server != "" && admin && alertsFor == server && setupFor == server && !gated && !expired && alertsAllowed.available && alertsAllowed.state == "prompt" && !alerts
+  // Today's card for the extension: a host whose Innkeep has not heard from it yet, until it has,
+  // or until they put it off.
+  derive extensionDue = admin && extLater != server && extensionHelp.server == server && extensionHelp.state == "missing"
   // The same offer, any time, from Premium at the top of More: for the host during the trial,
   // where the App Store sells it.
   derive premium = admin && me.signedIn && selling && plan.state == "trial"
@@ -676,6 +778,8 @@ component App:
   // The step a host is on: 1 the calendar links (the one that cannot be skipped), 2 the
   // reservations they brought in, 3 the extension, which can wait.
   state setupPast = 1
+  // Set when first steps end, so the calendars are read once the new setup lets them be.
+  state feedAfterSetup = false
   derive setupStage = !setupReady ? 1 : setupPast < 2 ? 2 : 3
   derive setupError = pending(setup) ? "" : match failure(setup) { case some(f) => loadText(f.code), case none => "" }
   // What the host types on the first step.
@@ -704,11 +808,39 @@ component App:
   resource places = loadPlaces(server, lang) when server != "" && (open.includes("places") || open.includes("place")) as shape Places else empty()
   resource reviews = loadReviews(server, lang) when server != "" && open.includes("reviews") as shape Reviews else empty()
   resource pricing = loadPricing(server, priceFor, lang) when server != "" && open.includes("pricing") as shape Pricing else empty()
-  resource extensionHelp = loadExtension(server) when server != "" && !cleaner && open.includes("extension") as shape ExtensionHelp else empty()
+  resource extensionHelp = loadExtension(server) when server != "" && !cleaner && (open.includes("extension") || (admin && extLater != server)) as shape ExtensionHelp else empty()
+  // New and cancelled reservations, on Today until put away. A phone signed in for the first time
+  // starts from now: what happened before is not news. `newsFor` is the space (server and number)
+  // `newsAfter` counts in: another account on the same server has its own events.
+  state newsFor = "" persist
+  state newsAfter = 0 persist
+  resource news = loadNews(server, newsFor, newsAfter, lang) when feedable as shape News else empty()
+  derive newsItems = news.server == server && newsFor == news.space ? news.items.filter(n => n.id > newsAfter) : []
+  task newsStart when feedable && news.server == server && newsFor != news.space:
+    after(1, seeNews)
+  action seeNews:
+    if news.server == server:
+      newsAfter = news.last
+      newsFor = news.space
+  action putNewsAway:
+    haptic("selection")
+    seeNews()
+  // Guest names to bring in, for Today's sync button and its sheet.
+  resource missing = loadMissingNames(server) when server != "" && admin && !gated && !expired as shape MissingNames else empty()
+  derive namesDue = admin && missing.server == server && (missing.count > 0 || missing.calendarsLate)
+  // The calendar links (iCal), read again by the Innkeep: as the app opens and while it stays open
+  // when they are old, and whatever their age when the host pulls a screen down or asks for it.
+  mutation fed as shape Synced then afterFeed
+  derive feedError = pending(fed) ? "" : failed(fed) ? t("error.server") : match fed { case some(r) => errorText(r.error), case none => "" }
+  derive feedable = server != "" && admin && !gated && !expired
+  mutation paged as shape Reply then afterPage
   // The film of the Safari steps from More, as from the first steps; Safari as a link where it cannot.
   mutation helped as shape Reply then afterHelp
   resource people = loadPeople(server) when server != "" && (open.includes("people") || open.includes("invite")) as shape People else empty()
   mutation connected as shape SignIn then afterConnect
+  mutation mailed as shape Mailed then afterMail
+  derive mailAttempt = match mailed { case some(r) => r.attempt, case none => "" }
+  derive mailError = pending(mailed) ? "" : match mailed { case some(r) => r.error, case none => "" }
   // An invitation link, opened in the app or its App Clip: what it shows, and following it.
   derive inviteToken = top(nav).name == "join" ? searchParam(top(nav), "token") : ""
   resource invitation = loadInvitation(inviteToken) when inviteToken != "" as shape Invitation else empty()
@@ -743,6 +875,10 @@ component App:
   task shortcuts when host.native key=`${server}|${myRole}|${lang}`:
     after(1, setQuickActions)
   resource bio = lockAbility() as shape LocalAuthCapabilities else empty()
+  // The Home Screen icon: Innkeep's own or an alternate from app.json's alternate_icons (iOS only;
+  // `available` is false everywhere else, and the section stays hidden).
+  resource shownIcon = iconStatus() as shape AppIconStatus else empty()
+  mutation iconSet as shape AppIconStatus refreshes shownIcon
   mutation proved as shape bool then afterProve
   // Told on the phone when a booking arrives or is cancelled: an admin's choice, kept on this phone.
   // Once allowed, the phone's push address is handed to the Innkeep on every launch, as it can change.
@@ -808,9 +944,38 @@ component App:
 
   // What is on screen ages while the app stays open: read again every five minutes.
   task poll mount:
-    every(300000, pull)
-
+    every(300000, keepCurrent)
+  task feeding when feedable key=server:
+    after(1, feedIfOld)
+  task fedAfterSetup when feedable && feedAfterSetup key=server:
+    after(1, feedSetup)
+  action feedIfOld:
+    if feedable && !pending(fed):
+      send fed = readCalendars(server, false)
+  action feedSetup:
+    feedAfterSetup = false
+    feedNow()
+  action feedNow:
+    if feedable && !pending(fed):
+      send fed = readCalendars(server, true)
+  action afterFeed:
+    match fed:
+      some(r):
+        if r.synced:
+          reread()
+      none:
+        now = performanceNow()
+  action keepCurrent:
+    reread()
+    feedIfOld()
   action pull:
+    reread()
+    feedNow()
+  action syncCalendars:
+    haptic("impact-light")
+    feedNow()
+
+  action reread:
     now = performanceNow()
     if server != "":
       refresh me
@@ -825,6 +990,9 @@ component App:
       refresh pricing
       refresh people
       refresh plan
+      refresh extensionHelp
+      refresh missing
+      refresh news
   action noteUse:
     if today != lastUsed:
       lastUsed = today
@@ -844,30 +1012,12 @@ component App:
     nav = push(nav, url)
   action back:
     nav = back(nav)
-  // The welcome's slides: the page that rests is the one its dots show, and a dot pages to its own.
-  action onSlides(scrollLeft: number, scrollTop: number):
-    if media.width > 0:
-      let next = max(0, min(3, floor(scrollLeft / media.width + 0.5)))
-      // A light tick each time a new page settles under the finger.
-      if next != page:
-        haptic("selection")
-      page = next
-  action toPage(i: number):
-    page = i
-    haptic("selection")
-    if still:
-      scrollIntoView(`welcome-slide-${i}`)
-    else:
-      scrollIntoView(`welcome-slide-${i}`, behavior="smooth")
-  // A new account: on the phone, the hosted sign-in page opens on its sign-up side; elsewhere (a
-  // browser, a test) the same sheet as signing in, whose hosted button makes an account the first time.
+  // A new account opens the same sheet as signing in, under its own title: Apple, Google and an
+  // e-mail code each make the account the first time.
   action createAccount:
     if !busy:
       haptic("impact-light")
-      if host.native:
-        send connected = signInWithClerk("sign-up")
-      else:
-        nav = push(nav, path("signin"))
+      nav = push(nav, "/sign-in?mode=up")
   // Each way in opens as a sheet over the welcome, as iOS presents a sign-in.
   action enter(url: string):
     haptic("selection")
@@ -876,11 +1026,21 @@ component App:
     if !busy:
       haptic("impact-light")
       send connected = signIn(address, email, password)
-  // The hosted Innkeep's own sign-in (Clerk): Google, Apple, passkeys or email, in the system browser.
-  action connectClerk:
+  // The hosted Innkeep's own sign-in (Clerk): Apple's or Google's own sheet, straight to that account.
+  action connectWith(provider: string):
     if !busy:
       haptic("impact-light")
-      send connected = signInWithClerk("sign-in")
+      send connected = signInWithProvider(provider)
+  // Or a code by e-mail, typed in the sheet.
+  action mailCode(email: string):
+    if !busy && !pending(mailed):
+      send mailed = sendSignInCode(email)
+  action afterMail:
+    haptic(mailError == "" ? "success" : "error")
+  action checkCode(code: string):
+    if !busy && mailAttempt != "":
+      haptic("impact-light")
+      send connected = checkSignInCode(mailAttempt, code)
   action look:
     if !busy:
       haptic("impact-light")
@@ -919,6 +1079,10 @@ component App:
           haptic("error")
       none:
         haptic("error")
+  // From an address the app has no page for: back to the start, on the first tab.
+  action goHome:
+    haptic("selection")
+    nav = open(nav, "/")
   action getFullApp:
     haptic("impact-light")
     send fullApp = showFullApp()
@@ -997,10 +1161,14 @@ component App:
     if setupKnown && setupReady:
       if setupFor != server:
         offerFor = server
+        alertsFor = server
       setupFor = server
       setupPast = 1
       haptic("success")
-      pull()
+      // The calendars are read as soon as the new setup lets them be (task `fedAfterSetup`):
+      // this action still sees the setup as it was.
+      feedAfterSetup = true
+      reread()
   action seeStays:
     haptic("selection")
     setupPast = 2
@@ -1049,6 +1217,36 @@ component App:
     if !pending(helped):
       haptic("impact-light")
       send helped = showGuide(extensionHelp.guide, lang)
+  // Today's sync button: what to do in Safari, as a sheet. While it is open, the names are looked
+  // for every few seconds, so a host back from Safari sees them come in.
+  action syncNames:
+    haptic("impact-light")
+    nav = push(nav, path("names"))
+  task watchNames when top(nav).name == "names":
+    every(8000, lookForNames)
+  action lookForNames:
+    if !pending(missing):
+      refresh missing
+      refresh stays
+      refresh overview
+  // The host's own reservations page, in Safari itself: a plain link would open the Airbnb app,
+  // where the extension is not. A build that cannot opens the Innkeep, which the extension runs from too.
+  action openPage(url: string):
+    if !pending(paged):
+      haptic("impact-light")
+      send paged = showPage(url)
+  action afterPage:
+    match paged:
+      some(r):
+        if !r.ok:
+          openURL(server)
+      none:
+        openURL(server)
+  action namesHelp:
+    nav = go(back(nav), path("extension"))
+  action shareValue(v: string):
+    haptic("impact-light")
+    share(text=v)
   action afterHelp:
     match helped:
       some(r):
@@ -1081,6 +1279,28 @@ component App:
       send subscribed = subscribePush()
     if !on:
       send alertsOff = forgetPush(server)
+  // The onboarding's notifications screen: the phone's own prompt, only now that the host asked for it.
+  action askAlerts:
+    if !pending(subscribed):
+      haptic("impact-light")
+      alerts = true
+      send subscribed = subscribePush()
+  // Whatever the phone answered, the screen is done: refused, the switch in More says how to turn them on.
+  action afterSubscribe:
+    match subscribed:
+      some(sub):
+        if alertsFor != "":
+          haptic("success")
+      none:
+        alerts = false
+    alertsFor = ""
+  action skipAlerts:
+    haptic("selection")
+    alertsFor = ""
+  // Today's extension card: put off on this phone, for this Innkeep.
+  action laterExtension:
+    haptic("selection")
+    extLater = server
   // A tap picks the sound and plays it, so the list can be listened through.
   action pickSound(s: string):
     haptic("selection")
@@ -1090,6 +1310,13 @@ component App:
   action subscribeAgain:
     if !pending(subscribed):
       send subscribed = subscribePush()
+  // Only from a tap: iOS shows its own alert for every change of icon.
+  action pickIcon(name: string):
+    haptic("selection")
+    if name == "primary":
+      send iconSet = setAppIcon()
+    else:
+      send iconSet = setAppIcon(icon=name)
   action setLive(on: bool):
     haptic("selection")
     live = on
@@ -1103,9 +1330,9 @@ component App:
     setupFor = ""
     lock = false
     alerts = false
+    alertsFor = ""
     live = false
     opened = false
-    page = 0
     nav = select(nav, "today")
 
   // Changes. Each says which screen it came from, so a refusal is read where it was asked.
@@ -1125,10 +1352,10 @@ component App:
     if request == "none":
       wroteOn = "cleaningDay"
       send wrote = setRequest(server, propertyId, date, "asked")
-  action setRequest(propertyId: string, date: string, request: string):
-    haptic("selection")
+  action setStep(propertyId: string, date: string, step: string):
+    haptic(step == "done" ? "success" : "selection")
     wroteOn = "cleaningDay"
-    send wrote = setRequest(server, propertyId, date, request)
+    send wrote = setStep(server, propertyId, date, step)
   action addCleaning(propertyId: string, date: string, notes: string):
     wroteOn = "newCleaning"
     send wrote = addCleaning(server, propertyId, date, notes)
@@ -1215,15 +1442,18 @@ component App:
       height="100%"
       display="flex"
       flex-direction="column"
+      background-color="ground"
       // While the setup checklist holds the host, nothing of the app is drawn beneath it.
-      column flex=1 min-height=0 position="relative" display=((gated || offering) && !shut ? "none" : "flex"):
+      column flex=1 min-height=0 position="relative" display=((gated || offering || asking) && !shut ? "none" : "flex"):
         for tb in nav.tabs key=tb.name:
           column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0:
             for e in tb.stack key=e.id:
-              if server == "":
-                // Not connected: the welcome, in the app's place. Four slides, each filled with one of the
-                // mark's colours, swiped one page at a time: three on what Innkeep does, the last on why it is
-                // safe to try (every line of it true and checkable). The ways in stay put below them.
+              if e.name == "notfound":
+                LostPage(route=e.id, clip=host.clip, getApp=getFullApp, home=goHome)
+              elif server == "":
+                // Not connected: the welcome, in the app's place. A short film of the app's own screens loops behind one sentence
+                // on what Innkeep does, one line on why it is safe to try (every word of it true and checkable),
+                // and the ways in. Under Reduce Motion or Low Power Mode the film rests on its first frame.
                 if e.name == "today":
                   column navigationKey=`${e.id}`
                     navigationBar="none"
@@ -1236,63 +1466,30 @@ component App:
                     color-scheme="dark"
                     status-bar-style="light-content"
                     testId="welcome"
-                    // The slides take the status bar's band too, so each colour runs to the screen's top edge:
-                    // a scroller keeps its content out of the band unless it ignores it as well.
-                    scroll id="welcome-slides"
-                      flex=1
-                      min-height=0
-                      overflow-x="auto"
-                      overflow-y="hidden"
-                      scroll-snap-type="x mandatory"
-                      scroll=onSlides
-                      testId="welcome-slides"
-                      -exact-safe-area-ignore="container"
-                      row height="100%" width="400vw":
-                        WelcomeSlide(
-                          index=0,
-                          active=(page == 0),
-                          first=true,
-                          tone="welcome.slide1",
-                          title=t("welcome.s1.title"),
-                          body=t("welcome.s1.body"),
-                          still=still
-                        ):
-                          WelcomeCalendarPicture(on=(page == 0 || still), still=still)
-                        WelcomeSlide(
-                          index=1,
-                          active=(page == 1),
-                          first=true,
-                          tone="welcome.slide2",
-                          title=t("welcome.s2.title"),
-                          body=t("welcome.s2.body"),
-                          still=still
-                        ):
-                          WelcomeCleaningPicture(on=(page == 1 || still), still=still)
-                        WelcomeSlide(
-                          index=2,
-                          active=(page == 2),
-                          first=true,
-                          tone="welcome.slide3",
-                          title=t("welcome.s3.title"),
-                          body=t("welcome.s3.body"),
-                          still=still
-                        ):
-                          WelcomeRevenuePicture(on=(page == 2 || still), still=still)
-                        WelcomeSlide(
-                          index=3,
-                          active=(page == 3),
-                          first=false,
-                          tone="welcome.night",
-                          title=t("welcome.trust.title"),
-                          body="",
-                          still=still
-                        ):
-                          column gap=14 testId="welcome-trust":
-                            WelcomeTrust(words=t("welcome.trust.calendars"))
-                            WelcomeTrust(words=t("welcome.trust.europe"))
-                            WelcomeTrust(words=t("welcome.trust.open"))
-                            WelcomeTrust(words=t("welcome.trust.trial"))
-                    // The app's own icon and name, over every slide, clear of the clock.
+                    view position="absolute" inset=0 aria-hidden=true testId="welcome-film":
+                      if filmStill:
+                        image "assets/welcome.jpg" alt=""
+                          width="100%"
+                          height="100%"
+                          object-fit="cover"
+                          testId="welcome-still"
+                      else:
+                        video "assets/welcome.mp4" poster="assets/welcome.jpg"
+                          autoplay=true
+                          muted=true
+                          loop=true
+                          playsinline=true
+                          width="100%"
+                          height="100%"
+                          object-fit="cover"
+                          testId="welcome-video"
+                    // Dark enough at the foot for white words over any frame (4.5:1 or more over the film).
+                    view position="absolute"
+                      inset=0
+                      pointer-events="none"
+                      aria-hidden=true
+                      background-image="linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0.15) 48%, rgba(0, 0, 0, 0.75) 62%, rgba(0, 0, 0, 0.9) 100%)"
+                    // The app's own icon and name, over the film, clear of the clock.
                     row gap=10
                       align-items="center"
                       position="absolute"
@@ -1312,35 +1509,32 @@ component App:
                         color="welcome.ink"
                         role="heading"
                         aria-level=1
-                    // What stays below the slides: where the slides are, then the two ways in and the demo.
-                    column gap=16
+                    // At the foot: the sentence, the line of reassurance, then the two ways in and the demo.
+                    column gap=0
                       flex-shrink=0
                       position="absolute"
                       left=0
                       right=0
                       bottom=0
                       padding="0 24px calc(20px + var(--exact-safe-area-inset-bottom)) 24px"
-                      row gap=4 justify-content="center" testId="welcome-dots":
-                        for i in [0, 1, 2, 3] key=i:
-                          button press=toPage(i)
-                            aria-label=t("welcome.page", page=`${i + 1}`, count="4")
-                            aria-current=(page == i ? "page" : "false")
-                            testId=`welcome-dot-${i}`
-                            width=28
-                            height=28
-                            display="flex"
-                            align-items="center"
-                            justify-content="center"
-                            background-color="transparent"
-                            border="none"
-                            padding=0
-                            view width=(page == i ? 20 : 8)
-                              height=8
-                              border-radius=4
-                              background-color="welcome.ink"
-                              opacity=(page == i ? 1 : 0.4)
-                              transition=(still ? "none" : "opacity 220ms ease")
-                              -exact-layout-transition=(still ? "none" : "220ms ease")
+                      text role="heading"
+                        aria-level=2
+                        font="-exact-large-title"
+                        font-family="Funnel Display"
+                        font-weight=700
+                        line-height=1.1
+                        color="welcome.ink"
+                        testId="welcome-title"
+                        animation=(still ? "none" : "rise 800ms 150ms cubic-bezier(0.16, 1, 0.3, 1) both")
+                        text t("welcome.lead") opacity=0.7
+                        text " "
+                        text t("welcome.point")
+                      text t("welcome.promise") font="-exact-footnote"
+                        color="welcome.ink"
+                        opacity=0.82
+                        margin="14px 0 24px"
+                        testId="welcome-promise"
+                        animation=(still ? "none" : "rise 800ms 260ms cubic-bezier(0.16, 1, 0.3, 1) both")
                       column gap=10:
                         // Signing up and signing in are the same hosted page: the first sign-in makes the account.
                         button press=createAccount
@@ -1363,9 +1557,10 @@ component App:
                           height=54
                           padding="0 18px"
                           border-radius=18
-                          background-color="transparent"
-                          border="1.5px solid rgba(255, 255, 255, 0.75)"
+                          background-color="rgba(255, 255, 255, 0.14)"
+                          border="1px solid rgba(255, 255, 255, 0.35)"
                           color="welcome.ink"
+                          backdrop-filter="blur(16px)"
                           text t("welcome.have") font="-exact-headline"
                         button press=look
                           disabled=busy
@@ -1385,11 +1580,18 @@ component App:
                 elif e.name == "signin":
                   SignInSheet(
                     route=e.id,
+                    signUp=(searchParam(e, "mode") == "up"),
                     send=connect,
-                    sendClerk=connectClerk,
-                    clerk=host.native,
+                    sendWith=connectWith,
+                    sendMail=mailCode,
+                    sendCode=checkCode,
+                    native=host.native,
+                    apple=(host.native && identities.providers.apple.active),
                     cancel=back,
                     busy=pending(connected),
+                    mailing=pending(mailed),
+                    mailed=(mailAttempt != ""),
+                    mailError=errorText(mailError),
                     error=errorText(connectError)
                   )
                 elif e.name == "join":
@@ -1421,6 +1623,20 @@ component App:
                   getApp=getFullApp,
                   enter=enterApp,
                   close=back
+                )
+              elif e.name == "names":
+                NamesSheet(
+                  route=e.id,
+                  names=missing,
+                  known=(missing.server == server),
+                  offset=time.utcOffset,
+                  open=openPage,
+                  help=namesHelp,
+                  close=back,
+                  busy=pending(paged),
+                  feed=syncCalendars,
+                  feeding=pending(fed),
+                  feedError=feedError
                 )
               elif e.name == "newStay":
                 StayForm(
@@ -1570,6 +1786,10 @@ component App:
                       role="heading"
                       aria-level=(isRoot(e.name) ? 1 : 2)
                       flex=1
+                    // Stays with dates and no guest name, not read for 12 hours: how to bring the names in.
+                    if e.name == "today" && namesDue:
+                      button press=syncNames aria-label=t("names.sync") testId="sync-names":
+                        image "symbol:refresh"
                     if e.name == "stays" && !cleaner:
                       button press=show(path("newStay")) aria-label=t("stays.add") testId="add-stay":
                         image "symbol:add"
@@ -1585,10 +1805,11 @@ component App:
                     if e.name == "people":
                       button press=show(path("invite")) aria-label=t("people.invite") testId="add-invite":
                         image "symbol:add"
-                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of More.
-                    if e.name == "more" && premium:
-                      button press=showOffer buttonStyle="prominent-glass" aria-label=t("premium.label") testId="premium":
-                        text t("premium")
+                    // On iOS 26, a prominent bar item: the accent's Liquid Glass, top right of every tab,
+                    // with the days of the free week left and the way to subscribe.
+                    if isRoot(e.name) && premium:
+                      button press=showOffer buttonStyle="prominent-glass" aria-label=premiumLabel(plan.daysLeft) testId="premium":
+                        text premiumText(plan.daysLeft)
 
                   if e.name == "today":
                     if overview.server != server:
@@ -1615,6 +1836,8 @@ component App:
                         column padding=16 gap=12:
                           if overviewError != "":
                             Trouble(error=overviewError, retry=pull, name="today")
+                          if newsItems.length > 0:
+                            NewsCard(items=newsItems, done=putNewsAway, still=still)
                           // The month so far and the nights ahead: the one figure of the screen, in the display face.
                           link href=path("revenue")
                             display="flex"
@@ -1648,6 +1871,15 @@ component App:
                                   background-color="-exact-label"
                               text t("today.occupancy.nights") font="-exact-footnote"
                                 color="-exact-secondary-label"
+                          // The extension, while the Innkeep has not heard from it: why it matters, and what
+                          // must be true first (signed in to both platforms in that browser).
+                          if extensionDue:
+                            ExtensionCard(
+                              add=watchGuide,
+                              later=laterExtension,
+                              busy=pending(helped),
+                              still=still
+                            )
                           // This month's calendar, the nights taken in each platform's colour: the
                           // dashboard is never an empty page, even before the first arrival.
                           if stays.server == server:
@@ -1899,12 +2131,19 @@ component App:
                                         color="-exact-secondary-label"
                                   if c.status == "skipped":
                                     Badge(label=t("cleaning.status.skipped"), tint=none)
+                                  elif c.step == "refused":
+                                    Badge(label=stepName(c.step), tint=some("-exact-system-red"))
                                   elif c.late && !c.done:
                                     Badge(label=t("cleaning.late"), tint=some("-exact-system-red"))
                                   elif c.sameDay && !c.done:
                                     Badge(
                                       label=t("cleaning.sameDay"),
                                       tint=some("-exact-system-orange")
+                                    )
+                                  elif c.step == "confirmed" || c.step == "waiting" || c.step == "asked":
+                                    Badge(
+                                      label=stepShort(c.step),
+                                      tint=(c.step == "confirmed" ? some("-exact-system-green") : none)
                                     )
                                   input type="checkbox"
                                     checked=c.done
@@ -1952,51 +2191,39 @@ component App:
                             button press=askCleaner(c.propertyId, c.date, c.ask, c.request) testId="ask-cleaner":
                               image "symbol:messages" color="-exact-system-green"
                               text (c.cleaner == "" ? t("cleaning.ask.send.anyone") : t("cleaning.ask.send", name=c.cleaner))
-                            // The app's own buttons, as for the status below: iOS's segmented control keeps
-                            // the segment a finger chose whatever the Innkeep says.
-                            row role="radiogroup"
-                              aria-label=t("cleaning.ask.state")
-                              appearance="none"
-                              gap=8
-                              padding-top=6
-                              padding-bottom=6
-                              for rq in ["none", "asked", "confirmed"] key=rq:
-                                button role="radio"
-                                  aria-checked=(c.request == rq)
-                                  press=setRequest(c.propertyId, c.date, rq)
-                                  buttonStyle=(c.request == rq ? "bordered-prominent" : "bordered")
-                                  disabled=pending(wrote)
-                                  aria-busy=(pending(wrote) && wroteOn == "cleaningDay")
-                                  testId=`request-${rq}`
-                                  flex="1 1 auto"
-                                  text requestName(rq) white-space="nowrap"
                             footer:
                               text (c.phone == "" ? t("cleaning.ask.noPhone") : t("cleaning.ask.note")) testId="ask-note"
                         section:
                           header:
                             text t("cleaning.status")
-                          // To do, done, or not needed this time: the same three the web app offers. Three
-                          // buttons of the app's own, not iOS's segmented control: UIKit's control kept the
-                          // segment a finger chose (or the one it last drew) whatever the Innkeep said, so
-                          // the screen could show Fait for a cleaning still to do and refuse every tap. The
-                          // filled one is always what the Innkeep holds; they rest while a change is saved.
-                          row role="radiogroup"
-                            aria-label=t("cleaning.status")
-                            appearance="none"
-                            gap=8
-                            padding-top=6
-                            padding-bottom=6
-                            for st in ["pending", "done", "skipped"] key=st:
-                              button role="radio"
-                                aria-checked=(c.status == st)
-                                press=setStatus(c.propertyId, c.date, st)
-                                buttonStyle=(c.status == st ? "bordered-prominent" : "bordered")
-                                disabled=pending(wrote)
-                                aria-busy=(pending(wrote) && wroteOn == "cleaningDay")
-                                testId=`status-${st}`
-                                flex="1 1 0"
+                          // One status, from asking the cleaner to the cleaning done: a list to tick, as in
+                          // Settings, made of the app's own buttons. UIKit's segmented control kept the segment
+                          // a finger chose whatever the Innkeep said; the tick is always what the Innkeep holds,
+                          // and the rows rest while a change is saved.
+                          if c.status == "skipped":
+                            row:
+                              text t("cleaning.status.skipped") color="-exact-secondary-label"
+                                flex=1
                                 min-width=0
-                                text statusName(st) white-space="nowrap"
+                                testId="day-skipped"
+                          else:
+                            for st in ["asked", "waiting", "confirmed", "refused", "done"] key=st:
+                              StepRow(
+                                propertyId=c.propertyId,
+                                date=c.date,
+                                step=st,
+                                label=stepName(st),
+                                picked=(c.step == st),
+                                busy=pending(wrote),
+                                pick=setStep
+                              )
+                          // Not needed this time, or needed after all: apart, as it is not a step.
+                          if c.status == "skipped":
+                            button press=setStatus(c.propertyId, c.date, "pending") disabled=pending(wrote) testId="status-pending":
+                              text t("cleaning.unskip")
+                          elif c.status == "pending":
+                            button press=setStatus(c.propertyId, c.date, "skipped") disabled=pending(wrote) testId="status-skipped":
+                              text t("cleaning.skip") color="-exact-secondary-label"
                           // The Innkeep unreachable when the cleanings were read again: the status above
                           // may be older than the Innkeep's, so the screen says so and offers to try again.
                           if cleaningError != "":
@@ -2097,6 +2324,32 @@ component App:
                             symbol="symbol:smartphone",
                             count=0
                           )
+                      if shownIcon.available:
+                        section testId="app-icon":
+                          header:
+                            text t("icon.title")
+                          IconRow(
+                            name="primary",
+                            label=t("icon.innkeep"),
+                            picked=(shownIcon.icon == none),
+                            pick=pickIcon
+                          )
+                          if shownIcon.icons.includes("Night"):
+                            IconRow(
+                              name="Night",
+                              label=t("icon.night"),
+                              picked=(shownIcon.icon == some("Night")),
+                              pick=pickIcon
+                            )
+                          if shownIcon.icons.includes("Sunrise"):
+                            IconRow(
+                              name="Sunrise",
+                              label=t("icon.sunrise"),
+                              picked=(shownIcon.icon == some("Sunrise")),
+                              pick=pickIcon
+                            )
+                          footer:
+                            text t("icon.note")
                       section:
                         row flex-wrap="wrap":
                           text t("settings.server") flex="1 1 6rem" min-width=0
@@ -2145,6 +2398,15 @@ component App:
                               testId="live"
                           footer:
                             text (liveError == "" ? t("live.note") : liveError) testId="live-note"
+                      // Which version this is, linked to its GitHub Release (ios-v<version>): what a bug report needs first.
+                      if delivery.version != "":
+                        section:
+                          link href=`https://github.com/jetaix/Innkeep/releases/tag/ios-v${delivery.version}` testId="version":
+                            text t("version.whatsNew") flex=1 min-width=0
+                            text (delivery.buildNumber == "" ? t("version.short", version=delivery.version) : t("version.value", version=delivery.version, build=delivery.buildNumber)) color="-exact-secondary-label"
+                              testId="version-number"
+                          footer:
+                            text t("version.note")
                       section:
                         button commandfor="sign-out" command="show-modal" destructive=true testId="sign-out":
                           text t("settings.signOut")
@@ -2629,6 +2891,26 @@ component App:
                           HelpStep(n=3, label=t("help.ext.pc3"))
                         footer:
                           text t("help.ext.later")
+                      // What the extension's settings ask for: selectable, and sent from the share sheet
+                      // (Copy, or AirDrop to the computer that adds the extension).
+                      if extensionHelp.server == server && extensionHelp.token != "":
+                        section:
+                          header:
+                            text t("help.ext.connect")
+                          ConnectValue(
+                            label=t("help.ext.address"),
+                            value=extensionHelp.address,
+                            send=shareValue(extensionHelp.address),
+                            name="address"
+                          )
+                          ConnectValue(
+                            label=t("help.ext.token"),
+                            value=extensionHelp.token,
+                            send=shareValue(extensionHelp.token),
+                            name="token"
+                          )
+                          footer:
+                            text t("help.ext.connect.note")
                       if extensionHelp.guide != "":
                         section:
                           link href=extensionHelp.guide testId="ext-guide":
@@ -2657,6 +2939,24 @@ component App:
                           name="ahead",
                           title=t("help.widgets.ahead"),
                           detail=t("help.widgets.ahead.detail"),
+                          where=t("help.widgets.both")
+                        )
+                        WidgetRow(
+                          name="payout",
+                          title=t("help.widgets.payout"),
+                          detail=t("help.widgets.payout.detail"),
+                          where=t("help.widgets.both")
+                        )
+                        WidgetRow(
+                          name="costs",
+                          title=t("help.widgets.costs"),
+                          detail=t("help.widgets.costs.detail"),
+                          where=t("help.widgets.both")
+                        )
+                        WidgetRow(
+                          name="loan",
+                          title=t("help.widgets.loan"),
+                          detail=t("help.widgets.loan.detail"),
                           where=t("help.widgets.both")
                         )
                         footer:
@@ -2700,7 +3000,7 @@ component App:
                     )
 
       // Hidden until signed in, and under a pushed screen, where an iPhone draws its own toolbar.
-      row role="tablist" testId="tabs" display=(server == "" || shut || gated || offering || expired || !isRoot(top(nav).name) ? "none" : "flex"):
+      row role="tablist" testId="tabs" display=(server == "" || shut || gated || offering || asking || expired || !isRoot(top(nav).name) ? "none" : "flex"):
         button role="tab"
           aria-controls="panel-today"
           aria-selected=(nav.tab == "today")
@@ -2843,13 +3143,13 @@ component App:
                     LaneKey(
                       name="Airbnb",
                       tone="source.airbnb",
-                      words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound) : t("setup.live.notLinked")),
+                      words=(setup.airbnb ? foundText("airbnb", setup.airbnbFound, 0) : t("setup.live.notLinked")),
                       test="airbnb"
                     )
                     LaneKey(
                       name="Booking.com",
                       tone="source.booking",
-                      words=(setup.booking ? foundText("booking", setup.bookingFound) : t("setup.live.notLinked")),
+                      words=(setup.booking ? foundText("booking", setup.bookingFound, setup.bookingClosed) : t("setup.live.notLinked")),
                       test="booking"
                     )
                   for m, i in setup.months key=m.key:
@@ -2890,6 +3190,17 @@ component App:
                     text (setup.extension ? t("setup.finish") : t("setup.later"))
                 if setupError != "":
                   Trouble(error=setupError, retry=checkSetup, name="setup")
+
+      // Set up: notifications are asked for, once, before the free week.
+      if asking && !shut:
+        column position="absolute" inset=0 background-color="ground" testId="notify":
+          NotifyAsk(
+            busy=pending(subscribed),
+            still=still,
+            large=media.accessibilityTextSize,
+            turnOn=askAlerts,
+            skip=skipAlerts
+          )
 
       // Set up: the free week is offered, once, before the app opens.
       if offering && !shut:
@@ -3052,182 +3363,48 @@ component SetupStep:
         text title font="-exact-headline"
         text detail font="-exact-subheadline" color="-exact-secondary-label"
 
-// One page of the welcome: full width, filled with its colour, a picture of the app above a large
-// title and a line under it. It scrolls on its own when the text is large; the room at its foot is
-// for the dots and buttons that stay over every page.
-component WelcomeSlide:
-  props:
-    index: number
-    tone: string
-    title: string
-    body: string
-    still: bool
-    // The page on screen: its words rise into place as it settles, and sink back as it leaves.
-    active: bool
-    // Whether the picture comes before the words (the last page's list comes after its title).
-    first: bool
-  slot
-  derive shown = active || still
-  derive ease = "cubic-bezier(0.16, 1, 0.3, 1)"
-  view:
-    scroll id=`welcome-slide-${index}`
-      width="100vw"
-      height="100%"
-      flex-shrink=0
-      overflow-x="hidden"
-      -exact-safe-area-ignore="container"
-      scroll-snap-align="start"
-      scroll-snap-stop="always"
-      background-color=tone
-      testId=`welcome-slide-${index}`
-      column min-height="100%"
-        box-sizing="border-box"
-        justify-content="center"
-        gap=28
-        color="welcome.ink"
-        padding="calc(72px + var(--exact-safe-area-inset-top)) 28px calc(250px + var(--exact-safe-area-inset-bottom)) 28px"
-        if first:
-          view aria-hidden=true
-            opacity=(shown ? 1 : 0.5)
-            scale=(shown ? 1 : 0.94)
-            transition=(still ? "none" : `opacity 500ms ease, scale 700ms ${ease}`)
-            children
-        column gap=14:
-          text title role="heading"
-            aria-level=2
-            font="-exact-large-title"
-            font-family="Funnel Display"
-            font-weight=700
-            line-height=1.08
-            opacity=(shown ? 1 : 0)
-            translate=(shown ? "0px 0px" : "0px 18px")
-            transition=(still ? "none" : `opacity 500ms 80ms ease, translate 700ms 80ms ${ease}`)
-          if body != "":
-            text body font="-exact-title3"
-              font-weight=400
-              line-height=1.35
-              opacity=(shown ? 0.92 : 0)
-              translate=(shown ? "0px 0px" : "0px 18px")
-              transition=(still ? "none" : `opacity 500ms 160ms ease, translate 700ms 160ms ${ease}`)
-        if !first:
-          column opacity=(shown ? 1 : 0)
-            translate=(shown ? "0px 0px" : "0px 18px")
-            transition=(still ? "none" : `opacity 500ms 200ms ease, translate 700ms 200ms ${ease}`)
-            children
-
-// A line of the last page: a tick, then a fact.
-component WelcomeTrust:
-  props:
-    words: string
-  view:
-    row gap=12 align-items="flex-start":
-      row flex-shrink=0
-        width=26
-        height=26
-        border-radius=13
-        align-items="center"
-        justify-content="center"
-        background-color="welcome.ink"
-        color="welcome.night"
-        aria-hidden=true
-        image "symbol:checkmark" width=13 height=13
-      text words font="-exact-body" flex=1 min-width=0
-
-// The first page's picture: a month in two colours, as the stays calendar draws Airbnb's and Booking.com's nights.
-component WelcomeCalendarPicture:
-  props:
-    // On screen: each booking draws across its nights, one week after the other.
-    on: bool
-    still: bool
-  view:
-    column gap=6 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320:
-      for w in [0, 1, 2] key=w:
-        row gap=6 position="relative":
-          for d in [0, 1, 2, 3, 4, 5, 6] key=d:
-            view flex=1 height=24 border-radius=6 background-color="rgba(255, 255, 255, 0.14)"
-          view position="absolute"
-            top=0
-            height=24
-            border-radius=7
-            background-color="welcome.ink"
-            left=(w == 0 ? "0%" : w == 1 ? "14%" : "43%")
-            width=(on ? (w == 0 ? "40%" : w == 1 ? "56%" : "28%") : "0%")
-            -exact-layout-transition=(still ? "none" : "700ms cubic-bezier(0.16, 1, 0.3, 1)")
-          view position="absolute"
-            top=0
-            height=24
-            border-radius=7
-            background-color="rgba(255, 255, 255, 0.45)"
-            left=(w == 0 ? "57%" : w == 1 ? "72%" : "0%")
-            width=(on ? (w == 0 ? "43%" : w == 1 ? "28%" : "40%") : "0%")
-            -exact-layout-transition=(still ? "none" : "700ms cubic-bezier(0.16, 1, 0.3, 1)")
-
-// The second page's picture: three cleanings, two ticked off.
-component WelcomeCleaningPicture:
-  props:
-    // On screen: the two done cleanings tick themselves off, one after the other.
-    on: bool
-    still: bool
-  view:
-    column gap=10 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320:
-      for i in [0, 1, 2] key=i:
-        row gap=12 align-items="center":
-          row width=26
-            height=26
-            border-radius=13
-            align-items="center"
-            justify-content="center"
-            border="2px solid rgba(255, 255, 255, 0.6)"
-            position="relative"
-            color="welcome.slide2"
-            if i < 2:
-              row position="absolute"
-                inset=-2
-                border-radius=13
-                align-items="center"
-                justify-content="center"
-                background-color="welcome.ink"
-                scale=(on ? 1 : 0)
-                opacity=(on ? 1 : 0)
-                transition=(still ? "none" : `scale 420ms ${300 + i * 260}ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ${300 + i * 260}ms ease`)
-                image "symbol:checkmark" width=13 height=13
-          view height=12
-            border-radius=6
-            background-color="rgba(255, 255, 255, 0.5)"
-            width=(i == 1 ? "45%" : "60%")
-
-// The third page's picture: six months of what was left, the last the tallest.
-component WelcomeRevenuePicture:
-  props:
-    // On screen: the months grow from the baseline, left to right.
-    on: bool
-    still: bool
-  view:
-    row gap=10 align-items="flex-end" height=140 padding=16 border-radius=22 background-color="rgba(255, 255, 255, 0.16)" max-width=320:
-      for h, i in [40, 62, 48, 80, 70, 100] key=`${h}`:
-        view flex=1
-          height=(on ? `${h}%` : "8%")
-          border-radius=6
-          background-color=(i == 5 ? "welcome.ink" : "rgba(255, 255, 255, 0.45)")
-          -exact-layout-transition=(still ? "none" : "650ms cubic-bezier(0.16, 1, 0.3, 1)")
-
 // Signing in, as a sheet: a grouped form under the sheet's own bar, with the keyboard's Go sending it.
 component SignInSheet:
   props:
     route: number
+    // Opened by Create an Account: the same ways in, under the sign-up title.
+    signUp: bool
     send: action
-    sendClerk: action
-    clerk: bool
+    sendWith: action
+    sendMail: action
+    sendCode: action
+    // On the phone: Google's sheet opens in the system browser.
+    native: bool
+    // Apple's own sheet, behind Apple's own button.
+    apple: bool
     cancel: action
     busy: bool
+    mailing: bool
+    // A code was sent: the sheet asks for it.
+    mailed: bool
+    mailError: string
     error: string
+  // The hosted Innkeep's e-mail and code, then an Innkeep the host runs (its address, e-mail, password).
+  state mail = ""
+  state code = ""
+  state askCode = false
   state email = ""
   state password = ""
   state own = false
   state address = ""
   // The refusal shown is the answer to what this sheet sent.
   state tried = false
-  derive ready = email.trim() != "" && password != "" && (!own || address.trim() != "")
+  derive mailReady = mail.trim() != "" && !mailing && !busy
+  derive codeStep = askCode && mailed && !own
+  derive ready = email.trim() != "" && password != "" && address.trim() != ""
+  action setMail(v: string):
+    mail = v
+  action setCode(v: string):
+    code = v
+    // Six digits, from the keyboard's suggestion or typed: checked at once.
+    if v.trim().length == 6 && !busy:
+      tried = true
+      sendCode(v.trim())
   action setEmail(v: string):
     email = v
   action setPassword(v: string):
@@ -3236,95 +3413,264 @@ component SignInSheet:
     own = on
   action setAddress(v: string):
     address = v
+  action withApple:
+    tried = true
+    sendWith("apple")
+  action withGoogle:
+    tried = true
+    sendWith("google")
+  action askMail:
+    if mailReady:
+      tried = false
+      askCode = true
+      code = ""
+      sendMail(mail.trim())
+  action submitCode:
+    if code.trim() != "" && !busy:
+      tried = true
+      sendCode(code.trim())
+  action otherMail:
+    askCode = false
+    code = ""
+  // Back from the code: the e-mail again. Back from the ways in: the sheet closes.
+  action leave:
+    if codeStep:
+      otherMail()
+    else:
+      cancel()
   action submit:
     if ready && !busy:
       tried = true
-      send((own ? address.trim() : ""), email.trim(), password)
-  action withClerk:
-    if !busy:
-      tried = true
-      sendClerk()
+      send(address.trim(), email.trim(), password)
   view:
     column navigationKey=`${route}`
       navigationPresentation="modal"
-      navigationDetent="medium large"
+      navigationDetent="large"
       navigationScroll=`form-${route}`
       position="absolute"
       inset=0
       display="flex"
       flex-direction="column"
+      background-color="ground"
       header display="flex" align-items="center" justify-content="space-between" padding="8px 16px":
-        button id="back" press=cancel aria-label=t("cancel") testId="door-back":
-          image "symbol:close"
-        text t("welcome.signIn") role="heading"
-      list id=`form-${route}` listStyle="inset-grouped" flex=1 min-height=0:
-        section:
-          row:
-            input value=email
-              input=setEmail
-              placeholder=t("connect.email")
-              aria-label=t("connect.email")
-              inputmode="email"
-              autocapitalize="none"
-              autocorrect="off"
-              spellcheck=false
-              autocomplete="username"
+        button id="back" press=leave aria-label=(codeStep ? t("signin.otherMail") : t("cancel")) testId="door-back":
+          image (codeStep ? "symbol:back" : "symbol:close")
+      scroll id=`form-${route}` flex=1 min-height=0:
+        column padding="8px 20px calc(24px + var(--exact-safe-area-inset-bottom)) 20px" gap=12:
+          if codeStep:
+            text t("signin.code.title") role="heading"
+              aria-level=1
+              font="-exact-large-title"
+              font-family="Funnel Display"
+              font-weight=700
+              testId="code-title"
+            text t("signin.code.sent", email=mail.trim()) font="-exact-body"
+              color="-exact-secondary-label"
+              margin-bottom=12
+            input value=code
+              input=setCode
+              submit=submitCode
+              placeholder=t("signin.code.placeholder")
+              aria-label=t("signin.code.placeholder")
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength=6
               autofocus=true
-              enterkeyhint="next"
-              testId="email"
-              flex=1
-              min-width=0
-          row:
-            input type="password"
-              value=password
-              input=setPassword
-              submit=submit
-              placeholder=t("connect.password")
-              aria-label=t("connect.password")
-              autocomplete="current-password"
               enterkeyhint="go"
-              testId="password"
-              flex=1
-              min-width=0
-          footer:
+              testId="code"
+              height=56
+              padding="0 16px"
+              border-radius=14
+              border="none"
+              background-color="panel"
+              font="-exact-title2"
+              text-align="center"
             text (tried && !busy ? error : "") color="critical.text"
               role="alert"
-              testId="connect-error"
-        section:
-          button press=submit disabled=(!ready || busy) testId="connect":
-            text (busy ? t("connect.connecting") : t("welcome.signIn"))
-        // The hosted Innkeep's other ways in, on its own page: an account is made on the first sign-in.
-        if clerk && !own:
-          section:
-            button press=withClerk disabled=busy testId="clerk-sign-in":
-              text t("connect.clerk")
-            footer:
-              text t("connect.clerk.note")
-        section:
-          row:
-            text t("connect.own")
-            input type="checkbox" switch
-              checked=own
-              change=setOwn
-              aria-label=t("connect.own")
-              testId="own-server"
-          if own:
-            row:
-              input value=address
-                input=setAddress
-                placeholder=t("connect.address")
-                aria-label=t("connect.address")
-                inputmode="url"
+              testId="code-error"
+            button press=submitCode
+              disabled=(code.trim() == "" || busy)
+              testId="code-send"
+              height=52
+              border-radius=14
+              border="none"
+              background-color="door.fill"
+              color="door.ink"
+              text (busy ? t("connect.connecting") : t("signin.code.check")) font="-exact-headline"
+            button press=askMail disabled=(mailing || busy) testId="code-again" background-color="transparent" border="none" min-height=44:
+              text (mailing ? t("signin.mailing") : t("signin.code.again")) font="-exact-subheadline"
+                color="door.fill"
+          else:
+            text (signUp ? t("signin.up.title") : t("signin.title")) role="heading"
+              aria-level=1
+              font="-exact-large-title"
+              font-family="Funnel Display"
+              font-weight=700
+              testId="signin-title"
+            text (signUp ? t("signin.up.lead") : t("signin.lead")) font="-exact-body"
+              color="-exact-secondary-label"
+              margin-bottom=12
+            if !own:
+              // Apple first, Google the same size (Apple's and Google's rules), then the e-mail code.
+              if apple:
+                // Apple's button as its guidelines draw it: the logo and "Continue with Apple", black
+                // on light, white on dark, the same size as Google's.
+                button press=withApple
+                  disabled=busy
+                  testId="with-apple"
+                  aria-label=t("signin.apple")
+                  height=52
+                  flex-shrink=0
+                  border-radius=14
+                  background-color="apple.fill"
+                  color="apple.ink"
+                  display="flex"
+                  align-items="center"
+                  justify-content="center"
+                  gap=8
+                  image "symbol:sf/apple.logo" width=18 height=18 aria-hidden=true
+                  text t("signin.apple") font-size=17 font-weight=500
+              if native:
+                button press=withGoogle
+                  disabled=busy
+                  testId="with-google"
+                  aria-label=t("signin.google")
+                  height=52
+                  border-radius=14
+                  border="1px solid"
+                  border-color="google.stroke"
+                  background-color="google.fill"
+                  color="google.ink"
+                  display="flex"
+                  align-items="center"
+                  justify-content="center"
+                  gap=12
+                  GoogleMark()
+                  text t("signin.google") font-size=17 font-weight=500
+                text (tried && !busy && !askCode ? error : "") color="critical.text"
+                  role="alert"
+                  testId="with-error"
+                row align-items="center" gap=12 margin="6px 0" aria-hidden=true:
+                  view flex=1 height=1 background-color="hatch"
+                  text t("signin.or") font="-exact-footnote" color="-exact-secondary-label"
+                  view flex=1 height=1 background-color="hatch"
+              input value=mail
+                input=setMail
+                submit=askMail
+                placeholder=t("signin.mail")
+                aria-label=t("signin.mail")
+                inputmode="email"
                 autocapitalize="none"
                 autocorrect="off"
                 spellcheck=false
-                autocomplete="url"
-                enterkeyhint="done"
-                testId="address"
-                flex=1
-                min-width=0
-          footer:
-            text t("connect.own.note")
+                autocomplete="email"
+                enterkeyhint="send"
+                testId="mail"
+                height=52
+                padding="0 16px"
+                border-radius=14
+                border="none"
+                background-color="panel"
+                font="-exact-body"
+              text (askCode && !mailing ? mailError : "") color="critical.text"
+                role="alert"
+                testId="mail-error"
+              button press=askMail
+                disabled=(!mailReady)
+                testId="mail-send"
+                height=52
+                border-radius=14
+                border="none"
+                background-color="door.fill"
+                color="door.ink"
+                text (mailing ? t("signin.mailing") : t("signin.mail.send")) font="-exact-headline"
+              text t("signin.terms") font="-exact-footnote"
+                color="-exact-secondary-label"
+                text-align="center"
+                margin-top=6
+            // An Innkeep the host runs: its own address, e-mail and password.
+            row align-items="center" gap=12 margin-top=18 min-height=44:
+              text t("connect.own") flex=1
+              input type="checkbox" switch
+                checked=own
+                change=setOwn
+                aria-label=t("connect.own")
+                testId="own-server"
+            if own:
+              column gap=10:
+                input value=address
+                  input=setAddress
+                  placeholder=t("connect.address")
+                  aria-label=t("connect.address")
+                  inputmode="url"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck=false
+                  autocomplete="url"
+                  enterkeyhint="next"
+                  testId="address"
+                  height=52
+                  padding="0 16px"
+                  border-radius=14
+                  border="none"
+                  background-color="panel"
+                input value=email
+                  input=setEmail
+                  placeholder=t("connect.email")
+                  aria-label=t("connect.email")
+                  inputmode="email"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck=false
+                  autocomplete="username"
+                  enterkeyhint="next"
+                  testId="email"
+                  height=52
+                  padding="0 16px"
+                  border-radius=14
+                  border="none"
+                  background-color="panel"
+                input type="password"
+                  value=password
+                  input=setPassword
+                  submit=submit
+                  placeholder=t("connect.password")
+                  aria-label=t("connect.password")
+                  autocomplete="current-password"
+                  enterkeyhint="go"
+                  testId="password"
+                  height=52
+                  padding="0 16px"
+                  border-radius=14
+                  border="none"
+                  background-color="panel"
+                text (tried && !busy ? error : "") color="critical.text"
+                  role="alert"
+                  testId="connect-error"
+                button press=submit
+                  disabled=(!ready || busy)
+                  testId="connect"
+                  height=52
+                  border-radius=14
+                  border="none"
+                  background-color="door.fill"
+                  color="door.ink"
+                  text (busy ? t("connect.connecting") : t("welcome.signIn")) font="-exact-headline"
+            else:
+              text t("connect.own.note") font="-exact-footnote" color="-exact-secondary-label"
+
+// Google's "G", in its four colours, as Google's branding asks (never redrawn or recoloured).
+component GoogleMark:
+  view:
+    svg width=20 height=20 viewBox="0 0 48 48" aria-hidden=true:
+      path fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      path fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      path fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      path fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
 
 // Nothing to show yet: loading, or why not, with the way out.
 component Waiting:
@@ -3503,6 +3849,67 @@ component AheadWidget:
           text label font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
           column flex=1
           text detail font="-exact-caption1" color="-exact-secondary-label" line-clamp=2
+
+// The three widgets of what is left over the next twelve months: the payouts, after costs, and
+// after the loan. One drawing for the three; app.ts writes each one's words and its sum, such as
+// "€5,172 after costs − €10,872 loan", so the figure says where it comes from.
+type KeptWidgetProps = {
+  heading: string,
+  total: string,
+  period: string,
+  months: string,
+  detail: string,
+  line: string,
+  short: string,
+  top: string,
+  round: string,
+  inline: string,
+  ready: bool,
+}
+
+// A tap opens Today. The same four sizes as "Next 12 months".
+component KeptWidget:
+  inject:
+    snapshot_viewport: WidgetViewport
+  props:
+    heading: string
+    total: string
+    period: string
+    months: string
+    detail: string
+    line: string
+    short: string
+    top: string
+    round: string
+    inline: string
+    ready: bool
+  view:
+    link href="/":
+      if snapshot_viewport.height < 40 && (snapshot_viewport.width >= 100 || snapshot_viewport.height < 20):
+        text inline font-variant-numeric="tabular-nums" line-clamp=1
+      elif snapshot_viewport.width < 100:
+        column width=snapshot_viewport.width height=snapshot_viewport.height align-items="center" justify-content="center" gap=0:
+          text top font-size=10 line-clamp=1
+          text round font-size=10 line-clamp=1
+          text short font-size=14 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
+      elif snapshot_viewport.height < 100:
+        column gap=0:
+          text heading font="-exact-headline" line-clamp=1
+          text (ready ? `${total} · ${months}` : total) font-variant-numeric="tabular-nums"
+            line-clamp=1
+          text line font="-exact-caption1" line-clamp=1
+      else:
+        column gap=2 width=snapshot_viewport.width height=snapshot_viewport.height:
+          text heading font="-exact-headline" line-clamp=1
+          text total font="-exact-title2" font-variant-numeric="tabular-nums" line-clamp=1
+          text period font="-exact-caption1"
+            color="-exact-secondary-label"
+            line-clamp=(ready ? 1 : 3)
+          column flex=1
+          text detail font="-exact-caption1"
+            color="-exact-secondary-label"
+            font-variant-numeric="tabular-nums"
+            line-clamp=3
 
 // The day on the Lock Screen and in the Dynamic Island: its check-outs and check-ins in time
 // order, each with its place and hour, ticked off as it passes; and the evening before a
@@ -3828,6 +4235,139 @@ component HelpStep:
         line-height="1.5rem"
       text label color="-exact-label" font="-exact-body" flex=1 min-width=0 testId=`step-${n}`
 
+// Bringing guest names in: which stays lack them and why, then what to do, in order: be signed in
+// to the platforms concerned, open the extension in Safari, tap its button. On a phone whose app
+// carries no Safari extension, or before it is turned on, what to do instead.
+component NamesSheet:
+  props:
+    route: number
+    names: MissingNames
+    known: bool
+    offset: number
+    open: action
+    help: action
+    close: action
+    busy: bool
+    feed: action
+    feeding: bool
+    feedError: string
+  view:
+    column navigationKey=`${route}`
+      navigationPresentation="modal"
+      navigationScroll=`names-${route}`
+      position="absolute"
+      inset=0
+      display="flex"
+      flex-direction="column"
+      header display="flex" align-items="center" justify-content="space-between" padding="8px 16px":
+        button id="back" press=close aria-label=t("done") testId="names-close":
+          image "symbol:close"
+        text t("names.title") role="heading"
+      list id=`names-${route}` listStyle="inset-grouped" flex=1 min-height=0:
+        // Calendar links that no longer read come first; otherwise the names do.
+        if known && names.calendarsLate:
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding, feedError=feedError)
+        if known && names.count == 0:
+          section:
+            row gap=12 align-items="center":
+              image "symbol:checkmark" color="good.text" aria-hidden=true
+              text t("names.done") flex=1 min-width=0 role="status" testId="names-done"
+            footer:
+              text t("names.done.note")
+        elif known:
+          section:
+            row flex-wrap="wrap" gap=8 align-items="center":
+              text t("names.count") flex="1 1 9rem" min-width=0
+              text `${names.count}` color="-exact-secondary-label"
+                font-variant-numeric="tabular-nums"
+                testId="names-count"
+            if names.airbnb:
+              row flex-wrap="wrap" gap=8 align-items="center":
+                text "Airbnb" flex="1 1 6rem" min-width=0
+                text (names.airbnbAt > 0 ? t("names.read", date=formatDate(names.airbnbAt, offset, "medium")) : t("names.never")) color="-exact-secondary-label"
+                  testId="names-airbnb"
+            if names.booking:
+              row flex-wrap="wrap" gap=8 align-items="center":
+                text "Booking.com" flex="1 1 6rem" min-width=0
+                text (names.bookingAt > 0 ? t("names.read", date=formatDate(names.bookingAt, offset, "medium")) : t("names.never")) color="-exact-secondary-label"
+                  testId="names-booking"
+            footer:
+              text t("names.why")
+          if names.carried && !names.safari:
+            section:
+              header:
+                text t("names.off.title")
+              button press=help testId="names-help":
+                text t("names.off.add")
+              footer:
+                text t("names.off.note")
+          section:
+            header:
+              text t("names.before")
+            HelpStep(
+              n=1,
+              label=(names.carried ? namesSignIn(names.airbnb, names.booking) : t("names.signin.computer"))
+            )
+            if names.carried && names.airbnb && names.airbnbPage != "":
+              button press=open(names.airbnbPage) disabled=busy testId="names-open-airbnb":
+                text t("names.open.airbnb")
+            if names.carried && names.booking && names.bookingPage != "":
+              button press=open(names.bookingPage) disabled=busy testId="names-open-booking":
+                text t("names.open.booking")
+          section:
+            header:
+              text (names.carried ? t("names.then") : t("names.then.computer"))
+            HelpStep(n=2, label=(names.carried ? t("names.step.menu") : t("names.step.icon")))
+            HelpStep(n=3, label=t("names.step.update"))
+            HelpStep(n=4, label=t("names.step.back"))
+            footer:
+              text (names.carried ? t("names.note") : t("names.note.computer"))
+        if known && !names.calendarsLate:
+          CalendarLinks(names=names, offset=offset, feed=feed, feeding=feeding, feedError=feedError)
+
+// The calendar links (iCal), which carry the dates: whether they are current, and reading them now.
+component CalendarLinks:
+  props:
+    names: MissingNames
+    offset: number
+    feed: action
+    feeding: bool
+    feedError: string
+  view:
+    section:
+      row flex-wrap="wrap" gap=8 align-items="center":
+        text t("names.calendars") flex="1 1 9rem" min-width=0
+        text (names.calendarsLate ? t("names.calendars.late") : names.calendarsFresh ? t("names.calendars.fresh") : names.calendarsAt > 0 ? t("names.read", date=formatDate(names.calendarsAt, offset, "medium")) : t("names.never"))
+          color=(names.calendarsLate ? "warn.text" : names.calendarsFresh ? "good.text" : "-exact-secondary-label")
+          testId="names-calendars"
+      button press=feed disabled=feeding testId="names-feed":
+        text (feeding ? t("place.syncing") : t("place.sync"))
+      footer:
+        text (feedError != "" ? feedError : names.calendarsLate ? t("names.calendars.late.note") : t("names.calendars.note"))
+          color=(feedError != "" ? "critical.text" : "-exact-secondary-label")
+          role=(feedError != "" ? "alert" : "note")
+          testId="names-feed-note"
+
+// One value the extension's settings ask for: its name, the value itself (a long press selects it
+// all, with the system's Copy), and a button that opens the share sheet with it.
+component ConnectValue:
+  props:
+    label: string
+    value: string
+    send: action
+    name: string
+  view:
+    row align-items="center" gap=12:
+      column flex=1 min-width=0 gap=2 padding="6px 0":
+        text label font="-exact-footnote" color="-exact-secondary-label"
+        text value color="-exact-label"
+          font-family="ui-monospace"
+          overflow-wrap="anywhere"
+          user-select="all"
+          testId=`ext-${name}`
+      button press=send aria-label=t("help.ext.copy.label", what=label) testId=`ext-${name}-copy`:
+        text t("help.ext.copy")
+
 // One of the app's widgets, as its gallery names it, with what it shows and where it goes.
 component WidgetRow:
   props:
@@ -3840,6 +4380,58 @@ component WidgetRow:
       text title font="-exact-headline"
       text detail font="-exact-subheadline" color="-exact-secondary-label"
       text where font="-exact-footnote" color="-exact-secondary-label"
+
+// One Home Screen icon: its picture at Settings' size, its name, and a tick on the one shown.
+component IconRow:
+  props:
+    name: string
+    label: string
+    picked: bool
+    pick: action
+  view:
+    button role="radio"
+      aria-checked=picked
+      aria-label=label
+      press=pick(name)
+      testId=`icon-${name}`
+      display="flex"
+      align-items="center"
+      gap=12
+      // Each picture named in full, so the build carries it.
+      if name == "Night":
+        image "assets/icon-night.png" alt="" width=29 height=29 border-radius=7
+      elif name == "Sunrise":
+        image "assets/icon-sunrise.png" alt="" width=29 height=29 border-radius=7
+      else:
+        image "assets/icon-1024.png" alt="" width=29 height=29 border-radius=7
+      text label color="-exact-label" flex=1 min-width=0
+      if picked:
+        image "symbol:checkmark"
+
+// One status of a cleaning, from asking the cleaner to done: a tap picks it, the picked one is ticked.
+component StepRow:
+  props:
+    propertyId: string
+    date: string
+    step: string
+    label: string
+    picked: bool
+    busy: bool
+    pick: action
+  view:
+    button role="radio"
+      aria-checked=picked
+      aria-label=label
+      aria-busy=(busy && picked)
+      press=pick(propertyId, date, step)
+      disabled=busy
+      testId=`step-${step}`
+      display="flex"
+      align-items="center"
+      gap=12
+      text label color="-exact-label" flex=1 min-width=0
+      if picked:
+        image "symbol:checkmark"
 
 // One notification sound: a tap picks it (and plays it, for one the app carries); the picked one is ticked.
 component SoundRow:
@@ -4646,66 +5238,229 @@ component TrialOffer:
       // Everything fits one screen, the smallest iPhone's included: the doorways take only the room the
       // words leave, and give all of it up first. Nothing scrolls, so no scroll bar shows, but at the
       // accessibility text sizes, where the words alone outgrow the screen.
-      column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId="trial-page":
-        column min-height="100%"
-          box-sizing="border-box"
-          justify-content="flex-end"
-          gap=16
-          padding="calc(12px + var(--exact-safe-area-inset-top)) 24px calc(12px + var(--exact-safe-area-inset-bottom)) 24px"
-          view flex="1 1 0" min-height=0 max-height=260 aria-hidden=true pointer-events="none" testId="trial-art":
-            svg viewBox="14 -2 72 58" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)":
-              path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z"
-                fill="welcome.coral"
-                opacity=0.85
-              path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z"
-                fill="welcome.blue"
-                opacity=0.8
-          column gap=8:
-            text t("trial.title") role="heading"
-              aria-level=1
-              font="-exact-title1"
-              font-weight=700
-              font-size="min(-exact-title1, 34px)"
-              animation="rise 600ms both"
-            text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
-          column gap=12
-            padding="14px 16px"
-            border-radius=22
-            background-color="rgba(255, 255, 255, 0.08)"
-            border="1px solid rgba(255, 255, 255, 0.14)"
-            role="list"
-            animation="rise 600ms 200ms both"
-            TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
-            TrialPoint(
-              symbol="symbol:sparkles",
-              tone="source.direct",
-              words=t("trial.point.cleanings")
-            )
-            TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
-          column gap=10 animation="rise 600ms 300ms both":
-            // The one thing to do here: the largest control on the screen.
-            button press=start buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="trial-start":
-              text (busy ? t("plan.buying") : t("trial.start")) font-weight=600
-            if error != "" || note != "":
-              text (error != "" ? error : note) text-align="center"
-                font="-exact-footnote"
-                color=(error != "" ? "critical.text" : "welcome.soft")
-                role="status"
-                testId="trial-note"
-            text (price != "" ? t("trial.price", price=price) : t("trial.web")) text-align="center"
+      FullScreen(name="trial", large=large, top=12, side=24, align="flex-end"):
+        // The drawing sits over its box rather than in it: an svg in the flow is as tall as its width
+        // makes it on iOS, which pushed the small print below the screen.
+        view flex="1 1 0" min-height=0 max-height=260 position="relative" overflow="hidden" aria-hidden=true pointer-events="none" testId="trial-art":
+          svg viewBox="14 -2 72 58" position="absolute" inset=0 width="100%" height="100%" preserveAspectRatio="xMidYMax meet" filter="blur(2px)":
+            path d="M18 19 A19 19 0 0 1 56 19 V49 Q56 52 53 52 H21 Q18 52 18 49 Z"
+              fill="welcome.coral"
+              opacity=0.85
+            path d="M44 19 A19 19 0 0 1 82 19 V49 Q82 52 79 52 H47 Q44 52 44 49 Z"
+              fill="welcome.blue"
+              opacity=0.8
+        column gap=8:
+          text t("trial.title") role="heading"
+            aria-level=1
+            font="-exact-title1"
+            font-weight=700
+            font-size="min(-exact-title1, 34px)"
+            animation="rise 600ms both"
+          text t("trial.intro") color="welcome.soft" animation="rise 600ms 100ms both"
+        column gap=12
+          padding="14px 16px"
+          border-radius=22
+          background-color="rgba(255, 255, 255, 0.08)"
+          border="1px solid rgba(255, 255, 255, 0.14)"
+          role="list"
+          animation="rise 600ms 200ms both"
+          TrialPoint(symbol="symbol:person", tone="welcome.coral", words=t("trial.point.stays"))
+          TrialPoint(
+            symbol="symbol:sparkles",
+            tone="source.direct",
+            words=t("trial.point.cleanings")
+          )
+          TrialPoint(symbol="symbol:chart", tone="welcome.blue", words=t("trial.point.figures"))
+        column gap=10 animation="rise 600ms 300ms both":
+          // The one thing to do here: the largest control on the screen.
+          button press=start buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="trial-start":
+            text (busy ? t("plan.buying") : t("trial.start")) font-weight=600
+          if error != "" || note != "":
+            text (error != "" ? error : note) text-align="center"
               font="-exact-footnote"
-              color="welcome.soft"
-              testId="trial-price"
-            row justify-content="center" flex-wrap="wrap" gap=4:
-              if price != "":
-                button press=restore disabled=busy testId="trial-restore":
-                  text t("plan.restore") font="-exact-footnote"
-                button press=terms testId="trial-terms":
-                  text t("trial.terms") font="-exact-footnote"
-                button press=privacy testId="trial-privacy":
-                  text t("trial.privacy") font="-exact-footnote"
-              button press=skip disabled=busy testId="trial-skip":
-                text t("trial.skip") font="-exact-footnote"
+              color=(error != "" ? "critical.text" : "welcome.soft")
+              role="status"
+              testId="trial-note"
+          text (price != "" ? t("trial.price", price=price) : t("trial.web")) text-align="center"
+            font="-exact-footnote"
+            color="welcome.soft"
+            testId="trial-price"
+          row justify-content="center" flex-wrap="wrap" gap=4 testId="trial-links":
+            if price != "":
+              button press=restore disabled=busy testId="trial-restore":
+                text t("plan.restore") font="-exact-footnote"
+              button press=terms testId="trial-terms":
+                text t("trial.terms") font="-exact-footnote"
+              button press=privacy testId="trial-privacy":
+                text t("trial.privacy") font="-exact-footnote"
+            button press=skip disabled=busy testId="trial-skip":
+              text t("trial.skip") font="-exact-footnote"
+
+// What happened to the reservations since the host last looked: each opens its stay, a cancelled
+// one the list of cancelled stays, and OK puts them all away.
+component NewsCard:
+  props:
+    items: NewsItem[]
+    done: action
+    still: bool
+  view:
+    column background-color="panel"
+      border-radius=22
+      padding="8px 16px"
+      box-shadow="panel.cast"
+      testId="news"
+      role="region"
+      aria-label=t("news.title")
+      animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+      for n, i in items key=n.id:
+        if i > 0:
+          hr
+        link href=(n.gone && !n.dates ? path("cancelled") : n.stay == "" || n.gone ? path("stays") : path("stay", n.stay)) display="flex" align-items="center" gap=12 min-height=44 testId=`news-${n.id}`:
+          image (n.kind == "cancelled" ? "symbol:close" : "symbol:add") aria-hidden=true
+            color=(n.kind == "cancelled" ? "critical.text" : "good.text")
+          column flex=1 min-width=0 gap=2 padding="10px 0":
+            text n.title font="-exact-headline" color="-exact-label"
+            if n.kind != "many":
+              text n.body font="-exact-subheadline" color="-exact-secondary-label"
+          image "symbol:forward-chevron" color="-exact-tertiary-label" aria-hidden=true
+      button press=done min-height=44 testId="news-done":
+        text t("news.done")
+
+// Today's card for the extension: why (calendar links carry only dates), the three things to do,
+// the first being signed in to Airbnb and Booking.com in that browser, and the way to the guide.
+component ExtensionCard:
+  props:
+    add: action
+    later: action
+    busy: bool
+    still: bool
+  view:
+    column background-color="panel"
+      border-radius=22
+      padding=16
+      gap=10
+      box-shadow="panel.cast"
+      testId="today-extension"
+      animation=(still ? "none" : "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both")
+      column gap=4:
+        text t("today.ext.title") role="heading"
+          aria-level=2
+          font="-exact-headline"
+          color="-exact-label"
+        text t("today.ext.why") font="-exact-subheadline" color="-exact-secondary-label"
+      text t("today.ext.before") font="-exact-footnote"
+        font-weight=600
+        color="-exact-secondary-label"
+        padding="4px 0 0"
+      column role="list" gap=8:
+        HelpStep(n=1, label=t("today.ext.step1"))
+        HelpStep(n=2, label=t("today.ext.step2"))
+        HelpStep(n=3, label=t("today.ext.step3"))
+      column gap=2 padding="4px 0 0":
+        button press=add buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="today-extension-add":
+          text t("today.ext.add")
+        button press=later testId="today-extension-later":
+          text t("today.ext.later")
+
+// Every page drawn over the whole app (notifications, the free week) is laid out by this one box,
+// so the top and bottom safe areas are never forgotten and nothing falls below the screen.
+// - The page grows from the screen's height (flex "1 0 auto"), never min-height="100%": iOS resolved
+//   that against the whole screen rather than the safe area, and pushed the notifications button
+//   under the home indicator (Dec 2026, 0.1.14).
+// - The padding adds the safe-area insets where a host reports them at this edge (the web under
+//   viewport-fit="cover"); a native route already clears its bands and reads 0 there.
+// - Nothing scrolls, so no scroll bar shows, but at the accessibility text sizes, where the words
+//   alone outgrow any phone.
+// - A button pinned to the foot goes last, with margin-top="auto".
+// tools/safe-areas.test.ts holds every page to this, and app.test.contract checks the last control
+// ends inside the screen on the smallest iPhone. The rule is in docs/EXACT.md, "Safe areas".
+component FullScreen:
+  props:
+    // testId prefix: `${name}-page` scrolls, `${name}-body` holds the padded content.
+    name: string
+    large: bool
+    // Points inside the safe area above the first line and on both sides.
+    top: number
+    side: number
+    align: string
+  slot
+  view:
+    column flex=1 min-height=0 position="relative" overflow-y=(large ? "auto" : "hidden") testId=`${name}-page`:
+      column flex="1 0 auto"
+        box-sizing="border-box"
+        justify-content=align
+        gap=16
+        testId=`${name}-body`
+        padding-top=`calc(${top}px + var(--exact-safe-area-inset-top))`
+        padding-right=`${side}px`
+        padding-bottom="calc(12px + var(--exact-safe-area-inset-bottom))"
+        padding-left=`${side}px`
+        children
+
+// The last of a host's first steps before the free week: what a notification looks like, then the
+// phone's own prompt, only once the host taps. Skipping is one tap, and More keeps the switch.
+component NotifyAsk:
+  props:
+    busy: bool
+    still: bool
+    large: bool
+    turnOn: action
+    skip: action
+  view:
+    FullScreen(name="notify", large=large, top=20, side=20, align="flex-start"):
+      // Two examples, as they would arrive: the newest slides in first, the older one after it.
+      column gap=8 padding="16px 12px" border-radius=22 background-color="sunken" role="img" aria-label=t("notify.examples"):
+        NotifySample(
+          title=t("notify.new"),
+          body=t("notify.new.body"),
+          age=t("notify.now"),
+          delay=150,
+          still=still
+        )
+        NotifySample(
+          title=t("notify.cancelled"),
+          body=t("notify.cancelled.body"),
+          age=t("notify.ago"),
+          delay=320,
+          still=still
+        )
+      column gap=8 animation=(still ? "none" : "rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both"):
+        text t("notify.title") role="heading"
+          aria-level=1
+          font="-exact-title1"
+          font-weight=700
+          font-size="min(-exact-title1, 34px)"
+          testId="notify-title"
+        text t("notify.intro") color="-exact-secondary-label"
+      // The buttons sit at the foot of the screen, above the home indicator.
+      column gap=4 margin-top="auto" testId="notify-buttons":
+        button press=turnOn buttonStyle="prominent-glass" -exact-control-size="large" disabled=busy testId="notify-on":
+          text t("notify.on") font-weight=600
+        button press=skip disabled=busy testId="notify-later":
+          text t("notify.later")
+
+// One example notification on the notifications screen, drawn like the system's own banner.
+component NotifySample:
+  props:
+    title: string
+    body: string
+    age: string
+    delay: number
+    still: bool
+  view:
+    column gap=2
+      padding="10px 14px"
+      border-radius=18
+      background-color="panel"
+      box-shadow="panel.cast"
+      aria-hidden=true
+      animation=(still ? "none" : `rise 700ms ${delay}ms cubic-bezier(0.16, 1, 0.3, 1) both`)
+      row align-items="center" gap=6:
+        image "symbol:notifications" font="-exact-caption1" color="-exact-secondary-label"
+        text "INNKEEP" font="-exact-caption1" font-weight=600 color="-exact-secondary-label" flex=1
+        text age font="-exact-caption1" color="-exact-secondary-label"
+      text title font="-exact-subheadline" font-weight=600 color="-exact-label"
+      text body font="-exact-subheadline" color="-exact-label"
 
 // One thing the free week opens, on the offer's glass.
 component TrialPoint:
@@ -4864,6 +5619,7 @@ component JoinPage:
                     color="-exact-secondary-label"
                 if s.now:
                   Badge(label=t("join.now"), tint=some("-exact-system-green"))
+            // A footer is the section's last line, never under an `if`: signed in, it says nothing.
             footer:
               text (signedIn ? "" : t("join.stays.note"))
           if signedIn:
@@ -4931,3 +5687,42 @@ component JoinPage:
                   text t("join.getApp")
                 footer:
                   text t("join.getApp.note")
+
+// An address with no page. In the App Clip it is how the clip opens without an invitation (from
+// TestFlight, the App Store or Apple's App Clip card): it says where the invitation comes from and
+// offers the full app. In the app, it says the page is not there and leads back to the start.
+component LostPage:
+  props:
+    route: number
+    clip: bool
+    getApp: action
+    home: action
+  view:
+    column navigationKey=`${route}`
+      navigationPresentation="fullscreen"
+      navigationScroll=`lost-${route}`
+      position="absolute"
+      inset=0
+      display="flex"
+      flex-direction="column"
+      testId="lost"
+      header display="flex" align-items="center" padding="8px 16px":
+        text "Innkeep" role="heading" aria-level=1 font-family="Funnel Display" font-weight=700
+      scroll id=`lost-${route}` flex=1 min-height=0:
+        column align-items="center" justify-content="center" gap=12 padding="64px 24px 32px" text-align="center":
+          image "assets/icon-1024.png" alt="" width=72 height=72 border-radius=16 margin-bottom=8
+          text (clip ? t("lost.clip.title") : t("lost.title")) font="-exact-title2"
+            font-weight=700
+            testId="lost-title"
+          text (clip ? t("lost.clip.body") : t("lost.body")) color="-exact-secondary-label"
+            max-width="22rem"
+            testId="lost-body"
+          if clip:
+            button press=getApp testId="lost-get-app" margin-top=12:
+              text t("join.getApp")
+            text t("join.getApp.note") font="-exact-footnote"
+              color="-exact-secondary-label"
+              max-width="22rem"
+          else:
+            button press=home testId="lost-home" margin-top=12:
+              text t("lost.home")
