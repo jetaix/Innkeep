@@ -121,19 +121,20 @@
     {
       "kind": "ahead",
       "title": "Next 12 months",
-      "description": "What the stays already booked pay out over the coming year, with an estimate for those without a payout yet.",
+      "description": "What the stays already booked pay out over the coming year, before your costs, with an estimate for those without a payout yet.",
       "families": ["systemSmall", "accessoryRectangular", "accessoryCircular", "accessoryInline"],
       "component": "AheadWidget",
       "props": "AheadWidgetProps",
       "refresh": "aheadWidget",
       "preview": {
-        "heading": "Next 12 months",
+        "heading": "12 months",
         "total": "€12,340",
-        "label": "already booked",
+        "label": "booked, before costs",
         "detail": "84 nights · 9 stays",
         "short": "€12k",
-        "months": "12 mo",
-        "inline": "€12,340 booked · 12 mo",
+        "top": "before",
+        "round": "costs",
+        "inline": "€12,340 before costs · 12 mo",
         "ready": true
       }
     },
