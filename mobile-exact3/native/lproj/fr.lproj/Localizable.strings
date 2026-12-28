@@ -1,0 +1,9 @@
+/* The App Shortcuts' titles and descriptions (modules/apple/AppShortcuts.swift), in French. */
+"Add a Stay" = "Ajouter un séjour";
+"Stays" = "Séjours";
+"Revenue" = "Revenus";
+"Pricing" = "Tarifs";
+"Opens Innkeep on the form to add a stay." = "Ouvre Innkeep sur le formulaire d’ajout d’un séjour.";
+"Opens Innkeep on the stays: who is in now and who comes next." = "Ouvre Innkeep sur les séjours : qui est là, et qui arrive ensuite.";
+"Opens Innkeep on the revenue, month by month, after costs." = "Ouvre Innkeep sur les revenus, mois par mois, après charges.";
+"Opens Innkeep on the nightly prices." = "Ouvre Innkeep sur les prix par nuit.";

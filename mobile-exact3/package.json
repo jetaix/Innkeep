@@ -1,0 +1,10 @@
+{
+  "name": "mobile-exact3",
+  "private": true,
+  "scripts": {
+    "check": "exact check",
+    "test": "vitest run",
+    "test:contract": "exact test"
+  },
+  "type": "module"
+}

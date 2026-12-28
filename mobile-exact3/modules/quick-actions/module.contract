@@ -1,0 +1,17 @@
+// The app icon's long-press menu (UIApplicationShortcutItem).
+type AppleShortcutItem = {
+  symbol: string?,
+}
+
+type ShortcutItem = {
+  name: string,
+  short_name: string?,
+  description: string?,
+  url: string,
+  icons: string[]?,
+  apple: AppleShortcutItem?,
+  android: string?,
+}
+
+module:
+  async setAppShortcuts(shortcuts: ShortcutItem[]) -> bool

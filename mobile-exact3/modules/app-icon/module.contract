@@ -1,0 +1,10 @@
+// The Home Screen icon: Innkeep's own (icon none) or one of app.json's alternate_icons.
+type AppIconStatus = {
+  available: bool,
+  icon: string?,
+  icons: string[],
+}
+
+module:
+  async appIcon() -> AppIconStatus
+  async setAppIcon(icon: string?) -> AppIconStatus

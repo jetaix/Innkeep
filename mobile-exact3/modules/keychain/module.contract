@@ -1,0 +1,11 @@
+// What the app keeps in the Keychain (the session, the server's address, the push and Live
+// Activity tokens, the installation): Exact 3 lets the app's TypeScript reach no store of its own.
+type KeptValue = {
+  name: string,
+  value: string,
+}
+
+module:
+  async readKept(names: string[]) -> KeptValue[]
+  async keep(name: string, value: string) -> bool
+  async forget(name: string) -> bool

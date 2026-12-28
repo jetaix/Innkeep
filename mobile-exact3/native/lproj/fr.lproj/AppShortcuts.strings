@@ -1,0 +1,9 @@
+/* What Siri hears for the App Shortcuts (modules/apple/AppShortcuts.swift), in French. */
+"Add a stay in ${applicationName}" = "Ajouter un séjour dans ${applicationName}";
+"New stay in ${applicationName}" = "Nouveau séjour dans ${applicationName}";
+"Show my stays in ${applicationName}" = "Voir mes séjours dans ${applicationName}";
+"Open stays in ${applicationName}" = "Ouvrir les séjours dans ${applicationName}";
+"Show my revenue in ${applicationName}" = "Voir mes revenus dans ${applicationName}";
+"Open revenue in ${applicationName}" = "Ouvrir les revenus dans ${applicationName}";
+"Show my prices in ${applicationName}" = "Voir mes tarifs dans ${applicationName}";
+"Open pricing in ${applicationName}" = "Ouvrir les tarifs dans ${applicationName}";

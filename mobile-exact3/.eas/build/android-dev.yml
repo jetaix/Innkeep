@@ -1,0 +1,29 @@
+# A development build for Android: signed with Android's debug key, not
+# optimized, and the app knows it is in development. APK_ABIS (eas.json) names
+# the processors: both for an emulator on any computer, arm64-v8a for a phone.
+build:
+  name: Innkeep for Android (development)
+  steps:
+    - eas/checkout
+    - run:
+        name: Prepare Exact
+        shell: /bin/sh
+        command: |
+          set -eu
+          sh .ci/prepare-native.sh android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.2' 'build-tools;37.0.0' 'ndk;27.1.12297006'
+    - eas/install_node_modules
+    - run:
+        name: Build
+        command: |
+          set -eu
+          bun "$EXACT/scripts/exact.mjs" setup --check --platform android || true
+          bun exact.mjs android --no-install --abis "$APK_ABIS" --json > artifact.json
+          # Expo looks for the artifact from the repository's root, one folder up: leave a copy there.
+          cp "$(bun -e 'console.log(require("./artifact.json").path)')" ../innkeep-dev.apk
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: innkeep-dev.apk
