@@ -7,6 +7,8 @@ minor version may change how things work.
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-28
+
 ### Changed
 
 - iPhone, the "Next 12 months" widget: its title is now "12 months", which the
