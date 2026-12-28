@@ -232,16 +232,16 @@ describe("keptWithin", () => {
       [
         charge({ frequency: "monthly", amount: 3_000, startsOn: "2026-11-01" }),
         charge({ id: 2, frequency: "per_stay", amount: 5_000, startsOn: "2026-11-01" }),
-        charge({ id: -1, amount: 90_600, ...loan }),
+        charge({ id: -1, amount: 50_000, ...loan }),
       ],
       FROM,
     );
     expect(kept).toEqual({
       payout: 140_000,
       charges: 12 * 3_000 + 2 * 5_000,
-      loan: 12 * 90_600,
+      loan: 12 * 50_000,
       afterCharges: 94_000,
-      afterLoan: 94_000 - 1_087_200,
+      afterLoan: 94_000 - 600_000,
       unpriced: 1,
     });
   });

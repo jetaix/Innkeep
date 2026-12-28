@@ -240,7 +240,7 @@ listed as "Rental Manager: Innkeep Club"; search rules in
   members and the account.
 - **Widgets** on the Home Screen and the Lock Screen: this month, the next
   booking, and four on the next 12 months, each saying how it is worked out:
-  what is booked (with an estimate for a stay without a payout yet), the known
+  what is booked before costs (with an estimate for a stay without a payout yet), the known
   payouts after platform fees, what is left after costs, and after the loan.
 - **A Live Activity** with today's check-outs and check-ins on the Lock Screen
   and in the Dynamic Island, and an evening reminder when tomorrow's cleaning

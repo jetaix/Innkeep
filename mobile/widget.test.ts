@@ -148,13 +148,14 @@ describe("the Next 12 months widget", () => {
     const props = await aheadFigures(keychain({ server: "https://inn.test", session: "s" }), "en-GB");
     expect((asked.mock.calls[0] as unknown as [string])[0]).toBe("https://inn.test/api/app/ahead");
     expect(props).toEqual({
-      heading: "Next 12 months",
+      heading: "12 months",
       total: "€12,346",
-      label: "already booked",
+      label: "booked, before costs",
       detail: "84 nights · 9 stays",
       short: "€12k",
-      months: "12 mo",
-      inline: "€12,346 booked · 12 mo",
+      top: "before",
+      round: "costs",
+      inline: "€12,346 before costs · 12 mo",
       ready: true,
     });
   });
@@ -171,12 +172,13 @@ describe("the Next 12 months widget", () => {
     innkeep(200, { currency: "EUR", gross: 100000, nights: 1, stays: 1 });
     const props = await aheadFigures(keychain({ server: "https://inn.test" }), "fr-FR");
     expect(props).toMatchObject({
-      heading: "12 prochains mois",
-      label: "déjà réservés",
+      heading: "12 mois",
+      label: "réservés, avant charges",
       detail: "1 nuit · 1 séjour",
-      months: "12 mois",
+      top: "avant",
+      round: "charges",
     });
-    expect(props.inline.replace(/\s/g, " ")).toBe("1 000 € réservés · 12 mois");
+    expect(props.inline.replace(/\s/g, " ")).toBe("1 000 €/an avant charges");
     innkeep(500);
     expect(await aheadFigures(keychain({ server: "https://inn.test" }), "fr-FR")).toMatchObject({
       total: "—",
@@ -191,7 +193,7 @@ describe("the Next 12 months widget", () => {
 describe("the payouts, after costs and after loan widgets", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const kept = { payout: 669_449, charges: 152_188, loan: 1_087_200, unpriced: 1 };
+  const kept = { payout: 1_234_049, charges: 210_012, loan: 1_200_000, unpriced: 1 };
   const store = () => keychain({ server: "https://inn.test", session: "s" });
   const plain = (words: string) => words.replace(/\s/g, " ");
 
@@ -201,27 +203,27 @@ describe("the payouts, after costs and after loan widgets", () => {
     expect((asked.mock.calls[0] as unknown as [string])[0]).toBe("https://inn.test/api/app/ahead");
     expect(payout).toEqual({
       heading: "Payouts",
-      total: "€6,694",
+      total: "€12,340",
       period: "next 12 months",
       months: "12 mo",
       detail: "After platform fees. 1 stay has no payout yet.",
       line: "1 stay without payout",
-      short: "€6.7k+",
+      short: "€12k+",
       top: "after",
       round: "fees",
-      inline: "€6,694+ payouts · 12 mo",
+      inline: "€12,340+ payouts · 12 mo",
       ready: true,
     });
     expect(await keptFigures(store(), "costs", "en-GB")).toMatchObject({
       heading: "After costs",
-      total: "€5,172",
-      detail: "€6,694 payouts − €1,522 costs",
+      total: "€10,240",
+      detail: "€12,340 payouts − €2,100 costs",
     });
     expect(await keptFigures(store(), "loan", "en-GB")).toMatchObject({
       heading: "After loan",
-      total: "-€5,700",
-      detail: "€5,172 after costs − €10,872 loan",
-      short: "-€5.7k",
+      total: "-€1,760",
+      detail: "€10,240 after costs − €12,000 loan",
+      short: "-€1.8k",
     });
   });
 
@@ -232,10 +234,10 @@ describe("the payouts, after costs and after loan widgets", () => {
     );
     const costs = await keptFigures(store(), "costs", "fr-FR");
     expect(costs.heading).toBe("Après charges");
-    expect(plain(costs.detail)).toBe("6 694 € de versements − 1 522 € de charges");
+    expect(plain(costs.detail)).toBe("12 340 € de versements − 2 100 € de charges");
     const loan = await keptFigures(store(), "loan", "fr-FR");
-    expect(plain(loan.detail)).toBe("5 172 € après charges − 10 872 € de crédit");
-    expect(plain(loan.inline)).toBe("-5 700 €/an après crédit");
+    expect(plain(loan.detail)).toBe("10 240 € après charges − 12 000 € de crédit");
+    expect(plain(loan.inline)).toBe("-1 760 €/an après crédit");
   });
 
   it("says when no cost or loan was added, rather than taking off zero", async () => {

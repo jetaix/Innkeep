@@ -7,6 +7,14 @@ minor version may change how things work.
 
 ## Unreleased
 
+### Changed
+
+- iPhone, the "Next 12 months" widget: its title is now "12 months", which the
+  small French widget no longer cuts, and it says that its amount is before
+  your costs, on the Home Screen and the Lock Screen. On the Lock Screen, that
+  takes the place of the number of nights and stays. It needs the next app
+  build.
+
 ## 0.5.0 - 2026-12-22
 
 ### Added
@@ -15,7 +23,7 @@ minor version may change how things work.
   Lock Screen, one per way of counting. "Payouts" is what the platforms pay you
   after their fees, known payouts only; "After costs" takes off twelve months
   of your costs; "After loan" takes off twelve loan payments too. Each writes
-  its own sum, such as "€5,172 after costs − €10,872 loan", and More › Widgets
+  its own sum, such as "€10,240 after costs − €6,000 loan", and More › Widgets
   explains them. They need the next app build and an up-to-date Innkeep.
 - Overview and Reservations: a sync button at the top right says how old your
   dates are, or how many coming stays have no guest name. Its window syncs the

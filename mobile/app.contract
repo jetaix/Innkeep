@@ -2709,7 +2709,8 @@ shape AheadWidgetProps
   label: string
   detail: string
   short: string
-  months: string
+  top: string
+  round: string
   inline: string
   ready: bool
 
@@ -2724,7 +2725,8 @@ component AheadWidget
     label: string
     detail: string
     short: string
-    months: string
+    top: string
+    round: string
     inline: string
     ready: bool
   view
@@ -2733,13 +2735,14 @@ component AheadWidget
         text inline font-variant-numeric="tabular-nums" line-clamp=1
       else if snapshot_viewport.width < 100
         column width=snapshot_viewport.width height=snapshot_viewport.height align-items="center" justify-content="center" gap=0
-          text months font-size=10 line-clamp=1
-          text short font-size=15 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
+          text top font-size=10 line-clamp=1
+          text round font-size=10 line-clamp=1
+          text short font-size=14 font-weight=600 font-variant-numeric="tabular-nums" line-clamp=1
       else if snapshot_viewport.height < 100
         column gap=0
           text heading font="-exact-headline" line-clamp=1
           text total font-variant-numeric="tabular-nums" line-clamp=1
-          text (ready ? detail : label) line-clamp=1
+          text label font="-exact-caption1" line-clamp=1
       else
         column gap=4 width=snapshot_viewport.width height=snapshot_viewport.height
           text heading font="-exact-headline" line-clamp=1
@@ -2750,7 +2753,7 @@ component AheadWidget
 
 // The three widgets of what is left over the next twelve months: the payouts, after costs, and
 // after the loan. One drawing for the three; app.ts writes each one's words and its sum, such as
-// "€5,172 after costs − €10,872 loan", so the figure says where it comes from.
+// "€10,240 after costs − €6,000 loan", so the figure says where it comes from.
 shape KeptWidgetProps
   heading: string
   total: string
